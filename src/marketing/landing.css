@@ -291,6 +291,8 @@ a {
   position: relative;
   padding-top: clamp(48px, 8vw, 96px);
   padding-bottom: clamp(48px, 8vw, 96px);
+  /* The headline sizes itself against this box (cqw), so it fits whatever the screen. */
+  container-type: inline-size;
 }
 .petrol-hero-content {
   max-width: 38rem;
@@ -311,6 +313,10 @@ a {
 }
 .petrol-hero-headline {
   font-size: clamp(2.3rem, 3.2vw + 1.3rem, 4.4rem);
+  /* Each sentence stays on one line at every width: the type shrinks to fit the container (the longest line is
+     about 10.5em wide), and is allowed to run past the 38rem text column on a wide screen instead of wrapping. */
+  font-size: min(4.4rem, 9cqw);
+  white-space: nowrap;
   line-height: 1.04;
   letter-spacing: 0.005em;
 }
