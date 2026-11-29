@@ -28,7 +28,12 @@ function hintsInAdminFunction() {
     join(REPO, 'supabase', 'functions', 'admin-accounts', 'handler.js'),
     'utf8',
   );
-  return new Set([...source.matchAll(/\bhint:\s*'([a-z_]+)'/g)].map((match) => match[1]));
+  // the Approve route's Worker answers its own stable hints too (worker/adminApi.js: fail(status, 'hint'))
+  const worker = readFileSync(join(REPO, 'worker', 'adminApi.js'), 'utf8');
+  return new Set([
+    ...[...source.matchAll(/\bhint:\s*'([a-z_]+)'/g)].map((match) => match[1]),
+    ...[...worker.matchAll(/\bfail\(\d+,\s*'([a-z_]+)'\)/g)].map((match) => match[1]),
+  ]);
 }
 
 // Raised by something the admin console never calls, or never shows as such.
@@ -57,8 +62,6 @@ const NOT_FOR_THE_CONSOLE = {
     'raised only to an API role calling an owner-run Seduh ID feed function; never an admin console call',
   seduh_feed_ids_required:
     'raised only to the database owner running the feed or its undo without result ids; never an admin console call',
-  seduh_feed_mode_off:
-    'raised only to the database owner running the feed while its mode is off; never an admin console call',
   seduh_backfill_owner_only:
     'raised only to an API role calling the owner-run identity backfill; never an admin console call',
   // Archive tick box (T-ARC.3): the organiser's own RPC, never an admin console call.
@@ -153,6 +156,8 @@ const NOT_FOR_THE_CONSOLE = {
   td_organiser_pick_required: 'Throwdown scoresheet',
   td_organiser_pick_unneeded: 'Throwdown scoresheet',
   td_leader_changed: 'Throwdown format',
+  td_tiebreak_slot: 'Throwdown format',
+  td_redemption_invalid: 'Throwdown redemption',
   // Seduh ID claiming (T-ID2.B3a): the organiser's and the competitor's own screens (B3b); never an admin console call.
   no_identity: 'Seduh ID claim',
   identity_unavailable: 'Seduh ID claim',
@@ -186,6 +191,7 @@ const NOT_FOR_THE_CONSOLE = {
   already_disputed: 'Seduh ID not mine',
   not_undoable: 'Seduh ID not mine',
   too_many_disputes: 'Seduh ID not mine',
+  too_many_people: 'People screen tidy-up',
   bad_setting: 'Seduh ID own record',
   bad_path: 'Seduh ID photo',
   no_object: 'Seduh ID photo',

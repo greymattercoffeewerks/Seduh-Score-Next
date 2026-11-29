@@ -73,6 +73,37 @@ TD.1 (2026-11-03): schema `20261103111000`, functions `20261103120000`, keys and
 Out of TD.1 by design: redemption, lucky loser, revival draw, latte art, formatted PDF report,
 archive write, any lift of the Random Selector engine.
 
+## Redemption (TD.3, 2026-11-27)
+
+Spec (local only): `Handoffs and Specs/THROWDOWN-SPEC-DRAFT.md` sections 8.1 and 14. Migration `20261201110000`, pgTAP `095`.
+
+- **1 v 1 first (owner, 27 Nov):** the setup offers pairs only; sizes 2 to 4 still exist in the database and `redemption.js`.
+- **Setup**: module `redemption` (key `throwdown_redemption`), stored exactly `{ group_size 2..4, cap, feed }` (`redemption.js` form helpers; `td_save_settings` rebuilds it). Off stores nothing.
+- **A group is a pool match** (2 to 4 slots; round `kind` pool, `phase` redemption). Votes, `td_match_results` and `td_confirm_match` are the pair's, unchanged: strictly the most votes wins. The ONE tie-break vote goes only to a brewer tied at the top (`td_cast_vote`, `td_tiebreak_slot`; `votes.js` `tiedSlotIds`, `voteState` for pools).
+- **Created by `app.td_advance`**, in the same transaction as the result that completes the feeding main round: the active losers, ordered by `md5(draw code || competitor id)` (the code is `td_rounds.draw_seed`, made in the database and shown on the Redemption page, so the draw is replayable), into `app.td_group_sizes(pool, size)` groups (JS twin `groupSizes`; shared cases). Only after a main round whose number is in `feed` AND that leaves MORE THAN FOUR winners AND with two or more brewers; else the bracket goes straight on. When the last group is decided the next main round is built from the feeding round's winners then the group winners (cap: most votes first, ties by group order).
+- **A brewer can come back more than once** (owner, 27 Nov): nothing blocks a returning brewer; history is derived (`revivedCounts`) and only shown.
+- **Surfaces** (every one tested with a group and with the module off, `redemptionSurfaces.test.js`): console Redemption page (`redemptionScreen.js`, no event-bar tab, linked from Matches only when a redemption round exists), group vote cards in `eventScreen.js`, run sheet, phone, projector, results page, match-log CSV (extra columns only when a group exists), published places (a revived brewer once, by the last main round lost). The live payload marks a group `pool: true`; no such key exists without the module. A group is not in the published knockout record (owner to decide).
+- **Rule for the next module**: a surface that destructures two sides (`[a, b] = sides`) or joins "A vs B" is a defect for a group; use `match.isPool` / `pool`.
+
+## Bracket preview ("What will happen", 2026-11-27)
+
+A plan card on the setup screen before the draw: from the brewer count and the 3rd place choice it shows the rounds, matches, byes,
+whether a 3rd place match is played, and any repeat bye (a bye straight after a bye is certain, because the bye winner is always the last
+brewer in order). Read-only, nothing saved or sent.
+
+- **Pure**: `bracketPreview.js` (`previewShape`, `comparePreviews`) mirrors `app.td_advance`'s shape rule, redemption included
+  (feed rounds, group size, cap). It is held to the engine twice: `bracketPreview.test.js` plays a real bracket out
+  for 2 to 64 brewers and every setup, and pgTAP `096` plays the real engine against
+  `supabase/tests/fixtures/td-bracket-preview-parity.json` (embedded in the SQL; a unit test holds the copies equal). Change `td_advance`'s
+  shape and one of them fails.
+- **Card**: `bracketPreviewCard.js` (words and DOM), used by `eventScreen.js`; its what-if (`state.plan`) is never saved. "Plan the event" opens
+  a panel with a what-if brewer count (2 to 64), 3rd place and redemption (feed rounds, cap), the flags, the rounds (a redemption round shows
+  its losers, groups and returners), and what flipping redemption or 3rd place would change. The card follows the Setup card's own redemption
+  choice. Fixture cases with a redemption setup are played out by pgTAP `096`, groups included (slot 1 wins each).
+- **Also on the event dashboard** (4.34.2): the same card, built from the saved settings, under the Next step card until the draw; it passes `setupHint: ''` and links to Matches.
+- **Guided tours** (2026-11-28): `tours.js` holds the words for the setup tour (Matches page) and the short dashboard tour; the engine is `core/tour.js`. A tour step points at a `data-tour` attribute: keep `td-preview` and `td-plan` on the planner card wherever it goes.
+- **Not built yet**: lock rules, bye style, a 3-way final.
+
 ## Scoresheet module (stage 1, 2026-11-19)
 
 Rounds decided by judges' paper scoresheets that a scorekeeper types in (spec, local only:

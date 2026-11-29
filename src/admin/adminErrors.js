@@ -55,6 +55,23 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   snapshot_downgrade: 'An event’s plan only goes up. Its plan is already as high as it can be.',
   amount_required: 'Write the amount and reference of the payment.',
   amount_too_long: 'The payment note is too long (200 characters at most).',
+  feed_not_queued: 'That podium is no longer waiting. Refresh the list.',
+  seduh_feed_console_off:
+    'Approving from the console is switched off. The owner turns it on in SQL.',
+  seduh_feed_mode_off: 'The Seduh ID feed is off, so nothing can be approved.',
+  feed_plan_changed:
+    'The people on this podium changed since the preview. Nothing was done. Open Approve again.',
+  edge_gate_required: 'Approve only works through the admin page. Reload the page and try again.',
+  edge_gate_unset: 'Approve is not set up yet: the owner has not stored the edge key.',
+  access_required: 'Your Cloudflare sign-in ended. Reload the page, sign in, and try again.',
+  login_required: 'Your console session is missing. Sign in again.',
+  not_configured: 'Approve is not set up on the server yet.',
+  bad_origin: 'Approve was refused because the request did not come from this page.',
+  method_not_allowed: 'Approve was refused. Reload the page and try again.',
+  bad_request:
+    'Approve was refused because the request was not valid. Reload the page and try again.',
+  upstream_unreachable:
+    'The server could not be reached, so this may not have been done. Refresh the list before trying again.',
   account_state_unknown:
     'We could not confirm whether the login was created. Look the email up before trying again.',
 });

@@ -272,7 +272,10 @@ functions"); the locked spec is `Handoffs and Specs/ADMIN-CONSOLE-SPEC.md` (loca
   behind anything weaker, and never add one that skips it: `048`, `050` and the adversarial attack list fail CI for
   the shapes they can see.
 - **Metadata only, and no impersonation, on purpose.** An admin sees organisation names, link names, members
-  (email, role, joined), counts and dates, and no participant data: no event, score, entry or person (D-A4). There
+  (email, role, joined), counts and dates, and no participant data: no event, score, entry or person (D-A4), with ONE owner-approved exception (2026-11-28): the
+  Seduh ID review queue shows the NAMES and places of queued podiums (never a phone, cafe or person id; the column list is
+  pinned by pgTAP `098`). Its Approve step is built but switched off (`app.seduh_feed_mode.console_actions`) until the owner
+  hardens admin access. Any other participant data is still a D-A4 amendment, the owner's call. There
   is no "sign in as": attaching a person to an organisation gives THAT person its data, which is why the operator
   cannot target themselves (`admin_self_target`), why attaching an account whose one-time password someone else may
   know needs a deliberate tick (`member_password_unset`, D-A9: a gate and an audit trail, not a proof), and why
@@ -330,6 +333,12 @@ push (2026-08-30) was actually done (the Supabase MCP's `apply_migration`, not
   the URL names. In CLI v3 a bare `db push` / `db reset` already targets the local stack; the cloud needs `--remote`.
 
 How it works: `CONVENTIONS.md`, "Migration workflow".
+
+**Playwright e2e runs on your machine first, in CI only at the release (2026-11-28).** CI runs the `Playwright e2e` job
+only on PRs into `main` and pushes to `main`; a feature PR into `dev` gets lint, unit tests, build and pgTAP, and the
+e2e job shows as skipped (a pass). So before reporting a PR ready, run the e2e suite locally (Docker running, then
+`npm run db:lock -- run -- npm run test:e2e`) and say in the PR's Testing section what it showed. Docs-only PRs skip
+the slow jobs. Windows steps: `docs/runbooks/local-e2e.md`.
 
 ---
 

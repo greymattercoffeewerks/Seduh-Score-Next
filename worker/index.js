@@ -6,6 +6,7 @@
 // A person page request gets the shell (the built id/index.html) with status 200. Anything else that reaches the Worker
 // (for example /id/favicon.ico, or /id/country with no slash) is handed to the assets unchanged, so it behaves exactly as
 // it did before this Worker existed (a redirect or Cloudflare's own 404).
+import { handleApprove, isApprovePath } from './adminApi.js';
 import {
   aliasRedirectFor,
   CLAIM_SHELL_PATH,
@@ -19,6 +20,7 @@ import {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (isApprovePath(url.pathname)) return handleApprove(request, env);
     const readOnly = request.method === 'GET' || request.method === 'HEAD';
     if (readOnly && isClaimPath(url.pathname)) {
       // The claim page (T-ID2.B3b): the built id/claim/ page, never indexed, never cached, and no referrer leaves it.

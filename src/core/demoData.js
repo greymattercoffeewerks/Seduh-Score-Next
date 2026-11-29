@@ -1,5 +1,5 @@
 // Demo data for a Cup Taster or Throwdown TEST event: client side of
-// supabase/migrations/20261202100000_demo_data_cup_taster_throwdown.sql (which builds on the roster function of
+// supabase/migrations/20261203100000_demo_data_cup_taster_throwdown.sql (which builds on the roster function of
 // 20261130100000_load_demo_roster.sql).
 //
 // Like BTC's demo loader: one click loads eight made-up competitors AND a pre-arranged event (Cup Taster: a scored
