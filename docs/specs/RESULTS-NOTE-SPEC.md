@@ -35,7 +35,7 @@ Anything inside `payload` is overwritten on republish. So the note is stored nex
 
 A "Note from the organisers" section **inside the existing "Public results" card**, shown only when the result is published. Mount it from one shared component, `src/core/resultsNoteSection.js` (format-agnostic, takes `{ orgId, eventId, note, signal, client }`), used by Throwdown's `publishCard.js` and Cup Taster's report card. A new format gets it by mounting the same section. `core/publicResults.js` gains `setResultsNote()` (the RPC wrapper) and `findPublishedResultForEvent` also returns the three note columns.
 
-Mockups (real PDS tokens, `docs/specs/results-note/mockup.html`): `360-day.png`, `360-night.png`, `desk-day.png`, `desk-night.png`. Checked: no sideways scroll at 360px, both surfaces.
+Mockups (real PDS tokens; the page that made them is in the project files, `design/results-note/mockup.html`; images in `design/results-note/`): `360-day.png`, `360-night.png`, `desk-day.png`, `desk-night.png`. Checked: no sideways scroll at 360px, both surfaces.
 
 | State                    | What the person sees                                                                                                                                                                                                                         |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
