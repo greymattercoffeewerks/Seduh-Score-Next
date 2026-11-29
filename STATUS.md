@@ -11,7 +11,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Share result to a story** (4.32.0, live): Results page Share button. Owed: phone check.
 - **Phone results** (4.31.1), **left menu** (4.31.0) and **demo people** (4.31.0) are live.
 - **Guided tours** (PR #588): reusable tour, first on Throwdown setup.
-- **In flight:** PR #580 demo data for test events; its migration `20261202100000` is NOT in the cloud (owner's OK first).
+- **In flight:** PR #580 demo data for test events; its migration `20261204100000` is NOT in the cloud (owner's OK first).
 - **Open owner decisions:** surface Approve and set `app.seduh_feed_mode.console_actions` (not yet; Cloudflare hardening first). 4.36.0 reviews incomplete (CHANGELOG).
 - **BTC night dashboard, Phase 1** (4.30.0, live): night switch, Needs you list, run strip, standings draft preview.
 - **Petrol Figma review fixes** (4.29.0): stage text passes 4.5:1; a "Connection lost" bar keeps results on screen; Timer Reset asks first. Owed: venue and TV check.
