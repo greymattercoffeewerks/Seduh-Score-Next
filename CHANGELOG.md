@@ -7,6 +7,30 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Docs: bump the version when Admin World ships · no version change · 2026-11-26
+
+- **What.** A remark in `ROADMAP.md` (version cycle plan) and a "Planned bumps" section in `docs/versioning.md`: bump a major when the Admin World console ships (owner decision; the place name moves; whichever of Admin World and Liga Seduh ships first takes 5.0.0 / Menglait, the other the next major), add a Behind the Seduh chapter, and a note that a sub-format under an existing format is a minor. Docs only.
+
+## Behind the Seduh brought up to 4.37.0, kb-sync · 4.37.1 · 2026-11-29
+
+- **What.** `/bts/` said v4.34.0. One new Kiarong chapter, "Plan a bracket, tidy the people list, and a review queue for Seduh IDs" (4.34.0 to 4.37.0, six entries: Plan the event, the free Bracket Planner, the results page NaN fix, People Tidy up, the Seduh ID review queue, Approve). Approve is shown as not live ("behind a switch"), since the page cannot know the switch state. Scoreboard v4.37.1, 77 entries, 11 Kiarong chapters.
+- **kb-sync.** `STATUS.md`: version 4.37.1; Approve now sits behind the Cloudflare Access edge gate and the owner reports `console_actions` is on (relayed 2026-11-29, not checked in the database by this session; a first real Approve and its audit row are still owed); the "surface Approve" owner decision is closed; the Petrol 4.29.0 venue and TV check is dropped as covered by Throwdown; the Vol 3 results note was found lost on a republish (the 4.34.1 entry says a republish drops it) and a separate thread restores it.
+- **Files.** `bts/index.html`, `STATUS.md`, `CHANGELOG.md`, `package.json`, `package-lock.json`. No code, migration or cloud change.
+- **Version.** Patch: copy and docs; the CI gate needs a bump because an `.html` file changed.
+- **Reviews.** `btsPage.test.js` (25 pass) and `check:docs`. No reviewer run: copy only.
+
+## Demo data for Cup Taster and Throwdown: Load and Clear, like BTC · 4.38.0 · 2026-11-27
+
+**Status: released in 4.38.0 (minor: a new capability). Migration `20261204100000` is in the cloud.** Firdaus wanted the BTC kind of demo, not just fake people: one click loads a pre-arranged event, one click clears it. This replaces the "Add demo people" card (4.31.0) with a "Demo data" card, on test events only, with Load demo and Clear demo.
+
+- **Cup Taster.** `load_ct_demo` makes 8 demo cuppers, a completed Prelims (two confirmed heats, 4 sets, scored with counts of correct cups), the top 4 advanced to a Finals with one pending heat. `clear_ct_demo` removes the stages and entries.
+- **Throwdown.** `load_td_demo` makes 8 competitors, a random 3-judge draw, the four quarter-finals and one semi-final decided by votes, and the other semi-final open with one vote. It goes through the real `td_save_settings`, `td_start_event`, `td_cast_vote` and `td_confirm_match`. `clear_td_demo` (SECURITY DEFINER, own org and member check, honours the event window lock) removes the bracket, draw, settings and entries. The card is offered after the draw has started so it can be cleared and reloaded.
+- **Safety.** Same rails as `load_btc_demo`: refused unless the event is the caller's, the right format and `is_test` (hints `demo_event_not_found`, `demo_wrong_format`, `demo_not_test`). Loading erases the test event's data, so the screen asks first when there is any. Demo people reuse `load_demo_roster` (Ofcom drama phones, no Seduh ID). Registration cap is the normal one.
+- **Code.** `src/core/demoData.js` (generic call, wording and card) replaces `demoRoster.js`; each format's `demo.js` holds its function names and wording. Tests: pgTAP `095`, `041` (49 RPCs), `034` (29/26), vitest `demoData.test.js` and the two screens.
+- **Reviews.** `security-reviewer`: 0 blocking; nit: `clear_ct_demo` on a window-locked event deletes nothing and reports success (invoker RLS; intentional, left). `schema-guardian`: clean (rollback run, repeat load at an enforced cap of 8 verified). `code-reviewer`: failed Throwdown load still published live (fixed: errors now throw out of `act`), format logic in core (fixed: moved to per-format `demo.js`), Cup Taster stages without entries (fixed: Load always confirms, Clear always offered). `ui-accessibility-reviewer`: 0 blocking; fixed missing button-row CSS, Clear firing when empty, busy labels. Not run in the container: pgTAP (no extension); the 095 logic was run through an equivalent shim, CI runs it.
+
+---
+
 ## Admin Seduh ID Approve button · 4.37.0 · 2026-11-29
 
 **Status: released in 4.37.0 (minor: a new capability for the operator, hidden until the owner flips its switch). Migration `20261203100000` is in the cloud (applied from the owner's PC session 2026-11-29).** The Approve button on the admin Seduh ID queue (PR #598). `app.seduh_feed_mode.console_actions` is still false and no edge key hash is stored until the owner does so.

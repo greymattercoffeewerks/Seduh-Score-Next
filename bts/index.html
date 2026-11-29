@@ -58,7 +58,7 @@
             <p class="bts-eyebrow">Behind the Seduh</p>
             <p class="bts-board-now">
               <span class="bts-board-place" data-bts-place>Kiarong</span>
-              <span class="bts-board-ver" data-bts-version>v4.34.0</span>
+              <span class="bts-board-ver" data-bts-version>v4.38.0</span>
               <span class="tag bts-current"><span class="status-live-dot"></span>Current</span>
             </p>
             <dl class="bts-stats">
@@ -84,16 +84,15 @@
               </div>
               <div>
                 <dt>log entries</dt>
-                <dd>71</dd>
+                <dd>77</dd>
               </div>
             </dl>
             <p class="bts-board-latest">
               Latest chapter:
-              <a href="#ms-kiarong-redemption"
-                >A way back for Throwdown losers, and a menu down the side</a
+              <a href="#ms-kiarong-planner"
+                >Plan a bracket, tidy the people list, and a review queue for Seduh IDs</a
               >
-              — Throwdown gets a redemption round, results can be shared to a story, and the
-              organiser screens get a left side menu.
+              — Throwdown can be planned before the draw, and Seduh IDs get a review queue.
             </p>
           </aside>
         </header>
@@ -189,7 +188,7 @@
                     ><span class="status-live-dot"></span>Current</span
                   ></span
                 >
-                <span class="bts-cycle-ver">v4.x · 10 chapters</span>
+                <span class="bts-cycle-ver">v4.x · 11 chapters</span>
                 <span class="bts-cycle-note"
                   >Throwdown, the third format, opened it, six days before the version number
                   noticed. Then one look across every screen, and BTC readied for a bigger draw:
@@ -263,6 +262,204 @@
                   every screen, BTC readied for a bigger draw, an organiser&#x27;s run sheet, and
                   the cut to the top eight.
                 </p>
+                <section
+                  class="bts-chapter"
+                  id="ms-kiarong-planner"
+                  aria-labelledby="ms-kiarong-planner-h"
+                >
+                  <header class="bts-chapter-head">
+                    <p class="bts-chapter-meta">
+                      <span>Kiarong</span><span>28 to 29 November 2026</span
+                      ><span>v4.34.0 to v4.37.0</span><span>6 entries</span>
+                    </p>
+                    <h4 class="bts-chapter-title" id="ms-kiarong-planner-h">
+                      Plan a bracket, tidy the people list, and a review queue for Seduh IDs
+                    </h4>
+                    <p class="bts-chapter-sum">
+                      Plan the event &middot; The free Bracket Planner &middot; Results page fix
+                      &middot; Tidy the People list &middot; Seduh ID review queue &middot; Approve,
+                      behind a switch
+                    </p>
+                  </header>
+                  <div class="bts-entries">
+                    <article class="bts-entry panel" data-tags="Formats|In the room" data-live>
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Plan the event, before the draw</h5>
+                        <span class="bts-entry-ver">v4.34.0 to v4.34.2</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >seeing the whole bracket, byes and all, before anyone is drawn.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          A Throwdown organiser can now preview what an event will look like: how
+                          many rounds and matches, who gets a bye, how big the Final is, and what
+                          would change if redemption or the 3rd place match were switched. It first
+                          sat on the Matches page, where it was hard to find, so it now also shows
+                          on the event dashboard under the Next step card until the draw is made.
+                          The what-if is never saved.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Formats</li>
+                        <li class="tag">In the room</li>
+                      </ul>
+                    </article>
+                    <article class="bts-entry panel" data-tags="Public &amp; community" data-live>
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">A free Bracket Planner</h5>
+                        <span class="bts-entry-ver">v4.35.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >sketching a knockout on a napkin, with the same sums as the real
+                          thing.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The planner is also a free Community tool at
+                          <code>/tools/throwdown-planner/</code>, with no login and nothing saved.
+                          Type 2 to 64 brewers, choose a 3rd place match and redemption, and it
+                          shows the rounds, byes and what flipping each option would change. It uses
+                          the same engine as the in-event planner, so the two cannot disagree.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Public &amp; community</li>
+                      </ul>
+                    </article>
+                    <article class="bts-entry panel" data-tags="Public &amp; community" data-live>
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">A results page that stopped printing NaN</h5>
+                        <span class="bts-entry-ver">v4.34.1</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v">a published result that reads like a result.</span>
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The published Throwdown result showed &ldquo;NaN minutes&rdquo; as a
+                          winning time, because only Cup Taster results have one. The results card
+                          now shows the right highlight for each format and never draws a number
+                          that is not one, and a result can carry a short note from the organisers.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Public &amp; community</li>
+                      </ul>
+                    </article>
+                    <article class="bts-entry panel" data-tags="Platform" data-live>
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Tidy up the People list</h5>
+                        <span class="bts-entry-ver">v4.36.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >clearing out test names without asking anyone to run SQL.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          Deleting a test event removes its entries but not the names, so a real
+                          organisation was left with throwaway people. The People screen now has
+                          &ldquo;Tidy up&rdquo;: it lists people who are in no event, have no Seduh
+                          ID link and hold no staff role, and the organiser ticks who to remove
+                          after a confirmation. Anyone with any entry, even a withdrawn one, is
+                          never offered.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Platform</li>
+                      </ul>
+                    </article>
+                    <article
+                      class="bts-entry panel"
+                      data-tags="Trust &amp; security|Platform"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">A review queue for Seduh IDs</h5>
+                        <span class="bts-entry-ver">v4.36.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >a person checking each podium before it reaches anyone&#x27;s
+                          profile.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The operator&#x27;s console shows a &ldquo;Waiting for review&rdquo; list
+                          of published podiums (event, organisation, places and names, never a phone
+                          number or cafe) with a Reject button after a confirmation. This amended an
+                          earlier rule that the console shows no people, by the owner&#x27;s
+                          decision. A guided tour component also arrived, first on Throwdown setup.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Trust &amp; security</li>
+                        <li class="tag">Platform</li>
+                      </ul>
+                    </article>
+                    <article class="bts-entry panel" data-tags="Trust &amp; security|Platform">
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Approve, behind a switch</h5>
+                        <span class="bts-entry-ver">v4.37.0</span>
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >a button that cannot be pressed by accident, or by anyone who is not the
+                          operator.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          Each queued podium can be approved from the console: a preview of how many
+                          Seduh IDs would be created and linked, a confirmation naming the event and
+                          podium, then the run, and it refuses if the counts changed since the
+                          preview. The call goes through a Cloudflare Access-protected route and
+                          needs a secret edge key on top of the operator&#x27;s multi-factor login,
+                          and every approval is audited. It stays off until the owner turns its
+                          switch on.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Trust &amp; security</li>
+                        <li class="tag">Platform</li>
+                      </ul>
+                    </article>
+                  </div>
+                </section>
                 <section
                   class="bts-chapter"
                   id="ms-kiarong-redemption"
