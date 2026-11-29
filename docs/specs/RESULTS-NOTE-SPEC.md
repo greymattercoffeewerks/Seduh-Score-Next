@@ -37,14 +37,14 @@ A "Note from the organisers" section **inside the existing "Public results" card
 
 Mockups (real PDS tokens, `docs/specs/results-note/mockup.html`): `360-day.png`, `360-night.png`, `desk-day.png`, `desk-night.png`. Checked: no sideways scroll at 360px, both surfaces.
 
-| State | What the person sees |
-| --- | --- |
-| A. Published, no note | Hint line ("Optional. One short line shown with the results, for example if a round was played differently. It never changes any place or score.") and an **Add a note** button. |
-| B. Editing | Labelled textarea (max 300), live counter "43 / 300", "How it will look" preview using the public wording, **Cancel** and **Save note**. Counter is tied to the field with `aria-describedby`. Save is disabled while empty and not changed. |
-| C. Saved | The note in a read-only box, "Shown on the public results. Kept when you update the results. Removed if you unpublish.", **Edit note** and **Remove note**, and a polite status line "Note saved. It is on the public results now." |
-| D. Unpublish with a note | Unpublish asks first: "This also deletes the note from the organisers. If you publish again later, you will need to write it again." Buttons **Keep published** and **Unpublish and delete note**. With no note, Unpublish works as today. |
-| Not published | The section is not shown. One line instead: "You can add a note from the organisers once the results are published." |
-| Test event | Section not shown (the card already says test events are never published). |
+| State                    | What the person sees                                                                                                                                                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A. Published, no note    | Hint line ("Optional. One short line shown with the results, for example if a round was played differently. It never changes any place or score.") and an **Add a note** button.                                                             |
+| B. Editing               | Labelled textarea (max 300), live counter "43 / 300", "How it will look" preview using the public wording, **Cancel** and **Save note**. Counter is tied to the field with `aria-describedby`. Save is disabled while empty and not changed. |
+| C. Saved                 | The note in a read-only box, "Shown on the public results. Kept when you update the results. Removed if you unpublish.", **Edit note** and **Remove note**, and a polite status line "Note saved. It is on the public results now."          |
+| D. Unpublish with a note | Unpublish asks first: "This also deletes the note from the organisers. If you publish again later, you will need to write it again." Buttons **Keep published** and **Unpublish and delete note**. With no note, Unpublish works as today.   |
+| Not published            | The section is not shown. One line instead: "You can add a note from the organisers once the results are published."                                                                                                                         |
+| Test event               | Section not shown (the card already says test events are never published).                                                                                                                                                                   |
 
 Behaviour:
 
