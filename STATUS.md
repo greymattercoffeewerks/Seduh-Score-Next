@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-11-29, app version 4.37.1, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-11-29, app version 4.38.0, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
@@ -11,7 +11,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Share result to a story** (4.32.0, live): Results page Share button. Owed: phone check.
 - **Phone results** (4.31.1), **left menu** (4.31.0) and **demo people** (4.31.0) are live.
 - **Guided tours** (PR #588): reusable tour, first on Throwdown setup.
-- **In flight:** PR #580 demo data for test events; its migration `20261204100000` is NOT in the cloud (owner's OK first).
+- **Demo data** (4.38.0): Load and Clear on Cup Taster and Throwdown test events; migration in the cloud.
 - **Open:** 4.36.0 reviews incomplete (CHANGELOG). The Vol 3 results note was lost on a republish; a separate thread restores it.
 - **BTC night dashboard, Phase 1** (4.30.0): night switch, Needs you, run strip, draft standings.
 - **Petrol Figma review fixes** (4.29.0): stage text passes 4.5:1; a "Connection lost" bar keeps results on screen; Timer Reset asks first. Venue check dropped (covered by Throwdown).
