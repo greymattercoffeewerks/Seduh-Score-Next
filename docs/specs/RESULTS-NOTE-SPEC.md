@@ -1,6 +1,6 @@
 # Organiser results note: spec
 
-_Status: spec only, nothing built. Drafted 2026-11-29. Needs the owner's answers to the open questions at the end, then a `security-reviewer` pass on the migration before it ships._
+_Status: spec only, nothing built. Drafted 2026-11-29; the owner answered the three open questions on 2026-11-29 (all yes, as recommended; see section 8). A `security-reviewer` pass on the migration is needed before it ships._
 
 ## 1. The problem, in one example
 
@@ -75,7 +75,7 @@ Behaviour:
 
 Notes on a single placing or competitor, rich text or links, a note on unpublished events, a note on the live audience screens, a translated note.
 
-## 8. Open questions for the owner
+## 8. Decisions (owner, 2026-11-29: yes to all three)
 
 1. **Unpublish deletes the note** (the row goes). Recommended: yes, with the warning in state D. The alternative is a side table that keeps the note across unpublish, which is more code for a rare case.
 2. **Edit history.** Recommended: show a small "Updated <date>" under the note on the public page, using `organiser_note_at`, so a changed note is visibly dated. The alternative is no date and no history (simplest, and a quiet edit is invisible).
