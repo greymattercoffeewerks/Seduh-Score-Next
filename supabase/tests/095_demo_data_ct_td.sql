@@ -1,5 +1,5 @@
 -- load_ct_demo / clear_ct_demo / load_td_demo / clear_td_demo: a pre-arranged demo for a Cup Taster or Throwdown TEST
--- event, like load_btc_demo. See 20261203100000_demo_data_cup_taster_throwdown.sql.
+-- event, like load_btc_demo. See 20261204100000_demo_data_cup_taster_throwdown.sql.
 -- Proves: Cup Taster gets 8 cuppers, a completed Prelims with confirmed heats and 32 result rows, the top 4
 -- advanced and a pending Finals heat; Throwdown gets an 8-person bracket with the quarter-finals and one semi-final
 -- decided and the other open with one vote; both reload to the same shape (no duplicates); clear empties the event; a
