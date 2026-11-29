@@ -19,9 +19,9 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 - **Version.** Patch: copy and docs; the CI gate needs a bump because an `.html` file changed.
 - **Reviews.** `btsPage.test.js` (25 pass) and `check:docs`. No reviewer run: copy only.
 
-## Demo data for Cup Taster and Throwdown: Load and Clear, like BTC · unreleased (next minor) · 2026-11-27
+## Demo data for Cup Taster and Throwdown: Load and Clear, like BTC · 4.38.0 · 2026-11-27
 
-**Status: PR to `dev`, migration NOT pushed to the cloud.** Firdaus wanted the BTC kind of demo, not just fake people: one click loads a pre-arranged event, one click clears it. This replaces the "Add demo people" card (4.31.0) with a "Demo data" card, on test events only, with Load demo and Clear demo.
+**Status: released in 4.38.0 (minor: a new capability). Migration `20261204100000` is in the cloud.** Firdaus wanted the BTC kind of demo, not just fake people: one click loads a pre-arranged event, one click clears it. This replaces the "Add demo people" card (4.31.0) with a "Demo data" card, on test events only, with Load demo and Clear demo.
 
 - **Cup Taster.** `load_ct_demo` makes 8 demo cuppers, a completed Prelims (two confirmed heats, 4 sets, scored with counts of correct cups), the top 4 advanced to a Finals with one pending heat. `clear_ct_demo` removes the stages and entries.
 - **Throwdown.** `load_td_demo` makes 8 competitors, a random 3-judge draw, the four quarter-finals and one semi-final decided by votes, and the other semi-final open with one vote. It goes through the real `td_save_settings`, `td_start_event`, `td_cast_vote` and `td_confirm_match`. `clear_td_demo` (SECURITY DEFINER, own org and member check, honours the event window lock) removes the bracket, draw, settings and entries. The card is offered after the draw has started so it can be cleared and reloaded.
