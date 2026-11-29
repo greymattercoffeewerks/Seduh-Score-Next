@@ -262,7 +262,8 @@ export function mountFeedQueue(ctx) {
         ctx.onGateRefused?.();
         return;
       }
-      setBusyDisabled(button, false);
+      // when the outcome is unknown the button stays off: the copy says to refresh first, and this makes it so
+      if (!outcomeUnknown(answer.error)) setBusyDisabled(button, false);
       setFeedback(
         feedback,
         outcomeUnknown(answer.error)
@@ -273,7 +274,14 @@ export function mountFeedQueue(ctx) {
       return;
     }
     const outcome = await load();
-    if (outcome === 'ok') {
+    if (outcome === 'failed') {
+      setFeedback(
+        feedback,
+        `Podium approved: ${answer.data.created} created, ${answer.data.linked} linked. The list could not be refreshed.`,
+        'success',
+        { focus: false },
+      );
+    } else if (outcome === 'ok') {
       setFeedback(
         feedback,
         `Podium approved: ${answer.data.created} Seduh ID${answer.data.created === 1 ? '' : 's'} created, ${answer.data.linked} ${answer.data.linked === 1 ? 'person' : 'people'} linked.`,
