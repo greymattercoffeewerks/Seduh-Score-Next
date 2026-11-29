@@ -167,7 +167,12 @@ describe('wrangler.jsonc', () => {
   it('runs the Worker first for /id/* minus the country pages, and keeps the default 404 handling', () => {
     expect(config.main).toBe('worker/index.js');
     expect(config.assets.binding).toBe('ASSETS');
-    expect(config.assets.run_worker_first).toEqual(['/id/*', '!/id/country', '!/id/country/*']);
+    expect(config.assets.run_worker_first).toEqual([
+      '/id/*',
+      '!/id/country',
+      '!/id/country/*',
+      '/admin/api/*',
+    ]);
     expect(config.assets.not_found_handling).toBeUndefined();
   });
 });

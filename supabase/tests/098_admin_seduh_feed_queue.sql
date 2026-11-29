@@ -11,7 +11,7 @@
 --     even with the switch on, and the creating step cannot be reached by an API role with p_via = 'admin';
 --   * the switch defaults to off and the owner-run path (p_via 'owner') still refuses an API role.
 begin;
-select plan(30);
+select plan(44);
 
 create schema t098;
 grant usage on schema t098 to anon, authenticated, service_role;
@@ -95,7 +95,7 @@ from (values ('anon', '42501|'), ('nonadmin', '42501|admin_required'), ('admin_a
              ('admin_no_totp', '42501|admin_mfa_required'), ('admin_stale_totp', '42501|admin_mfa_required')) as t(k, e);
 select is(t098.run_as('nonadmin', format('select public.admin_seduh_feed_reject(%L)', t098.u(310))), '42501|admin_required', 'a non-admin cannot reject');
 select is(t098.run_as('admin_stale_totp', format('select public.admin_seduh_feed_reject(%L)', t098.u(310))), '42501|admin_mfa_required', 'a stale TOTP cannot reject');
-select is(t098.run_as('nonadmin', format('select public.admin_seduh_feed_approve(%L)', t098.u(310))), '42501|admin_required', 'a non-admin cannot approve');
+select is(t098.run_as('nonadmin', format('select public.admin_seduh_feed_approve(%L, 1, 1)', t098.u(310))), '42501|admin_required', 'a non-admin cannot approve');
 select is((select count(*)::int from app.seduh_feed_queue where result_id in (t098.u(310), t098.u(311)) and state = 'queued'), 2, 'refused calls changed nothing');
 
 -- ============ the view ============
@@ -127,11 +127,30 @@ select is((select count(*)::int from app.admin_audit_log where id > (select mid 
 select is((select count(*)::int from app.seduh_identities where phone_e164 = '+6739800002'), 0, 'rejecting created no identity');
 
 -- ============ approve: off, then on ============
-select is(t098.run_as('admin_ok', format('select public.admin_seduh_feed_approve(%L)', t098.u(310))), '42501|seduh_feed_console_off', 'with the switch off even an admin cannot approve');
+select is(t098.run_as('admin_ok', format('select public.admin_seduh_feed_approve(%L, 1, 1)', t098.u(310))), '42501|seduh_feed_console_off', 'with the switch off even an admin cannot approve');
 select is((select state from app.seduh_feed_queue where result_id = t098.u(310)), 'queued', '...and nothing was created or changed');
 update app.seduh_feed_mode set console_actions = true;
-select is(t098.run_as('nonadmin', format('select public.admin_seduh_feed_approve(%L)', t098.u(310))), '42501|admin_required', 'with the switch on a non-admin still cannot');
-select is(t098.run_as('admin_ok', format('select public.admin_seduh_feed_approve(%L)', t098.u(310))), 'ok', 'with the switch on an admin can approve');
+select is(t098.run_as('nonadmin', format('select public.admin_seduh_feed_approve(%L, 1, 1)', t098.u(310))), '42501|admin_required', 'with the switch on a non-admin still cannot');
+-- the preview: counts only, no write
+select is(t098.run_as(k, format('select * from public.admin_seduh_feed_preview(%L)', t098.u(310))), e, 'preview as ' || k || ' -> ' || e)
+from (values ('anon', '42501|'), ('nonadmin', '42501|admin_required'), ('admin_stale_totp', '42501|admin_mfa_required'), ('admin_ok', 'ok')) as t(k, e);
+select is(t098.run_as('admin_ok', 'select * from public.admin_seduh_feed_preview(gen_random_uuid())'), '22023|feed_not_queued', 'a preview of an id that is not queued is refused');
+select is((select to_create || '/' || to_link || '/' || reused || '/' || already_linked || '/' || skipped from app.seduh_feed_preview_counts(t098.u(310))), '1/1/0/0/0',
+  'the plan for the Alpha podium: one identity to create, one person to link');
+select is((select count(*)::int from app.seduh_identities where phone_e164 = '+6739800001'), 0, 'a preview wrote nothing');
+
+-- the edge key: switch on, admin ok, still refused without the Worker's header
+select is(t098.run_as('admin_ok', format('select public.admin_seduh_feed_approve(%L, 1, 1)', t098.u(310))), '42501|edge_gate_unset', 'no stored key: Approve is refused even for an admin');
+update app.seduh_feed_mode set console_gate_hash = encode(sha256(convert_to('t098-edge-key', 'UTF8')), 'hex');
+select is(t098.run_as('admin_ok', format('select public.admin_seduh_feed_approve(%L, 1, 1)', t098.u(310))), '42501|edge_gate_required', 'a key is stored but the call carries no header: refused');
+select set_config('request.headers', '{"x-seduh-edge-key":"wrong"}', true);
+select is(t098.run_as('admin_ok', format('select public.admin_seduh_feed_approve(%L, 1, 1)', t098.u(310))), '42501|edge_gate_required', 'a wrong key is refused');
+select set_config('request.headers', '{"x-seduh-edge-key":"t098-edge-key"}', true);
+select is(t098.run_as('nonadmin', format('select public.admin_seduh_feed_approve(%L, 1, 1)', t098.u(310))), '42501|admin_required', 'the right key does not make a non-admin an admin');
+select is(t098.run_as('admin_stale_totp', format('select public.admin_seduh_feed_approve(%L, 1, 1)', t098.u(310))), '42501|admin_mfa_required', 'the right key does not excuse a stale second factor');
+select is(t098.run_as('admin_ok', format('select public.admin_seduh_feed_approve(%L, 5, 1)', t098.u(310))), '22023|feed_plan_changed', 'numbers that do not match the plan are refused');
+select is((select state from app.seduh_feed_queue where result_id = t098.u(310)), 'queued', '...and nothing ran');
+select is(t098.run_as('admin_ok', format('select public.admin_seduh_feed_approve(%L, 1, 1)', t098.u(310))), 'ok', 'with the switch on an admin can approve');
 select is((select count(*)::int from app.seduh_identities where phone_e164 = '+6739800001') || '/' || (select (global_person_id is not null)::text from people where id = t098.u(201)), '1/true',
   'the identity is created and the person linked');
 select is((select state || '/' || processed_via from app.seduh_feed_queue where result_id = t098.u(310)), 'processed/admin', 'the row says an admin ran it');
