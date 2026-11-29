@@ -83,8 +83,13 @@ export function previewSentence(preview) {
 // login; the Worker adds the edge key. A Cloudflare sign-in that ended answers with a redirect or a page, not JSON: that is
 // `access_required`.
 export async function approveQueued(ctx, resultId, preview, fetchImpl = fetch) {
-  const { data: session } = (await ctx.client?.auth?.getSession?.()) ?? {};
-  const token = session?.session?.access_token;
+  let token;
+  try {
+    const { data: session } = (await ctx.client?.auth?.getSession?.()) ?? {};
+    token = session?.session?.access_token;
+  } catch {
+    token = undefined;
+  }
   if (!token) return { error: { hint: 'login_required' } };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), APPROVE_TIMEOUT_MS);
@@ -124,6 +129,8 @@ export async function approveQueued(ctx, resultId, preview, fetchImpl = fetch) {
     ) {
       return { error: { hint: 'access_required', status: response.status } };
     }
+    // a rejected console login (Supabase's own 401 has no stable hint): sign in again
+    if (!hint && response.status === 401) return { error: { hint: 'login_required', status: 401 } };
     return { error: { hint, status: response.status } };
   } catch (thrown) {
     // an aborted or dropped request may or may not have reached the server: say so
@@ -133,6 +140,14 @@ export async function approveQueued(ctx, resultId, preview, fetchImpl = fetch) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Approve creates Seduh IDs, so an error that does not prove the database refused it (no answer, a gateway failure with no
+// stable hint, the Worker's own upstream failure) must never be reported as "nothing was changed".
+export function outcomeUnknown(error) {
+  return Boolean(
+    error?.timedOut || error?.offline || error?.hint === 'upstream_unreachable' || !error?.hint,
+  );
 }
 
 export function mountFeedQueue(ctx) {
@@ -250,7 +265,7 @@ export function mountFeedQueue(ctx) {
       setBusyDisabled(button, false);
       setFeedback(
         feedback,
-        answer.error.timedOut || answer.error.offline
+        outcomeUnknown(answer.error)
           ? 'No answer came back, so it may or may not have gone through. Refresh the list before trying again.'
           : messageFor(answer.error),
         'error',

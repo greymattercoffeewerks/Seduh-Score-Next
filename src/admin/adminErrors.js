@@ -70,7 +70,8 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   method_not_allowed: 'Approve was refused. Reload the page and try again.',
   bad_request:
     'Approve was refused because the request was not valid. Reload the page and try again.',
-  upstream_unreachable: 'The server could not be reached. Nothing was done. Try again.',
+  upstream_unreachable:
+    'The server could not be reached, so this may not have been done. Refresh the list before trying again.',
   account_state_unknown:
     'We could not confirm whether the login was created. Look the email up before trying again.',
 });

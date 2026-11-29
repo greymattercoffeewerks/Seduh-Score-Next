@@ -1,5 +1,5 @@
 // The Seduh ID queue on the admin screen: names and places drawn from the function's answer, Reject after a confirmation,
-// no Approve button anywhere (it is built and switched off), and a gate refusal drawing nothing of its own.
+// Approve only while the owner's switch is on, and a gate refusal drawing nothing of its own.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const confirmDialog = vi.hoisted(() => vi.fn());
@@ -295,6 +295,55 @@ describe('Approve', () => {
     expect(host.querySelector('[data-tone="error"]').textContent).toContain(
       'may or may not have gone through',
     );
+  });
+
+  it('a gateway failure with no hint is reported as maybe done, never as nothing changed', async () => {
+    confirmDialog.mockResolvedValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<html>', { status: 502 })),
+    );
+    mountOn({ admin_seduh_feed_queue: ok([ON]), admin_seduh_feed_preview: ok([PREVIEW]) });
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    const text = host.querySelector('[data-tone="error"]').textContent;
+    expect(text).toContain('may or may not have gone through');
+    expect(text).not.toContain('Nothing was changed');
+    expect(button('Approve').disabled).toBe(false);
+  });
+
+  it('a preview that fails sends nothing and frees the button', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    mountOn({
+      admin_seduh_feed_queue: ok([ON]),
+      admin_seduh_feed_preview: ok([{ to_create: 'x' }]),
+    });
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(button('Approve').disabled).toBe(false);
+  });
+
+  it('a Worker answer that the second factor is stale hands back to the gate check', async () => {
+    confirmDialog.mockResolvedValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response(JSON.stringify({ hint: 'admin_mfa_required' }), { status: 403 }),
+      ),
+    );
+    const onGateRefused = vi.fn();
+    mountOn(
+      { admin_seduh_feed_queue: ok([ON]), admin_seduh_feed_preview: ok([PREVIEW]) },
+      { onGateRefused },
+    );
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    expect(onGateRefused).toHaveBeenCalled();
   });
 
   it('readPreview refuses anything but five whole counts', () => {

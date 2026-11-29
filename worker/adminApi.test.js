@@ -129,9 +129,7 @@ describe('handleApprove', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ identities_created: 2, people_linked: 3 });
     const [url, init] = f.mock.calls.find(([u]) => String(u).includes('/rest/v1/'));
-    expect(url).toBe(
-      'https://db.test/rest/v1/admin_seduh_feed_approve'.replace('/rest/v1/', '/rest/v1/rpc/'),
-    );
+    expect(url).toBe('https://db.test/rest/v1/rpc/admin_seduh_feed_approve');
     expect(init.headers.Authorization).toBe(BEARER);
     expect(init.headers['x-seduh-edge-key']).toBe('edge-secret');
     expect(JSON.parse(init.body)).toEqual({
@@ -139,6 +137,17 @@ describe('handleApprove', () => {
       p_expect_create: 2,
       p_expect_link: 3,
     });
+  });
+
+  it('an upstream gateway failure with no usable body comes back as a status with no hint', async () => {
+    const f = vi.fn(async (url) =>
+      String(url).includes('/cdn-cgi/access/certs')
+        ? new Response(JSON.stringify({ keys: [jwk] }))
+        : new Response('<html>bad gateway</html>', { status: 502 }),
+    );
+    const res = await handleApprove(request(), env, f);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({});
   });
 
   it('passes a refusal on as a status and a stable hint only', async () => {
