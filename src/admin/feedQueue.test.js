@@ -1,12 +1,12 @@
 // The Seduh ID queue on the admin screen: names and places drawn from the function's answer, Reject after a confirmation,
-// no Approve button anywhere (it is built and switched off), and a gate refusal drawing nothing of its own.
+// Approve only while the owner's switch is on, and a gate refusal drawing nothing of its own.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const confirmDialog = vi.hoisted(() => vi.fn());
 vi.mock('../core/feedback.js', async (orig) => ({ ...(await orig()), confirmDialog }));
 
 import {
-  approveQueued,
+  readPreview,
   mountFeedQueue,
   readQueue,
   QUEUE_EMPTY,
@@ -121,6 +121,31 @@ describe('the queue section', () => {
     expect(host.textContent).toContain('Podium rejected.');
   });
 
+  it('draws the stored place of each name, not its position in the list', async () => {
+    mount({
+      admin_seduh_feed_queue: ok([{ ...ROW, podium: [{ position: 2, name: 'Budi Hassan' }] }]),
+    });
+    await queue.load();
+    const li = host.querySelector('.adm-feed-podium li');
+    expect(li.getAttribute('value')).toBe('2');
+  });
+
+  it('after a successful Reject, focus moves to the section heading, not to the page body', async () => {
+    confirmDialog.mockResolvedValue(true);
+    let rows = [ROW];
+    mount({
+      admin_seduh_feed_queue: () => ok(rows),
+      admin_seduh_feed_reject: () => {
+        rows = [];
+        return ok(null);
+      },
+    });
+    await queue.load();
+    button('Reject').click();
+    await flush();
+    expect(document.activeElement).toBe(host.querySelector('#adm-feed-queue-heading'));
+  });
+
   it('cancelling the confirmation rejects nothing', async () => {
     confirmDialog.mockResolvedValue(false);
     const callAdmin = mount({ admin_seduh_feed_queue: ok([ROW]) });
@@ -147,13 +172,190 @@ describe('the queue section', () => {
   });
 });
 
-describe('Approve, built and not shown', () => {
-  it('the helper calls the approve function with the result id and nothing else', async () => {
-    const callAdmin = vi.fn(async () => ok({ identities_created: 1, people_linked: 1 }));
-    const answer = await approveQueued({ callAdmin }, ROW.result_id);
-    expect(callAdmin).toHaveBeenCalledWith('admin_seduh_feed_approve', {
+describe('Approve', () => {
+  const PREVIEW = {
+    to_create: 2,
+    to_link: 3,
+    reused: 1,
+    already_linked: 0,
+    skipped: 1,
+    console_actions: true,
+  };
+  const ON = { ...ROW, console_actions: true };
+  const client = {
+    auth: { getSession: async () => ({ data: { session: { access_token: 'tok-abc' } } }) },
+  };
+  function mountOn(answers, extra = {}) {
+    const callAdmin = vi.fn(async (name) => {
+      const next = answers[name];
+      return typeof next === 'function' ? next() : next;
+    });
+    queue = mountFeedQueue({ callAdmin, client, ...extra });
+    host = document.createElement('div');
+    host.appendChild(queue.element);
+    document.body.appendChild(host);
+    return callAdmin;
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is not drawn while the owner switch is off', async () => {
+    mount({ admin_seduh_feed_queue: ok([ROW]) });
+    await queue.load();
+    expect(button('Approve')).toBeUndefined();
+  });
+
+  it('previews, asks with the names and counts, then posts the same two numbers to the Worker route', async () => {
+    confirmDialog.mockResolvedValue(true);
+    let rows = [ON];
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ identities_created: 2, people_linked: 3 }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const callAdmin = mountOn({
+      admin_seduh_feed_queue: () => ok(rows),
+      admin_seduh_feed_preview: ok([PREVIEW]),
+    });
+    await queue.load();
+    rows = [];
+    button('Approve').click();
+    await flush();
+    expect(callAdmin).toHaveBeenCalledWith('admin_seduh_feed_preview', {
       p_result_id: ROW.result_id,
     });
-    expect(answer.data.identities_created).toBe(1);
+    const asked = confirmDialog.mock.calls[0][0];
+    expect(asked.body).toContain('Ana Putri');
+    expect(asked.body).toContain('Latte Art Throwdown Vol 3');
+    expect(asked.body).toContain('2 new Seduh IDs will be created');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/admin/api/seduh-feed-approve');
+    expect(init.headers.Authorization).toBe('Bearer tok-abc');
+    expect(JSON.parse(init.body)).toEqual({
+      result_id: ROW.result_id,
+      expect_create: 2,
+      expect_link: 3,
+    });
+    expect(callAdmin).not.toHaveBeenCalledWith('admin_seduh_feed_approve', expect.anything());
+    expect(host.textContent).toContain('Podium approved: 2 Seduh IDs created, 3 people linked.');
+  });
+
+  it('declining the confirmation sends nothing', async () => {
+    confirmDialog.mockResolvedValue(false);
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    mountOn({ admin_seduh_feed_queue: ok([ON]), admin_seduh_feed_preview: ok([PREVIEW]) });
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('a Cloudflare login page instead of JSON reads as "sign in again", not as success', async () => {
+    confirmDialog.mockResolvedValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<html>', { status: 403 })),
+    );
+    mountOn({ admin_seduh_feed_queue: ok([ON]), admin_seduh_feed_preview: ok([PREVIEW]) });
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    expect(host.querySelector('[data-tone="error"]').textContent).toContain(
+      'Cloudflare sign-in ended',
+    );
+  });
+
+  it('a refused plan check says nothing was done', async () => {
+    confirmDialog.mockResolvedValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response(JSON.stringify({ hint: 'feed_plan_changed' }), { status: 422 }),
+      ),
+    );
+    mountOn({ admin_seduh_feed_queue: ok([ON]), admin_seduh_feed_preview: ok([PREVIEW]) });
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    expect(host.querySelector('[data-tone="error"]').textContent).toContain('Nothing was done');
+  });
+
+  it('a call that never answered is not reported as failed or done', async () => {
+    confirmDialog.mockResolvedValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('network');
+      }),
+    );
+    mountOn({ admin_seduh_feed_queue: ok([ON]), admin_seduh_feed_preview: ok([PREVIEW]) });
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    expect(host.querySelector('[data-tone="error"]').textContent).toContain(
+      'may or may not have gone through',
+    );
+  });
+
+  it('a gateway failure with no hint is reported as maybe done, never as nothing changed', async () => {
+    confirmDialog.mockResolvedValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<html>', { status: 502 })),
+    );
+    mountOn({ admin_seduh_feed_queue: ok([ON]), admin_seduh_feed_preview: ok([PREVIEW]) });
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    const text = host.querySelector('[data-tone="error"]').textContent;
+    expect(text).toContain('may or may not have gone through');
+    expect(text).not.toContain('Nothing was changed');
+    expect(button('Approve').disabled).toBe(false);
+  });
+
+  it('a preview that fails sends nothing and frees the button', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    mountOn({
+      admin_seduh_feed_queue: ok([ON]),
+      admin_seduh_feed_preview: ok([{ to_create: 'x' }]),
+    });
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(button('Approve').disabled).toBe(false);
+  });
+
+  it('a Worker answer that the second factor is stale hands back to the gate check', async () => {
+    confirmDialog.mockResolvedValue(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response(JSON.stringify({ hint: 'admin_mfa_required' }), { status: 403 }),
+      ),
+    );
+    const onGateRefused = vi.fn();
+    mountOn(
+      { admin_seduh_feed_queue: ok([ON]), admin_seduh_feed_preview: ok([PREVIEW]) },
+      { onGateRefused },
+    );
+    await queue.load();
+    button('Approve').click();
+    await flush();
+    expect(onGateRefused).toHaveBeenCalled();
+  });
+
+  it('readPreview refuses anything but five whole counts', () => {
+    expect(readPreview([PREVIEW])).toEqual({
+      to_create: 2,
+      to_link: 3,
+      reused: 1,
+      already_linked: 0,
+      skipped: 1,
+    });
+    expect(readPreview([{ ...PREVIEW, to_create: -1 }])).toBeNull();
+    expect(readPreview([{ ...PREVIEW, to_link: '3' }])).toBeNull();
+    expect(readPreview(null)).toBeNull();
   });
 });

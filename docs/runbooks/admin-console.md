@@ -72,3 +72,18 @@ extensions.crypt('<temp>', encrypted_password)` proves it took; check first that
   **The console cannot disable or delete anything**
   (organisation, member or login): a throwaway is removed by SQL, and a requested admin function for it is logged in
   ROADMAP.md ("Admin console: disable or delete", 2026-10-22).
+
+## Turning on Seduh ID Approve (owner steps, 2026-11-29)
+
+The Approve button is built and stays hidden until every step below is done. Order matters: the key and the Worker settings first, the switch last.
+
+1. **Pick an edge key**: a long random string (32+ characters). Keep it only in the password manager and the Worker secret below.
+2. **Worker settings** (Cloudflare dashboard, Workers, seduh-score-next, Settings, Variables and secrets):
+   `CF_ACCESS_TEAM_DOMAIN` (the Zero Trust team domain, like `yourteam.cloudflareaccess.com`), `CF_ACCESS_AUD` (the AUD tag of the "Seduh admin" Access application), `SEDUH_EDGE_KEY` (secret, the key from step 1), `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the same public values the site is built with). Missing one makes Approve answer "not set up on the server yet".
+3. **Make sure the Access application covers `/admin/api/*`**: it already covers `/admin*` on all three hostnames, so nothing to change; check that the path really asks for a login in a private window.
+4. **Store the key's hash in the database** (owner SQL, never the key itself):
+   `update app.seduh_feed_mode set console_gate_hash = encode(sha256(convert_to('<the key>', 'UTF8')), 'hex');`
+5. **Push the migration `20261203100000` to the cloud** (separate from merging), then deploy.
+6. **Switch on**: `update app.seduh_feed_mode set console_actions = true;` (switch off again with `false`: the button disappears and the database refuses Approve).
+
+To rotate the key: new key in the Worker secret, then step 4 again. A call straight to Supabase (no Worker) is refused with "Approve only works through the admin page", whatever login it carries.

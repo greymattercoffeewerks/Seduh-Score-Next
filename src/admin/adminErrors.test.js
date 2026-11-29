@@ -28,7 +28,12 @@ function hintsInAdminFunction() {
     join(REPO, 'supabase', 'functions', 'admin-accounts', 'handler.js'),
     'utf8',
   );
-  return new Set([...source.matchAll(/\bhint:\s*'([a-z_]+)'/g)].map((match) => match[1]));
+  // the Approve route's Worker answers its own stable hints too (worker/adminApi.js: fail(status, 'hint'))
+  const worker = readFileSync(join(REPO, 'worker', 'adminApi.js'), 'utf8');
+  return new Set([
+    ...[...source.matchAll(/\bhint:\s*'([a-z_]+)'/g)].map((match) => match[1]),
+    ...[...worker.matchAll(/\bfail\(\d+,\s*'([a-z_]+)'\)/g)].map((match) => match[1]),
+  ]);
 }
 
 // Raised by something the admin console never calls, or never shows as such.
@@ -57,10 +62,6 @@ const NOT_FOR_THE_CONSOLE = {
     'raised only to an API role calling an owner-run Seduh ID feed function; never an admin console call',
   seduh_feed_ids_required:
     'raised only to the database owner running the feed or its undo without result ids; never an admin console call',
-  seduh_feed_mode_off:
-    'raised only to the database owner running the feed while its mode is off; never an admin console call',
-  seduh_feed_console_off:
-    'raised by the console Approve while its owner switch is off; Approve has no button yet (plumbing only)',
   seduh_backfill_owner_only:
     'raised only to an API role calling the owner-run identity backfill; never an admin console call',
   // Archive tick box (T-ARC.3): the organiser's own RPC, never an admin console call.
