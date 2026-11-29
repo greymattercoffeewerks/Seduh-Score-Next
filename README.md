@@ -4,24 +4,30 @@ Competition-management tooling for specialty-coffee events, rebuilt from scratch
 than iterated from the legacy Seduh Score app. Live at
 [www.seduhscore.com](https://www.seduhscore.com/).
 
-**Current release:** v3.4.1 (see [`CHANGELOG.md`](CHANGELOG.md) for what each release
-shipped). Cup Taster has run a real event (4 October 2026).
+**Current release:** v4.38.0, "Kiarong" (see [`CHANGELOG.md`](CHANGELOG.md) for what each
+release shipped, and [`STATUS.md`](STATUS.md) for where things stand today). Cup Taster, BTC and
+Throwdown are live formats and have run real events.
 
 ## What's in it
 
-| Surface                             | Status                | Where                                                                                |
-| ----------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
-| **Cup Taster**                      | Live                  | `src/formats/cup-taster/`: roster to champion, timing, scoring, live surfaces        |
-| **BTC** (Barista Team Championship) | Live (2026-09-23)     | `src/formats/btc/`: setup, matches, standings, bracket                               |
-| Throwdown, Liga Seduh               | Planned, not started  | `src/formats/throwdown/`, `src/formats/liga-seduh/`                                  |
-| **Guess the Bean**                  | Live (Community tool) | `src/community/guess-the-bean/`, plus an Android widget in `android/`                |
-| **Competition Timer**               | Live (Community tool) | `src/tools/timer/`: no auth, no Supabase                                             |
-| **Brew Planner**                    | Live (Community tool) | `src/tools/brew-planner/`: batch-brew run-sheet, no auth, no Supabase                |
-| **Random Selector**                 | Live (Community tool) | `src/tools/random-selector/`: split-flap draw tool, no auth, no Supabase             |
-| Marketing & trust pages             | Live                  | `src/marketing/`: landing, Tour, Pricing, About, Contact, Privacy, Terms, Neutrality |
-| Operator console                    | Live, unlinked        | `src/admin/`: MFA-gated, audited organisation provisioning (see its `CLAUDE.md`)     |
+| Surface                             | Status                | Where                                                                                    |
+| ----------------------------------- | --------------------- | ---------------------------------------------------------------------------------------- |
+| **Cup Taster**                      | Live                  | `src/formats/cup-taster/`: roster to champion, timing, scoring, live surfaces            |
+| **BTC** (Barista Team Championship) | Live (2026-09-23)     | `src/formats/btc/`: setup, matches, standings, bracket                                   |
+| **Throwdown**                       | Live                  | `src/formats/throwdown/`: 1v1 knockout, judges' votes, redemption round, bracket plan    |
+| Liga Seduh                          | Planned, not started  | `src/formats/liga-seduh/`                                                                |
+| **Seduh ID**                        | Live                  | `/id/`: a person's own record, public profile, country pages (behind a switch)           |
+| **Guess the Bean**                  | Live (Community tool) | `src/community/guess-the-bean/`, plus an Android widget in `android/`                    |
+| **Competition Timer**               | Live (Community tool) | `src/tools/timer/`: no auth, no Supabase                                                 |
+| **Brew Planner**                    | Live (Community tool) | `src/tools/brew-planner/`: batch-brew run-sheet, no auth, no Supabase                    |
+| **Random Selector**                 | Live (Community tool) | `src/tools/random-selector/`: split-flap draw tool, no auth, no Supabase                 |
+| **Throwdown Bracket Planner**       | Live (Community tool) | `src/community/throwdown-planner/`: plan a bracket before the event, no auth             |
+| Marketing & trust pages             | Live                  | `src/marketing/`: landing, Tour, Pricing, About, Contact, Privacy, Terms, Neutrality     |
+| Operator console                    | Live, unlinked        | `src/admin/`: MFA-gated, audited organisation provisioning and the Seduh ID review queue |
+| Behind the Seduh                    | Live                  | `/bts/`: the public build log, kept current each release                                 |
 
-Every format shares the format-agnostic modules in `src/core/`, including ranking,
+Many organisations share one database, each seeing only its own data (tenancy is enforced in the
+database, not the app). Every format shares the format-agnostic modules in `src/core/`, including ranking,
 advancement, time clamping, the registry, the offline outbox and IndexedDB mirror, live
 publishing, and the viewer shell. Organisers can keep working offline. Projector and
 phone views update live through Supabase Realtime, and public results include an
@@ -35,10 +41,14 @@ append-only scoring record.
 | `/app/`                                                        | Organiser console (sign-in required) and `#/live/*` viewers |
 | `/tour/`                                                       | Public format tour                                          |
 | `/results/`                                                    | Public results archive                                      |
+| `/id/`                                                         | Seduh ID: person pages, `/id/me/` and country pages         |
+| `/bts/`                                                        | Behind the Seduh, the build log                             |
+| `/admin/`                                                      | Operator console (not linked; MFA and an access gate)       |
 | `/community/`                                                  | Community hub                                               |
 | `/tools/timer/`                                                | Competition Timer                                           |
 | `/tools/brew-planner/`                                         | Brew Planner (batch-brew run-sheet and Cambro cheat sheet)  |
 | `/tools/random-selector/`                                      | Random Selector (split-flap draw tool)                      |
+| `/tools/throwdown-planner/`                                    | Throwdown Bracket Planner                                   |
 | `/guess-the-bean/`                                             | Guess the Bean (plus `play/` and `display/`)                |
 | `/pricing/`                                                    | Pricing and plans                                           |
 | `/about/`, `/contact/`, `/privacy/`, `/terms/`, `/neutrality/` | Trust pages                                                 |
@@ -58,7 +68,7 @@ Vite with vanilla ES modules (no framework), and Supabase for Postgres, Auth, Re
 and Storage. Every table sits behind RLS, and schema changes go through forward-only
 migrations. The project uses ESLint (with four custom rules in `eslint-rules/`) and
 Prettier, Vitest for unit tests, pgTAP for database tests, and Playwright for end-to-end
-tests. Two Supabase Edge Functions (`team-accounts`, `admin-accounts`) live in
+tests. Three Supabase Edge Functions (`team-accounts`, `admin-accounts`, `seduh-claim`) live in
 `supabase/functions/`. Cloudflare Workers with Static Assets deploys automatically on
 every merge to `main`.
 
@@ -97,6 +107,7 @@ database (`db:reset`, Playwright) takes a lock first, so parallel sessions queue
 | `npm run test:watch`              | Vitest in watch mode                                     |
 | `npm run test:e2e`                | Playwright (projects in `playwright.config.js`)          |
 | `npm run check:admin-leak`        | Fail if the operator console leaked into a public bundle |
+| `npm run check:docs`              | Check the size budgets and links of the docs             |
 | `npm run lint`                    | ESLint                                                   |
 | `npm run format` / `format:check` | Prettier                                                 |
 | `npm run db:reset`                | Reset the local Supabase database (waits for the lock)   |
@@ -128,7 +139,10 @@ need it.
 - [`Handoffs and Specs/SEDUH-NEXT-HANDOFF.md`](<Handoffs and Specs/SEDUH-NEXT-HANDOFF.md>):
   the frozen original spec, covering vocabulary, schema, the permission model and the
   build plan.
-- [`ROADMAP.md`](ROADMAP.md): current phase status and known open items.
+- [`STATUS.md`](STATUS.md): one page on where we are, what is in flight and what is blocked.
+- [`ROADMAP.md`](ROADMAP.md): the live programme; open items are in `docs/backlog/`.
+- [`docs/versioning.md`](docs/versioning.md): how versions and place names are chosen.
+- [`docs/runbooks/`](docs/runbooks/): operator steps (admin console, provisioning and deploy, local e2e).
 - [`CHANGELOG.md`](CHANGELOG.md): what shipped, in what order, and why.
 - [`CONVENTIONS.md`](CONVENTIONS.md): how this codebase builds things day to day.
 - [`CLAUDE.md`](CLAUDE.md) and the directory-scoped `CLAUDE.md` files: orientation and
