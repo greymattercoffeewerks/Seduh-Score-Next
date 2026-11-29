@@ -135,7 +135,7 @@ select is(t098.run_as('nonadmin', format('select public.admin_seduh_feed_approve
 select is(t098.run_as(k, format('select * from public.admin_seduh_feed_preview(%L)', t098.u(310))), e, 'preview as ' || k || ' -> ' || e)
 from (values ('anon', '42501|'), ('nonadmin', '42501|admin_required'), ('admin_stale_totp', '42501|admin_mfa_required'), ('admin_ok', 'ok')) as t(k, e);
 select is(t098.run_as('admin_ok', 'select * from public.admin_seduh_feed_preview(gen_random_uuid())'), '22023|feed_not_queued', 'a preview of an id that is not queued is refused');
-select is((select to_create || '/' || to_link || '/' || reused || '/' || already_linked || '/' || skipped from app.seduh_feed_preview_counts(t098.u(310))), '1/1/0/0/0',
+select is((select to_create || '/' || to_link || '/' || reused || '/' || already_linked || '/' || skipped from app.admin_feed_preview_counts(t098.u(310))), '1/1/0/0/0',
   'the plan for the Alpha podium: one identity to create, one person to link');
 select is((select count(*)::int from app.seduh_identities where phone_e164 = '+6739800001'), 0, 'a preview wrote nothing');
 

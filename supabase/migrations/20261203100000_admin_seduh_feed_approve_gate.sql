@@ -17,14 +17,14 @@
 --
 --   * app.seduh_feed_mode.console_gate_hash   sha256 hex of the edge key; owner SQL only; null = Approve refused (edge_gate_unset).
 --   * app.require_edge_gate()                 the header check (internal, no grant).
---   * app.seduh_feed_preview_counts(uuid)     the plan as counts (internal, no grant).
+--   * app.admin_feed_preview_counts(uuid)     the plan as counts (internal, no grant).
 --   * public.admin_seduh_feed_preview(uuid)   read: counts for one queued result (admin gate; no name, phone or id).
 --   * public.admin_seduh_feed_approve(uuid, integer, integer)   replaces the one-argument version.
 --
 -- rollback (this order):
 --   drop function if exists public.admin_seduh_feed_approve(uuid, integer, integer);
 --   drop function if exists public.admin_seduh_feed_preview(uuid);
---   drop function if exists app.seduh_feed_preview_counts(uuid);
+--   drop function if exists app.admin_feed_preview_counts(uuid);
 --   drop function if exists app.require_edge_gate();
 --   alter table app.seduh_feed_mode drop column console_gate_hash;
 --   (then re-run the admin_seduh_feed_approve(uuid) definition of 20261202120000_admin_seduh_feed_queue.sql)
@@ -68,7 +68,7 @@ revoke all on function app.require_edge_gate() from public, anon, authenticated,
 
 -- ============ the plan as counts ============
 
-create or replace function app.seduh_feed_preview_counts(p_result_id uuid)
+create or replace function app.admin_feed_preview_counts(p_result_id uuid)
 returns table (to_create integer, to_link integer, reused integer, already_linked integer, skipped integer)
 language sql
 stable
@@ -82,7 +82,7 @@ as $$
          (count(*) filter (where pl.class <> 'eligible'))::integer
     from app.seduh_feed_plan_internal(array[p_result_id]) pl;
 $$;
-revoke all on function app.seduh_feed_preview_counts(uuid) from public, anon, authenticated, service_role;
+revoke all on function app.admin_feed_preview_counts(uuid) from public, anon, authenticated, service_role;
 
 -- ============ preview (read only) ============
 
@@ -103,7 +103,7 @@ begin
   return query
   select c.to_create, c.to_link, c.reused, c.already_linked, c.skipped,
          coalesce((select m.console_actions from app.seduh_feed_mode m), false)
-    from app.seduh_feed_preview_counts(p_result_id) c;
+    from app.admin_feed_preview_counts(p_result_id) c;
 end;
 $$;
 revoke all on function public.admin_seduh_feed_preview(uuid) from public, anon, authenticated, service_role;
@@ -143,7 +143,7 @@ begin
   end if;
 
   -- what the admin confirmed must be what runs: a plan that moved since the preview (a person's phone or link changed) is refused
-  select * into v_counts from app.seduh_feed_preview_counts(p_result_id);
+  select * into v_counts from app.admin_feed_preview_counts(p_result_id);
   if p_expect_create is distinct from v_counts.to_create or p_expect_link is distinct from v_counts.to_link then
     raise exception 'the plan changed since the preview' using errcode = '22023', hint = 'feed_plan_changed';
   end if;
