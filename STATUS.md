@@ -1,20 +1,20 @@
 # Status — read this first
 
-_As of 2026-11-28, app version 4.37.0, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-11-29, app version 4.37.1, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
-- **Seduh ID Approve button** (4.37.0, live but OFF): owner setup owed (runbook "Turning on Seduh ID Approve"). **Admin queue and People tidy-up** (4.36.0): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
+- **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and its audit row. **Admin queue and People tidy-up** (4.36.0): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
 - **Throwdown bracket preview** (4.34.0, live; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
 - **Throwdown redemption (TD.3)** (4.33.0, live).
 - **Share result to a story** (4.32.0, live): Results page Share button. Owed: phone check.
 - **Phone results** (4.31.1), **left menu** (4.31.0) and **demo people** (4.31.0) are live.
 - **Guided tours** (PR #588): reusable tour, first on Throwdown setup.
 - **In flight:** PR #580 demo data for test events; its migration `20261202100000` is NOT in the cloud (owner's OK first).
-- **Open owner decisions:** surface Approve and set `app.seduh_feed_mode.console_actions` (not yet; Cloudflare hardening first). 4.36.0 reviews incomplete (CHANGELOG).
-- **BTC night dashboard, Phase 1** (4.30.0, live): night switch, Needs you list, run strip, standings draft preview.
-- **Petrol Figma review fixes** (4.29.0): stage text passes 4.5:1; a "Connection lost" bar keeps results on screen; Timer Reset asks first. Owed: venue and TV check.
+- **Open:** 4.36.0 reviews incomplete (CHANGELOG). The Vol 3 results note was lost on a republish; a separate thread restores it.
+- **BTC night dashboard, Phase 1** (4.30.0): night switch, Needs you, run strip, draft standings.
+- **Petrol Figma review fixes** (4.29.0): stage text passes 4.5:1; a "Connection lost" bar keeps results on screen; Timer Reset asks first. Venue check dropped (covered by Throwdown).
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is not started.
 - **Tenancy** (many organisations, one database) done 2026-10-14. **Admin console** live in the cloud since 2026-10-17.
 - **Gating:** three keys enforced for the Brunei organisation since 2026-11-02 (`cup_taster_participants`, `events_open`,
@@ -22,13 +22,13 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
   has published nothing yet.
 - **Organiser home** (`#/events` rebuild): live as 4.17.0; its migration is in the cloud. Owner's real-device check owed.
 - **Country pages** (4.10.2): live, data in the cloud. Board only: `noindex`, unlinked, `COUNTRY_PAGES_PUBLIC` false.
-- **Petrol Kaizen P4 to P6** are live; tablet and iPad checks owed.
+- **Petrol Kaizen P4 to P6** live; tablet and iPad checks owed.
 - **Cloud database:** every migration on `main` is in the cloud (owner-confirmed 2026-11-28, incl. `20261202110000` and `20261202120000`).
-- **Random Selector redesign** (4.21.0, 4.22.0). Owed: the owner's 16:9 and tablet check.
+- **Random Selector redesign** (4.21.0, 4.22.0): 16:9 and tablet check owed.
 - **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event. Owed: the owner's tablet test event.
 - **Throwdown joins Seduh ID** (released as **4.24.0**, #527 to #529; CHANGELOG 4.24.0). Owed: the owner to confirm that "This isn't
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.
-- **Throwdown vote cap** (4.25.1): a match takes no more taps than judges, plus one tie-break vote when level. In the cloud.
+- **Throwdown vote cap** (4.25.1): taps capped at the judge count, plus one tie-break.
 - **Throwdown competitor Edit** (4.25.0), **projector on the shared kit** (4.26.0), **dashboard B and C** (4.28.0): tablet and TV checks owed.
 - **Throwdown undo and offline vote screen** (4.27.0): undo a confirmed match; the event screen survives a dropped connection. Migration in the cloud. Owed: the owner's tablet check before 27 Nov.
 - **Open, not merged** (check `CHANGELOG.md`): password recovery D-PW2 to D-PW8 not started. Organiser branding

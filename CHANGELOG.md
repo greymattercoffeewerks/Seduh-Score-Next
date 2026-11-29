@@ -7,6 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Behind the Seduh brought up to 4.37.0, kb-sync · 4.37.1 · 2026-11-29
+
+- **What.** `/bts/` said v4.34.0. One new Kiarong chapter, "Plan a bracket, tidy the people list, and a review queue for Seduh IDs" (4.34.0 to 4.37.0, six entries: Plan the event, the free Bracket Planner, the results page NaN fix, People Tidy up, the Seduh ID review queue, Approve). Approve is shown as not live ("behind a switch"), since the page cannot know the switch state. Scoreboard v4.37.1, 77 entries, 11 Kiarong chapters.
+- **kb-sync.** `STATUS.md`: version 4.37.1; Approve now sits behind the Cloudflare Access edge gate and the owner reports `console_actions` is on (relayed 2026-11-29, not checked in the database by this session; a first real Approve and its audit row are still owed); the "surface Approve" owner decision is closed; the Petrol 4.29.0 venue and TV check is dropped as covered by Throwdown; the Vol 3 results note was found lost on a republish (the 4.34.1 entry says a republish drops it) and a separate thread restores it.
+- **Files.** `bts/index.html`, `STATUS.md`, `CHANGELOG.md`, `package.json`, `package-lock.json`. No code, migration or cloud change.
+- **Version.** Patch: copy and docs; the CI gate needs a bump because an `.html` file changed.
+- **Reviews.** `btsPage.test.js` (25 pass) and `check:docs`. No reviewer run: copy only.
+
 ## Admin Seduh ID Approve button · 4.37.0 · 2026-11-29
 
 **Status: released in 4.37.0 (minor: a new capability for the operator, hidden until the owner flips its switch). Migration `20261203100000` is in the cloud (applied from the owner's PC session 2026-11-29).** The Approve button on the admin Seduh ID queue (PR #598). `app.seduh_feed_mode.console_actions` is still false and no edge key hash is stored until the owner does so.
