@@ -1,11 +1,11 @@
 # Status — read this first
 
-_As of 2026-11-28, app version 4.36.0, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-11-28, app version 4.37.0, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
-- **Admin Seduh ID queue and People tidy-up** (4.36.0, live 2026-11-28): Reject on the queue; Approve built but OFF. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
+- **Seduh ID Approve button** (4.37.0, live but OFF): owner setup owed (runbook "Turning on Seduh ID Approve"). **Admin queue and People tidy-up** (4.36.0): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
 - **Throwdown bracket preview** (4.34.0, live; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
 - **Throwdown redemption (TD.3)** (4.33.0, live): migration in the cloud.
 - **Share result to a story** (4.32.0, live): Results page Share button. Owed: phone check.

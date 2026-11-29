@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin Seduh ID Approve button · 4.37.0 · 2026-11-29
+
+**Status: released in 4.37.0 (minor: a new capability for the operator, hidden until the owner flips its switch). Migration `20261203100000` is in the cloud (applied from the owner's PC session 2026-11-29).** The Approve button on the admin Seduh ID queue (PR #598). `app.seduh_feed_mode.console_actions` is still false and no edge key hash is stored until the owner does so.
+
+- **What it does.** With the switch on, each queued podium shows Approve: a preview (how many Seduh IDs would be created and how many people linked), a confirmation naming event, organisation and podium, then the run. The people it links are checked again: if the two counts changed since the preview, nothing runs (`feed_plan_changed`).
+- **How it is protected.** The browser calls the Worker route `/admin/api/seduh-feed-approve` (under `/admin`, so Cloudflare Access covers it); the Worker verifies the Access token (RS256, audience, issuer, expiry), checks the Origin, then forwards the admin's own Supabase login plus the secret `x-seduh-edge-key`. The database requires that key's hash (`app.seduh_feed_mode.console_gate_hash`, `app.require_edge_gate()`) on top of the admin gate (aal2, TOTP under 60 minutes, live session) and the switch. A call straight to Supabase is refused (`edge_gate_required`).
+- **Database.** `admin_seduh_feed_preview(uuid)`, `admin_seduh_feed_approve(uuid, integer, integer)` (replaces the one-argument version), `app.require_edge_gate()`, `app.admin_feed_preview_counts(uuid)`, column `console_gate_hash`. Runbook: `docs/runbooks/admin-console.md`, "Turning on Seduh ID Approve".
+- **Reviews.** security-reviewer: 0 Important; one unverified nit (the plan check compares counts, not each person; wording softened). schema-guardian: clean (rollback reasoned, not run). code-reviewer: one Important fixed (a gateway failure was reported as "nothing changed"), plus nits fixed. ui-accessibility-reviewer: nits fixed (button stays off after an unknown outcome; success shown if the list reload fails); a nit left (the shared confirm dialog's confirm button is red, `core/feedback.js`). pgTAP: CI green; the first CI run caught test 071's pinned function list, fixed by renaming the helper. Playwright e2e 227/227 on the owner's PC before the rename.
+- **Owed.** The owner: rotate and store the edge key, flip the switch, then a first real Approve on one podium (and check the audit log row). A 360px check of the queue row with both buttons.
+
+---
+
 ## Tidy up the People list: remove people who are in no event · 4.36.0 · 2026-11-28
 
 **Status: released in 4.36.0 (live on `main` 2026-11-28). Migration `20261202110000` applied to the cloud project (confirmed by the owner from their PC session).** Deleting a test event removes its entries but not the names, because a person belongs to the organisation. A real organisation (BSRC) kept throwaway names this way, and only SQL could remove them.
