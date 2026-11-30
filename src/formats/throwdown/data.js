@@ -22,6 +22,7 @@ export const TD_OPERATIONS = Object.freeze({
   saveSheet: 'td_save_score_sheet',
   confirmScored: 'td_confirm_scored_match',
   reopen: 'td_reopen_match',
+  confirmSolo: 'td_confirm_solo',
 });
 
 // A plain select returns at most the API's row limit (1000 here), which a large event's vote rows can pass: a
@@ -77,7 +78,7 @@ export async function loadThrowdown(eventId, client = getSupabase()) {
     readAll(
       client,
       'td_matches',
-      'id, round_id, position, result_kind, confirmed_at, walkover_winner_position',
+      'id, round_id, position, result_kind, confirmed_at, walkover_winner_position, solo, solo_outcome, solo_reason',
       eventId,
     ),
     readAll(client, 'td_slots', 'id, match_id, position, entry_id', eventId),
@@ -226,6 +227,15 @@ export const reopenMatch = ({ orgId, matchId, expectedWinnerSlotId = null }, han
     handlers,
   );
 
+// Decide a solo round (the solo round module, soloRound.js): outcome 'advanced' (the brewer goes through) or 'failed' with one
+// of the event's own reasons. The database checks the outcome against the event's settings (td_solo_*).
+export const confirmSolo = ({ orgId, matchId, outcome, reason = null }, handlers) =>
+  submit(
+    TD_OPERATIONS.confirmSolo,
+    { p_org_id: orgId, p_match_id: matchId, p_outcome: outcome, p_reason: reason },
+    handlers,
+  );
+
 export const recordWalkover = ({ orgId, matchId, winnerSlotId }, handlers) =>
   submit(
     TD_OPERATIONS.walkover,
@@ -269,6 +279,7 @@ export async function pendingSnapshot() {
     } else if (
       op.type === TD_OPERATIONS.confirm ||
       op.type === TD_OPERATIONS.confirmScored ||
+      op.type === TD_OPERATIONS.confirmSolo ||
       op.type === TD_OPERATIONS.walkover
     ) {
       forMatch(payload.p_match_id).decisionQueued = true;

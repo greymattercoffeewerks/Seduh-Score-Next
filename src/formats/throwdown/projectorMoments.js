@@ -122,6 +122,7 @@ export function roundSetTitle(label) {
 
 function pairingText(match) {
   const [a, b] = match.sides;
+  if (match.solo) return `${a.name ?? TO_BE_DECIDED} · Solo round`;
   return b
     ? `${a.name ?? TO_BE_DECIDED} vs ${b.name ?? TO_BE_DECIDED}`
     : `${a.name ?? TO_BE_DECIDED} · Bye`;

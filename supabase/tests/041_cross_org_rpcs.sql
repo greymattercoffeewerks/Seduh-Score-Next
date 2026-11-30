@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(120);
+select plan(122);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -156,7 +156,8 @@ insert into e1.rpc (name, sql, org_only) values
   ('td_record_walkover', 'select public.td_record_walkover(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62), e1.u(''%'',63))', false),
   ('td_save_score_sheet', 'select public.td_save_score_sheet(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62), e1.u(''%'',63), 1, ''{"1": {}}''::jsonb)', false),
   ('td_confirm_scored_match', 'select public.td_confirm_scored_match(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62), 1, null)', false),
-  ('td_reopen_match', 'select public.td_reopen_match(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62))', false);
+  ('td_reopen_match', 'select public.td_reopen_match(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62))', false),
+  ('td_confirm_solo', 'select public.td_confirm_solo(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62), ''advanced'', null)', false);
 
 update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link');
 -- Where the organisation's own call is stopped by a LATER rule of the function (the fixture is a pending heat, an
@@ -174,6 +175,7 @@ update e1.rpc set own_expect = case name
   when 'record_btc_tiebreak'         then 'P0001: record_btc_tiebreak: a tie-break applies to knockout matches only'
   when 'record_heat_time'            then 'P0002: CONFLICT: heat .* is pending now, expected timing'
   when 'td_confirm_match'            then 'P0001: td_confirm_match: the votes are level'
+  when 'td_confirm_solo'             then 'P0001: td_confirm_solo: this match is not a solo round'
   when 'td_save_score_sheet'         then 'P0001: td_save_score_sheet: this match is decided by taps, not by scoresheets'
   when 'td_confirm_scored_match'     then 'P0001: td_confirm_scored_match: this match is decided by taps, not by scoresheets'
   when 'load_demo_roster'            then 'P0001: load_demo_roster: demo roster is only available for Cup Taster and Throwdown events'
@@ -184,7 +186,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 51, 'the matrix covers 51 RPCs');
+select is((select count(*)::int from e1.rpc), 52, 'the matrix covers 52 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

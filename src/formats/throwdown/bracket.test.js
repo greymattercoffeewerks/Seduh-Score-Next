@@ -210,6 +210,74 @@ describe('deriveBracket', () => {
   });
 });
 
+describe('deriveBracket: solo round', () => {
+  const soloBracket = (extra = {}) =>
+    deriveBracket({
+      rounds: [round('r1', 1)],
+      matches: [
+        match('m1', 'r1', 1, { result_kind: 'votes', confirmed_at: 't' }),
+        match('m2', 'r1', 2, { solo: true, ...extra }),
+      ],
+      slots: [
+        slot('s1', 'm1', 1, 'eA'),
+        slot('s2', 'm1', 2, 'eB'),
+        slot('s3', 'm2', 1, 'eC'),
+        slot('s4', 'm2', 2, null),
+      ],
+      votes: [...taps('s1', 1, 'm1'), ...taps('s2', 2, 'm1')],
+      entries,
+    });
+
+  it('waits for the organiser: pending, listed in soloMatches, no winner', () => {
+    const b = soloBracket();
+    const m = b.rounds[0].matches[1];
+    expect(m).toMatchObject({ isSolo: true, soloPending: true, decided: false, soloOutcome: null });
+    expect(b.soloMatches.map((x) => x.id)).toEqual(['m2']);
+    expect(m.winnerSlotId).toBeNull();
+  });
+
+  it('a brewer who went through is the winner of their match', () => {
+    const b = soloBracket({ result_kind: 'solo', solo_outcome: 'advanced', confirmed_at: 't' });
+    const m = b.rounds[0].matches[1];
+    expect(m).toMatchObject({ decided: true, soloPending: false, soloOutcome: 'advanced' });
+    expect(m.winnerSlotId).toBe('s3');
+    expect(b.soloMatches).toEqual([]);
+  });
+
+  it('a failed brewer has no winner and keeps the reason for the console', () => {
+    const b = soloBracket({
+      result_kind: 'solo',
+      solo_outcome: 'failed',
+      solo_reason: 'Over time',
+      confirmed_at: 't',
+    });
+    const m = b.rounds[0].matches[1];
+    expect(m).toMatchObject({ decided: true, soloOutcome: 'failed', soloReason: 'Over time' });
+    expect(m.winnerSlotId).toBeNull();
+  });
+
+  it('a failed solo that leaves one brewer standing makes them champion with no runner-up', () => {
+    const b = soloBracket({
+      result_kind: 'solo',
+      solo_outcome: 'failed',
+      solo_reason: 'Over time',
+      confirmed_at: 't',
+    });
+    expect(b.champion).toBe('B');
+    expect(b.runnerUp).toBeNull();
+    expect(b.complete).toBe(true);
+  });
+
+  it('has no champion while the solo round is still waiting', () => {
+    expect(soloBracket().champion).toBeNull();
+  });
+
+  it('a normal match is never solo', () => {
+    const m = soloBracket().rounds[0].matches[0];
+    expect(m).toMatchObject({ isSolo: false, soloPending: false, soloOutcome: null });
+  });
+});
+
 describe('roundLabel', () => {
   it('names rounds from the matches that exist', () => {
     expect(roundLabel({ phase: 'main' }, 1, 3)).toBe('Final');

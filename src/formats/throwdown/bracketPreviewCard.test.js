@@ -97,7 +97,7 @@ describe('the card', () => {
     const shown = card({ plan: { open: true, entrants: 12, thirdPlace: null } });
     shown.node.querySelector('[aria-expanded]').click();
     expect(shown.calls).toEqual([
-      { open: false, entrants: null, thirdPlace: null, redemption: null },
+      { open: false, entrants: null, thirdPlace: null, redemption: null, byeStyle: null },
     ]);
     const count = shown.node.querySelector('[data-focus-key="td-plan-count"]');
     count.value = '99';

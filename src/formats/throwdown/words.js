@@ -1,12 +1,21 @@
 // Throwdown's wording: the one place its refusals and result words are written, so a console screen, the phone and
 // the projector say the same thing. Refusals are chosen by the database's stable hint, never by its text.
 import { describeError } from '../../core/errors.js';
+import { SOLO_WORDS, soloResultLine } from './soloRound.js';
 
 const REFUSALS = {
   td_votes_level: 'The votes are level. Take another vote before confirming.',
   td_votes_incomplete: 'Not every judge has voted yet. Confirm once all the judges are in.',
   td_match_decided: 'That match has already been decided.',
   td_match_bye: 'A bye has no result to undo.',
+  td_match_solo:
+    'A solo round takes no votes or scoresheets. Record whether the brewer went through.',
+  td_match_not_solo: 'That match is not a solo round.',
+  td_solo_outcome_invalid: 'Choose whether the brewer went through or failed the solo round.',
+  td_solo_elimination_off: 'This event does not eliminate brewers on a solo round.',
+  td_solo_reason_invalid: 'Choose one of the reasons set up for this event.',
+  td_solo_invalid:
+    'A solo round that can be failed needs 1 to 8 reasons of up to 40 characters each, such as “Over time”.',
   td_next_round_started:
     'The next round has already started, so this result can no longer be undone.',
   td_third_place_changed:
@@ -71,6 +80,7 @@ export const RESULT_WORDS = Object.freeze({
   walkover: 'Walkover',
   bye: 'Bye',
   scores: 'Scoresheets',
+  solo: SOLO_WORDS.noun,
 });
 
 // The rounds a scoresheet can decide, by the role the bracket gives them (roundRole.js).
@@ -94,6 +104,8 @@ export function resultLine(match) {
   if (match.resultKind === 'walkover') return RESULT_WORDS.walkover;
   if (match.resultKind === 'bye') return RESULT_WORDS.bye;
   if (match.resultKind === 'scores') return RESULT_WORDS.scores;
+  // the console's line says why a failed brewer is out; public surfaces use soloPublicLine and never the reason
+  if (match.resultKind === 'solo') return soloResultLine(match);
   if (match.resultKind === 'votes') {
     const seated = match.sides.filter((s) => s.entryId);
     // a group of three or four: every brewer's votes, most first ("2 to 1 to 0")
@@ -110,6 +122,11 @@ export function resultLine(match) {
 
 // The title of a match: "A vs B"; a redemption group is "Group 2: A, B and C" (a group is not a duel).
 export function matchTitle(match) {
+  // a solo round has one brewer: "P3 (solo round)", never "P3 vs To be decided"
+  if (match.isSolo) {
+    const solo = match.sides.find((s) => s.entryId);
+    return `${solo?.name ?? 'To be decided'} (${SOLO_WORDS.noun.toLowerCase()})`;
+  }
   const names = match.sides.map((s) => s.name ?? (match.isBye ? 'Bye' : 'To be decided'));
   if (match.isPool) return `Group ${match.position}: ${listWords(names)}`;
   return names.join(' vs ');

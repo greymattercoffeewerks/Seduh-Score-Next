@@ -97,6 +97,52 @@ describe('assembleThrowdownPayload', () => {
     expect(p.recent.map((m) => m.id)).toEqual(['m1']);
   });
 
+  it('a solo round shows only through or out on the public payload, never the reason', () => {
+    const solo = (extra) =>
+      deriveBracket({
+        ...base,
+        matches: [
+          base.matches[0],
+          {
+            id: 'm2',
+            round_id: 'r1',
+            position: 2,
+            solo: true,
+            result_kind: null,
+            confirmed_at: null,
+            walkover_winner_position: null,
+            ...extra,
+          },
+        ],
+        slots: [
+          ...base.slots.slice(0, 2),
+          { id: 's3', match_id: 'm2', position: 1, entry_id: 'eC' },
+          { id: 's4', match_id: 'm2', position: 2, entry_id: null },
+        ],
+      });
+    const pub = (b) =>
+      assembleThrowdownPayload({ event: { name: 'x' }, bracket: b, activeCount: 3 });
+    const open = pub(solo({})).rounds[0].matches[1];
+    expect(open).toMatchObject({ solo: true });
+    expect(open.sides).toHaveLength(1);
+    expect(open.soloOutcome).toBeUndefined();
+    const failed = pub(
+      solo({
+        result_kind: 'solo',
+        solo_outcome: 'failed',
+        solo_reason: 'Wrong artwork',
+        confirmed_at: 't',
+      }),
+    );
+    expect(failed.rounds[0].matches[1]).toMatchObject({ solo: true, soloOutcome: 'failed' });
+    expect(JSON.stringify(failed)).not.toContain('Wrong artwork');
+    expect(failed.recent.map((m) => m.id)).toEqual(['m1']);
+  });
+
+  it('has no solo key anywhere when the module is off', () => {
+    expect(JSON.stringify(payload)).not.toMatch(/solo/i);
+  });
+
   it('is in the setup phase before the draw', () => {
     const p = assembleThrowdownPayload({
       event: { name: 'x' },

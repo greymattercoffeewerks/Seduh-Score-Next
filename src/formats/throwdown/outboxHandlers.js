@@ -18,5 +18,6 @@ export const throwdownOperationLabels = {
   td_save_score_sheet: 'saving a scoresheet',
   td_confirm_scored_match: 'confirming a scored match',
   td_reopen_match: 'undoing a match result',
+  td_confirm_solo: 'recording a solo round',
   publish_throwdown_live_session: 'updating the live display',
 };
