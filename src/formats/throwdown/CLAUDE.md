@@ -102,7 +102,17 @@ brewer in order). Read-only, nothing saved or sent.
   choice. Fixture cases with a redemption setup are played out by pgTAP `096`, groups included (slot 1 wins each).
 - **Also on the event dashboard** (4.34.2): the same card, built from the saved settings, under the Next step card until the draw; it passes `setupHint: ''` and links to Matches.
 - **Guided tours** (2026-11-28): `tours.js` holds the words for the setup tour (Matches page) and the short dashboard tour; the engine is `core/tour.js`. A tour step points at a `data-tour` attribute: keep `td-preview` and `td-plan` on the planner card wherever it goes.
-- **Not built yet**: lock rules, bye style, a 3-way final.
+- **Not built yet**: lock rules, a 3-way final.
+
+## Solo round (bye style, 2026-11-30)
+
+Owner, 30 Nov: with an odd brewer count the bye always lands on the same seat (the last winner in match order), so one brewer can rest round after round. The module spends that seat differently. Migration `20261205100000`, pgTAP `099`, pure `soloRound.js`.
+
+- **Three styles** (setup, locked with it): true bye (module off, no trace), solo round (the brewer brews alone and always goes through), solo round with elimination (the organiser can mark the brewer failed, with a reason from the event's own list; defaults "Over time", "Rule breach"; 1 to 8 reasons of up to 40 characters). Stored exactly `solo_round: { elimination, reasons, revive_failed }`. Reasons are free labels, so a latte art and a brewers Throwdown share the module.
+- **A solo match** is `td_matches.solo = true` with one filled slot. Undecided = `result_kind` null (`td_advance` waits). Decided = `result_kind 'solo'` plus `solo_outcome` (`advanced | failed`) and `solo_reason`. A failed brewer has no winner slot, so they drop out. `td_confirm_solo` is the only writer (idempotent, outbox op `td_confirm_solo`); votes, walkovers, confirms and score sheets on a solo match are refused (`td_match_solo`). Undo (`td_reopen_match`) clears the solo columns.
+- **Defaults to flag (owner may overrule):** a failed brewer joins the redemption pool only when `revive_failed` is on (off by default); the reason is console-only (audience surfaces say "Through" or "Out"); a solo round blocks the 3rd place match, as a bye does; judges do not score a solo round (pass or fail only).
+- **Champion without a Final:** if a failed solo leaves one brewer standing in a round of several matches, `td_advance` builds no Final and `deriveBracket` names that brewer champion (no runner-up).
+- **Mirrors:** `bracketPreview.js` takes a `solo` option (odd seats become `solos`, flag `solo_can_fail`); the plan card and the community Bracket Planner offer "Odd brewer out" and import `soloRound.js` (on the pure-logic allowlist). **Owed:** the solo option is not in the 2 to 64 playthrough or the pgTAP `096` parity fixture (the preview is only checked against the bye shape); pgTAP `099` plays the engine for the solo cases it names.
 
 ## Scoresheet module (stage 1, 2026-11-19)
 

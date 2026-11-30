@@ -240,3 +240,29 @@ describe('the shared parity fixture', () => {
     expect(JSON.parse(json)).toEqual(fixture);
   });
 });
+
+describe('the solo round option', () => {
+  const base = { entrants: 5, thirdPlace: true, redemption: null };
+
+  it('turns every odd seat into a solo round and no bye, with the same round sizes', () => {
+    const bye = previewShape(base);
+    const solo = previewShape({ ...base, solo: { elimination: false } });
+    expect(solo.rounds.map((r) => r.matches)).toEqual(bye.rounds.map((r) => r.matches));
+    expect(solo.rounds.reduce((s, r) => s + r.byes, 0)).toBe(0);
+    expect(solo.totals.solos).toBe(bye.totals.byes);
+    expect(solo.totals.solos).toBeGreaterThan(0);
+  });
+
+  it('flags that a solo round can fail only when elimination is on', () => {
+    const safe = previewShape({ ...base, solo: { elimination: false } });
+    const risky = previewShape({ ...base, solo: { elimination: true } });
+    expect(safe.flags.some((f) => f.code === 'solo_can_fail')).toBe(false);
+    expect(risky.flags.some((f) => f.code === 'solo_can_fail')).toBe(true);
+  });
+
+  it('leaves the default output alone when no solo option is given', () => {
+    const p = previewShape(base);
+    expect(p.totals.solos ?? 0).toBe(0);
+    expect(p.rounds.every((r) => !r.solos)).toBe(true);
+  });
+});

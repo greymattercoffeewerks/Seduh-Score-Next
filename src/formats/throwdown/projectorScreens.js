@@ -59,8 +59,10 @@ export function matchStatus(match, { upNextId = null } = {}) {
   if (match.decided) {
     if (match.resultKind === 'walkover') return 'Walkover';
     if (match.resultKind === 'bye') return 'Bye';
+    if (match.solo) return match.soloOutcome === 'failed' ? 'Out' : 'Through';
     return splitText(match);
   }
+  if (match.solo) return 'Solo round';
   if (match.judging) return 'Judging';
   if (match.id === upNextId) return 'Up next';
   return 'Not played yet';

@@ -17,6 +17,7 @@ import {
   summaryWords,
 } from '../../formats/throwdown/bracketPreviewCard.js';
 import { MAX_CAP, MAX_FEED_ROUND } from '../../formats/throwdown/redemption.js';
+import { BYE_STYLES, BYE_STYLE_WORDS } from '../../formats/throwdown/soloRound.js';
 
 export const DEFAULT_BREWERS = 16;
 const MIN_BREWERS = 2;
@@ -28,15 +29,26 @@ export function initialState() {
     brewers: DEFAULT_BREWERS,
     thirdPlace: true,
     redemption: { on: false, feed: [1], cap: 0 },
+    // what happens to the odd brewer out: a true bye, a solo round, or a solo round that can eliminate (BYE_STYLES)
+    byeStyle: 'bye',
   };
 }
+
+// The bye style as the engine takes it: null is a true bye.
+const soloOf = (state) =>
+  state.byeStyle === 'bye' ? null : { elimination: state.byeStyle === 'solo_elimination' };
 
 // The shape for a state: pure, so a test can read it without a DOM.
 export function shapeOf(state) {
   const red = state.redemption.on
     ? { feed: state.redemption.feed, groupSize: 2, cap: state.redemption.cap }
     : null;
-  return previewShape({ entrants: state.brewers, thirdPlace: state.thirdPlace, redemption: red });
+  return previewShape({
+    entrants: state.brewers,
+    thirdPlace: state.thirdPlace,
+    redemption: red,
+    solo: soloOf(state),
+  });
 }
 
 export function mountThrowdownPlanner(root) {
@@ -98,6 +110,31 @@ export function mountThrowdownPlanner(root) {
           render();
         },
       }),
+      el('fieldset', { className: 'tp-group' }, [
+        el('legend', { text: 'Odd brewer out' }),
+        ...BYE_STYLES.map((id) => {
+          const radio = el('input', {
+            attrs: {
+              type: 'radio',
+              name: 'tp-bye-style',
+              value: id,
+              'data-focus-key': `tp-bye-${id}`,
+            },
+          });
+          radio.checked = state.byeStyle === id;
+          radio.addEventListener('change', () => {
+            if (radio.checked) {
+              state.byeStyle = id;
+              render();
+            }
+          });
+          return el('label', { className: 'tp-check' }, [
+            radio,
+            el('span', { text: BYE_STYLE_WORDS[id].label }),
+          ]);
+        }),
+        el('p', { className: 'tp-note', text: BYE_STYLE_WORDS[state.byeStyle].hint }),
+      ]),
       checkbox({
         label: 'Redemption rounds',
         checked: red.on,
@@ -166,7 +203,9 @@ export function mountThrowdownPlanner(root) {
         [
           ['Rounds', shape.totals.rounds],
           ['Matches', shape.totals.matches],
-          [shape.totals.byes === 1 ? 'Bye' : 'Byes', shape.totals.byes],
+          state.byeStyle === 'bye'
+            ? [shape.totals.byes === 1 ? 'Bye' : 'Byes', shape.totals.byes]
+            : [shape.totals.solos === 1 ? 'Solo round' : 'Solo rounds', shape.totals.solos],
           ['Final', `${shape.totals.finalSize} brewers`],
           ['3rd place', shape.thirdPlace.played ? 'Played' : 'No'],
         ].map(([label, value]) =>
@@ -201,12 +240,14 @@ export function mountThrowdownPlanner(root) {
             el('span', {
               text: ` ${r.enter} in, ${plural(r.matches, 'match', 'matches')}, ${r.through} through`,
             }),
-            r.byes
-              ? statusMark(
-                  r.byeAgain ? 'attention' : 'queued',
-                  r.byeAgain ? (r.byeAgain.certain ? 'Rests again' : 'May rest again') : '1 bye',
-                )
-              : document.createTextNode(''),
+            r.solos
+              ? statusMark('queued', 'Solo round')
+              : r.byes
+                ? statusMark(
+                    r.byeAgain ? 'attention' : 'queued',
+                    r.byeAgain ? (r.byeAgain.certain ? 'Rests again' : 'May rest again') : '1 bye',
+                  )
+                : document.createTextNode(''),
             r.redemption
               ? el('span', {
                   className: 'tp-note',
@@ -224,11 +265,13 @@ export function mountThrowdownPlanner(root) {
       redemption: state.redemption.on
         ? { feed: state.redemption.feed, groupSize: 2, cap: state.redemption.cap }
         : null,
+      solo: soloOf(state),
     });
     const flipRed = previewShape({
       entrants: state.brewers,
       thirdPlace: state.thirdPlace,
       redemption: state.redemption.on ? null : { feed: [1], groupSize: 2, cap: 0 },
+      solo: soloOf(state),
     });
     const third = diffWords(comparePreviews(shape, other3));
     const red = diffWords(comparePreviews(shape, flipRed));

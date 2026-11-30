@@ -41,8 +41,13 @@ function publicMatch(match, scoresheet, number) {
     // a redemption group (2 to 4 brewers, one winner): the surfaces draw it as a group, not a duel. Absent for a pair, so an
     // event without the module has no such key anywhere in its payload.
     ...(match.isPool ? { pool: true } : {}),
+    // a solo round (one brewer, no opponent; the solo round module): `solo: true`, and once decided only whether the brewer
+    // went through. The organiser's reason for a failure never leaves the console. Absent without the module.
+    ...(match.isSolo
+      ? { solo: true, ...(match.decided ? { soloOutcome: match.soloOutcome } : {}) }
+      : {}),
     sides: match.sides
-      .filter((s) => s.entryId || !match.isBye)
+      .filter((s) => s.entryId || !(match.isBye || match.isSolo))
       .map((s) => ({
         name: s.name,
         votes: counts ? s.votes : null,
@@ -82,6 +87,7 @@ function routeFor(entryId, round, bracketRounds, labels) {
     if (!match.decided) return null;
     const place = `${shortRound(labels.get(r.id))} ${r.phase === 'redemption' ? 'group' : 'match'} ${index + 1}`;
     if (match.resultKind === 'bye') return `Bye in ${place}`;
+    if (match.resultKind === 'solo') return `Solo round in ${place}`;
     return `${match.sides.find((s) => s.entryId === entryId)?.winner ? 'Won' : 'Lost'} ${place}`;
   }
   return null;
@@ -129,7 +135,7 @@ export function assembleThrowdownPayload({
   const withRound = (m, { routes = false } = {}) => {
     const { round, number } = where.get(m.id);
     const base = publicMatch(m, scoresheet, number);
-    const shown = m.sides.filter((s) => s.entryId || !m.isBye);
+    const shown = m.sides.filter((s) => s.entryId || !(m.isBye || m.isSolo));
     return {
       ...base,
       roundLabel: labels.get(round.id),
@@ -149,7 +155,8 @@ export function assembleThrowdownPayload({
   };
   const allMatches = bracket.rounds.flatMap((r) => r.matches);
   const recent = allMatches
-    .filter((m) => m.decided && m.resultKind !== 'bye')
+    // a bye or a solo round has no opponent to show a result against, so neither is a "latest result"
+    .filter((m) => m.decided && m.resultKind !== 'bye' && !m.isSolo)
     .sort((a, b) => Date.parse(b.confirmedAt) - Date.parse(a.confirmedAt) || (a.id < b.id ? 1 : -1))
     .slice(0, RECENT_LIMIT)
     .map((m) => withRound(m));

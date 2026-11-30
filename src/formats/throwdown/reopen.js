@@ -42,8 +42,9 @@ export function reopenState(
   // restored since, undoing a semi-final would add or drop the 3rd place match, so it is refused (td_third_place_changed).
   if (round.phase === 'main' && round.matches.length === 2 && later.length) {
     const withdrawn = new Set(entries.filter((e) => e.withdrawn).map((e) => e.id));
-    const losers = round.matches.map(
-      (m) => m.sides.find((s) => s.entryId && !s.winner)?.entryId ?? null,
+    // a solo round has no semi-final loser (as the database reads it), whether the brewer went through or failed
+    const losers = round.matches.map((m) =>
+      m.isSolo ? null : (m.sides.find((s) => s.entryId && !s.winner)?.entryId ?? null),
     );
     const would = thirdPlace && losers.every((id) => id && !withdrawn.has(id));
     const has = later.some((r) => r.phase === 'third_place');

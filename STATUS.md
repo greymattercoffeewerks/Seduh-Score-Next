@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-11-29, app version 4.38.0, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-11-29, app version 4.39.0, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
@@ -11,10 +11,11 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Share result to a story** (4.32.0, live): Results page Share button. Owed: phone check.
 - **Phone results** (4.31.1), **left menu** (4.31.0) and **demo people** (4.31.0) are live.
 - **Guided tours** (PR #588): reusable tour, first on Throwdown setup.
+- **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. Owed: solo preview parity (096).
 - **Demo data** (4.38.0): Load and Clear on Cup Taster and Throwdown test events; migration in the cloud.
 - **Open:** 4.36.0 reviews incomplete (CHANGELOG). The Vol 3 results note was lost on a republish; a separate thread restores it.
 - **BTC night dashboard, Phase 1** (4.30.0): night switch, Needs you, run strip, draft standings.
-- **Petrol Figma review fixes** (4.29.0): stage text passes 4.5:1; a "Connection lost" bar keeps results on screen; Timer Reset asks first. Venue check dropped (covered by Throwdown).
+- **Petrol Figma review fixes** (4.29.0): live; venue check dropped (covered by Throwdown).
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is not started.
 - **Tenancy** (many organisations, one database) done 2026-10-14. **Admin console** live in the cloud since 2026-10-17.
 - **Gating:** three keys enforced for the Brunei organisation since 2026-11-02 (`cup_taster_participants`, `events_open`,

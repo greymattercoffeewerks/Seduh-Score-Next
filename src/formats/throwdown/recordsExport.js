@@ -4,6 +4,7 @@
 // already did, and the log only words it.
 import { buildCsv } from '../../core/export.js';
 import { formatGeneratedAt } from '../../core/signOffSheet.js';
+import { soloResultLine } from './soloRound.js';
 
 export const MATCH_LOG_COLUMNS = Object.freeze([
   { key: 'round', label: 'Round' },
@@ -30,14 +31,27 @@ const WIDE_COLUMNS = Object.freeze([
   { key: 'votesD', label: 'Votes D' },
 ]);
 
+// A log with a solo round (the solo round module) gains one column saying whether the brewer went through and, for a failure,
+// the organiser's reason. An event without one keeps exactly the columns above.
+const SOLO_COLUMN = Object.freeze({ key: 'soloResult', label: 'Solo round' });
+const hasSolo = (bracket) =>
+  bracket.rounds.some((round) => round.matches.some((match) => match.isSolo));
+
 const isWide = (bracket) =>
   bracket.rounds.some((round) => round.matches.some((match) => match.sides.length > 2));
 
 export function matchLogColumns(bracket) {
-  if (!isWide(bracket)) return MATCH_LOG_COLUMNS;
-  const base = MATCH_LOG_COLUMNS.filter((c) => !/^(competitor|votes)[AB]$/.test(c.key));
-  const at = base.findIndex((c) => c.key === 'resultKind');
-  return [...base.slice(0, at), ...WIDE_COLUMNS, ...base.slice(at)];
+  let columns = MATCH_LOG_COLUMNS;
+  if (isWide(bracket)) {
+    const base = MATCH_LOG_COLUMNS.filter((c) => !/^(competitor|votes)[AB]$/.test(c.key));
+    const at = base.findIndex((c) => c.key === 'resultKind');
+    columns = [...base.slice(0, at), ...WIDE_COLUMNS, ...base.slice(at)];
+  }
+  if (hasSolo(bracket)) {
+    const at = columns.findIndex((c) => c.key === 'winner');
+    columns = [...columns.slice(0, at), SOLO_COLUMN, ...columns.slice(at)];
+  }
+  return columns;
 }
 
 // Pure. Competitor names are typed by people. A spreadsheet runs a cell starting with = + - @ as a formula, so a
@@ -51,6 +65,7 @@ function safeText(value) {
 export function matchLogRows(bracket) {
   const rows = [];
   const wide = isWide(bracket);
+  const solo = hasSolo(bracket);
   for (const round of bracket.rounds) {
     round.matches.forEach((match, index) => {
       const [a, b, c, d] = match.sides;
@@ -72,6 +87,9 @@ export function matchLogRows(bracket) {
             }
           : {}),
         resultKind: match.resultKind ?? '',
+        ...(solo
+          ? { soloResult: match.isSolo && match.decided ? safeText(soloResultLine(match)) : '' }
+          : {}),
         winner: safeText(match.sides.find((s) => s.winner)?.name),
         confirmedAt: match.confirmedAt ? formatGeneratedAt(new Date(match.confirmedAt)) : '',
       });

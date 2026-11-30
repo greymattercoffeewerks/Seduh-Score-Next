@@ -1,7 +1,8 @@
 // The bracket, derived. Everything here is computed from the rows the database holds (rounds, matches, slots, vote
 // rows, the roster); nothing is stored and nothing is projected: a round that has not been earned does not exist, so
 // this never draws one. Winners follow the database's own rule (td_match_results): a vote result goes to the slot
-// with strictly the most votes, a walkover to its recorded slot, a bye to the one filled slot; an undecided match
+// with strictly the most votes, a walkover to its recorded slot, a bye to the one filled slot, a solo round to its one filled
+// slot when the brewer went through and to nobody when they failed; an undecided match
 // has no winner. Pool matches (2 to 4 slots, redemption) are the same shape here: a match is a list of slots.
 import { tallyVotes } from './votes.js';
 
@@ -26,6 +27,11 @@ export function roundLabel(
 
 function winnerSlotOf(match, tallies, scoreWinners) {
   if (match.result_kind === 'bye') return match.slots.find((s) => s.entryId)?.id ?? null;
+  if (match.result_kind === 'solo') {
+    return match.solo_outcome === 'advanced'
+      ? (match.slots.find((s) => s.entryId)?.id ?? null)
+      : null;
+  }
   if (match.result_kind === 'walkover') {
     return match.slots.find((s) => s.position === match.walkover_winner_position)?.id ?? null;
   }
@@ -106,10 +112,17 @@ export function deriveBracket({
         decided,
         confirmedAt: m.confirmed_at ?? null,
         isBye: m.result_kind === 'bye',
+        // a solo round (the solo round module): one brewer, no opponent, decided by the organiser. `soloOutcome` is
+        // 'advanced' | 'failed' once decided, `soloReason` the event's own reason for a failure (console only).
+        isSolo: m.solo === true,
+        soloOutcome: m.solo === true ? (m.solo_outcome ?? null) : null,
+        soloReason: m.solo === true ? (m.solo_reason ?? null) : null,
         winnerSlotId,
         sides,
         // both competitors present and nothing decided: it can be voted on now
         playable: !decided && sides.filter((s) => s.entryId).length >= 2,
+        // a solo round waiting for the organiser to say whether the brewer went through
+        soloPending: m.solo === true && !decided,
       };
     });
     return {
@@ -134,15 +147,30 @@ export function deriveBracket({
   const lastMain = mainRounds[mainRounds.length - 1];
   const finalMatch = lastMain && lastMain.matches.length === 1 ? lastMain.matches[0] : null;
   const thirdMatch = outRounds.find((r) => r.phase === 'third_place')?.matches[0] ?? null;
-  const champion = finalMatch?.decided ? nameOfWinner(finalMatch) : null;
+  // A failed solo round can leave one brewer standing in a round of more than one match (3 brewers: P1 v P2 and P3 solo, P3
+  // fails). The database then builds no Final (app.td_advance), so that brewer is the champion with no runner-up.
+  const lastWinners = lastMain ? lastMain.matches.filter((m) => m.sides.some((s) => s.winner)) : [];
+  const lastOnlyOne =
+    lastMain &&
+    !finalMatch &&
+    lastMain.matches.length > 1 &&
+    lastMain.matches.every((m) => m.decided) &&
+    lastMain.matches.some((m) => m.isSolo && m.soloOutcome === 'failed') &&
+    lastWinners.length === 1;
+  const champion = finalMatch?.decided
+    ? nameOfWinner(finalMatch)
+    : lastOnlyOne
+      ? nameOfWinner(lastWinners[0])
+      : null;
 
   return {
     rounds: outRounds,
     started: outRounds.length > 0,
     champion,
-    runnerUp: champion ? nameOfLoser(finalMatch) : null,
+    runnerUp: champion && finalMatch ? nameOfLoser(finalMatch) : null,
     thirdPlace: thirdMatch?.decided ? nameOfWinner(thirdMatch) : null,
     complete: Boolean(champion) && (!thirdMatch || thirdMatch.decided),
     playableMatches: outRounds.flatMap((r) => r.matches.filter((m) => m.playable)),
+    soloMatches: outRounds.flatMap((r) => r.matches.filter((m) => m.soloPending)),
   };
 }

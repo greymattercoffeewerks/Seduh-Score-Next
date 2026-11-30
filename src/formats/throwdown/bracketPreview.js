@@ -37,7 +37,12 @@ export function roundName(number, matches) {
 
 // previewShape({ entrants, thirdPlace, redemption }) => the plan.
 // Returns { problem } when the count cannot make a bracket.
-export function previewShape({ entrants, thirdPlace = true, redemption = null } = {}) {
+//
+// `solo` is the bye style module: null is a true bye (the odd seat goes through without brewing); { elimination } makes that
+// seat a SOLO ROUND instead (the brewer brews alone; with elimination the organiser can mark them out). The bracket's shape
+// is the same either way, because the odd brewer still goes through; only a failed solo round (never known in advance)
+// would take a brewer out, so the plan says so as a flag and the counts are the best case.
+export function previewShape({ entrants, thirdPlace = true, redemption = null, solo = null } = {}) {
   if (!Number.isInteger(entrants) || entrants < MIN_ENTRANTS) return { problem: 'too_few' };
   const red = redemptionOf(redemption);
   const rounds = [];
@@ -50,12 +55,25 @@ export function previewShape({ entrants, thirdPlace = true, redemption = null } 
   let lastByeRound = null;
   let gap = 0;
   const usedFeeds = new Set();
+  const soloRounds = [];
 
   while (enter > 1) {
     const matches = Math.floor(enter / 2);
-    const byes = enter % 2;
-    const through = matches + byes;
-    const row = { number, label: roundName(number, matches + byes), enter, matches, byes, through };
+    const odd = enter % 2;
+    // the odd seat is a true bye, or (solo module) a solo round: either way the brewer goes through
+    const byes = solo ? 0 : odd;
+    const solos = solo ? odd : 0;
+    const through = matches + odd;
+    const row = {
+      number,
+      label: roundName(number, matches + odd),
+      enter,
+      matches,
+      byes,
+      solos,
+      through,
+    };
+    if (solos && solo.elimination) soloRounds.push(number);
 
     // repeat byes: the bye winner is last in the next round, so a bye straight after a bye is certain; after a gap the
     // same seat only gets it back if it won the last match of each round in between (one in two per round).
@@ -94,11 +112,11 @@ export function previewShape({ entrants, thirdPlace = true, redemption = null } 
 
     if (through === 2 && matches === 2 && next === 2) {
       // the round before the Final
-      if (thirdPlace && byes === 0) thirdPlaceMatch = true;
-      else if (thirdPlace) thirdPlaceReason = 'bye';
-    } else if (through === 2 && matches === 1 && byes === 1 && thirdPlace) {
-      // 3 brewers left: a match and a bye, then the Final
-      thirdPlaceReason = 'bye';
+      if (thirdPlace && odd === 0) thirdPlaceMatch = true;
+      else if (thirdPlace) thirdPlaceReason = solo ? 'solo' : 'bye';
+    } else if (through === 2 && matches === 1 && odd === 1 && thirdPlace) {
+      // 3 brewers left: a match and a bye (or solo round), then the Final
+      thirdPlaceReason = solo ? 'solo' : 'bye';
     }
     rounds.push(row);
     enter = next;
@@ -112,7 +130,8 @@ export function previewShape({ entrants, thirdPlace = true, redemption = null } 
         flags.push({ code: 'redemption_unused', round: n, winners: null, losers: null });
     }
   }
-  if (thirdPlace && !thirdPlaceMatch && thirdPlaceReason === null) thirdPlaceReason = 'bye';
+  if (thirdPlace && !thirdPlaceMatch && thirdPlaceReason === null)
+    thirdPlaceReason = solo ? 'solo' : 'bye';
   // a two-brewer event is only a Final: no semi-finals, so no 3rd place
   if (thirdPlace && !thirdPlaceMatch && rounds.length === 1) thirdPlaceReason = 'no_semifinals';
   if (thirdPlace && !thirdPlaceMatch) {
@@ -123,6 +142,9 @@ export function previewShape({ entrants, thirdPlace = true, redemption = null } 
   const matchesTotal =
     rounds.reduce((s, r) => s + r.matches, 0) + redemptionMatches + (thirdPlaceMatch ? 1 : 0);
   const byesTotal = rounds.reduce((s, r) => s + r.byes, 0);
+  const solosTotal = rounds.reduce((s, r) => s + r.solos, 0);
+  // a solo round that can be failed can shrink the next round: the counts above are the case where nobody fails
+  if (soloRounds.length) flags.push({ code: 'solo_can_fail', rounds: soloRounds });
   return {
     entrants,
     rounds,
@@ -131,6 +153,7 @@ export function previewShape({ entrants, thirdPlace = true, redemption = null } 
       rounds: rounds.length,
       matches: matchesTotal,
       byes: byesTotal,
+      solos: solosTotal,
       redemptionMatches,
       finalSize: 2,
     },
@@ -152,6 +175,7 @@ export function comparePreviews(a, b) {
   add('rounds', a.totals.rounds, b.totals.rounds);
   add('matches', a.totals.matches, b.totals.matches);
   add('byes', a.totals.byes, b.totals.byes);
+  add('solos', a.totals.solos, b.totals.solos);
   add('thirdPlace', a.thirdPlace.played, b.thirdPlace.played);
   const repeat = (p) => p.flags.filter((f) => f.code === 'repeat_bye').length;
   add('repeatByes', repeat(a), repeat(b));

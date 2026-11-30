@@ -38,6 +38,7 @@ import {
   castVote,
   undoVote,
   confirmMatch,
+  confirmSolo,
   recordWalkover,
   reopenMatch,
   pendingSnapshot,
@@ -52,6 +53,18 @@ import {
   redemptionModuleFromForm,
   redemptionProblem,
 } from './redemption.js';
+import {
+  BYE_STYLES,
+  BYE_STYLE_WORDS,
+  MAX_REASONS,
+  SOLO_PROBLEM_WORDS,
+  byeStyleOf,
+  soloForm,
+  soloFormForStyle,
+  soloModuleFromForm,
+  soloProblem,
+  tidyReasons,
+} from './soloRound.js';
 import {
   randomPairs,
   normalisePairs,
@@ -101,6 +114,8 @@ export async function mountThrowdownEventScreen(
     walkoverOpen: null, // matchId whose Walkover disclosure is open
     focusTarget: null, // id to focus after the next render (a phase change replaces the focused control)
     walkover: null, // { matchId, slotId } waiting for the second tap
+    soloReason: new Map(), // matchId -> the reason chosen for a failed solo round (not sent until confirmed)
+    soloFail: null, // matchId whose "mark out" is waiting for the second tap
     reopen: null, // matchId whose Undo result is waiting for the second tap
     sheetOpen: null, // { matchId, slotId, seat, draft } the paper sheet being typed in
     picks: new Map(), // matchId -> slot position the organiser picked for a level scored match
@@ -108,7 +123,7 @@ export async function mountThrowdownEventScreen(
     busy: false,
     addDraft: blankCompetitorDraft(), // the Add a competitor form's typed values
     addError: null, // { field, message } from validating that form
-    plan: { open: false, entrants: null, thirdPlace: null, redemption: null }, // the What will happen card's what-if (never saved)
+    plan: { open: false, entrants: null, thirdPlace: null, redemption: null, byeStyle: null }, // the What will happen card's what-if (never saved)
     edit: null, // the one open competitor edit: { entryId, linked, storedPhone, inPublishedResults, draft, error }
   };
 
@@ -151,6 +166,7 @@ export async function mountThrowdownEventScreen(
         seedingMode: data.settings.seeding_mode,
         scoresheet: scoresheetForm(data.settings.modules?.scoresheet),
         redemption: redemptionForm(data.settings.modules?.redemption),
+        solo: soloForm(data.settings.modules?.solo_round),
       };
       state.pending = pending.matches;
       state.startQueued = pending.startQueued;
@@ -318,12 +334,18 @@ export async function mountThrowdownEventScreen(
   function button(
     label,
     onClick,
-    { className = 'btn btn-outline tap-target', key, disabled = false, ignoreBusy = false } = {},
+    {
+      className = 'btn btn-outline tap-target',
+      key,
+      id,
+      disabled = false,
+      ignoreBusy = false,
+    } = {},
   ) {
     const b = el('button', {
       className,
       text: label,
-      attrs: { type: 'button', 'data-focus-key': key ?? label },
+      attrs: { type: 'button', 'data-focus-key': key ?? label, ...(id ? { id } : {}) },
     });
     if (disabled || (state.busy && !ignoreBusy)) setBusyDisabled(b, true);
     b.addEventListener('click', () => {
@@ -881,6 +903,7 @@ export async function mountThrowdownEventScreen(
       );
     }
     const redemptionBlock = redemptionSetupBlock(f.redemption);
+    const soloBlock = soloSetupBlock(f.solo);
     const blocks = [
       el('label', { className: 'td-choice' }, [document.createTextNode('Judges '), judges]),
       el('label', { className: 'td-choice' }, [
@@ -893,6 +916,7 @@ export async function mountThrowdownEventScreen(
         mode('manual', 'Manual draw (draw-a-number events)'),
       ]),
       ...sheetBlock,
+      ...soloBlock,
       ...redemptionBlock,
     ];
     return el(
@@ -907,6 +931,78 @@ export async function mountThrowdownEventScreen(
         el('p', { className: 'td-note', text: 'Setup is locked as soon as Round 1 starts.' }),
       ],
     );
+  }
+
+  // The bye style: what happens to the brewer with no opponent when a round has an odd number. A true bye (nothing stored), a
+  // solo round that always advances, or a solo round the organiser can fail for a reason from the event's own list
+  // (soloRound.js). Locked with the rest of setup.
+  function soloSetupBlock(solo) {
+    const current = byeStyleOf(solo);
+    const choices = BYE_STYLES.map((id) => {
+      const radio = el('input', {
+        attrs: {
+          type: 'radio',
+          name: 'td-bye-style',
+          value: id,
+          'data-focus-key': `td-bye-${id}`,
+        },
+      });
+      radio.checked = current === id;
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        state.form.solo = soloFormForStyle(id, solo);
+        render(); // the What will happen card reads this
+      });
+      return el('label', { className: 'td-choice' }, [
+        radio,
+        document.createTextNode(` ${BYE_STYLE_WORDS[id].label}`),
+      ]);
+    });
+    const block = [
+      el('fieldset', { className: 'td-choice-group', attrs: { 'data-tour': 'td-bye-style' } }, [
+        el('legend', { text: 'Odd brewer out' }),
+        ...choices,
+        el('p', { className: 'td-note', text: BYE_STYLE_WORDS[current].hint }),
+      ]),
+    ];
+    if (current !== 'solo_elimination') return block;
+    const reasons = el('textarea', {
+      className: 'field-input',
+      attrs: {
+        rows: '3',
+        'data-focus-key': 'td-solo-reasons',
+        'aria-describedby': 'td-solo-reasons-note',
+      },
+    });
+    reasons.value = solo.reasons.join('\n');
+    reasons.addEventListener('change', () => {
+      solo.reasons = tidyReasons(reasons.value.split('\n'));
+      render(); // the form's problem line and the plan read this
+    });
+    const revive = el('input', {
+      attrs: { type: 'checkbox', 'data-focus-key': 'td-solo-revive' },
+    });
+    revive.checked = solo.reviveFailed;
+    revive.addEventListener('change', () => {
+      solo.reviveFailed = revive.checked;
+      render();
+    });
+    block.push(
+      el('label', { className: 'td-choice' }, [
+        document.createTextNode('Reasons a solo round can fail (one a line) '),
+        reasons,
+      ]),
+      el('p', {
+        id: 'td-solo-reasons-note',
+        className: 'td-note',
+        text: `Up to ${MAX_REASONS}. Use your event’s own, such as “Wrong artwork” or “Wrong recipe”. The bracket only records that the brewer failed.`,
+      }),
+      el('label', { className: 'td-choice' }, [
+        revive,
+        document.createTextNode(' A brewer who fails can still come back through redemption'),
+      ]),
+    );
+    return block;
   }
 
   // The redemption module's setup: on/off, the group size, the cap on brewers who come back, and the feeding rounds. A
@@ -982,7 +1078,9 @@ export async function mountThrowdownEventScreen(
       { className: 'td-preview' },
       previewRoundOne(pairs).map((m) =>
         el('li', {
-          text: m.bye ? `${nameOf(m.a)} — bye` : `${nameOf(m.a)} vs ${nameOf(m.b)}`,
+          text: m.bye
+            ? `${nameOf(m.a)} — ${state.form.solo.on ? 'solo round' : 'bye'}`
+            : `${nameOf(m.a)} vs ${nameOf(m.b)}`,
         }),
       ),
     );
@@ -991,7 +1089,10 @@ export async function mountThrowdownEventScreen(
   // The chosen modules as saved: nothing at all when the scoresheet toggle is off. The database copies the preset's lines.
   function modulesFromForm() {
     const sheet = state.form.scoresheet;
-    const modules = redemptionModuleFromForm(state.form.redemption);
+    const modules = {
+      ...redemptionModuleFromForm(state.form.redemption),
+      ...soloModuleFromForm(state.form.solo),
+    };
     if (!sheet.on) return modules;
     const cups = Object.fromEntries(Object.entries(sheet.cups).filter(([, n]) => n > 0));
     return { scoresheet: { preset: sheet.preset, cups }, ...modules };
@@ -1009,6 +1110,12 @@ export async function mountThrowdownEventScreen(
         tone: 'error',
         text: describeThrowdownError({ hint: 'td_scoresheet_invalid' }),
       };
+      render();
+      return Promise.resolve();
+    }
+    const soloIssue = soloProblem(state.form.solo);
+    if (soloIssue) {
+      state.feedback = { tone: 'error', text: SOLO_PROBLEM_WORDS[soloIssue] };
       render();
       return Promise.resolve();
     }
@@ -1385,6 +1492,118 @@ export async function mountThrowdownEventScreen(
     );
   }
 
+  // A solo round (the solo round module): one brewer, no opponent. The organiser records whether they went through; with
+  // elimination they can instead mark them out for one of the event's own reasons, after a second tap. Judges' votes
+  // and scoresheets do not apply (the database refuses them: td_match_solo).
+  function soloCard(match) {
+    const side = match.sides.find((s) => s.entryId);
+    const name = side?.name ?? 'The brewer';
+    const decisionQueued = state.pending.get(match.id)?.decisionQueued === true;
+    const cfg = state.data.settings.modules?.solo_round ?? {};
+    const headingId = `td-solo-h-${match.id}`;
+    const orgId = state.event.org_id;
+    const send = (outcome, reason = null) =>
+      act(() => confirmSolo({ orgId, matchId: match.id, outcome, reason }, handlers), {
+        publish: true,
+      });
+    const body = [
+      el('h3', { id: headingId, text: `${name}: solo round` }),
+      el('p', {
+        className: 'td-note',
+        text: 'No opponent: the brewer brews alone. Record whether they went through.',
+      }),
+      button(
+        `${name} went through`,
+        () => {
+          state.soloFail = null;
+          send('advanced');
+        },
+        {
+          className: 'btn btn-primary tap-target',
+          key: `td-solo-pass-${match.id}`,
+          disabled: decisionQueued,
+        },
+      ),
+    ];
+    if (cfg.elimination) {
+      const chosen = state.soloReason.get(match.id) ?? '';
+      if (state.soloFail === match.id && chosen) {
+        body.push(
+          el('div', { className: 'td-walkover' }, [
+            el('p', { text: `${name} is out of the event (${chosen})?` }),
+            button(
+              'Yes, mark out',
+              () => {
+                state.soloFail = null;
+                send('failed', chosen);
+              },
+              {
+                className: 'btn btn-primary tap-target',
+                key: `td-solo-fail-ok-${match.id}`,
+                id: `td-solo-fail-ok-${match.id}`,
+              },
+            ),
+            button(
+              'Keep them in',
+              () => {
+                state.soloFail = null;
+                state.focusTarget = `td-solo-fail-${match.id}`;
+                render();
+              },
+              { key: `td-solo-fail-cancel-${match.id}` },
+            ),
+          ]),
+        );
+      } else {
+        const select = el(
+          'select',
+          {
+            className: 'field-input',
+            attrs: {
+              'aria-label': `Why ${name} failed the solo round`,
+              'data-focus-key': `td-solo-reason-${match.id}`,
+            },
+          },
+          [
+            el('option', { text: 'Choose a reason', attrs: { value: '' } }),
+            ...(cfg.reasons ?? []).map((r) => el('option', { text: r, attrs: { value: r } })),
+          ],
+        );
+        select.value = chosen;
+        select.addEventListener('change', () => {
+          state.soloReason.set(match.id, select.value);
+          render();
+        });
+        body.push(
+          el('div', { className: 'td-solo-fail' }, [
+            select,
+            button(
+              `${name} failed`,
+              () => {
+                state.soloFail = match.id;
+                state.focusTarget = `td-solo-fail-ok-${match.id}`;
+                render();
+              },
+              {
+                key: `td-solo-fail-${match.id}`,
+                id: `td-solo-fail-${match.id}`,
+                disabled: decisionQueued || !chosen,
+              },
+            ),
+          ]),
+        );
+      }
+    }
+    if (decisionQueued) {
+      body.push(el('p', { className: 'td-note', text: 'Waiting to sync.' }));
+    }
+    return el(
+      'article',
+      { className: 'card td-match td-solo', attrs: { 'aria-labelledby': headingId } },
+      body,
+    );
+  }
+
   // The walkover control (either side advances), shared by the tap card and the scored card.
   function walkoverRow(match, decisionQueued) {
     return state.walkover?.matchId === match.id
@@ -1533,16 +1752,21 @@ export async function mountThrowdownEventScreen(
                 m.decided
                   ? el('span', {
                       className: 'td-result',
-                      text: `${m.sides.find((s) => s.winner)?.name ?? ''} — ${result}`,
+                      // a failed solo round has no winner: the line names the brewer who is out
+                      text: m.isSolo
+                        ? `${m.sides.find((s) => s.entryId)?.name ?? ''} — ${result}`
+                        : `${m.sides.find((s) => s.winner)?.name ?? ''} — ${result}`,
                     })
-                  : el('span', {
-                      className: 'td-result',
-                      text: awaitingUndo.has(m.id)
-                        ? 'Removed when the undo syncs'
-                        : m.playable
-                          ? 'Being decided'
-                          : 'Waiting',
-                    }),
+                  : m.soloPending
+                    ? el('span', { className: 'td-result', text: 'Solo round to record' })
+                    : el('span', {
+                        className: 'td-result',
+                        text: awaitingUndo.has(m.id)
+                          ? 'Removed when the undo syncs'
+                          : m.playable
+                            ? 'Being decided'
+                            : 'Waiting',
+                      }),
                 auditDetails(m),
                 undoControl(m, round.label),
               ].filter(Boolean),
@@ -1639,6 +1863,7 @@ export async function mountThrowdownEventScreen(
             rosterCount: activeEntries().length,
             thirdPlace: state.form.thirdPlace,
             redemption: state.form.redemption,
+            solo: state.form.solo,
             plan: state.plan,
             onChange: (patch) => {
               state.plan = { ...state.plan, ...patch };
@@ -1650,20 +1875,23 @@ export async function mountThrowdownEventScreen(
       } else {
         const awaitingUndo = matchesAwaitingUndo(state.data.bracket, state.pending);
         const playable = state.data.bracket.playableMatches.filter((m) => !awaitingUndo.has(m.id));
+        const soloPending = state.data.bracket.soloMatches.filter((m) => !awaitingUndo.has(m.id));
         container.appendChild(
           el('section', { className: 'td-now', attrs: { 'aria-labelledby': 'td-now-h' } }, [
             el('h2', {
               id: 'td-now-h',
               attrs: { tabindex: '-1' },
-              text: playable.length
-                ? 'Now playing'
-                : state.data.bracket.complete
-                  ? 'Finished'
-                  : 'Waiting for results',
+              text:
+                playable.length || soloPending.length
+                  ? 'Now playing'
+                  : state.data.bracket.complete
+                    ? 'Finished'
+                    : 'Waiting for results',
             }),
             ...playable.map((m) =>
               cupsForMatch(scoringContext(state.data), m) !== null ? scoredCard(m) : voteCard(m),
             ),
+            ...soloPending.map((m) => soloCard(m)),
           ]),
         );
         container.append(
