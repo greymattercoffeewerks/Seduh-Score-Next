@@ -11,7 +11,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Share result to a story** (4.32.0, live): Results page Share button. Owed: phone check.
 - **Phone results** (4.31.1), **left menu** (4.31.0) and **demo people** (4.31.0) are live.
 - **Guided tours** (PR #588): reusable tour, first on Throwdown setup.
-- **Throwdown solo round** (4.39.0, PR open): migration `20261205100000` NOT in the cloud yet; e2e owed.
+- **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud (30 Nov, as `td_solo_round`). Owed: solo preview parity (096).
 - **Demo data** (4.38.0): Load and Clear on Cup Taster and Throwdown test events; migration in the cloud.
 - **Open:** 4.36.0 reviews incomplete (CHANGELOG). The Vol 3 results note was lost on a republish; a separate thread restores it.
 - **BTC night dashboard, Phase 1** (4.30.0): night switch, Needs you, run strip, draft standings.
