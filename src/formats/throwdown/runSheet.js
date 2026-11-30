@@ -89,7 +89,7 @@ function roundPhase(round, links) {
   const active = round.matches.filter((m) => !m.decided && totalVotes(m) > 0).length;
   const total = round.matches.length;
   const open = total - decided;
-  const next = round.matches.find((m) => m.playable);
+  const next = round.matches.find((m) => m.playable || m.soloPending);
   return {
     id: `round-${round.position}`,
     label: round.label,
@@ -221,7 +221,9 @@ export function deriveThrowdownWarnings(data) {
       warnings.push({
         id: 'odd-count',
         severity: 'info',
-        text: 'Round 1 will have a bye.',
+        text: data.settings?.modules?.solo_round
+          ? 'Round 1 will have a solo round.'
+          : 'Round 1 will have a bye.',
         href: links.matches,
         actionLabel: 'Open matches',
       });
@@ -252,6 +254,15 @@ export function deriveThrowdownWarnings(data) {
             actionLabel: 'Open matches',
           });
         }
+      }
+      if (match.soloPending) {
+        warnings.push({
+          id: `solo-${match.id}`,
+          severity: 'warning',
+          text: `${title} is waiting for you to say whether ${match.sides.find((s) => s.entryId)?.name ?? 'the brewer'} went through.`,
+          href: links.matches,
+          actionLabel: 'Open matches',
+        });
       }
       const gone = match.sides.filter((s) => s.entryId && withdrawn.has(s.entryId));
       if (gone.length > 0) {

@@ -29,6 +29,7 @@ import { createBracketPreviewCard } from './bracketPreviewCard.js';
 import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
 import { DASHBOARD_TOUR_ID, dashboardTourSteps } from './tours.js';
 import { redemptionForm } from './redemption.js';
+import { soloForm } from './soloRound.js';
 
 const TAKE_OVER_WAIT_MS = 8000;
 
@@ -174,6 +175,7 @@ export async function mountThrowdownEventDashboardScreen(
       rosterCount: data.entries.filter((e) => !e.withdrawn).length,
       thirdPlace: data.settings.third_place,
       redemption: redemptionForm(data.settings.modules?.redemption),
+      solo: soloForm(data.settings.modules?.solo_round),
       plan,
       setupHint: '',
       onChange: (patch) => {

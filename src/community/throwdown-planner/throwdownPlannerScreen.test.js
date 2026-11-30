@@ -26,6 +26,42 @@ function setNumber(key, value) {
 const summary = () => root.querySelector('.tp-summary').textContent;
 const roundTitles = () => [...root.querySelectorAll('.tp-round strong')].map((n) => n.textContent);
 
+describe('the bye style', () => {
+  it('starts as a true bye and a solo style turns each odd seat into a solo round', () => {
+    expect(initialState().byeStyle).toBe('bye');
+    const bye = shapeOf({ ...initialState(), brewers: 21 });
+    const solo = shapeOf({ ...initialState(), brewers: 21, byeStyle: 'solo' });
+    expect(bye.totals.byes).toBe(3);
+    expect(bye.totals.solos).toBe(0);
+    expect(solo.totals.byes).toBe(0);
+    expect(solo.totals.solos).toBe(3);
+    // the odd brewer still goes through, so the bracket's size is the same
+    expect(solo.totals.rounds).toBe(bye.totals.rounds);
+    expect(solo.totals.matches).toBe(bye.totals.matches);
+  });
+
+  it('warns that an eliminating solo round can shrink the next round, and a plain solo round does not', () => {
+    const plain = shapeOf({ ...initialState(), brewers: 21, byeStyle: 'solo' });
+    const elim = shapeOf({ ...initialState(), brewers: 21, byeStyle: 'solo_elimination' });
+    expect(plain.flags.some((f) => f.code === 'solo_can_fail')).toBe(false);
+    expect(elim.flags.find((f) => f.code === 'solo_can_fail').rounds).toEqual([1, 2, 4]);
+  });
+
+  it('shows the chosen style on the page', () => {
+    mountThrowdownPlanner(root);
+    setNumber('tp-brewers', 21);
+    expect(root.textContent).toContain('3 byes');
+    const radio = field('tp-bye-solo');
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(root.textContent).toContain('3 solo rounds');
+    expect(root.textContent).not.toContain('3 byes');
+    expect(
+      root.querySelectorAll('.tp-round .status, .tp-round [class*="status"]').length,
+    ).toBeGreaterThan(0);
+  });
+});
+
 describe('the planner as a pure function of its state', () => {
   it('starts at 16 brewers with 3rd place and no redemption', () => {
     const state = initialState();
@@ -119,11 +155,12 @@ describe('what the planner may import', () => {
   );
   const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
 
-  it('reaches into formats/ for exactly the three pure Throwdown modules', () => {
+  it('reaches into formats/ for exactly the four pure Throwdown modules', () => {
     expect(imports.filter((i) => i.includes('/formats/')).sort()).toEqual([
       '../../formats/throwdown/bracketPreview.js',
       '../../formats/throwdown/bracketPreviewCard.js',
       '../../formats/throwdown/redemption.js',
+      '../../formats/throwdown/soloRound.js',
     ]);
   });
 

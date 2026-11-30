@@ -33,6 +33,15 @@ function matchNode(match) {
     const names = match.sides.map((s) => s.name ?? 'To be decided').join(', ');
     return buildMatchBlock({ names: [`Group ${match.number}: ${names}`], note });
   }
+  // a solo round (one brewer): the word stands where the opponent would be
+  if (match.solo) {
+    const note = match.decided
+      ? match.soloOutcome === 'failed'
+        ? 'Out'
+        : 'Through'
+      : 'Solo round';
+    return buildMatchBlock({ names: [match.sides[0]?.name ?? 'To be decided'], note });
+  }
   const winner = match.sides.find((s) => s.winner);
   const loser = match.sides.find((s) => !s.winner);
   if (match.decided && winner) {

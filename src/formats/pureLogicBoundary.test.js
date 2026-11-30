@@ -19,6 +19,7 @@ const SHARED_PURE_MODULES = [
   'src/formats/throwdown/bracketPreview.js',
   'src/formats/throwdown/bracketPreviewCard.js',
   'src/formats/throwdown/redemption.js',
+  'src/formats/throwdown/soloRound.js',
 ];
 
 // Surfaces held to the rule. src/admin has its own stricter test (it may import no format at all).

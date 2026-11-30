@@ -5,6 +5,7 @@
 import { el } from '../../core/dom.js';
 import { previewShape, comparePreviews } from './bracketPreview.js';
 import { MAX_FEED_ROUND, MAX_CAP } from './redemption.js';
+import { BYE_STYLES, BYE_STYLE_WORDS, byeStyleOf } from './soloRound.js';
 
 export const MAX_PREVIEW_ENTRANTS = 64;
 
@@ -23,13 +24,22 @@ export function flagWords(flag) {
           text: `They rested in Round ${flag.sinceRound}. About 1 in ${flag.oneIn} that they rest here too, depending on who wins.`,
         };
   }
+  if (flag.code === 'solo_can_fail') {
+    return {
+      title: `A solo round could take a brewer out (${flag.rounds.length === 1 ? `Round ${flag.rounds[0]}` : `Rounds ${flag.rounds.join(', ')}`})`,
+      text: 'The counts here assume nobody fails. If the organiser records a failure, the next round has one brewer fewer.',
+    };
+  }
   if (flag.code === 'third_place_skipped') {
-    return flag.reason === 'no_semifinals'
-      ? { title: 'No 3rd place match', text: 'With two brewers there are no semi-finals.' }
-      : {
-          title: 'No 3rd place match',
-          text: 'The round before the Final has a bye, so there are not two semi-final losers.',
-        };
+    if (flag.reason === 'no_semifinals')
+      return { title: 'No 3rd place match', text: 'With two brewers there are no semi-finals.' };
+    return {
+      title: 'No 3rd place match',
+      text:
+        flag.reason === 'solo'
+          ? 'The round before the Final has a solo round, so there are not two semi-final losers.'
+          : 'The round before the Final has a bye, so there are not two semi-final losers.',
+    };
   }
   if (flag.code === 'redemption_unused') {
     return {
@@ -42,7 +52,7 @@ export function flagWords(flag) {
 
 export function summaryWords(plan) {
   if (plan.problem) return 'Add at least two competitors to see how the bracket will play out.';
-  const { rounds, matches, byes } = plan.totals;
+  const { rounds, matches, byes, solos = 0 } = plan.totals;
   const third = plan.thirdPlace.played
     ? 'A 3rd place match is played.'
     : plan.thirdPlace.setting
@@ -51,24 +61,27 @@ export function summaryWords(plan) {
   const red = plan.rounds.filter((r) => r.redemption);
   const back = red.reduce((n, r) => n + r.redemption.back, 0);
   const redemption = red.length ? ` Redemption brings back up to ${plural(back, 'brewer')}.` : '';
-  return `With ${plural(plan.entrants, 'brewer')}: ${plural(rounds, 'round')}, ${plural(matches, 'match', 'matches')}, ${byes === 0 ? 'no byes' : plural(byes, 'bye')}. ${third}${redemption}`;
+  return `With ${plural(plan.entrants, 'brewer')}: ${plural(rounds, 'round')}, ${plural(matches, 'match', 'matches')}, ${solos ? plural(solos, 'solo round') : byes === 0 ? 'no byes' : plural(byes, 'bye')}. ${third}${redemption}`;
 }
 
 const DIFF_WORDS = {
   rounds: (d) => `rounds ${d.from} to ${d.to}`,
   matches: (d) => `matches ${d.from} to ${d.to}`,
   byes: (d) => `byes ${d.from} to ${d.to}`,
+  solos: (d) => `solo rounds ${d.from} to ${d.to}`,
   thirdPlace: (d) => (d.to ? '3rd place match played' : 'no 3rd place match'),
   repeatByes: (d) => `repeat byes ${d.from} to ${d.to}`,
 };
 export const diffWords = (diffs) => diffs.map((d) => DIFF_WORDS[d.key](d));
 
-// plan = { open, entrants, thirdPlace, redemption }: the what-if, each null while the card follows the roster and the setup.
-// A redemption what-if is { on, feed, cap }; `redemption` (a prop) is the setup form's own { on, groupSize, cap, feed }.
+// plan = { open, entrants, thirdPlace, redemption, byeStyle }: the what-if, each null while the card follows the roster and the
+// setup. A redemption what-if is { on, feed, cap }; `redemption` (a prop) is the setup form's own { on, groupSize, cap, feed }.
+// A byeStyle what-if is one of BYE_STYLES; `solo` (a prop) is the setup form's own solo round form (null = a true bye).
 export function createBracketPreviewCard({
   rosterCount,
   thirdPlace,
   redemption = null,
+  solo = null,
   plan,
   onChange,
   setupHint = 'Change the real setup above.',
@@ -81,10 +94,13 @@ export function createBracketPreviewCard({
     : null;
   const what = plan.open ? plan.redemption : null;
   const effRed = what ? (what.on ? { feed: what.feed, groupSize, cap: what.cap } : null) : setupRed;
+  const style = plan.open && plan.byeStyle ? plan.byeStyle : byeStyleOf(solo);
+  const effSolo = style === 'bye' ? null : { elimination: style === 'solo_elimination' };
   const shape = previewShape({
     entrants,
     thirdPlace: plan.open ? third : thirdPlace,
     redemption: effRed,
+    solo: effSolo,
   });
   const children = [
     el('h2', { id: 'td-preview-h', text: 'What will happen' }),
@@ -112,7 +128,7 @@ export function createBracketPreviewCard({
   toggle.addEventListener('click', () =>
     onChange(
       plan.open
-        ? { open: false, entrants: null, thirdPlace: null, redemption: null }
+        ? { open: false, entrants: null, thirdPlace: null, redemption: null, byeStyle: null }
         : { open: true },
     ),
   );
@@ -206,6 +222,28 @@ export function createBracketPreviewCard({
         ]),
       );
     }
+    const styleGroup = el('fieldset', { className: 'td-choice-group' }, [
+      el('legend', { text: 'Odd brewer out' }),
+      ...BYE_STYLES.map((id) => {
+        const radio = el('input', {
+          attrs: {
+            type: 'radio',
+            name: 'td-plan-bye-style',
+            value: id,
+            'data-focus-key': `td-plan-bye-${id}`,
+          },
+        });
+        radio.checked = style === id;
+        radio.addEventListener('change', () => {
+          if (radio.checked) onChange({ byeStyle: id });
+        });
+        return el('label', { className: 'td-choice' }, [
+          radio,
+          document.createTextNode(` ${BYE_STYLE_WORDS[id].label}`),
+        ]);
+      }),
+      el('p', { className: 'td-note', text: BYE_STYLE_WORDS[style].hint }),
+    ]);
     const panel = [
       el('p', {
         className: 'td-note',
@@ -224,6 +262,7 @@ export function createBracketPreviewCard({
         redBox,
         document.createTextNode(' Redemption rounds'),
       ]),
+      styleGroup,
       ...redControls,
     ];
     if (shape.problem) {
@@ -236,7 +275,9 @@ export function createBracketPreviewCard({
           [
             ['Rounds', shape.totals.rounds],
             ['Matches', shape.totals.matches],
-            [shape.totals.byes === 1 ? 'Bye' : 'Byes', shape.totals.byes],
+            effSolo
+              ? [shape.totals.solos === 1 ? 'Solo round' : 'Solo rounds', shape.totals.solos]
+              : [shape.totals.byes === 1 ? 'Bye' : 'Byes', shape.totals.byes],
             ['Final', `${shape.totals.finalSize} brewers`],
             ['3rd place', shape.thirdPlace.played ? 'Played' : 'No'],
           ].map(([label, value]) =>
@@ -270,16 +311,18 @@ export function createBracketPreviewCard({
             el('li', { className: 'td-plan-round' }, [
               el('strong', { text: r.label }),
               el('span', { text: ` ${r.enter} in, ${plural(r.matches, 'match', 'matches')}` }),
-              r.byes
-                ? el('span', {
-                    className: 'status',
-                    text: r.byeAgain
-                      ? r.byeAgain.certain
-                        ? 'Rests again'
-                        : 'May rest again'
-                      : '1 bye',
-                  })
-                : document.createTextNode(''),
+              r.solos
+                ? el('span', { className: 'status', text: 'Solo round' })
+                : r.byes
+                  ? el('span', {
+                      className: 'status',
+                      text: r.byeAgain
+                        ? r.byeAgain.certain
+                          ? 'Rests again'
+                          : 'May rest again'
+                        : '1 bye',
+                    })
+                  : document.createTextNode(''),
               el('span', { className: 'td-note', text: ` ${r.through} through` }),
               r.redemption
                 ? el('span', {
@@ -292,12 +335,13 @@ export function createBracketPreviewCard({
         ),
       );
       // what a 3rd place change would do, against the other choice
-      const other = previewShape({ entrants, thirdPlace: !third });
+      const other = previewShape({ entrants, thirdPlace: !third, solo: effSolo });
       const diffs = diffWords(comparePreviews(shape, other));
       const flipRed = previewShape({
         entrants,
         thirdPlace: third,
         redemption: effRed ? null : { feed: [1], groupSize, cap: 0 },
+        solo: effSolo,
       });
       const redDiffs = diffWords(comparePreviews(shape, flipRed));
       panel.push(
