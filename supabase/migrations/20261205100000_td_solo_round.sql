@@ -98,6 +98,7 @@ security definer
 set search_path = ''
 as $$
 begin
+  perform app.refuse_non_member(app.org_id_for_event_internal(new.event_id), tg_table_name::text);
   if exists (select 1 from public.td_matches m where m.id = new.match_id and m.solo) then
     raise exception 'a solo round takes no votes or score sheets' using errcode = '23001', hint = 'td_match_solo';
   end if;
