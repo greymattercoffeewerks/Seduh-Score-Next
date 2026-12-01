@@ -7,6 +7,13 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Share tags on the remaining public pages · no version change · 2026-12-01
+
+- **What.** `results/`, `id/`, `id/country/`, `guess-the-bean/play/` and `app/` now carry the tool pages' `og:`/`twitter:` tags and touch icon (`share-mark.png`), so a shared link no longer shows the favicon. Shells serving many URLs set no `og:url`. `shareImages.test.js` requires all five.
+- **Owed.** A real WhatsApp share after deploy (previews are cached).
+
+---
+
 ## Solo round: a bye style that makes the odd brewer brew · 4.39.0 · 2026-11-30
 
 - **Why.** At BSRC Vol 3 one brewer got a bye in R1 and R2 (the engine always gives the odd seat to the last winner). Owner: nobody should be rewarded or penalised for it; PCA-style solo rounds, which can eliminate for over time or wrong artwork, with per-event reasons so a Brewers Throwdown can reuse it.

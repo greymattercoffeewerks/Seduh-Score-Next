@@ -72,6 +72,11 @@ describe('link previews', () => {
       'tools/brew-planner/index.html',
       'tools/throwdown-planner/index.html',
       'community/index.html',
+      'results/index.html',
+      'id/index.html',
+      'id/country/index.html',
+      'guess-the-bean/play/index.html',
+      'app/index.html',
     ]) {
       expect(names).toContain(page);
     }
