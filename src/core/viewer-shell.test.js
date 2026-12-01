@@ -514,6 +514,27 @@ describe('mountViewerShell', () => {
     expect(meta).toEqual({ isTest: false, format: 'cup_taster', eventId: 'ev1' });
   });
 
+  it('gives keyboard focus back to the rebuilt control marked data-focus-key after a live update', async () => {
+    const renderBody = vi.fn((container) => {
+      const b = document.createElement('button');
+      b.setAttribute('data-focus-key', 'round-1');
+      container.append(b);
+    });
+    const root = document.createElement('div');
+    document.body.append(root);
+    const client = fakeClient([session({ payload: { standings: [{ name: 'A' }] } })]);
+    await mountViewerShell(root, { orgId: 'org1', renderBody, showChrome: false, client });
+    const before = root.querySelector('[data-focus-key="round-1"]');
+    before.focus();
+    expect(document.activeElement).toBe(before);
+    client._triggerChange();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const after = root.querySelector('[data-focus-key="round-1"]');
+    expect(after).not.toBe(before);
+    expect(document.activeElement).toBe(after);
+    root.remove();
+  });
+
   it('tells hasContent and renderBody which format the live row is, so one surface can serve any format', async () => {
     const hasContent = vi.fn(() => true);
     const renderBody = vi.fn();

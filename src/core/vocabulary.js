@@ -162,7 +162,7 @@ export function buildMatchBlock({ names, note = null, className = '' }) {
  * <details>, so the keyboard, a screen reader and the browser's own find-in-page all work with no script. The summary
  * is the header: a mono eyebrow ("Round 2 · Done"), the title, and a count on the right.
  * `onToggle(open)` lets a live screen that rebuilds itself on every update remember what the person closed.
- * @param {{ eyebrow: string, title: string, count?: string|null, open?: boolean, onToggle?: (open: boolean) => void, children: (Node|null)[], className?: string }} o
+ * @param {{ eyebrow: string, title: string, count?: string|null, open?: boolean, onToggle?: (open: boolean) => void, focusKey?: string|null, children: (Node|null)[], className?: string }} o
  */
 export function buildRound({
   eyebrow,
@@ -170,12 +170,13 @@ export function buildRound({
   count = null,
   open = true,
   onToggle,
+  focusKey = null,
   children,
   className = '',
 }) {
   const head = el(
     'summary',
-    { className: 'round-head' },
+    { className: 'round-head', attrs: focusKey ? { 'data-focus-key': focusKey } : {} },
     [
       el('span', { className: 'round-head-text' }, [
         el('span', { className: 'eyebrow', text: eyebrow }),

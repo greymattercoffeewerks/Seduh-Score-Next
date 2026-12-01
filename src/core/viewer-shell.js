@@ -534,6 +534,12 @@ export async function mountViewerShell(
     bodyCleanup = null;
     // Rows a format marked (core/rankMotion.js) slide to their new place when the body is redrawn below.
     const rankBefore = safely(() => captureRankState(body));
+    // A keyboard user may be on a control the body is about to rebuild (a round header). A format marks such a control
+    // with `data-focus-key`; it gets focus back on the rebuilt twin, so a live update never drops them to the page.
+    const focusKey = safely(() => {
+      const active = document.activeElement;
+      return active && body.contains(active) ? active.getAttribute('data-focus-key') : null;
+    });
     body.replaceChildren();
     if (connectionLost) {
       body.appendChild(renderHoldingState('lost'));
@@ -555,6 +561,14 @@ export async function mountViewerShell(
       });
       bodyIsLive = true;
       safely(() => playRankMotion(body, rankBefore));
+      if (focusKey) {
+        safely(() => {
+          const twin = [...body.querySelectorAll('[data-focus-key]')].find(
+            (n) => n.getAttribute('data-focus-key') === focusKey,
+          );
+          twin?.focus({ preventScroll: true });
+        });
+      }
     } else {
       bodyIsLive = false;
       body.appendChild(renderHoldingState(phase));
