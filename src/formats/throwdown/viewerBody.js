@@ -130,6 +130,7 @@ export function createThrowdownViewerBody() {
           count: `${decided} of ${round.matches.length} decided`,
           open: userOpen.has(key) ? userOpen.get(key) : i === 0,
           onToggle: (open) => userOpen.set(key, open),
+          focusKey: `round-${key}`,
           children: [matchList(round.matches)],
         }),
       );

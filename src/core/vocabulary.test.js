@@ -155,6 +155,12 @@ describe('the audience match list parts', () => {
     expect(seen).toEqual([true]);
     expect(buildRound({ eyebrow: 'e', title: 't', children: [] }).open).toBe(true);
   });
+  it('marks the header with a focus key only when given one', () => {
+    const head = (o) =>
+      buildRound({ eyebrow: 'e', title: 't', children: [], ...o }).querySelector('summary');
+    expect(head({ focusKey: 'round-2' }).getAttribute('data-focus-key')).toBe('round-2');
+    expect(head({}).hasAttribute('data-focus-key')).toBe(false);
+  });
   it('does not report its own default as a choice (the browser queues a toggle event when open is set)', async () => {
     const seen = [];
     buildRound({
