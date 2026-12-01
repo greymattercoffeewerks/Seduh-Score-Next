@@ -9,10 +9,8 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## Share tags on the remaining public pages · no version change · 2026-12-01
 
-- **Why.** A link to Results, a Seduh ID profile, a country page, Guess the Bean play or the app fell back to the upscaled favicon in WhatsApp. They now carry the same `og:` and `twitter:` tags and touch icon as the tool pages, reusing `share-mark.png`.
-- **What.** Tags added to `results/`, `id/` (shell for every `/id/<handle>/`), `id/country/`, `guess-the-bean/play/` and `app/`. The shells are shared by many URLs, so they set no `og:url`. `shareImages.test.js` now requires all five.
-- **Not done.** A real WhatsApp share, or Facebook's Sharing Debugger, after deploy (WhatsApp caches old previews). Per-person or per-event titles would need the edge Worker; out of scope.
-- **Reviews.** Markup-only change; `code-reviewer` not run.
+- **What.** `results/`, `id/`, `id/country/`, `guess-the-bean/play/` and `app/` now carry the tool pages' `og:`/`twitter:` tags and touch icon (`share-mark.png`), so a shared link no longer shows the favicon. Shells serving many URLs set no `og:url`. `shareImages.test.js` requires all five.
+- **Owed.** A real WhatsApp share after deploy (previews are cached).
 
 ---
 
