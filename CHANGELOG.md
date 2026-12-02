@@ -7,9 +7,9 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## BTC guided tours: setup and event dashboard · unreleased · 2026-12-02
+## BTC guided tours: setup and event dashboard · 4.40.0 · 2026-12-02
 
-**Status: PR into `dev`, not released. No migration.** First-visit tours for a new BTC organiser, on the core tour engine (`core/tour.js`) exactly as Throwdown uses it. Prepared for the pre-council briefing.
+**Status: merged to `dev` (#611), released as 4.40.0 with the 4.39.1 docs close-out (#610). No migration. Minor: a new capability (first-visit tours) for organisers.** First-visit tours for a new BTC organiser, on the core tour engine (`core/tour.js`) exactly as Throwdown uses it. Prepared for the pre-council briefing.
 
 - **Setup tour** (5 steps): demo data (test events), teams with country, judges with country, next: the draw. **Dashboard tour** (5 steps): next step, run strip, Needs you, standings and the cut (names the shortest-cumulative-time rule), day/night switch. Words and ids are in `src/formats/btc/tours.js` (`btc-setup.v1`, `btc-dashboard.v1`); anchors are `data-tour` attributes on the screens.
 - **Behaviour.** Offered once per device after a successful load; a "Take the tour" button brings it back. Not started in automated browsers.

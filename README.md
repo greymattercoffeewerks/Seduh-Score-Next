@@ -4,7 +4,7 @@ Competition-management tooling for specialty-coffee events, rebuilt from scratch
 than iterated from the legacy Seduh Score app. Live at
 [www.seduhscore.com](https://www.seduhscore.com/).
 
-**Current release:** v4.39.0, "Kiarong" (see [`CHANGELOG.md`](CHANGELOG.md) for what each
+**Current release:** v4.40.0, "Kiarong" (see [`CHANGELOG.md`](CHANGELOG.md) for what each
 release shipped, and [`STATUS.md`](STATUS.md) for where things stand today). Cup Taster, BTC and
 Throwdown are live formats and have run real events.
 
