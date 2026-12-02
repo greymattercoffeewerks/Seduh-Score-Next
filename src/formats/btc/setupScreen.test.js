@@ -177,6 +177,15 @@ describe('mountSetupScreen', () => {
     expect(root.textContent).toContain('Jordan');
   });
 
+  it('carries the guided-tour anchors and a Take the tour button', async () => {
+    await mountSetupScreen(root, { eventId: 'ev1', client: fakeClient(baseDb()) });
+
+    for (const key of ['btc-demo', 'btc-teams', 'btc-judges']) {
+      expect(root.querySelector(`[data-tour="${key}"]`), key).not.toBeNull();
+    }
+    expect(root.querySelector('[data-tour-help]')?.textContent).toBe('Take the tour');
+  });
+
   describe('demo data', () => {
     const loadButton = () => root.querySelector('button[data-focus-key="demo-load"]');
     const rosterOnlyButton = () => root.querySelector('button[data-focus-key="demo-roster-only"]');
