@@ -6,6 +6,8 @@
 //
 // Lives here, not core/: the phases, the routes and the live publish are BTC's. A new format brings its own
 // derivation and reuses the same cards.
+import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
+import { DASHBOARD_TOUR_ID, dashboardTourSteps } from './tours.js';
 import { getSupabase } from '../../core/supabaseClient.js';
 import { el } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
@@ -256,21 +258,19 @@ export async function mountBtcEventDashboardScreen(
     freshSlot = el('div', { className: 'btc-event-fresh' });
     paintFreshness();
     // The top strip of the page: when it was last loaded (left) and the night switch (right).
-    container.appendChild(
-      el('div', { className: 'btc-event-topbar' }, [
-        freshSlot,
-        buildSurfaceSwitch({
-          target: surfaceTarget,
-          initial: surface,
-          onChange: (next) => {
-            surface = next;
-          },
-        }),
-      ]),
-    );
+    const surfaceSwitch = buildSurfaceSwitch({
+      target: surfaceTarget,
+      initial: surface,
+      onChange: (next) => {
+        surface = next;
+      },
+    });
+    surfaceSwitch.setAttribute('data-tour', 'btc-switch');
+    container.appendChild(el('div', { className: 'btc-event-topbar' }, [freshSlot, surfaceSwitch]));
 
     const sheet = buildRunSheet(phases);
     const [nextCard, runSection] = [...sheet.children];
+    nextCard.setAttribute('data-tour', 'btc-next');
 
     // Page head: a small label, the event name, and the two things an organiser reaches for most.
     container.appendChild(
@@ -290,9 +290,17 @@ export async function mountBtcEventDashboardScreen(
     );
 
     // "Next to score" takes the slot the live On-stage hero will have (spec Phase 2), full width above the strip.
+    container.appendChild(
+      tourHelpButton({
+        onClick: () => startTour({ id: DASHBOARD_TOUR_ID, steps: dashboardTourSteps, signal }),
+      }),
+    );
     container.appendChild(nextCard);
     const strip = buildRunStrip(phases);
-    if (strip) container.appendChild(strip);
+    if (strip) {
+      strip.setAttribute('data-tour', 'btc-strip');
+      container.appendChild(strip);
+    }
 
     const liveCard = buildLiveCard({
       isLive,
@@ -301,17 +309,20 @@ export async function mountBtcEventDashboardScreen(
       takeOver: handlers ? takeOver : null,
     });
 
+    const needsYou = buildNeedsYou(warnings);
+    needsYou.setAttribute('data-tour', 'btc-needs');
+    const standings = buildDashboardStandings({
+      teams: data.teams,
+      seedingRows: data.seedingRows,
+      href: links.standings,
+    });
+    standings.setAttribute('data-tour', 'btc-standings');
+
     // Two columns from wide screens: what needs you and what is on the screens, beside the standings.
     container.appendChild(
       el('div', { className: 'btc-event-cols' }, [
-        el('div', { className: 'btc-event-col' }, [buildNeedsYou(warnings), liveCard.element]),
-        el('div', { className: 'btc-event-col' }, [
-          buildDashboardStandings({
-            teams: data.teams,
-            seedingRows: data.seedingRows,
-            href: links.standings,
-          }),
-        ]),
+        el('div', { className: 'btc-event-col' }, [needsYou, liveCard.element]),
+        el('div', { className: 'btc-event-col' }, [standings]),
       ]),
     );
     container.appendChild(
@@ -339,6 +350,9 @@ export async function mountBtcEventDashboardScreen(
   }
 
   await attemptLoad();
+  if (data && !loadFailedMessage) {
+    scheduleTour({ id: DASHBOARD_TOUR_ID, steps: dashboardTourSteps, signal });
+  }
 
   return {
     unmount() {

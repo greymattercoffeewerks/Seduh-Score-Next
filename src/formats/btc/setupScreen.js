@@ -16,6 +16,8 @@ import { publishBtcLive } from './liveSession.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
 import { listTeams, createTeam, updateTeam, removeTeam } from './teams.js';
 import { listJudges, createJudge, updateJudge, removeJudge } from './judges.js';
+import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
+import { SETUP_TOUR_ID, setupTourSteps } from './tours.js';
 import { countrySelect } from './countrySelect.js';
 import { teamLabel, teamLabelNode } from './words.js';
 import {
@@ -442,7 +444,10 @@ export async function mountSetupScreen(
 
     return el(
       'section',
-      { className: 'card btc-demo-card', attrs: { 'aria-labelledby': 'btc-demo-heading' } },
+      {
+        className: 'card btc-demo-card',
+        attrs: { 'aria-labelledby': 'btc-demo-heading', 'data-tour': 'btc-demo' },
+      },
       [
         el('h2', { text: 'Demo data', attrs: { id: 'btc-demo-heading' } }),
         el('p', {
@@ -607,11 +612,11 @@ export async function mountSetupScreen(
             ),
           );
 
-    return el('div', { className: 'card btc-roster-card' }, [
-      el('h2', { text: heading }),
-      form,
-      list,
-    ]);
+    return el(
+      'div',
+      { className: 'card btc-roster-card', attrs: { 'data-tour': `btc-${fieldKey}s` } },
+      [el('h2', { text: heading }), form, list],
+    );
   }
 
   // "Country · Name" (words.js's teamLabel: the one place the format is written, used for judges too), the team's
@@ -801,6 +806,11 @@ export async function mountSetupScreen(
       }
 
       container.appendChild(el('h1', { text: 'BTC Setup', attrs: { tabindex: '-1' } }));
+      container.appendChild(
+        tourHelpButton({
+          onClick: () => startTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal }),
+        }),
+      );
 
       if (state.event?.is_test) container.appendChild(renderDemoCard());
 
@@ -909,6 +919,8 @@ export async function mountSetupScreen(
   }
 
   await attemptLoad();
+  // First time on this screen: offer the tour (once per device).
+  if (state.event) scheduleTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal });
 
   return {
     unmount() {
