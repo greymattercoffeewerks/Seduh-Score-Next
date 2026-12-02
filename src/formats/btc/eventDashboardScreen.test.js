@@ -82,6 +82,14 @@ describe('mountBtcEventDashboardScreen', () => {
     root.remove();
   });
 
+  it('carries the guided-tour anchors and a Take the tour button', async () => {
+    await mount(root, {});
+    for (const key of ['btc-next', 'btc-strip', 'btc-needs', 'btc-standings', 'btc-switch']) {
+      expect(root.querySelector(`[data-tour="${key}"]`), key).not.toBeNull();
+    }
+    expect(root.querySelector('[data-tour-help]')?.textContent).toBe('Take the tour');
+  });
+
   it('draws the run-sheet strip with the current phase marked', async () => {
     await mount(root, {});
     const cells = root.querySelectorAll('.runsheet > li');
