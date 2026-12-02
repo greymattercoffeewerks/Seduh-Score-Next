@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Keyboard focus on live round headers · 4.39.1 · 2026-12-01
+
+- **What.** The phone shell rebuilds on every publish and dropped focus on a round header. A control with `data-focus-key` is now refocused (`buildRound` `focusKey`). Release #609 with #607. Reviews: Graphify none; CI incl. e2e passed.
+
 ## Share tags on the remaining public pages · no version change · 2026-12-01
 
 - **What.** `results/`, `id/`, `id/country/`, `guess-the-bean/play/` and `app/` now carry the tool pages' `og:`/`twitter:` tags and touch icon (`share-mark.png`), so a shared link no longer shows the favicon. Shells serving many URLs set no `og:url`. `shareImages.test.js` requires all five.
