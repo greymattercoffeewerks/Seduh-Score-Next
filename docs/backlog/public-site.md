@@ -79,7 +79,7 @@ The free Random Selector was redesigned and adopted the shared community chrome 
 The four public tool and Community pages gained an `og:image` and a touch icon (CHANGELOG entry of the same date). Two items came out of it.
 
 - **Real WhatsApp preview not checked.** The tags are in the built HTML and the test pins them, but no live share was made. WhatsApp caches previews, so a link shared before the deploy may keep the old thumbnail. Owed: a fresh share, or Facebook's Sharing Debugger, after the deploy. (share images fix)
-- **Pages shared with no share tags.** `results/`, `id/`, `id/country/`, the `/id/<handle>/` shell, `guess-the-bean/play/` and the app's audience links have `og:title` or no tags at all, so a shared link falls back to the upscaled favicon. Pre-existing; `shareImages.test.js` covers only the pages that set `og:title`. Add the tags to each, reusing `share-mark.png`. (share images fix, `code-reviewer`)
+- **Pages shared with no share tags.** Fixed 2026-12-01 (CHANGELOG, share tags on the remaining public pages).
 
 ## Known open items from the history-intake skill (tooling, no version change, 2026-11-25)
 
