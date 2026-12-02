@@ -14,7 +14,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 - **Setup tour** (5 steps): demo data (test events), teams with country, judges with country, next: the draw. **Dashboard tour** (5 steps): next step, run strip, Needs you, standings and the cut (names the shortest-cumulative-time rule), day/night switch. Words and ids are in `src/formats/btc/tours.js` (`btc-setup.v1`, `btc-dashboard.v1`); anchors are `data-tour` attributes on the screens.
 - **Behaviour.** Offered once per device after a successful load; a "Take the tour" button brings it back. Not started in automated browsers.
 - **Not built:** a tour on Matches (the draw), Standings or sign-off.
-- **Reviews:** `code-reviewer` run once; tests assert the anchors exist in the rendered screens. Playwright e2e not run (cloud session, no Docker): run `npm run db:lock -- run -- npm run test:e2e` locally before merging.
+- **Reviews:** `code-reviewer` run once: no blocking findings; two nits, both intentional (a Retry after a failed first load does not re-offer the tour, as on Throwdown; the Matches label was checked). Tests assert the anchors exist in the rendered screens. Playwright e2e: 227/227 on the owner's PC on #611's head, green again on release PR #613 (merged to `main`, 2026-12-02). 360px check still owed.
 
 ## Keyboard focus on live round headers · 4.39.1 · 2026-12-01
 
