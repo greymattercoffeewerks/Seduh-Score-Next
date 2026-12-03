@@ -106,6 +106,7 @@ export function generateDraw({
   round2Mode,
   seed,
   avoid,
+  avoidSameCountry = false,
   teams,
   judges,
   matches,
@@ -118,7 +119,7 @@ export function generateDraw({
   let mode;
   if (round === 1) {
     mode = 'random';
-    result = drawRound1({ teamIds, seed, teamCountry });
+    result = drawRound1({ teamIds, seed, teamCountry, avoidSameCountry });
   } else if (round2Mode === 'by_results') {
     mode = 'by_results';
     if (!Array.isArray(standings)) {
@@ -133,10 +134,18 @@ export function generateDraw({
       seed,
       avoidRematches: avoid,
       teamCountry,
+      avoidSameCountry,
     });
   } else {
     mode = 'random';
-    result = drawRound2Random({ teamIds, priorPairs, seed, avoidRematches: avoid, teamCountry });
+    result = drawRound2Random({
+      teamIds,
+      priorPairs,
+      seed,
+      avoidRematches: avoid,
+      teamCountry,
+      avoidSameCountry,
+    });
   }
   const judged = assignJudges({ pairs: result.pairs, judges, teamCountry });
   return {
@@ -144,6 +153,7 @@ export function generateDraw({
     mode,
     seed: result.seed,
     avoid,
+    avoidSameCountry,
     manual: false,
     pairs: result.pairs,
     judgeIds: judged.assignments.map((a) => [...a.judgeIds]),
@@ -166,6 +176,7 @@ function recount(draw, teams, matches) {
     priorPairs: priorPairsFor(draw.round, matches),
     teamCountry: teamCountryMap(teams),
     avoidRematches: draw.avoid,
+    avoidSameCountry: Boolean(draw.avoidSameCountry),
   });
   return { ...draw, warnings };
 }

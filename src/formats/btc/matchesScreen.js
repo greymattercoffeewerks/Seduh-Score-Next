@@ -79,6 +79,7 @@ export async function mountMatchesScreen(
     roundOverrides: new Map(), // round -> collapsed, the organiser's own choice (a finished round starts collapsed)
     handOpen: false, // the "Add a match by hand" section
     avoid: true,
+    avoidSameCountry: false,
     draw: null,
     refusal: null,
     swapPick: null,
@@ -229,6 +230,7 @@ export async function mountMatchesScreen(
         round2Mode: state.round2Mode,
         seed,
         avoid: state.avoid,
+        avoidSameCountry: state.avoidSameCountry,
         ...drawCtx(),
         standings: state.standings,
       });
@@ -267,6 +269,14 @@ export async function mountMatchesScreen(
       state.avoid = value;
       changeDraw(
         value ? 'Avoiding repeat opponents.' : 'Repeat opponents allowed.',
+        state.seedInput,
+      );
+    },
+    avoidSameCountry: (value) => {
+      if (state.busy) return;
+      state.avoidSameCountry = value;
+      changeDraw(
+        value ? 'Avoiding teams from the same country.' : 'Same-country teams allowed.',
         state.seedInput,
       );
     },
@@ -914,6 +924,7 @@ export async function mountMatchesScreen(
                 round2Mode: state.round2Mode,
                 seedInput: state.seedTyped ?? state.seedInput,
                 avoid: state.avoid,
+                avoidSameCountry: state.avoidSameCountry,
                 draw: state.draw,
                 refusal: state.refusal,
                 swapPick: state.swapPick,

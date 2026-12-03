@@ -7,6 +7,13 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC draw: avoid same-country opponents · 2026-12-03
+
+**Status: PR into `dev`. No migration. Minor-sized capability; version set at release.** A new tick box "Avoid same-country opponents" on the BTC Draw panel, for Round 1 and Round 2 (random and by results). Two teams from the same country are not paired where that can be avoided; the existing neighbour-swap repair and capped search in `draw.js` now treat a same-country pair as a cost. Combined with "Avoid repeat opponents": a repeat opponent always outranks a same-country pair, and what cannot be avoided is reported as a warning ("... and could not be avoided"). Off by default (the old rule, same-country pairs allowed and shown as information, still applies). Judge-country conflicts are a separate check and unchanged.
+
+- **Not recorded with the draw.** `btc_round_draws` still stores only `avoid_rematches`; recording the new choice needs a column and a change to `create_btc_round` (migration, pgTAP, security review) and is left as a follow-up. A seed re-entered with the box in the other state gives a different draw.
+- **Reviews:** none run beyond lint and the 1116 BTC unit tests (owner asked for a lean pass); no RLS, RPC or schema change.
+
 ## BTC guided tours: setup and event dashboard · 4.40.0 · 2026-12-02
 
 **Status: merged to `dev` (#611), released as 4.40.0 with the 4.39.1 docs close-out (#610). No migration. Minor: a new capability (first-visit tours) for organisers.** First-visit tours for a new BTC organiser, on the core tour engine (`core/tour.js`) exactly as Throwdown uses it. Prepared for the pre-council briefing.

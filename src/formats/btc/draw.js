@@ -4,7 +4,7 @@
 // the same seed and the same teams give the same pairs.
 //
 // Four functions, each returning what it decided plus `warnings`:
-//   drawRound1          random pairs (the seed shuffles, consecutive teams meet).
+//   drawRound1          random pairs (the seed shuffles, consecutive teams meet); optionally no same-country pairs.
 //   drawRound2Random    a seeded shuffle, then repair so nobody meets an earlier opponent again (when that is possible).
 //   drawRound2ByResults strongest against weakest by points (equal points ordered by the seeded shuffle), same repair.
 //   assignJudges        three distinct judges per match, loads within one of each other, nobody judging a team from
@@ -34,6 +34,9 @@ export class DrawError extends Error {
 const SEARCH_NODE_CAP = 200000;
 // The same kind of cap for the judge search (assignJudges): only reached when the trades leave a conflict behind.
 const JUDGE_SEARCH_NODE_CAP = 20000;
+// One repeat opponent outweighs any number of same-country pairs: when both cannot be avoided, the repeat is avoided
+// first (committee rule, 2026-12-03) and the same-country pairs are what remains.
+const REMATCH_WEIGHT = 1000;
 
 // ---------------------------------------------------------------- shared checks
 
@@ -94,7 +97,7 @@ function toPairObjects(idPairs) {
   return idPairs.map(([team1Id, team2Id]) => ({ team1Id, team2Id }));
 }
 
-function buildWarnings(idPairs, forbidden, teamCountry, avoidRematches) {
+function buildWarnings(idPairs, forbidden, teamCountry, avoidRematches, avoidSameCountry = false) {
   const rematches = idPairs.filter(([a, b]) => forbidden.has(pairKey(a, b))).length;
   const sameCountryPairs = idPairs.filter(([a, b]) => {
     const ca = countryOf(teamCountry, a);
@@ -111,11 +114,12 @@ function buildWarnings(idPairs, forbidden, teamCountry, avoidRematches) {
     });
   }
   if (sameCountryPairs > 0) {
-    // Information only: same-country pairings are allowed when drawn (owner, 2026-11-07).
+    // Information only unless the organiser asked to avoid them: same-country pairings are allowed when drawn
+    // (owner, 2026-11-07), and "could not be avoided" is only true when avoidance was on.
     warnings.push({
       code: 'same_country',
       count: sameCountryPairs,
-      message: `${sameCountryPairs} ${sameCountryPairs === 1 ? 'match is' : 'matches are'} between teams from the same country.`,
+      message: `${sameCountryPairs} ${sameCountryPairs === 1 ? 'match is' : 'matches are'} between teams from the same country${avoidSameCountry ? ' and could not be avoided' : ''}.`,
     });
   }
   return { rematches, sameCountryPairs, warnings };
@@ -123,9 +127,21 @@ function buildWarnings(idPairs, forbidden, teamCountry, avoidRematches) {
 
 // The same warnings for pairs the organiser has edited by hand (the Draw panel recounts after every swap), so the
 // screen never re-implements what counts as a rematch or a same-country pairing. `pairs` is [{ team1Id, team2Id }].
-export function describePairs({ pairs, priorPairs = [], teamCountry, avoidRematches = true } = {}) {
+export function describePairs({
+  pairs,
+  priorPairs = [],
+  teamCountry,
+  avoidRematches = true,
+  avoidSameCountry = false,
+} = {}) {
   const idPairs = (pairs ?? []).map((p) => [p.team1Id, p.team2Id]);
-  return buildWarnings(idPairs, priorPairKeys(priorPairs), teamCountry, avoidRematches);
+  return buildWarnings(
+    idPairs,
+    priorPairKeys(priorPairs),
+    teamCountry,
+    avoidRematches,
+    avoidSameCountry,
+  );
 }
 
 // ---------------------------------------------------------------- rematch repair
@@ -169,10 +185,11 @@ function repairByNeighbourSwaps(idPairs, isRematch) {
   return { pairs: work, ok: false };
 }
 
-// Step 2, only when step 1 cannot finish: a depth-first search over whole arrangements for the fewest rematches.
+// Step 2, only when step 1 cannot finish: a depth-first search over whole arrangements for the lowest cost
+// (`cost(a, b)` is 0 for an acceptable pair; a repeat opponent costs far more than a same-country pair).
 // `order` is the preference order (the first unpaired team is paired next, with the first partner that is not a repeat;
 // `weakestFirst` tries partners from the end of the order, which is "strongest against weakest").
-function searchFewestRematches(order, isRematch, weakestFirst) {
+function searchLowestCost(order, cost, weakestFirst) {
   const n = order.length;
   const used = new Array(n).fill(false);
   const current = [];
@@ -180,27 +197,25 @@ function searchFewestRematches(order, isRematch, weakestFirst) {
   let bestCost = Infinity;
   let nodes = 0;
 
-  function visit(cost) {
+  function visit(running) {
     nodes += 1;
-    if (nodes > SEARCH_NODE_CAP || cost >= bestCost) return;
+    if (nodes > SEARCH_NODE_CAP || running >= bestCost) return;
     const i = used.indexOf(false);
     if (i < 0) {
       best = current.map((p) => [...p]);
-      bestCost = cost;
+      bestCost = running;
       return;
     }
     used[i] = true;
     const candidates = [];
     for (let j = i + 1; j < n; j += 1) if (!used[j]) candidates.push(j);
     if (weakestFirst) candidates.reverse();
-    // fresh partners first, so the first complete arrangement found is already a good one
-    candidates.sort(
-      (j1, j2) => Number(isRematch(order[i], order[j1])) - Number(isRematch(order[i], order[j2])),
-    );
+    // cheapest partners first, so the first complete arrangement found is already a good one
+    candidates.sort((j1, j2) => cost(order[i], order[j1]) - cost(order[i], order[j2]));
     for (const j of candidates) {
       used[j] = true;
       current.push([order[i], order[j]]);
-      visit(cost + Number(isRematch(order[i], order[j])));
+      visit(running + cost(order[i], order[j]));
       current.pop();
       used[j] = false;
       if (bestCost === 0 || nodes > SEARCH_NODE_CAP) break;
@@ -212,8 +227,9 @@ function searchFewestRematches(order, isRematch, weakestFirst) {
   return best ?? [];
 }
 
-// The ideal pairing for an ordered list, repaired when avoidance is on.
-function pairOrdered(order, forbidden, avoidRematches, weakestFirst) {
+// The ideal pairing for an ordered list, repaired when avoidance is on. `sameCountry(a, b)` is null when the organiser
+// did not ask to avoid same-country pairs.
+function pairOrdered(order, forbidden, avoidRematches, weakestFirst, sameCountry = null) {
   const n = order.length;
   const ideal = [];
   if (weakestFirst) {
@@ -221,25 +237,49 @@ function pairOrdered(order, forbidden, avoidRematches, weakestFirst) {
   } else {
     for (let k = 0; k < n; k += 2) ideal.push([order[k], order[k + 1]]);
   }
-  if (!avoidRematches || forbidden.size === 0) return ideal;
-  const isRematch = (a, b) => forbidden.has(pairKey(a, b));
-  const local = repairByNeighbourSwaps(ideal, isRematch);
+  const checkRematch = avoidRematches && forbidden.size > 0;
+  if (!checkRematch && !sameCountry) return ideal;
+  const isRematch = (a, b) => checkRematch && forbidden.has(pairKey(a, b));
+  const isSameCountry = (a, b) => Boolean(sameCountry) && sameCountry(a, b);
+  const isBad = (a, b) => isRematch(a, b) || isSameCountry(a, b);
+  const cost = (a, b) => (isRematch(a, b) ? REMATCH_WEIGHT : 0) + (isSameCountry(a, b) ? 1 : 0);
+  const local = repairByNeighbourSwaps(ideal, isBad);
   if (local.ok) return local.pairs;
-  const searched = searchFewestRematches(order, isRematch, weakestFirst);
-  const countOf = (ps) => ps.filter(([a, b]) => isRematch(a, b)).length;
-  // the search is never worse than the partial local repair; keep whichever has fewer repeats
-  return countOf(searched) <= countOf(local.pairs) ? searched : local.pairs;
+  const searched = searchLowestCost(order, cost, weakestFirst);
+  const total = (ps) => ps.reduce((sum, [a, b]) => sum + cost(a, b), 0);
+  // the search is never worse than the partial local repair; keep whichever costs less
+  return total(searched) <= total(local.pairs) ? searched : local.pairs;
+}
+
+function sameCountryTest(teamCountry, avoidSameCountry) {
+  if (!avoidSameCountry) return null;
+  return (a, b) => {
+    const ca = countryOf(teamCountry, a);
+    return ca !== null && ca === countryOf(teamCountry, b);
+  };
 }
 
 // ---------------------------------------------------------------- the draws
 
 // Round 1: shuffle with the seed and pair consecutive teams.
-export function drawRound1({ teamIds, seed, teamCountry } = {}) {
+export function drawRound1({ teamIds, seed, teamCountry, avoidSameCountry = false } = {}) {
   assertTeamIds(teamIds);
   const usedSeed = seedOrNew(seed);
   const order = seededShuffle(canonical(teamIds), usedSeed);
-  const idPairs = pairOrdered(order, new Set(), false, false);
-  const { rematches, warnings } = buildWarnings(idPairs, new Set(), teamCountry, false);
+  const idPairs = pairOrdered(
+    order,
+    new Set(),
+    false,
+    false,
+    sameCountryTest(teamCountry, avoidSameCountry),
+  );
+  const { rematches, warnings } = buildWarnings(
+    idPairs,
+    new Set(),
+    teamCountry,
+    false,
+    avoidSameCountry,
+  );
   return { pairs: toPairObjects(idPairs), seed: usedSeed, rematches, warnings };
 }
 
@@ -253,13 +293,26 @@ export function drawRound2Random({
   seed,
   avoidRematches = true,
   teamCountry,
+  avoidSameCountry = false,
 } = {}) {
   assertTeamIds(teamIds);
   const usedSeed = seedOrNew(seed);
   const forbidden = priorPairKeys(priorPairs);
   const order = seededShuffle(canonical(teamIds), usedSeed);
-  const idPairs = pairOrdered(order, forbidden, avoidRematches, false);
-  const { rematches, warnings } = buildWarnings(idPairs, forbidden, teamCountry, avoidRematches);
+  const idPairs = pairOrdered(
+    order,
+    forbidden,
+    avoidRematches,
+    false,
+    sameCountryTest(teamCountry, avoidSameCountry),
+  );
+  const { rematches, warnings } = buildWarnings(
+    idPairs,
+    forbidden,
+    teamCountry,
+    avoidRematches,
+    avoidSameCountry,
+  );
   return { pairs: toPairObjects(idPairs), seed: usedSeed, rematches, warnings };
 }
 
@@ -273,6 +326,7 @@ export function drawRound2ByResults({
   seed,
   avoidRematches = true,
   teamCountry,
+  avoidSameCountry = false,
 } = {}) {
   if (!Array.isArray(standings)) {
     throw new DrawError(
@@ -297,10 +351,20 @@ export function drawRound2ByResults({
   );
   const rank = new Map(order.map((id, i) => [id, i]));
   // a repair can seat the stronger team second; team1 is always the higher-ranked side
-  const idPairs = pairOrdered(order, forbidden, avoidRematches, true).map(([a, b]) =>
-    rank.get(a) <= rank.get(b) ? [a, b] : [b, a],
+  const idPairs = pairOrdered(
+    order,
+    forbidden,
+    avoidRematches,
+    true,
+    sameCountryTest(teamCountry, avoidSameCountry),
+  ).map(([a, b]) => (rank.get(a) <= rank.get(b) ? [a, b] : [b, a]));
+  const { rematches, warnings } = buildWarnings(
+    idPairs,
+    forbidden,
+    teamCountry,
+    avoidRematches,
+    avoidSameCountry,
   );
-  const { rematches, warnings } = buildWarnings(idPairs, forbidden, teamCountry, avoidRematches);
   return { pairs: toPairObjects(idPairs), seed: usedSeed, rematches, warnings };
 }
 

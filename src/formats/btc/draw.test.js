@@ -446,3 +446,104 @@ describe('assignJudges', () => {
     ).toBe('duplicate_judge');
   });
 });
+
+describe('avoidSameCountry', () => {
+  // 20 teams: 10 from Brunei, 10 from Malaysia. Every team has a different-country partner available.
+  const ids = teams(20);
+  const country = Object.fromEntries(ids.map((id, i) => [id, i < 10 ? 'BN' : 'MY']));
+  const sameCount = (pairs) =>
+    pairs.filter((p) => country[p.team1Id] === country[p.team2Id]).length;
+
+  it('round 1: pairs every team across countries when that is possible, for many seeds', () => {
+    let leftOverWithoutAvoidance = 0;
+    for (let s = 0; s < 30; s += 1) {
+      const seed = `c${s}`;
+      const on = drawRound1({ teamIds: ids, seed, teamCountry: country, avoidSameCountry: true });
+      expect(sameCount(on.pairs)).toBe(0);
+      expect(on.warnings.find((w) => w.code === 'same_country')).toBeUndefined();
+      expect([...teamsOf(on.pairs)].sort()).toEqual(ids);
+      leftOverWithoutAvoidance += sameCount(
+        drawRound1({ teamIds: ids, seed, teamCountry: country }).pairs,
+      );
+    }
+    // the option changes the outcome: left off, same-country pairs do occur
+    expect(leftOverWithoutAvoidance).toBeGreaterThan(0);
+  });
+
+  it('is deterministic for a seed', () => {
+    const a = drawRound1({ teamIds: ids, seed: 'z', teamCountry: country, avoidSameCountry: true });
+    const b = drawRound1({
+      teamIds: [...ids].reverse(),
+      seed: 'z',
+      teamCountry: country,
+      avoidSameCountry: true,
+    });
+    expect(a.pairs).toEqual(b.pairs);
+  });
+
+  it('reports what cannot be avoided, in words that say it was tried', () => {
+    const r = drawRound1({
+      teamIds: ['t01', 't02'],
+      seed: 'q',
+      teamCountry: { t01: 'BN', t02: 'BN' },
+      avoidSameCountry: true,
+    });
+    const w = r.warnings.find((x) => x.code === 'same_country');
+    expect(w.count).toBe(1);
+    expect(w.message).toMatch(/could not be avoided/);
+  });
+
+  it('round 2 random: avoids repeat opponents and same-country pairs together', () => {
+    const round1 = drawRound1({
+      teamIds: ids,
+      seed: 'r1',
+      teamCountry: country,
+      avoidSameCountry: true,
+    });
+    for (let s = 0; s < 20; s += 1) {
+      const r = drawRound2Random({
+        teamIds: ids,
+        priorPairs: round1.pairs,
+        seed: `r2-${s}`,
+        teamCountry: country,
+        avoidSameCountry: true,
+      });
+      expect(r.rematches).toBe(0);
+      expect(sameCount(r.pairs)).toBe(0);
+    }
+  });
+
+  it('round 2 by results: avoids same-country pairs too', () => {
+    const standings = ids.map((teamId, i) => ({ teamId, points: 100 - i }));
+    const r = drawRound2ByResults({
+      standings,
+      seed: 'br',
+      teamCountry: country,
+      avoidSameCountry: true,
+    });
+    expect(sameCount(r.pairs)).toBe(0);
+  });
+
+  it('a repeat opponent is avoided before a same-country pair when both cannot be', () => {
+    // a, b: BN; c, d: MY. Round 1 played a-c and b-d, so the only repeat-free pairings are a-d/b-c (cross-country, fine)
+    // or a-b/c-d (same-country). Make the cross pairs repeats: play a-c, a-d, b-c, b-d. Then only a-b / c-d is
+    // repeat-free, and it is same-country: the repeat-free draw must win.
+    const four = ['a', 'b', 'c', 'd'];
+    const cc = { a: 'BN', b: 'BN', c: 'MY', d: 'MY' };
+    const prior = [
+      ['a', 'c'],
+      ['a', 'd'],
+      ['b', 'c'],
+      ['b', 'd'],
+    ];
+    const r = drawRound2Random({
+      teamIds: four,
+      priorPairs: prior,
+      seed: 's',
+      teamCountry: cc,
+      avoidSameCountry: true,
+    });
+    expect(r.rematches).toBe(0);
+    expect(r.warnings.find((w) => w.code === 'same_country')?.count).toBe(2);
+  });
+});

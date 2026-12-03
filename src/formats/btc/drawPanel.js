@@ -19,8 +19,8 @@ function radio({ name, field, value, checked, label, busy, onChange }) {
   return el('label', { className: 'btc-draw-choice' }, [input, el('span', { text: label })]);
 }
 
-// ctx: { state, teams, judges, statusOf(round), busy, on: { round, mode, seed, newSeed, avoid, swap, judge, tick, create } }
-// state: { round, round2Mode, seedInput, avoid, draw, refusal, swapPick, status, error }
+// ctx: { state, teams, judges, statusOf(round), busy, on: { round, mode, seed, newSeed, avoid, avoidSameCountry, swap, judge, tick, create } }
+// state: { round, round2Mode, seedInput, avoid, avoidSameCountry, draw, refusal, swapPick, status, error }
 export function renderDrawPanel(ctx) {
   const { state, teams, judges, busy, on } = ctx;
   const teamById = new Map(teams.map((t) => [t.id, t]));
@@ -101,6 +101,22 @@ export function renderDrawPanel(ctx) {
       ]),
     );
   }
+
+  // Both rounds: two teams from the same country are not paired where that can be avoided. Judges' countries are a
+  // separate check (assignJudges) and are not affected.
+  const avoidCountry = el('input', {
+    attrs: { type: 'checkbox', 'data-field': 'draw-avoid-country' },
+  });
+  avoidCountry.checked = Boolean(state.avoidSameCountry);
+  setBusyDisabled(avoidCountry, busy);
+  avoidCountry.addEventListener('change', () => on.avoidSameCountry(avoidCountry.checked));
+  if (status.available)
+    nodes.push(
+      el('label', { className: 'btc-draw-choice' }, [
+        avoidCountry,
+        el('span', { text: 'Avoid same-country opponents' }),
+      ]),
+    );
 
   if (!status.available) {
     nodes.push(
@@ -223,7 +239,10 @@ export function renderDrawPanel(ctx) {
     warnings.push(
       el('p', {
         className: 'btc-draw-warning',
-        text: w.code === 'same_country' ? `For information: ${w.message}` : w.message,
+        text:
+          w.code === 'same_country' && !draw.avoidSameCountry
+            ? `For information: ${w.message}`
+            : w.message,
       }),
     );
   }
