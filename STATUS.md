@@ -5,7 +5,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 
 ## Where we are
 
-- **BTC avoid same-country draws** (#615, #616, `dev`): migration `20261206100000` owed to the cloud.
+- **BTC avoid same-country draws** (#615, #616, `dev`): migration `20261206100000` is in the cloud.
 - **BTC guided tours** (4.40.0, #611): first-visit tours on BTC setup and dashboard. Owed: 360px.
 - **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and its audit row. **Admin queue and People tidy-up** (4.36.0): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
 - **Throwdown bracket preview** (4.34.0, live; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
