@@ -14,7 +14,6 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 - **Not recorded with the draw.** `btc_round_draws` still stores only `avoid_rematches`; recording the new choice needs a column and a change to `create_btc_round` (migration, pgTAP, security review) and is left as a follow-up. A seed re-entered with the box in the other state gives a different draw.
 - **Reviews:** none run beyond lint and the 1116 BTC unit tests (owner asked for a lean pass); no RLS, RPC or schema change.
 
-
 ## BTC guided tours: setup and event dashboard · 4.40.0 · 2026-12-02
 
 **Status: merged to `dev` (#611), released as 4.40.0 with the 4.39.1 docs close-out (#610). No migration. Minor: a new capability (first-visit tours) for organisers.** First-visit tours for a new BTC organiser, on the core tour engine (`core/tour.js`) exactly as Throwdown uses it. Prepared for the pre-council briefing.
