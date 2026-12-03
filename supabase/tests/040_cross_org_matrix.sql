@@ -270,7 +270,7 @@ insert into e1.spec (tbl, filter, set_col, member_read, member_update, read_rule
 -- a caller may insert only these columns of this table (recorded_by / recorded_at are set by the database), so a copy
 -- of the row is built from them; with the others included the refusal would be a column privilege, not row-level security
 -- the draw record: a caller names none of created_by / created_at, and there is no UPDATE privilege at all
-update e1.spec set insert_cols = 'event_id, prelim_round, mode, seed, match_count, avoid_rematches, conflict_ticks'
+update e1.spec set insert_cols = 'event_id, prelim_round, mode, seed, match_count, avoid_rematches, avoid_same_country, conflict_ticks'
  where tbl = 'btc_round_draws';
 
 update e1.spec set insert_cols = 'event_id, team_id, total_points, group_size, tiebreak_rank, reason'

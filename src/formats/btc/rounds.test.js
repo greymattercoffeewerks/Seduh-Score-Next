@@ -75,6 +75,7 @@ describe('createRound', () => {
           p_seed: 'abc',
           p_matches: matches,
           p_avoid_rematches: true,
+          p_avoid_same_country: false,
         },
       ],
     ]);
@@ -95,6 +96,22 @@ describe('createRound', () => {
       client,
     );
     expect(client.calls[0][1]).toMatchObject({ p_seed: null, p_avoid_rematches: false });
+  });
+
+  it('passes the same-country setting through, and sends false when it is left out', async () => {
+    const client = recordingClient();
+    const base = {
+      orgId: 'o',
+      eventId: 'e',
+      prelimRound: 1,
+      mode: 'random',
+      seed: 's',
+      matches: [],
+    };
+    await createRound({ ...base, avoidSameCountry: true }, client);
+    await createRound(base, client);
+    expect(client.calls[0][1].p_avoid_same_country).toBe(true);
+    expect(client.calls[1][1].p_avoid_same_country).toBe(false);
   });
 
   it('throws the raw RPC error rather than swallowing it', async () => {

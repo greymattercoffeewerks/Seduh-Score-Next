@@ -430,6 +430,7 @@ export async function mountMatchesScreen(
             seed: recordSeed(draw),
             matches: roundMatchesFor(draw),
             avoidRematches: draw.avoid,
+            avoidSameCountry: Boolean(draw.avoidSameCountry),
           },
           client,
         ),
