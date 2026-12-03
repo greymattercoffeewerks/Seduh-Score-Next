@@ -86,6 +86,7 @@ const NOT_FOR_THE_CONSOLE = {
   bracket_advanced: 'BTC format',
   demo_event_not_found: 'BTC format',
   demo_not_btc: 'BTC format',
+  demo_stage_invalid: 'BTC format',
   demo_not_test: 'BTC format',
   demo_roster_format: 'BTC format',
   demo_wrong_format: 'BTC format',

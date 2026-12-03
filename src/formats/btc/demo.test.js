@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loadDemo, describeDemoError, describeDemoLoaded } from './demo.js';
+import { loadDemo, describeDemoError, describeDemoLoaded, DEMO_STAGES } from './demo.js';
 
 describe('loadDemo', () => {
   function clientReturning(result) {
@@ -13,28 +13,30 @@ describe('loadDemo', () => {
     };
   }
 
-  it('asks for the scored field by default and returns the counts', async () => {
-    const client = clientReturning({ data: { teams: 8, judges: 5, matches: 28 }, error: null });
-    await expect(loadDemo('org1', 'ev1', undefined, client)).resolves.toEqual({
-      teams: 8,
-      judges: 5,
-      matches: 28,
-    });
+  it('asks for the stage it is given and returns the counts', async () => {
+    const reply = { teams: 20, judges: 8, matches: 10, confirmed: 9 };
+    const client = clientReturning({ data: reply, error: null });
+    await expect(loadDemo('org1', 'ev1', 'round1_last_match', client)).resolves.toEqual(reply);
     expect(client.calls).toEqual([
-      ['load_btc_demo', { p_org_id: 'org1', p_event_id: 'ev1', p_scored: true }],
+      [
+        'load_btc_demo_field',
+        { p_org_id: 'org1', p_event_id: 'ev1', p_stage: 'round1_last_match' },
+      ],
     ]);
   });
 
-  it('asks for the roster only when scored is false', async () => {
-    const client = clientReturning({ data: { teams: 8, judges: 5, matches: 0 }, error: null });
-    await loadDemo('org1', 'ev1', { scored: false }, client);
-    expect(client.calls[0][1].p_scored).toBe(false);
+  it('names the three stages the database knows', () => {
+    expect(DEMO_STAGES).toEqual({
+      roster: 'roster',
+      round1: 'round1_last_match',
+      round2: 'round2_done',
+    });
   });
 
   it('throws the raw RPC error rather than swallowing it', async () => {
     const error = { code: 'P0001', hint: 'demo_not_test', message: 'x' };
     const client = clientReturning({ data: null, error });
-    await expect(loadDemo('org1', 'ev1', {}, client)).rejects.toBe(error);
+    await expect(loadDemo('org1', 'ev1', 'roster', client)).rejects.toBe(error);
   });
 });
 
@@ -49,6 +51,12 @@ describe('describeDemoError', () => {
     expect(
       describeDemoError({ code: 'P0001', hint: 'demo_event_not_found', message: 'x' }),
     ).toMatch(/could not find this event/i);
+  });
+
+  it('explains an unknown stage', () => {
+    expect(describeDemoError({ code: 'P0001', hint: 'demo_stage_invalid', message: 'x' })).toMatch(
+      /not available/i,
+    );
   });
 
   it('does not depend on the wording: the message text without a hint is a generic failure', () => {
@@ -69,15 +77,21 @@ describe('describeDemoError', () => {
 });
 
 describe('describeDemoLoaded', () => {
-  it('says matches were loaded and scored, and what to do next', () => {
-    expect(describeDemoLoaded({ teams: 8, judges: 5, matches: 28 })).toBe(
-      'Demo loaded: 8 teams, 5 judges and 28 scored matches. Lock the top 8 in Standings when you are ready.',
+  it('says both rounds are scored when every match is confirmed, and what to do next', () => {
+    expect(describeDemoLoaded({ teams: 20, judges: 8, matches: 20, confirmed: 20 })).toBe(
+      'Demo loaded: 20 teams and 8 judges, both preliminary rounds scored. Lock the top 8 in Standings when you are ready.',
+    );
+  });
+
+  it('says one Round 1 match is left when some are unconfirmed, and what to do next', () => {
+    expect(describeDemoLoaded({ teams: 20, judges: 8, matches: 10, confirmed: 9 })).toBe(
+      'Demo loaded: 20 teams and 8 judges. Round 1 has one match left to score; confirm it, then draw Round 2.',
     );
   });
 
   it('says plainly when only the roster was loaded', () => {
-    expect(describeDemoLoaded({ teams: 8, judges: 5, matches: 0 })).toBe(
-      'Demo roster loaded: 8 teams and 5 judges, no matches.',
+    expect(describeDemoLoaded({ teams: 20, judges: 8, matches: 0, confirmed: 0 })).toBe(
+      'Demo roster loaded: 20 teams and 8 judges, no matches.',
     );
   });
 });
