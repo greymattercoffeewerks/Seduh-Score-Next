@@ -7,6 +7,13 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC draw: avoid same-country opponents · 4.41.0 · 2026-12-03
+
+**Status: merged to `dev` (#615, with the record in #616). Migration `20261206100000` (in #616) was run in the cloud SQL editor on 2026-12-03. Minor: a new capability for organisers (released as 4.41.0).** A new tick box "Avoid same-country opponents" on the BTC Draw panel, for Round 1 and Round 2 (random and by results). Two teams from the same country are not paired where that can be avoided; the existing neighbour-swap repair and capped search in `draw.js` now treat a same-country pair as a cost. Combined with "Avoid repeat opponents": a repeat opponent always outranks a same-country pair, and what cannot be avoided is reported as a warning ("... and could not be avoided"). Off by default (the old rule, same-country pairs allowed and shown as information, still applies). Judge-country conflicts are a separate check and unchanged.
+
+- **Recorded with the draw (follow-up PR, migration `20261206100000`).** `btc_round_draws.avoid_same_country` (default false for older rows) and a trailing `p_avoid_same_country` argument on `create_btc_round`; the screen passes the tick. A seed plus the recorded choices now reproduces the draw.
+- **Reviews:** unit tests and lint for the draw option; for the record migration, `security-reviewer` and `schema-guardian` ran and found nothing (read-only: no Docker in the cloud session, so pgTAP `040`/`075` must be run on the PC).
+
 ## BTC guided tours: setup and event dashboard · 4.40.0 · 2026-12-02
 
 **Status: merged to `dev` (#611), released as 4.40.0 with the 4.39.1 docs close-out (#610). No migration. Minor: a new capability (first-visit tours) for organisers.** First-visit tours for a new BTC organiser, on the core tour engine (`core/tour.js`) exactly as Throwdown uses it. Prepared for the pre-council briefing.
@@ -14,7 +21,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 - **Setup tour** (5 steps): demo data (test events), teams with country, judges with country, next: the draw. **Dashboard tour** (5 steps): next step, run strip, Needs you, standings and the cut (names the shortest-cumulative-time rule), day/night switch. Words and ids are in `src/formats/btc/tours.js` (`btc-setup.v1`, `btc-dashboard.v1`); anchors are `data-tour` attributes on the screens.
 - **Behaviour.** Offered once per device after a successful load; a "Take the tour" button brings it back. Not started in automated browsers.
 - **Not built:** a tour on Matches (the draw), Standings or sign-off.
-- **Reviews:** `code-reviewer` run once; tests assert the anchors exist in the rendered screens. Playwright e2e not run (cloud session, no Docker): run `npm run db:lock -- run -- npm run test:e2e` locally before merging.
+- **Reviews:** `code-reviewer` run once: no blocking findings; two nits, both intentional (a Retry after a failed first load does not re-offer the tour, as on Throwdown; the Matches label was checked). Tests assert the anchors exist in the rendered screens. Playwright e2e: 227/227 on the owner's PC on #611's head, green again on release PR #613 (merged to `main`, 2026-12-02). 360px check still owed.
 
 ## Keyboard focus on live round headers · 4.39.1 · 2026-12-01
 

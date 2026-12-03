@@ -25,7 +25,16 @@ export function buildRoundMatches(pairs, assignments) {
 
 // mode 'random' | 'by_results' record their seed; 'manual' has none (the database checks the pair too).
 export async function createRound(
-  { orgId, eventId, prelimRound, mode, seed = null, matches, avoidRematches = true },
+  {
+    orgId,
+    eventId,
+    prelimRound,
+    mode,
+    seed = null,
+    matches,
+    avoidRematches = true,
+    avoidSameCountry = false,
+  },
   client = getSupabase(),
 ) {
   const { data, error } = await client.rpc('create_btc_round', {
@@ -36,6 +45,7 @@ export async function createRound(
     p_seed: mode === 'manual' ? null : seed,
     p_matches: matches,
     p_avoid_rematches: avoidRematches,
+    p_avoid_same_country: avoidSameCountry,
   });
   if (error) throw error;
   return data ?? [];

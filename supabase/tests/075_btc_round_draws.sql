@@ -5,7 +5,7 @@
 -- recorded and not refused, a non-member gets the not-found refusal and reads zero rows, the table's grants, and
 -- create_btc_match's new optional round. The cross-organisation matrices (040, 041) hold the other half.
 begin;
-select plan(66);
+select plan(69);
 
 -- ---------- helpers (all rolled back with the transaction) ----------
 
@@ -19,19 +19,20 @@ create function public.t075_m(t1 int, t2 int, j1 int, j2 int, j3 int) returns js
 $$;
 -- run create_btc_round for the test organisation; returns 'ok' or the refusal's hint (never its wording)
 create function public.t075_hint(p_event int, p_round int, p_mode text, p_seed text, p_matches jsonb,
-                                 p_org int default 10, p_avoid boolean default true)
+                                 p_org int default 10, p_avoid boolean default true,
+                                 p_same boolean default false)
 returns text language plpgsql as $$
 declare h text;
 begin
   perform * from public.create_btc_round(public.t075_u(p_org), public.t075_u(p_event), p_round::smallint, p_mode, p_seed,
-                                         p_matches, p_avoid);
+                                         p_matches, p_avoid, p_same);
   return 'ok';
 exception when others then
   get stacked diagnostics h = pg_exception_hint;
   return coalesce(nullif(h, ''), 'sqlstate ' || sqlstate);
 end $$;
 grant execute on function public.t075_u(int), public.t075_m(int, int, int, int, int),
-  public.t075_hint(int, int, text, text, jsonb, int, boolean) to authenticated;
+  public.t075_hint(int, int, text, text, jsonb, int, boolean, boolean) to authenticated;
 
 -- ---------- fixtures (as postgres, bypasses RLS) ----------
 
@@ -99,9 +100,9 @@ select is((select count(*)::int from pg_proc where pronamespace = 'public'::regn
   'create_btc_round has exactly one overload');
 select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname = 'create_btc_match'), 1,
   'and so does create_btc_match (the old 5-argument form is gone)');
-select is(has_function_privilege('anon', 'public.create_btc_round(uuid,uuid,smallint,text,text,jsonb,boolean)', 'execute'), false,
+select is(has_function_privilege('anon', 'public.create_btc_round(uuid,uuid,smallint,text,text,jsonb,boolean,boolean)', 'execute'), false,
   'anon cannot execute create_btc_round');
-select is(has_function_privilege('authenticated', 'public.create_btc_round(uuid,uuid,smallint,text,text,jsonb,boolean)', 'execute'), true,
+select is(has_function_privilege('authenticated', 'public.create_btc_round(uuid,uuid,smallint,text,text,jsonb,boolean,boolean)', 'execute'), true,
   'a signed-in caller can');
 select is((select prosecdef from pg_proc where proname = 'create_btc_round'), false, 'it is SECURITY INVOKER');
 select is(has_function_privilege('anon', 'public.create_btc_match(uuid,text,uuid,uuid,uuid[],smallint)', 'execute'), false,
@@ -278,10 +279,16 @@ set local request.jwt.claim.sub = '75000000-0000-0000-0000-000000000001';
 
 -- round 2: a judge from a team's own country is recorded, not refused
 select is(public.t075_hint(200, 2, 'by_results', 'seed-r2', jsonb_build_array(public.t075_m(1, 3, 11, 13, 15),
-    public.t075_m(2, 5, 13, 14, 16), public.t075_m(4, 6, 12, 13, 14)), 10, false),
+    public.t075_m(2, 5, 13, 14, 16), public.t075_m(4, 6, 12, 13, 14)), 10, false, true),
   'ok', 'round 2 is created once round 1 is confirmed, with a judge from a team''s own country');
 select is((select conflict_ticks #>> '{0,judge_id}' from btc_round_draws where event_id = public.t075_u(200) and prelim_round = 2),
   public.t075_u(11)::text, 'the database recorded the conflict (judge 11 of Brunei on a Brunei team)');
+select is((select avoid_same_country::text from btc_round_draws where event_id = public.t075_u(200) and prelim_round = 1),
+  'false', 'a round drawn without the same-country option records false (the default)');
+select is((select avoid_same_country::text from btc_round_draws where event_id = public.t075_u(200) and prelim_round = 2),
+  'true', 'a round drawn with the same-country option records true');
+select is(public.t075_hint(200, 9, 'random', 'seed-x', '[]'::jsonb, 10, true, null), 'btc_round_invalid',
+  'the same-country setting must be said (null is refused)');
 select is((select jsonb_array_length(conflict_ticks) || '/' || (conflict_ticks #>> '{0,match}') || '/' || avoid_rematches
     from btc_round_draws where event_id = public.t075_u(200) and prelim_round = 2),
   '2/1/false', 'two conflicts, the first in match 1, and the avoid setting is kept');
