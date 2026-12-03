@@ -11,8 +11,8 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 **Status: PR into `dev`. No migration. Minor-sized capability; version set at release.** A new tick box "Avoid same-country opponents" on the BTC Draw panel, for Round 1 and Round 2 (random and by results). Two teams from the same country are not paired where that can be avoided; the existing neighbour-swap repair and capped search in `draw.js` now treat a same-country pair as a cost. Combined with "Avoid repeat opponents": a repeat opponent always outranks a same-country pair, and what cannot be avoided is reported as a warning ("... and could not be avoided"). Off by default (the old rule, same-country pairs allowed and shown as information, still applies). Judge-country conflicts are a separate check and unchanged.
 
-- **Not recorded with the draw.** `btc_round_draws` still stores only `avoid_rematches`; recording the new choice needs a column and a change to `create_btc_round` (migration, pgTAP, security review) and is left as a follow-up. A seed re-entered with the box in the other state gives a different draw.
-- **Reviews:** none run beyond lint and the 1116 BTC unit tests (owner asked for a lean pass); no RLS, RPC or schema change.
+- **Recorded with the draw (follow-up PR, migration `20261206100000`).** `btc_round_draws.avoid_same_country` (default false for older rows) and a trailing `p_avoid_same_country` argument on `create_btc_round`; the screen passes the tick. A seed plus the recorded choices now reproduces the draw.
+- **Reviews:** unit tests and lint for the draw option; for the record migration, `security-reviewer` and `schema-guardian` ran and found nothing (read-only: no Docker in the cloud session, so pgTAP `040`/`075` must be run on the PC).
 
 ## BTC guided tours: setup and event dashboard · 4.40.0 · 2026-12-02
 
