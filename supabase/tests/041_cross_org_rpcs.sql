@@ -125,6 +125,7 @@ insert into e1.rpc (name, sql, org_only) values
   ('generate_btc_bracket', 'select public.generate_btc_bracket(e1.u(''@'',100), e1.u(''%'',1))', false),
   ('create_btc_bracket_match', 'select public.create_btc_bracket_match(e1.u(''@'',100), e1.u(''%'',14), array[e1.u(''%'',11)])', false),
   ('load_btc_demo', 'select public.load_btc_demo(e1.u(''@'',100), e1.u(''%'',50), true)', false),
+  ('load_btc_demo_field', 'select public.load_btc_demo_field(e1.u(''@'',100), e1.u(''%'',50), ''roster'')', false),
   ('load_demo_roster', 'select public.load_demo_roster(e1.u(''@'',100), e1.u(''%'',50))', false),
   ('load_ct_demo', 'select public.load_ct_demo(e1.u(''@'',100), e1.u(''%'',50))', false),
   ('clear_ct_demo', 'select public.clear_ct_demo(e1.u(''@'',100), e1.u(''%'',50))', false),
@@ -186,7 +187,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 52, 'the matrix covers 52 RPCs');
+select is((select count(*)::int from e1.rpc), 53, 'the matrix covers 53 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

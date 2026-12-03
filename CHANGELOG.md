@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC demo data v2: 20 teams, two rounds, three stages · no version yet · 2026-12-04
+
+**Status: PR into `dev`. Migration `20261207100000` (`load_btc_demo_field`) must be applied to the cloud after merge.** The BTC setup card on a test event now loads a 20-team field (BN, MY, SG, ID, TH, PH, VN plus guests HK, KR, TW; 8 judges, all with a country) at one of three moments: **Round 1 demo** (Round 1 drawn, 9 of 10 matches scored, the last one open so the Round 2 random draw can be shown live), **Round 2 demo** (both rounds scored, no bracket yet, "Lock the top 8" is next; no tie at the cut) and **roster only**. Both draws avoid rematches and same-country pairs and have a draw record; no judge scores their own country. The old 8-team `load_btc_demo` RPC stays in the database (tests 028/041/073/074 use it) but the screen no longer calls it.
+
+- **Reviews:** `security-reviewer`: no findings. Data checked on a scratch Postgres (standings, counts). pgTAP `096` (new) and `041` (matrix row, 53 RPCs) not run: no Docker in the cloud session, so run `npm run db:test` on the PC.
+
 ## BTC draw: avoid same-country opponents · 4.41.0 · 2026-12-03
 
 **Status: merged to `dev` (#615, with the record in #616). Migration `20261206100000` (in #616) was run in the cloud SQL editor on 2026-12-03. Minor: a new capability for organisers (released as 4.41.0).** A new tick box "Avoid same-country opponents" on the BTC Draw panel, for Round 1 and Round 2 (random and by results). Two teams from the same country are not paired where that can be avoided; the existing neighbour-swap repair and capped search in `draw.js` now treat a same-country pair as a cost. Combined with "Avoid repeat opponents": a repeat opponent always outranks a same-country pair, and what cannot be avoided is reported as a warning ("... and could not be avoided"). Off by default (the old rule, same-country pairs allowed and shown as information, still applies). Judge-country conflicts are a separate check and unchanged.
