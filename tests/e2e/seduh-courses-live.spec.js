@@ -69,6 +69,10 @@ async function addCourse(page, { title, provider, year, until }) {
   if (until) await form.locator('[name="valid_until_year"]').fill(String(until));
   await form.getByRole('button', { name: 'Add course' }).click();
   await expect(page.locator('#me-status')).toHaveText('Course added.');
+  // "Course added." is announced BEFORE the panel reloads the record and redraws, and the redraw discards the add form and button.
+  // The new course in the list is the signal that the redraw is done; without it a following addCourse clicks the old button and
+  // the redraw then wipes its form (the "form.me-entry-form [name=title]" timeout, about one full run in two).
+  await expect(page.locator('.me-panel')).toContainText(title);
 }
 
 test.describe('Courses and certificates (real app, real local Supabase)', () => {
