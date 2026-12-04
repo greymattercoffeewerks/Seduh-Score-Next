@@ -172,7 +172,7 @@ describe('the shell', () => {
       const { panels } = twoPanels(() => WARNING);
       window.location.hash = '#/orgs';
       open(panels, { onSignOut, onSignOutEverywhere });
-      const buttons = [...root.querySelectorAll('header button')];
+      const buttons = [...root.querySelectorAll('.adm-rail button')];
       buttons.find((b) => b.textContent === 'Sign out').click();
       expect(openFeedbackText()).toContain(WARNING);
       answerFeedback('cancel');
@@ -194,5 +194,54 @@ describe('the shell', () => {
     open([panel('orgs'), panel('audit')]);
     const links = [...root.querySelectorAll('nav a')];
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['#/orgs', '#/audit']);
+  });
+  describe('the left rail drawer (below 861px)', () => {
+    const rail = () => root.querySelector('#adm-rail');
+    const menu = () => root.querySelector('.adm-menu-toggle');
+
+    it('keeps the navigation and both sign-outs in the rail, and who is signed in in the top bar', () => {
+      open([panel('orgs'), panel('audit')]);
+      expect(rail().querySelector('nav')).not.toBeNull();
+      const names = [...rail().querySelectorAll('button')].map((b) => b.textContent);
+      expect(names).toEqual(['Sign out', 'Sign out everywhere']);
+      expect(root.querySelector('header').textContent).toContain('ops@example.test');
+      expect(root.querySelector('header').textContent).toContain('Verified (AAL2)');
+    });
+
+    it('starts closed; Menu opens it (focus goes to the current screen) and Escape closes it, focus back on Menu', () => {
+      window.location.hash = '#/audit';
+      open([panel('orgs'), panel('audit')]);
+      expect(menu().getAttribute('aria-expanded')).toBe('false');
+      expect(menu().getAttribute('aria-controls')).toBe('adm-rail');
+      menu().click();
+      expect(menu().getAttribute('aria-expanded')).toBe('true');
+      expect(rail().classList.contains('adm-rail-open')).toBe(true);
+      expect(document.activeElement.dataset.route).toBe('audit');
+      expect(root.querySelector('#admin-main').inert).toBe(true);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(rail().classList.contains('adm-rail-open')).toBe(false);
+      expect(menu().getAttribute('aria-expanded')).toBe('false');
+      expect(root.querySelector('#admin-main').inert).toBe(false);
+      expect(document.activeElement).toBe(menu());
+    });
+
+    it('closes when a screen is chosen or the scrim is pressed', () => {
+      open([panel('orgs'), panel('audit')]);
+      menu().click();
+      root.querySelector('nav a[data-route="audit"]').click();
+      expect(rail().classList.contains('adm-rail-open')).toBe(false);
+      menu().click();
+      root.querySelector('.adm-scrim').click();
+      expect(rail().classList.contains('adm-rail-open')).toBe(false);
+    });
+
+    it('stops listening for Escape once unmounted', () => {
+      open([panel('orgs')]);
+      menu().click();
+      const closed = rail();
+      shell.unmount();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(closed.classList.contains('adm-rail-open')).toBe(true);
+    });
   });
 });

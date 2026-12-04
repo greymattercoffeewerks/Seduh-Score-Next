@@ -286,3 +286,5 @@ One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most re
 - Petrol Kaizen P4: the feedback ladder (toast, confirm, dialog, empty state, field errors) · 2026-11-13 → [`2026-11-H1-c`](docs/archive/changelog/2026-11-H1-c.md)
 - Seduh ID: reserve `firdaus` and redirect `/id/firdaus` to `/id/mfosa` · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
 - Seduh ID Layer 2, B3b: the claim screens and re-claim after undo · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
+- Seduh ID: the handle watch list (system words, impersonation, swear words) · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
+- Seduh ID Layer 2, C1: the person page · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)

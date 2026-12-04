@@ -34,6 +34,11 @@ export async function expectFitsAndTappable(page) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+  // A closed rail drawer slides out over 200ms before it leaves the page: measure once it has.
+  const closedRail = page.locator('.adm-rail:not(.adm-rail-open)');
+  if ((await closedRail.count()) > 0 && (await page.locator('.adm-menu-toggle').isVisible())) {
+    await expect(closedRail).toBeHidden();
+  }
   for (const control of await page.locator('button, input, a').all()) {
     if (!(await control.isVisible())) continue;
     const box = await control.boundingBox();

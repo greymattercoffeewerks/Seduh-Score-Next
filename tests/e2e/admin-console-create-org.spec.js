@@ -2,6 +2,7 @@ import { test } from '@playwright/test';
 import { addMember, createLoneUser, createTenant } from './support/tenants.js';
 import { nextCode, createPlatformAdmin, removePlatformAdmin } from './support/admins.js';
 import { expect, heading, signIn, enrol, expectFitsAndTappable } from './support/adminUi.js';
+import { openRail } from './support/adminRail.js';
 
 // T-ADM.D3: the New organisation panel against the real page and a real local Supabase stack. The ORGANISATION step
 // is always real: admin_create_org, admin_find_user and the audit list answer from the database. The Edge Function
@@ -55,6 +56,7 @@ async function openNewOrganisation(page, { secret, enrolFirst = false, admin }) 
     await page.getByRole('button', { name: 'Verify' }).click();
     await expect(page.locator('header')).toContainText('Verified (AAL2)');
   }
+  await openRail(page);
   await page.locator('nav').getByRole('link', { name: 'New organisation' }).click();
   await expect(heading(page)).toHaveText('New organisation');
   return secret;
@@ -286,6 +288,7 @@ test.describe('the New organisation panel (real page, real local Supabase)', () 
       native.push(dialog.message());
       await dialog.dismiss();
     });
+    await openRail(page);
     await page.locator('nav').getByRole('link', { name: 'Organisations' }).click();
     const question = page.getByRole('dialog', { name: 'Leave this screen?' });
     await expect(question).toBeVisible();
@@ -307,6 +310,7 @@ test.describe('the New organisation panel (real page, real local Supabase)', () 
     await expect(page).toHaveURL(/#\/new-org$/);
 
     // Cancel is "stay" too.
+    await openRail(page);
     await page.locator('nav').getByRole('link', { name: 'Organisations' }).click();
     await page
       .getByRole('dialog', { name: 'Leave this screen?' })
