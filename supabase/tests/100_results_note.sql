@@ -9,7 +9,7 @@
 --     direct update of the column, and a direct write is cleaned like the RPC;
 --   * unpublish then publish gives no note.
 begin;
-select plan(38);
+select plan(40);
 
 create schema t100;
 grant usage on schema t100 to anon, authenticated;
@@ -123,8 +123,8 @@ select is((select organiser_note from public_results where event_id = t100.u(100
 -- a direct column write by a member is cleaned the same way, and cannot forge who or when
 select t100.contains(t100.as_user(t100.u(1), format('update public.public_results set organiser_note = %L where event_id = %L', 'x' || chr(8238), t100.u(1001))),
   '22023|note_bad_character|%', 'a direct write of a bad note is refused by the trigger');
-select t100.as_user(t100.u(1), format('select public.set_results_note(%L, %L, ''Kept'')', t100.u(100), t100.u(1001)));
-select t100.as_user(t100.u(1), format('update public.public_results set organiser_note_by = %L, organiser_note_at = ''2001-01-01'' where event_id = %L', t100.u(2), t100.u(1001)));
+select is(t100.as_user(t100.u(1), format('select public.set_results_note(%L, %L, ''Kept'')', t100.u(100), t100.u(1001))), 'ok', 'a member sets a note directly');
+select is(t100.as_user(t100.u(1), format('update public.public_results set organiser_note_by = %L, organiser_note_at = ''2001-01-01'' where event_id = %L', t100.u(2), t100.u(1001))), 'ok', 'a direct write of who and when is accepted (and then overwritten by the trigger)');
 select is((select organiser_note_by from public_results where event_id = t100.u(1001)), t100.u(1), 'a direct write cannot forge who wrote the note');
 
 select is((select organiser_note_at from public_results where event_id = t100.u(1001)) > now() - interval '1 minute', true, 'and cannot forge when it was written');
