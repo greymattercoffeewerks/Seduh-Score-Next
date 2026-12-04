@@ -8,7 +8,8 @@ import { isGateRefusal } from './gate.js';
 import { SLOW_MESSAGE } from './gate.js';
 import { describeAdminError } from './adminErrors.js';
 import { plural } from './format.js';
-import { tierLabel, keyRuleText, keyName, keyNote } from './planFormat.js';
+import { tierLabel, keyRuleText, keyName, keyNote, keyGroup, KEY_GROUPS } from './planFormat.js';
+import { textInput } from './formParts.js';
 import { ask, confirmAction, failureMessage, ALWAYS } from './planParts.js';
 import { feedbackRegion, setFeedback } from './screenParts.js';
 
@@ -62,7 +63,7 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
     el('h2', { text: 'Keys' }),
     el('p', {
       className: 'adm-muted',
-      text: 'Each key is off until you turn it on. While it is off, everyone keeps today’s behaviour. Preview first, then turn it on.',
+      text: 'A key is a rule that says which plan can do what. A rule that is off changes nothing: everyone keeps today’s behaviour. To turn one on, check who it would affect first, then confirm.',
     }),
     feedback,
     body,
@@ -76,7 +77,7 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
     const status = el('p', { className: 'adm-key-status' }, [
       statusMark(
         enforced ? 'live' : 'queued',
-        enforced ? 'On: in force' : 'Off: nobody is restricted yet',
+        enforced ? 'On: the rule applies' : 'Off: nothing changes yet',
         { className: 'adm-badge' },
       ),
       el('span', { className: 'adm-muted', text: keyRuleText(key) }),
@@ -87,7 +88,7 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
       'li',
       { className: 'card adm-key' },
       [
-        el('h3', { text: name }),
+        el('h4', { text: name }),
         name === String(key.key ?? '')
           ? null
           : el('p', { className: 'adm-muted adm-key-id', text: String(key.key ?? '') }),
@@ -127,8 +128,8 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
 
     const previewButton = el('button', {
       className: 'btn btn-outline tap-target',
-      text: 'Preview turning it on',
-      attrs: { type: 'button', 'aria-label': `Preview turning it on: ${name}` },
+      text: 'Check who it would affect',
+      attrs: { type: 'button', 'aria-label': `Check who it would affect: ${name}` },
     });
     let busy = false;
     previewButton.addEventListener('click', async () => {
@@ -141,8 +142,8 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
       if (!card.isConnected) return;
       busy = false;
       setBusyDisabled(previewButton, false);
-      previewButton.textContent = 'Preview turning it on';
-      previewButton.setAttribute('aria-label', `Preview turning it on: ${name}`);
+      previewButton.textContent = 'Check who it would affect';
+      previewButton.setAttribute('aria-label', `Check who it would affect: ${name}`);
       if (answer.error) {
         if (isGateRefusal(answer.error)) return onGateRefused();
         preview.replaceChildren(
@@ -213,8 +214,57 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
       return;
     }
     const keys = Array.isArray(answer.data) ? answer.data : [];
+    const entries = keys.map((key) => ({
+      card: keyCard(key),
+      haystack: `${keyName(key.key)} ${key.key ?? ''} ${keyNote(key.note)}`.toLowerCase(),
+    }));
+    const groups = KEY_GROUPS.map((title) => {
+      const mine = keys
+        .map((key, i) => (keyGroup(key.key) === title ? entries[i] : null))
+        .filter(Boolean);
+      if (mine.length === 0) return null;
+      const list = el(
+        'ul',
+        { className: 'adm-org-list', attrs: { role: 'list' } },
+        mine.map((e) => e.card),
+      );
+      return {
+        section: el('section', { className: 'adm-key-group' }, [el('h3', { text: title }), list]),
+        mine,
+      };
+    }).filter(Boolean);
+    const searchInput = textInput('adm-key-search');
+    const count = el('p', {
+      className: 'adm-muted',
+      attrs: { role: 'status', 'aria-live': 'polite' },
+    });
+    function applyFilter() {
+      const q = searchInput.value.trim().toLowerCase();
+      let shown = 0;
+      for (const entry of entries) {
+        const hit = !q || entry.haystack.includes(q);
+        entry.card.hidden = !hit;
+        if (hit) shown += 1;
+      }
+      for (const g of groups) g.section.hidden = g.mine.every((e) => e.card.hidden);
+      count.textContent = !q
+        ? ''
+        : shown === 0
+          ? 'No key matches that. Clear the search to see them all.'
+          : `Showing ${shown} of ${entries.length} keys.`;
+    }
+    searchInput.addEventListener('input', applyFilter);
     body.replaceChildren(
-      el('ul', { className: 'adm-org-list', attrs: { role: 'list' } }, keys.map(keyCard)),
+      el('div', { className: 'form-field' }, [
+        el('label', {
+          className: 'form-field-label',
+          text: 'Find a key',
+          attrs: { for: 'adm-key-search' },
+        }),
+        searchInput,
+      ]),
+      count,
+      ...groups.map((g) => g.section),
     );
   }
 

@@ -19,6 +19,7 @@ import {
   shortId,
   sourceLabel,
   tierLabel,
+  tierSummary,
   windowDays,
   windowText,
 } from './planFormat.js';
@@ -253,7 +254,7 @@ export function orgPlanView({ ctx, data, onGateRefused, mayTakeFocus, reload, wr
           [
             el('strong', { text: tierLabel(grant.tier) }),
             el('span', { className: 'adm-muted', text: ` · ${scope}` }),
-            revoked ? statusMark('failed', 'Revoked', { className: 'adm-badge' }) : null,
+            revoked ? statusMark('failed', 'Ended', { className: 'adm-badge' }) : null,
           ].filter(Boolean),
         ),
         el('p', { className: 'adm-muted', text: windowText(grant) }),
@@ -272,15 +273,15 @@ export function orgPlanView({ ctx, data, onGateRefused, mayTakeFocus, reload, wr
     actions.appendChild(
       confirmAction({
         ...common,
-        label: 'Revoke',
+        label: 'End plan',
         subject: `${tierLabel(grant.tier)} plan for ${scope.replace(/^Event: /, '')}`,
-        question: `Revoke this ${tierLabel(grant.tier)} plan? The organisation falls back to what its other plans give.`,
-        confirmLabel: 'Revoke',
-        workingLabel: 'Revoking…',
+        question: `End this ${tierLabel(grant.tier)} plan? The organisation falls back to what its other plans give.`,
+        confirmLabel: 'End plan',
+        workingLabel: 'Ending…',
         unknown: UNKNOWN_CHANGE,
         run: () => ask(ctx, 'admin_grant_revoke', { p_grant_id: text(grant.id), p_note: null }),
         onDone: reload,
-        successMessage: 'The plan was revoked.',
+        successMessage: 'The plan was ended.',
       }),
     );
     item.appendChild(actions);
@@ -335,7 +336,7 @@ export function orgPlanView({ ctx, data, onGateRefused, mayTakeFocus, reload, wr
         event.snapshot_tier
           ? el('p', {
               className: 'adm-muted',
-              text: `Plan fixed when the event went live: ${tierLabel(event.snapshot_tier)}`,
+              text: `This event keeps the plan it started with: ${tierLabel(event.snapshot_tier)}`,
             })
           : null,
       ].filter(Boolean),
@@ -415,10 +416,17 @@ export function orgPlanView({ ctx, data, onGateRefused, mayTakeFocus, reload, wr
         el('dt', { text: 'Link name' }),
         el('dd', { text: text(org.slug) }),
       ]),
-      el('div', { className: 'adm-fact' }, [
-        el('dt', { text: 'Plan now' }),
-        el('dd', { text: tierLabel(data?.tier) }),
-      ]),
+      el(
+        'div',
+        { className: 'adm-fact' },
+        [
+          el('dt', { text: 'Plan now' }),
+          el('dd', { text: tierLabel(data?.tier) }),
+          tierSummary(data?.tier)
+            ? el('dd', { className: 'adm-muted', text: tierSummary(data?.tier) })
+            : null,
+        ].filter(Boolean),
+      ),
     ]),
     el('section', { className: 'adm-section' }, [
       el('h2', { text: `Plans (${grants.length})` }),

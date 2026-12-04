@@ -10,9 +10,9 @@ const TIER_LABELS = Object.freeze({
   annual: 'Annual',
 });
 const SOURCE_LABELS = Object.freeze({
-  manual: 'Granted by hand',
-  default: 'Default grant',
-  payment: 'Payment confirmed',
+  manual: 'Given by you',
+  default: 'Free plan, automatic',
+  payment: 'Payment received',
 });
 
 // Plain names for the keys, so the console never asks the operator to read an id. A key this file does not know is shown
@@ -61,6 +61,52 @@ export function keyNote(note) {
     .replace(/\s*\([^()]*\b[DG]-[A-Z]?\d[^()]*\)/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
+}
+
+// What a plan lets an organisation do, in one sentence, so the tier name is never the only thing on screen.
+const TIER_SUMMARIES = Object.freeze({
+  community: 'Free. Up to 8 people per event and one open event at a time.',
+  per_event: 'For one event per format. No people limit, and it runs for a five-day window.',
+  annual: 'Everything, for the whole year.',
+});
+
+export function tierSummary(tier) {
+  return typeof tier === 'string' && Object.hasOwn(TIER_SUMMARIES, tier)
+    ? TIER_SUMMARIES[tier]
+    : '';
+}
+
+// The area a key belongs to, for grouping the list.
+export const KEY_GROUPS = Object.freeze([
+  'Limits',
+  'Throwdown',
+  'Reports and history',
+  'Branding and pages',
+  'Formats and tools',
+  'Other',
+]);
+const KEY_GROUP_OF = Object.freeze({
+  cup_taster_participants: 'Limits',
+  throwdown_participants: 'Limits',
+  events_open: 'Limits',
+  event_window_lock: 'Limits',
+  throwdown_redemption: 'Throwdown',
+  throwdown_revival: 'Throwdown',
+  throwdown_lucky_loser: 'Throwdown',
+  throwdown_latte_art: 'Throwdown',
+  throwdown_scoresheet: 'Throwdown',
+  cup_taster_report: 'Reports and history',
+  cup_taster_analytics: 'Reports and history',
+  season_history: 'Reports and history',
+  results_archive_optional: 'Reports and history',
+  audience_branding: 'Branding and pages',
+  registration_page: 'Branding and pages',
+  btc_format: 'Formats and tools',
+  guess_the_bean_create: 'Formats and tools',
+});
+
+export function keyGroup(key) {
+  return typeof key === 'string' && Object.hasOwn(KEY_GROUP_OF, key) ? KEY_GROUP_OF[key] : 'Other';
 }
 
 export function tierLabel(tier) {
@@ -176,7 +222,9 @@ export function keyRuleText(key) {
     const rows = Object.keys(TIER_LABELS)
       .filter((tier) => Object.hasOwn(caps, tier))
       .map((tier) => `${tierLabel(tier)} ${caps[tier] === null ? 'no limit' : caps[tier]}`);
-    return `Limit: ${rows.join(', ')}`;
+    return `Limit per plan: ${rows.join(', ')}`;
   }
-  return key?.min_tier ? `Needs ${tierLabel(key.min_tier)} or above` : 'Open to every tier';
+  return key?.min_tier
+    ? `Available on ${tierLabel(key.min_tier)} and above`
+    : 'Available on every plan';
 }

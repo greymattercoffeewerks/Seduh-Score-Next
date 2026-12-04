@@ -8,6 +8,9 @@ import {
   eventStateText,
   eventWindowText,
   formatName,
+  keyGroup,
+  KEY_GROUPS,
+  tierSummary,
   keyName,
   keyNote,
   keyRuleText,
@@ -31,8 +34,8 @@ describe('labels', () => {
     expect(tierLabel('gold')).toBe('gold');
     expect(tierLabel(null)).toBe('—');
     expect(tierLabel('constructor')).toBe('constructor');
-    expect(sourceLabel('payment')).toBe('Payment confirmed');
-    expect(sourceLabel('manual')).toBe('Granted by hand');
+    expect(sourceLabel('payment')).toBe('Payment received');
+    expect(sourceLabel('manual')).toBe('Given by you');
     expect(sourceLabel('toString')).toBe('toString');
   });
 });
@@ -119,11 +122,13 @@ describe('events and keys', () => {
   });
 
   it('writes what a key needs or limits', () => {
-    expect(keyRuleText({ kind: 'flag', min_tier: 'per_event' })).toBe('Needs Per-event or above');
-    expect(keyRuleText({ kind: 'flag', min_tier: null })).toBe('Open to every tier');
+    expect(keyRuleText({ kind: 'flag', min_tier: 'per_event' })).toBe(
+      'Available on Per-event and above',
+    );
+    expect(keyRuleText({ kind: 'flag', min_tier: null })).toBe('Available on every plan');
     expect(
       keyRuleText({ kind: 'cap', caps: { community: 8, per_event: null, annual: null } }),
-    ).toBe('Limit: Community 8, Per-event no limit, Annual no limit');
+    ).toBe('Limit per plan: Community 8, Per-event no limit, Annual no limit');
   });
 
   it('gives every key in the catalog a plain name, so a new key cannot ship showing only its id', () => {
@@ -161,5 +166,23 @@ describe('events and keys', () => {
   it('shortens an id, or shows a dash', () => {
     expect(shortId('3f2a91c0-aaaa-4bbb-8ccc-000000000000')).toBe('3f2a91c0');
     expect(shortId(null)).toBe('—');
+  });
+});
+
+describe('plan wording and key groups', () => {
+  it('says in one sentence what each plan lets an organisation do, and nothing for an unknown plan', () => {
+    expect(tierSummary('community')).toContain('8 people');
+    expect(tierSummary('per_event')).toContain('five-day window');
+    expect(tierSummary('annual')).toContain('Everything');
+    expect(tierSummary('mystery')).toBe('');
+    expect(tierSummary(undefined)).toBe('');
+  });
+  it('puts every key of the catalog in a known group, and a new key in Other', () => {
+    for (const key of catalog.keys) {
+      expect(keyGroup(key.key)).not.toBe('Other');
+      expect(KEY_GROUPS).toContain(keyGroup(key.key));
+    }
+    expect(keyGroup('a_new_key')).toBe('Other');
+    expect(keyGroup('events_open')).toBe('Limits');
   });
 });
