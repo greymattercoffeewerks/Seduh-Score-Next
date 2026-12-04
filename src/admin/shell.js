@@ -6,6 +6,10 @@
 import { el, brandLockup, setBusyDisabled } from '../core/dom.js';
 import { confirmDialog } from '../core/feedback.js';
 import { statusMark } from '../core/vocabulary.js';
+import { mountMfaRing } from './mfaRing.js';
+import { environmentTag } from './environmentTag.js';
+import { themeButton } from './themeButton.js';
+import { mountSearch } from './search.js';
 import { feedbackRegion, setFeedback, SIGN_OUT_FAILED } from './screenParts.js';
 
 // The panel a hash names: by its FIRST segment, so `#/orgs/<id>` is still the `orgs` panel (which then reads the
@@ -111,12 +115,25 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
   ]);
   const scrim = el('div', { className: 'adm-scrim', attrs: { 'aria-hidden': 'true' } });
 
+  // The ring needs the session's token and the search needs admin calls: a shell mounted without them (a test of
+  // the frame alone) simply has neither.
+  const ring = ctx?.client?.auth?.getSession
+    ? mountMfaRing({ client: ctx.client, onExpired: () => ctx.onGateRefused?.() })
+    : null;
+  const search = ctx?.callAdmin ? mountSearch({ ctx }) : null;
+
   const header = el('header', { className: 'adm-bar' }, [
     el('div', { className: 'adm-who' }, [
       el('span', { className: 'adm-who-email', text: email }),
       statusMark('done', 'Verified (AAL2)', { className: 'adm-badge' }),
     ]),
-    toggle,
+    ...(search ? [search.node] : []),
+    el('div', { className: 'adm-bar-tools' }, [
+      ...(ring ? [ring.node] : []),
+      environmentTag(),
+      themeButton(),
+      toggle,
+    ]),
   ]);
 
   const wide = window.matchMedia?.(WIDE_QUERY);
@@ -217,6 +234,8 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
     unmount() {
       window.removeEventListener('hashchange', showPanel);
       document.removeEventListener('keydown', onKeydown);
+      ring?.destroy();
+      search?.destroy();
       wide?.removeEventListener?.('change', onWidth);
       mounted?.unmount?.();
     },

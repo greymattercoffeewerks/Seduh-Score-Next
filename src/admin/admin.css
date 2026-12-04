@@ -157,6 +157,172 @@
 
 /* .adm-badge is only a hook now: the mark itself is the core .status (src/ui/tokens/vocabulary.css). */
 
+/* The right of the top bar: the second-factor ring, the environment tag, the light/dark button and (below 861px) Menu. */
+.adm-bar-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.adm-ring {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.adm-ring[hidden] {
+  display: none;
+}
+
+.adm-ring svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+}
+
+.adm-ring-track,
+.adm-ring-arc {
+  stroke-width: 3;
+}
+
+.adm-ring-track {
+  stroke: var(--color-border-card);
+}
+
+.adm-ring-arc {
+  stroke: var(--color-accent);
+}
+
+.adm-ring[data-tone='warn'] .adm-ring-arc {
+  stroke: var(--color-warning);
+}
+
+.adm-ring[data-tone='over'] .adm-ring-arc {
+  stroke: var(--color-danger);
+}
+
+/* Below 861px only the ring shows; its time is its accessible name. */
+.adm-ring-text {
+  display: none;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.adm-ring[data-tone='warn'] .adm-ring-text,
+.adm-ring[data-tone='over'] .adm-ring-text {
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Which database this is, at every width (spec V7): words in an outline, red for the real one. */
+.adm-env {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-strong) solid var(--color-border-card);
+  border-radius: var(--radius-selector);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--color-text-secondary);
+}
+
+.adm-env[data-env='production'] {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+  font-weight: var(--font-weight-bold);
+}
+
+.adm-search {
+  position: relative;
+  order: 3;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.adm-search-popup {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  margin-top: var(--space-1);
+  background: var(--color-surface);
+  border: var(--border-hairline) solid var(--color-border-card);
+  border-radius: var(--radius-field);
+}
+
+.adm-search-popup[hidden] {
+  display: none;
+}
+
+.adm-search-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.adm-search-option {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--tap-target-min);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+/* The chosen option is a fill and an edge bar, not a colour alone. */
+.adm-search-option[aria-selected='true'] {
+  background: var(--color-surface-sunken);
+  box-shadow: inset 0.1875rem 0 0 var(--color-accent);
+}
+
+/* Forced colors drop the fill and the shadow: the chosen option keeps an outline. */
+@media (forced-colors: active) {
+  .adm-search-option[aria-selected='true'] {
+    outline: var(--border-strong) solid Highlight;
+    outline-offset: calc(-1 * var(--border-strong));
+  }
+}
+
+/* The shared placeholder colour is the browser's: it is the field's only instruction, so it gets a token. */
+.adm-search-input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+/* A pressed Dark button is a fill and a firmer edge, not only the colour of the page. */
+.adm-theme[aria-pressed='true'] {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border-strong);
+}
+
+.adm-search-name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.adm-search-slug {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.adm-search-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.adm-search-note:empty {
+  display: none;
+}
+
 /* Above the drawer's scrim, so the same button that opened the menu closes it (the drawer stops short of it). */
 .adm-menu-toggle {
   position: relative;
@@ -351,6 +517,20 @@
 
   .adm-menu-toggle {
     display: none;
+  }
+
+  .adm-search {
+    order: 0;
+    flex: 1 1 auto;
+    max-width: 32.5rem;
+  }
+
+  .adm-bar-tools {
+    margin-left: 0;
+  }
+
+  .adm-ring-text {
+    display: inline;
   }
 
   .adm-who {
