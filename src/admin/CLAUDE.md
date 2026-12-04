@@ -155,9 +155,33 @@ and the sign-out feedback line at the foot. The top bar (`<header class="adm-bar
 - **The skip button stays the first child of the root, and the panel host is still `#admin-main`.**
 - **Playwright at 360px must open the drawer before clicking in the rail:** `tests/e2e/support/adminRail.js`
   `openRail(page)`. `expectFitsAndTappable` waits for a closed drawer to finish leaving first.
-- Not in this change (later Admin World stages, spec `WORLD-CONSOLE-SPEC-DRAFT.md`, local only): the search box, the
-  second-factor ring, the environment tag, the theme switch, grouped navigation with chips, moving Change password into
+- Not in W1a (later Admin World stages, spec `WORLD-CONSOLE-SPEC-DRAFT.md`, local only): grouped navigation with chips, moving Change password into
   the rail footer menu, and the World overview.
+
+## The top bar (Admin World W1b, 2026-12-04; `search.js`, `mfaRing.js` + `mfaClock.js`, `environmentTag.js`, `theme.js` + `themeButton.js`)
+
+The top bar carries, left to right: who is signed in, the search, then the second-factor ring, the environment tag, the
+Dark button and (below 861px) Menu. Each is a small module the shell mounts; a shell given no `ctx.client` or
+`ctx.callAdmin` (a test of the frame alone) simply has no ring or search. Rules that hold:
+
+- **Search finds, it does not enumerate.** Organisations by name or link name from the list `admin_list_orgs` returns (asked
+  once, on first focus, through `ctx.callAdmin`, so a gate refusal is the console's). An account by its EXACT email, on
+  Enter only, never as you type (`admin_find_user`); the result is a status line (name, count of organisations), not a
+  link, because there is no account screen yet. Nothing typed goes in the URL; only an organisation's id does
+  (`#/orgs/<id>`). `/` focuses it unless a field has focus. Seduh numbers wait for the Seduh ID amendment (Q1, W8).
+- **The ring is information only.** `mfaClock.js` reads the newest `totp` entry of the token's `amr` claim (the token is
+  already in the browser; nothing is verified here) and counts the 60-minute window down; the database still decides. It
+  warns at five minutes and calls `onExpired` once at zero, which runs the console's ordinary access check
+  (`onGateRefused`). A token with no TOTP time draws no ring. Its name is its time, changed once a minute (no live region);
+  the words show from 861px.
+- **The environment tag is on at every width** (`Production` for `www.seduhscore.com` / `seduhscore.com`, `Local` for this
+  machine, `Preview` for anything else). Words in an outline, red for production.
+- **Light or dark is `data-surface` on `<html>`** (`stage` is dark). The default follows the system; the choice is kept in
+  `sessionStorage` (`seduh-admin-surface`, this tab only; the console never touches `localStorage`, a test reads the
+  sources for it). `main.js` applies it before the console draws, so the sign-in screen follows it too.
+- Tests: `search.test.js`, `mfaClock.test.js`, `mfaRing.test.js`, `environmentTag.test.js`, `theme.test.js`,
+  `tests/e2e/admin-console-top-bar.spec.js` (360px: tag, ring name, theme kept through a reload, `/` then a link name opens
+  the organisation).
 
 ## Adding a panel
 

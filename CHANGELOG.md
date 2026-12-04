@@ -16,6 +16,13 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World W1b: the top bar · no version yet · 2026-12-04
+
+**Status: PR into `dev`, not released (Admin World ships together as a major).** The admin top bar gains a search (an organisation by name or link name; an account by exact email on Enter only; `/` focuses it), the second-factor ring (the 60-minute window counting down from the token's own TOTP time, warning at five minutes, running the access check at zero), an environment tag (Production, Local or Preview, at every width) and a Dark button (`data-surface`, kept for the tab in sessionStorage, following the system by default). No migration, no new admin function, no cloud step.
+
+- **Differences from the spec:** the ring text sits beside the existing "Verified (AAL2)" mark rather than replacing it; an exact-email result is a status line (no account screen exists yet); Seduh-number search waits for Q1.
+- **Tests:** unit tests for each module and `tests/e2e/admin-console-top-bar.spec.js` at 360px. Reviews: see the PR.
+
 ## Admin console on the left rail (Admin World W1a) · 4.42.0 · 2026-12-04
 
 **Status: PR into `dev`, not released (Admin World ships together as a major, per the owner).** The first part of the Admin "World console" refresh: the console frame is now the app-wide left rail. The rail carries the brand, the navigation (still drawn from `panels.js`, so every panel and route is unchanged) and both sign-out buttons; a slim top bar carries who is signed in and "Verified (AAL2)". From 861px the rail sits beside the page; below it (360px first) it is a left drawer opened by a Menu button, closed by Escape, the scrim or choosing a screen, with focus moved in and back. No horizontal scroll at 360px. Panels, the gate, and every admin function are untouched (no migration, no cloud step).
