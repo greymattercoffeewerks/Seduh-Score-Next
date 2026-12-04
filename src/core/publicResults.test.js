@@ -6,6 +6,7 @@ import {
   findPublishedResultForEvent,
   publishEventResults,
   unpublishEventResults,
+  setResultsNote,
   getArchiveEventStatus,
   ARCHIVE_STATUS_MAX,
 } from './publicResults.js';
@@ -219,5 +220,34 @@ describe('getArchiveEventStatus', () => {
 
   it('the cap matches the database (200)', () => {
     expect(ARCHIVE_STATUS_MAX).toBe(200);
+  });
+});
+
+describe('setResultsNote', () => {
+  it('calls set_results_note with the organisation, event and note, and returns the answer', async () => {
+    const client = fakeRpcClient({ data: { note: 'N', noteAt: 't' }, error: null });
+    await expect(setResultsNote('o1', 'e1', 'N', client)).resolves.toEqual({
+      note: 'N',
+      noteAt: 't',
+    });
+    expect(client.calls).toEqual([
+      ['set_results_note', { p_org_id: 'o1', p_event_id: 'e1', p_note: 'N' }],
+    ]);
+  });
+
+  it('throws the database error so the caller can read its hint', async () => {
+    const error = { hint: 'note_too_long' };
+    await expect(
+      setResultsNote('o1', 'e1', 'x', fakeRpcClient({ data: null, error })),
+    ).rejects.toBe(error);
+  });
+
+  it('findPublishedResultForEvent reads the note columns only when asked (anon cannot read them)', async () => {
+    const client = fakeQueryClient({ data: null, error: null });
+    await findPublishedResultForEvent('e1', client, { withNote: true });
+    expect(client.calls[0][2]).toContain('organiser_note, organiser_note_at');
+    const publicClient = fakeQueryClient({ data: null, error: null });
+    await findPublishedResultForEvent('e1', publicClient);
+    expect(publicClient.calls[0][2]).toBe('event_id, payload, published_at');
   });
 });

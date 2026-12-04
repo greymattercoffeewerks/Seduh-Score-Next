@@ -204,6 +204,9 @@ const NOT_FOR_THE_CONSOLE = {
   no_object: 'Seduh ID photo',
   photo_too_big: 'Seduh ID photo',
   photo_bad_type: 'Seduh ID photo',
+  note_too_long: 'results note (organiser screen, core/resultsNoteSection.js)',
+  note_bad_character: 'results note (organiser screen, core/resultsNoteSection.js)',
+  results_not_published: 'results note (organiser screen, core/resultsNoteSection.js)',
 };
 
 describe('the hint copy covers every hint the console can meet', () => {

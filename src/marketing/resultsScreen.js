@@ -16,7 +16,7 @@ import { buildPublicHeader } from './publicHeader.js';
 import { buildScoringRecord } from './scoringRecord.js';
 import { buildCountryChip } from '../core/countryChip.js';
 import { buildResultsShareControl } from './resultsShare.js';
-import { highlightFactFor, organiserNoteFor } from './resultsFacts.js';
+import { highlightFactFor, organiserNoteFor, organiserNoteLine } from './resultsFacts.js';
 
 const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
@@ -250,7 +250,7 @@ function buildLatestResult(event, client, chipFor) {
       note
         ? el('p', {
             className: 'results-organiser-note',
-            text: `Note from the organisers: ${note}`,
+            text: organiserNoteLine(event),
           })
         : null,
       buildScoringRecord(event.eventId, { client, title: event.eventName }),

@@ -1,6 +1,6 @@
 # Organiser results note: spec
 
-_Status: spec only, nothing built. Drafted 2026-11-29; the owner answered the three open questions on 2026-11-29 (all yes, as recommended; see section 8). A `security-reviewer` pass on the migration is needed before it ships._
+_Status: built 2026-12-04 (PR into `dev`). Drafted 2026-11-29; the owner answered the three open questions on 2026-11-29 (all yes, as recommended; see section 8). A `security-reviewer` pass on the migration is needed before it ships._
 
 ## 1. The problem, in one example
 
