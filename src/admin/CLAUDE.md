@@ -140,6 +140,25 @@ through `ctx.callFunction`) or an EXISTING account (`admin_find_user`, then a co
 - A role this console does not know (`steward`, `constructor`) gets no role button; role lookups use own properties
   only (`Object.hasOwn`), because a role is data from a server.
 
+## The frame: left rail (Admin World W1a, 2026-12-04; `shell.js`, the "console frame" block of `admin.css`)
+
+The console frame is the app-wide left rail (adopted 27 Nov from the PDS night concept), petrol on both surfaces:
+brand lockup and "Admin" tag, the navigation (built from `panels.js`, unchanged), then Sign out and Sign out everywhere
+and the sign-out feedback line at the foot. The top bar (`<header class="adm-bar">`) holds who is signed in, the
+"Verified (AAL2)" mark and, below 861px, the Menu button. Rules that hold:
+
+- **From 861px the rail is beside the page; below it the same rail is a drawer** (260px at most, never wider than the
+  screen minus 4.5rem, so the Menu button stays in view and nothing scrolls sideways at 360px). Closed, it is
+  `visibility: hidden` after its 200ms slide, so its links and buttons are out of the tab order and the accessibility
+  tree. Menu toggles `aria-expanded`; opening puts focus on the current screen's link; Escape (not while a leave
+  question is up), the scrim and choosing a screen close it; closing by Menu or Escape returns focus to Menu.
+- **The skip button stays the first child of the root, and the panel host is still `#admin-main`.**
+- **Playwright at 360px must open the drawer before clicking in the rail:** `tests/e2e/support/adminRail.js`
+  `openRail(page)`. `expectFitsAndTappable` waits for a closed drawer to finish leaving first.
+- Not in this change (later Admin World stages, spec `WORLD-CONSOLE-SPEC-DRAFT.md`, local only): the search box, the
+  second-factor ring, the environment tag, the theme switch, grouped navigation with chips, moving Change password into
+  the rail footer menu, and the World overview.
+
 ## Adding a panel
 
 An entry in `panels.js` (`{ id, label, route, mount(host, ctx) }`) plus a screen module. `shell.js` draws the

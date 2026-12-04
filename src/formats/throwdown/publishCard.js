@@ -13,6 +13,11 @@ import {
   publishEventResults,
   unpublishEventResults,
 } from '../../core/publicResults.js';
+import {
+  createResultsNoteSection,
+  buildUnpublishNoteConfirm,
+  NOTE_KEPT_WORDS,
+} from '../../core/resultsNoteSection.js';
 import { loadThrowdown } from './data.js';
 import {
   buildThrowdownPayload,
@@ -39,6 +44,15 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
   });
   const body = el('div', {});
   card.append(heading, body, feedback);
+  // The organiser's note (core/resultsNoteSection.js): the node is built once and moved into each rebuilt body, so a draft
+  // survives the card's own re-renders.
+  const noteSection = createResultsNoteSection({
+    orgId: event.org_id,
+    eventId: event.id,
+    client,
+    signal,
+    idPrefix: 'td-results-note',
+  });
 
   // A test event is never published (D9): say so and offer nothing.
   if (event.is_test) {
@@ -57,6 +71,7 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
   let busy = null; // null | 'publishing' | 'unpublishing'
   let pendingFocus = null; // the control to refocus once a busy render is over (a disabled button cannot hold focus)
   let checkFailed = false;
+  let confirmingUnpublish = false; // asked "this also deletes the note" before an Unpublish that would delete one
 
   function setFeedback(message, tone) {
     feedback.textContent = message ?? '';
@@ -153,14 +168,27 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
       const b = button('Publish results', () => {});
       b.disabled = true;
       parts.push(b);
+    } else if (published && confirmingUnpublish) {
+      parts.push(
+        buildUnpublishNoteConfirm({
+          busy: busy === 'unpublishing',
+          onKeep: () => {
+            confirmingUnpublish = false;
+            pendingFocus = 'unpublish';
+            render();
+          },
+          onConfirm: handleUnpublish,
+        }),
+      );
     } else if (published) {
       parts.push(
         el('p', {
           text: `These results are published to the public archive (${LEVEL_WORDS[publishedScope] ?? 'the podium'}).`,
         }),
         scopeChoice(),
+        noteSection.element,
         el('div', { className: 'td-publish-actions' }, [
-          button(busy === 'unpublishing' ? 'Unpublishing…' : 'Unpublish', handleUnpublish, {
+          button(busy === 'unpublishing' ? 'Unpublishing…' : 'Unpublish', askUnpublish, {
             key: 'unpublish',
           }),
           button(busy === 'publishing' ? 'Updating…' : 'Update published results', handlePublish, {
@@ -173,6 +201,7 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
       parts.push(
         el('p', { className: 'td-note', text: 'Not published to the public archive yet.' }),
         scopeChoice(),
+        noteSection.element,
         button(busy === 'publishing' ? 'Publishing…' : 'Publish results', handlePublish, {
           primary: true,
           key: 'publish',
@@ -218,9 +247,10 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
         const was = published;
         published = true;
         publishedScope = chosenScope;
+        noteSection.update({ published: true });
         setFeedback(
           was
-            ? `Updated the published results. They now show ${LEVEL_WORDS[chosenScope]}.`
+            ? `Updated the published results. They now show ${LEVEL_WORDS[chosenScope]}.${noteSection.hasNote() ? ` ${NOTE_KEPT_WORDS}` : ''}`
             : `Published to the public results archive. It shows ${LEVEL_WORDS[chosenScope]}.`,
           'success',
         );
@@ -231,6 +261,18 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
     }
     busy = null;
     render();
+  }
+
+  // Unpublishing deletes the note with the row, so a note makes it a two-step action (nothing is asked when there is none).
+  function askUnpublish() {
+    if (busy) return;
+    if (noteSection.hasNote()) {
+      confirmingUnpublish = true;
+      pendingFocus = 'unpublish-keep';
+      render();
+      return;
+    }
+    return handleUnpublish();
   }
 
   async function handleUnpublish() {
@@ -244,11 +286,13 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
       published = false;
       publishedScope = null;
       scope = DEFAULT_PUBLISH_SCOPE;
+      noteSection.update({ published: false });
       setFeedback('Removed from the public results archive.', 'success');
     } catch (err) {
       if (signal?.aborted) return;
       setFeedback(describePublishError(err), 'error');
     }
+    confirmingUnpublish = false;
     busy = null;
     render();
   }
@@ -257,7 +301,10 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
     checkFailed = false;
     published = null;
     render();
-    return raceTimeout(findPublishedResultForEvent(event.id, client), DEFAULT_LOAD_TIMEOUT_MS)
+    return raceTimeout(
+      findPublishedResultForEvent(event.id, client, { withNote: true }),
+      DEFAULT_LOAD_TIMEOUT_MS,
+    )
       .then((existing) => {
         if (signal?.aborted) return;
         published = Boolean(existing);
@@ -265,6 +312,11 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
           publishedScope = Array.isArray(existing.payload?.standings) ? 'full' : 'podium';
           scope = publishedScope;
         }
+        noteSection.update({
+          published,
+          note: existing?.organiser_note ?? null,
+          noteAt: existing?.organiser_note_at ?? null,
+        });
       })
       .catch(() => {
         if (signal?.aborted) return;

@@ -33,6 +33,11 @@ import { formatDuration, formatDurationLong } from '../../core/duration.js';
 import { buildCsvForTables, downloadCsv, downloadJson } from '../../core/export.js';
 import { getDisputePack } from '../../core/disputePack.js';
 import { listEntriesByIds } from '../../core/registry.js';
+import {
+  createResultsNoteSection,
+  buildUnpublishNoteConfirm,
+  NOTE_KEPT_WORDS,
+} from '../../core/resultsNoteSection.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
 
 // The dispute pack reads every table of the event plus up to 20,000 log rows, so it is allowed longer
@@ -1152,6 +1157,15 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
       attrs: { role: 'status', 'aria-live': 'polite', tabindex: '-1' },
     });
     container.append(heading, bodyHost, feedback);
+    // The organiser's note (core/resultsNoteSection.js): built once, moved into each rebuilt body so a draft survives.
+    const noteSection = createResultsNoteSection({
+      orgId: data.event.org_id,
+      eventId: data.event.id,
+      client,
+      signal,
+      idPrefix: 'report-results-note',
+    });
+    let confirmingUnpublish = false; // "this also deletes the note", asked before an Unpublish that would delete one
 
     // `published` is null until the initial check resolves ("checking"
     // state), then true/false. `busy` is a separate axis (which action is
@@ -1271,6 +1285,17 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
       if (published == null) {
         return el('p', { text: 'Checking public results status…' });
       }
+      if (published && confirmingUnpublish) {
+        return buildUnpublishNoteConfirm({
+          busy: busy === 'unpublishing',
+          onKeep: () => {
+            confirmingUnpublish = false;
+            renderCard();
+            bodyHost.querySelector('[data-focus-key="public-results-toggle"]')?.focus();
+          },
+          onConfirm: handleUnpublish,
+        });
+      }
       if (published) {
         // Unpublish stays the card's first button, sharing Publish's own focus key, so focus follows
         // the toggle when the card flips between the two states. "Update" comes after it.
@@ -1280,7 +1305,7 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
           attrs: { type: 'button', 'data-focus-key': 'public-results-toggle' },
         });
         setBusyDisabled(unpublishButton, busy != null);
-        unpublishButton.addEventListener('click', handleUnpublish);
+        unpublishButton.addEventListener('click', askUnpublish);
         const updateButton = el('button', {
           className: 'btn btn-primary tap-target',
           text: busy === 'publishing' ? 'Updating…' : 'Update published results',
@@ -1313,6 +1338,7 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
             el('div', { className: 'report-actions' }, [unpublishButton, updateButton]),
           ]),
           renderScopeChoice(),
+          noteSection.element,
           el('p', {}, [sheetLink]),
         ]);
       }
@@ -1329,6 +1355,7 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
           publishButton,
         ]),
         renderScopeChoice(),
+        noteSection.element,
       ]);
     }
 
@@ -1396,10 +1423,11 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
         const wasPublished = published;
         published = true;
         publishedScope = chosenScope;
+        noteSection.update({ published: true });
         const levelText = chosenScope === 'full' ? 'the full standings' : 'the podium only';
         setFeedback(
           wasPublished
-            ? `Updated the published results. They now show ${levelText}.`
+            ? `Updated the published results. They now show ${levelText}.${noteSection.hasNote() ? ` ${NOTE_KEPT_WORDS}` : ''}`
             : `Published to the public results archive. It shows ${levelText}.`,
           'success',
         );
@@ -1411,6 +1439,18 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
       renderCard();
     }
 
+    // Unpublishing deletes the note with the row, so a note makes it a two-step action (nothing is asked when there is none).
+    function askUnpublish() {
+      if (busy) return;
+      if (noteSection.hasNote()) {
+        confirmingUnpublish = true;
+        renderCard();
+        bodyHost.querySelector('[data-focus-key="unpublish-keep"]')?.focus();
+        return;
+      }
+      return handleUnpublish();
+    }
+
     async function handleUnpublish() {
       if (busy) return;
       busy = 'unpublishing';
@@ -1420,6 +1460,7 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
         if (signal?.aborted) return;
         published = false;
         publishedScope = null;
+        noteSection.update({ published: false });
         // Publishing again starts from the default choice, with its notice in view; a retraction must not
         // leave a choice the organiser made for a different reason pre-selected.
         scope = DEFAULT_PUBLISH_SCOPE;
@@ -1428,8 +1469,11 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
         if (signal?.aborted) return;
         setFeedback(describeError(err), 'error');
       }
+      confirmingUnpublish = false;
       busy = null;
       renderCard();
+      // the confirm's button was focused and is gone: land on the card's one toggle
+      bodyHost.querySelector('[data-focus-key="public-results-toggle"]')?.focus();
     }
 
     renderCard();
@@ -1437,7 +1481,10 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
     // viewer-shell.js all use for their own initial load — found in review
     // (ui-accessibility-reviewer): an unraced hang left "Checking…" as a
     // permanent resting state with no stated failure path.
-    raceTimeout(findPublishedResultForEvent(data.event.id, client), DEFAULT_LOAD_TIMEOUT_MS)
+    raceTimeout(
+      findPublishedResultForEvent(data.event.id, client, { withNote: true }),
+      DEFAULT_LOAD_TIMEOUT_MS,
+    )
       .then((existing) => {
         if (signal?.aborted) return;
         published = Boolean(existing);
@@ -1447,6 +1494,11 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
           publishedScope = Array.isArray(existing.payload?.standings) ? 'full' : 'podium';
           scope = publishedScope;
         }
+        noteSection.update({
+          published,
+          note: existing?.organiser_note ?? null,
+          noteAt: existing?.organiser_note_at ?? null,
+        });
         renderCard();
       })
       .catch((err) => {

@@ -23,7 +23,7 @@ import { teamLabel, teamLabelNode } from './words.js';
 import {
   DEMO_TEAM_COUNT,
   DEMO_JUDGE_COUNT,
-  DEMO_MATCH_COUNT,
+  DEMO_STAGES,
   DEMO_LOAD_TIMEOUT_MS,
   DEMO_TIMEOUT_MESSAGE,
   DEMO_REFRESH_FAILED_MESSAGE,
@@ -78,7 +78,7 @@ export async function mountSetupScreen(
     // null | { tone: 'busy' | 'success' | 'error', message }. Cleared when the next roster action
     // makes it out of date (showToast) or the next load starts.
     demoStatus: null,
-    demoBusyScored: null,
+    demoBusyStage: null,
     // null | 'heading' | 'toast' | 'edit-first' (the first field of the row just opened for editing) |
     // 'focus:<data-focus-key>' (a named control, for example the Edit button of the row just saved or cancelled) —
     // consumed once by render() below. Separate
@@ -345,15 +345,19 @@ export async function mountSetupScreen(
   // Test events only (the card is not offered otherwise, and the database refuses a real event
   // regardless). Replaces EVERYTHING on the event, so it asks first when there is anything to lose:
   // the roster is the test, because a match cannot exist without teams.
-  async function handleLoadDemo(scored) {
+  const DEMO_CONFIRM_TITLES = {
+    [DEMO_STAGES.round1]: `Replace this test event with the Round 1 demo (${DEMO_TEAM_COUNT} teams, ${DEMO_JUDGE_COUNT} judges, one Round 1 match left to score)?`,
+    [DEMO_STAGES.round2]: `Replace this test event with the Round 2 demo (${DEMO_TEAM_COUNT} teams, ${DEMO_JUDGE_COUNT} judges, both preliminary rounds scored)?`,
+    [DEMO_STAGES.roster]: `Replace this test event with the demo roster (${DEMO_TEAM_COUNT} teams, ${DEMO_JUDGE_COUNT} judges, no matches)?`,
+  };
+
+  async function handleLoadDemo(stage) {
     if (state.busy) return;
     const hasData = state.teams.length > 0 || state.judges.length > 0;
     if (
       hasData &&
       !(await confirmDialog({
-        title: scored
-          ? `Replace this test event with the full demo (${DEMO_TEAM_COUNT} teams, ${DEMO_JUDGE_COUNT} judges, ${DEMO_MATCH_COUNT} scored matches)?`
-          : `Replace this test event with the demo roster (${DEMO_TEAM_COUNT} teams, ${DEMO_JUDGE_COUNT} judges, no matches)?`,
+        title: DEMO_CONFIRM_TITLES[stage],
         body: 'Its teams, judges, matches, scores and bracket will be erased. This cannot be undone.',
         confirmLabel: 'Erase and load demo',
         isTest: true,
@@ -362,13 +366,13 @@ export async function mountSetupScreen(
       return;
     }
     state.busy = true;
-    state.demoBusyScored = scored;
+    state.demoBusyStage = stage;
     state.demoStatus = { tone: 'busy', message: 'Loading demo…' };
     render();
     let loaded;
     try {
       loaded = await raceTimeout(
-        loadDemo(state.event.org_id, eventId, { scored }, client),
+        loadDemo(state.event.org_id, eventId, stage, client),
         DEMO_LOAD_TIMEOUT_MS,
       );
     } catch (err) {
@@ -400,29 +404,38 @@ export async function mountSetupScreen(
   }
 
   function renderDemoCard() {
-    const loadButton = el('button', {
-      className: 'btn btn-primary tap-target',
-      text: state.busy && state.demoBusyScored === true ? 'Loading…' : 'Load demo',
-      attrs: {
-        type: 'button',
-        'data-focus-key': 'demo-load',
-        'aria-describedby': 'btc-demo-intro btc-demo-warning',
-      },
-    });
-    setBusyDisabled(loadButton, state.busy);
-    loadButton.addEventListener('click', () => handleLoadDemo(true));
-
-    const rosterButton = el('button', {
-      className: 'btn btn-outline tap-target',
-      text: state.busy && state.demoBusyScored === false ? 'Loading…' : 'Load roster only',
-      attrs: {
-        type: 'button',
-        'data-focus-key': 'demo-roster-only',
-        'aria-describedby': 'btc-demo-intro btc-demo-warning',
-      },
-    });
-    setBusyDisabled(rosterButton, state.busy);
-    rosterButton.addEventListener('click', () => handleLoadDemo(false));
+    const demoButton = (stage, focusKey, label, className) => {
+      const button = el('button', {
+        className: `btn ${className} tap-target`,
+        text: state.busy && state.demoBusyStage === stage ? 'Loading…' : label,
+        attrs: {
+          type: 'button',
+          'data-focus-key': focusKey,
+          'aria-describedby': 'btc-demo-intro btc-demo-warning',
+        },
+      });
+      setBusyDisabled(button, state.busy);
+      button.addEventListener('click', () => handleLoadDemo(stage));
+      return button;
+    };
+    const round1Button = demoButton(
+      DEMO_STAGES.round1,
+      'demo-round1',
+      'Load Round 1 demo',
+      'btn-primary',
+    );
+    const round2Button = demoButton(
+      DEMO_STAGES.round2,
+      'demo-round2',
+      'Load Round 2 demo',
+      'btn-primary',
+    );
+    const rosterButton = demoButton(
+      DEMO_STAGES.roster,
+      'demo-roster-only',
+      'Load roster only',
+      'btn-outline',
+    );
 
     // The outcome lives HERE, in the card, and stays until the next action. The status region is
     // always present (empty when idle) so a screen reader announces text put into it; a failure is
@@ -453,14 +466,14 @@ export async function mountSetupScreen(
         el('p', {
           id: 'btc-demo-intro',
           className: 'stage-meta',
-          text: `Load a test field: ${DEMO_TEAM_COUNT} teams and ${DEMO_JUDGE_COUNT} judges. "Load demo" also gives ${DEMO_MATCH_COUNT} matches, already scored. "Load roster only" gives none.`,
+          text: `Load a test field: ${DEMO_TEAM_COUNT} teams and ${DEMO_JUDGE_COUNT} judges, each with a country. "Load Round 1 demo" stops with one Round 1 match left to score, so you can show the Round 2 draw. "Load Round 2 demo" has both preliminary rounds scored and waits for you to lock the top 8. "Load roster only" gives no matches.`,
         }),
         el('p', {
           id: 'btc-demo-warning',
           className: 'stage-meta btc-demo-warning',
-          text: "Either option erases this test event's teams, judges, matches, scores and bracket.",
+          text: "Any option erases this test event's teams, judges, matches, scores and bracket.",
         }),
-        el('div', { className: 'btc-demo-actions' }, [loadButton, rosterButton]),
+        el('div', { className: 'btc-demo-actions' }, [round1Button, round2Button, rosterButton]),
         statusNode,
         errorNode,
       ].filter(Boolean),

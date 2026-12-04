@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(122);
+select plan(126);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -115,6 +115,7 @@ insert into e1.rpc (name, sql, org_only) values
   ('publish_session', 'select public.publish_session(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',1), ''cup_taster'', false, ''{}''::jsonb, now())', false),
   ('publish_event_results', 'select public.publish_event_results(e1.u(''@'',100), e1.u(''%'',1), ''{"format":"cup_taster"}''::jsonb)', false),
   ('unpublish_event_results', 'select public.unpublish_event_results(e1.u(''@'',100), e1.u(''%'',1))', false),
+  ('set_results_note', 'select public.set_results_note(e1.u(''@'',100), e1.u(''%'',1), ''A note'')', false),
   ('delete_test_event', 'select public.delete_test_event(e1.u(''@'',100), e1.u(''%'',20))', false),
   ('get_dispute_pack', 'select public.get_dispute_pack(e1.u(''@'',100), e1.u(''%'',1))', false),
   ('merge_people', 'select public.merge_people(e1.u(''@'',100), e1.u(''%'',17), e1.u(''%'',18))', false),
@@ -125,6 +126,7 @@ insert into e1.rpc (name, sql, org_only) values
   ('generate_btc_bracket', 'select public.generate_btc_bracket(e1.u(''@'',100), e1.u(''%'',1))', false),
   ('create_btc_bracket_match', 'select public.create_btc_bracket_match(e1.u(''@'',100), e1.u(''%'',14), array[e1.u(''%'',11)])', false),
   ('load_btc_demo', 'select public.load_btc_demo(e1.u(''@'',100), e1.u(''%'',50), true)', false),
+  ('load_btc_demo_field', 'select public.load_btc_demo_field(e1.u(''@'',100), e1.u(''%'',50), ''roster'')', false),
   ('load_demo_roster', 'select public.load_demo_roster(e1.u(''@'',100), e1.u(''%'',50))', false),
   ('load_ct_demo', 'select public.load_ct_demo(e1.u(''@'',100), e1.u(''%'',50))', false),
   ('clear_ct_demo', 'select public.clear_ct_demo(e1.u(''@'',100), e1.u(''%'',50))', false),
@@ -175,6 +177,7 @@ update e1.rpc set own_expect = case name
   when 'record_btc_tiebreak'         then 'P0001: record_btc_tiebreak: a tie-break applies to knockout matches only'
   when 'record_heat_time'            then 'P0002: CONFLICT: heat .* is pending now, expected timing'
   when 'td_confirm_match'            then 'P0001: td_confirm_match: the votes are level'
+  when 'set_results_note'            then 'P0001: set_results_note: results for event .* are not published'
   when 'td_confirm_solo'             then 'P0001: td_confirm_solo: this match is not a solo round'
   when 'td_save_score_sheet'         then 'P0001: td_save_score_sheet: this match is decided by taps, not by scoresheets'
   when 'td_confirm_scored_match'     then 'P0001: td_confirm_scored_match: this match is decided by taps, not by scoresheets'
@@ -186,7 +189,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 52, 'the matrix covers 52 RPCs');
+select is((select count(*)::int from e1.rpc), 54, 'the matrix covers 54 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

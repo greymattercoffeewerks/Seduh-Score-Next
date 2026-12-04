@@ -2,6 +2,7 @@ import { test } from '@playwright/test';
 import { createTenant } from './support/tenants.js';
 import { createPlatformAdmin, removePlatformAdmin } from './support/admins.js';
 import { expect, heading, signIn, enrol, expectFitsAndTappable } from './support/adminUi.js';
+import { openRail } from './support/adminRail.js';
 
 // The Plan panel against the real page and a real local Supabase stack: the keys are listed (all off), a key can be
 // PREVIEWED (and is never turned on here), an organisation's plan is drawn, a plan is given and revoked through the
@@ -52,6 +53,7 @@ test.describe('the Plan panel (real page, real local Supabase)', () => {
     await enrol(page);
     await page.setViewportSize({ width: 360, height: 800 });
 
+    await openRail(page);
     await page.getByRole('link', { name: 'Plans and keys' }).click();
     await expect(heading(page)).toHaveText('Plans and keys');
     // every key is off in a fresh stack, and none is turned on by looking
@@ -100,6 +102,7 @@ test.describe('the Plan panel (real page, real local Supabase)', () => {
     await expectFitsAndTappable(page);
 
     // the audit log names both changes
+    await openRail(page);
     await page.getByRole('link', { name: 'Audit log' }).click();
     await expect(page.locator('ol.adm-audit')).toContainText('Plan given');
     await expect(page.locator('ol.adm-audit')).toContainText('Plan revoked');

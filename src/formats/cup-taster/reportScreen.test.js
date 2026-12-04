@@ -1618,6 +1618,7 @@ describe('mountReportScreen', () => {
         expect(buttons.map((button) => button.textContent)).toEqual([
           'Unpublish',
           'Update published results',
+          'Add a note',
         ]);
       });
 
@@ -1857,7 +1858,9 @@ describe('mountReportScreen', () => {
       await flush();
 
       expect(root.textContent).toContain('Not published to the public results archive yet.');
-      const feedback = root.querySelector('.report-public-results .screen-feedback');
+      const feedback = root.querySelector(
+        '.report-public-results .screen-feedback:not(.results-note-live)',
+      );
       expect(feedback.dataset.tone).toBe('error');
       expect(root.querySelector('.report-public-results button').textContent).toBe(
         'Publish to results archive',
@@ -1956,7 +1959,9 @@ describe('mountReportScreen', () => {
 
         await vi.advanceTimersByTimeAsync(1);
 
-        const feedback = root.querySelector('.report-public-results .screen-feedback');
+        const feedback = root.querySelector(
+          '.report-public-results .screen-feedback:not(.results-note-live)',
+        );
         expect(feedback.dataset.tone).toBe('error');
         expect(feedback.textContent).toMatch(/taking longer than expected/i);
         expect(root.textContent).toContain('Not published to the public results archive yet.');

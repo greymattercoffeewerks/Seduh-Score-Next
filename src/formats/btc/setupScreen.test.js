@@ -109,10 +109,15 @@ function fakeClient(initialDb, { errorOn, demoError, demoGate, demoReply } = {})
     return builder;
   }
 
-  // load_btc_demo: replaces the event's roster (and reports what it loaded), like the real one.
+  // load_btc_demo_field: replaces the event's roster (and reports what it loaded), like the real one.
+  const DEMO_COUNTS = {
+    roster: { matches: 0, confirmed: 0 },
+    round1_last_match: { matches: 10, confirmed: 9 },
+    round2_done: { matches: 20, confirmed: 20 },
+  };
   function rpc(name, args) {
     rpcCalls.push([name, args]);
-    if (name !== 'load_btc_demo') return Promise.resolve({ data: null, error: null });
+    if (name !== 'load_btc_demo_field') return Promise.resolve({ data: null, error: null });
     return Promise.resolve(demoGate).then(() => {
       if (demoError) return { data: null, error: demoError };
       db.btc_teams = db.btc_teams.filter((t) => t.event_id !== args.p_event_id);
@@ -122,7 +127,7 @@ function fakeClient(initialDb, { errorOn, demoError, demoGate, demoReply } = {})
       }
       db.btc_judges.push({ id: 'demo-j1', event_id: args.p_event_id, name: 'Judge 1' });
       return {
-        data: demoReply ?? { teams: 8, judges: 5, matches: args.p_scored ? 28 : 0 },
+        data: demoReply ?? { teams: 20, judges: 8, ...DEMO_COUNTS[args.p_stage] },
         error: null,
       };
     });
@@ -187,7 +192,8 @@ describe('mountSetupScreen', () => {
   });
 
   describe('demo data', () => {
-    const loadButton = () => root.querySelector('button[data-focus-key="demo-load"]');
+    const loadButton = () => root.querySelector('button[data-focus-key="demo-round2"]');
+    const round1Button = () => root.querySelector('button[data-focus-key="demo-round1"]');
     const rosterOnlyButton = () => root.querySelector('button[data-focus-key="demo-roster-only"]');
     const click = (node) => node.dispatchEvent(new Event('click', { bubbles: true }));
     const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -200,28 +206,29 @@ describe('mountSetupScreen', () => {
         .map((id) => root.querySelector(`#${id}`)?.textContent ?? '(missing)')
         .join(' ');
 
-    it('offers the demo on a test event, with both modes, under the test banner', async () => {
+    it('offers the demo on a test event, with all three stages, under the test banner', async () => {
       await mountSetupScreen(root, { eventId: 'ev1', client: fakeClient(baseDb()) });
       const card = root.querySelector('.btc-demo-card');
       expect(card.querySelector('h2').textContent).toBe('Demo data');
       expect(card.getAttribute('aria-labelledby')).toBe(card.querySelector('h2').id);
-      expect(loadButton().textContent).toBe('Load demo');
+      expect(round1Button().textContent).toBe('Load Round 1 demo');
+      expect(loadButton().textContent).toBe('Load Round 2 demo');
       expect(rosterOnlyButton().textContent).toBe('Load roster only');
-      expect(card.textContent).toContain('also gives 28 matches');
-      expect(card.textContent).toContain('8 teams and 5 judges');
+      expect(card.textContent).toContain('one Round 1 match left to score');
+      expect(card.textContent).toContain('20 teams and 8 judges, each with a country');
       // the test banner comes first in reading order
       const banner = root.querySelector('.is-test-banner');
       expect(banner.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it('says in words, tied to BOTH buttons, that either one replaces everything on the event', async () => {
+    it('says in words, tied to EVERY button, that any one replaces everything on the event', async () => {
       await mountSetupScreen(root, { eventId: 'ev1', client: fakeClient(baseDb()) });
-      for (const button of [loadButton(), rosterOnlyButton()]) {
+      for (const button of [round1Button(), loadButton(), rosterOnlyButton()]) {
         const description = describedBy(button);
-        expect(description).toContain('Either option erases this test event');
+        expect(description).toContain('Any option erases this test event');
         expect(description).toContain('matches, scores and bracket');
         // and what each mode gives is described too
-        expect(description).toContain('"Load roster only" gives none');
+        expect(description).toContain('"Load roster only" gives no matches');
       }
     });
 
@@ -236,9 +243,12 @@ describe('mountSetupScreen', () => {
     it('asks before replacing a roster, naming the mode, and does nothing if the person says no', async () => {
       const client = fakeClient(baseDb());
       await mountSetupScreen(root, { eventId: 'ev1', client });
-      click(loadButton());
-      expect(openFeedbackText()).toMatch(/full demo.*28 scored matches.*erased/i);
+      click(round1Button());
+      expect(openFeedbackText()).toMatch(/Round 1 demo.*one Round 1 match left.*erased/i);
       expect(document.querySelector('dialog .feedback-test').textContent).toBe('Test event');
+      answerFeedback('cancel');
+      click(loadButton());
+      expect(openFeedbackText()).toMatch(/Round 2 demo.*both preliminary rounds scored.*erased/i);
       answerFeedback('cancel');
       click(rosterOnlyButton());
       expect(openFeedbackText()).toMatch(/demo roster.*no matches.*erased/i);
@@ -249,7 +259,7 @@ describe('mountSetupScreen', () => {
       expect(root.textContent).toContain('Alpha');
     });
 
-    it('loads the scored demo and replaces the roster on screen', async () => {
+    it('loads the Round 2 demo and replaces the roster on screen', async () => {
       const client = fakeClient(baseDb());
       const handlers = { composed: true };
       await mountSetupScreen(root, { eventId: 'ev1', client, handlers });
@@ -258,7 +268,7 @@ describe('mountSetupScreen', () => {
       await flush();
 
       expect(client.rpcCalls).toEqual([
-        ['load_btc_demo', { p_org_id: 'org1', p_event_id: 'ev1', p_scored: true }],
+        ['load_btc_demo_field', { p_org_id: 'org1', p_event_id: 'ev1', p_stage: 'round2_done' }],
       ]);
       // the roster was RE-READ: the typed names are gone, the demo's are shown
       expect(root.textContent).toContain('Bean Scene');
@@ -282,13 +292,15 @@ describe('mountSetupScreen', () => {
     });
 
     it("prints the SERVER's numbers, not a hard-coded message", async () => {
-      const client = fakeClient(baseDb(), { demoReply: { teams: 3, judges: 2, matches: 1 } });
+      const client = fakeClient(baseDb(), {
+        demoReply: { teams: 3, judges: 2, matches: 4, confirmed: 3 },
+      });
       await mountSetupScreen(root, { eventId: 'ev1', client });
       click(loadButton());
       answerFeedback('confirm');
       await flush();
       expect(status()).toBe(
-        'Demo loaded: 3 teams, 2 judges and 1 scored matches. Lock the top 8 in Standings when you are ready.',
+        'Demo loaded: 3 teams and 2 judges. Round 1 has one match left to score; confirm it, then draw Round 2.',
       );
     });
 
@@ -299,7 +311,7 @@ describe('mountSetupScreen', () => {
       await flush();
 
       const expected =
-        'Demo loaded: 8 teams, 5 judges and 28 scored matches. Lock the top 8 in Standings when you are ready.';
+        'Demo loaded: 20 teams and 8 judges, both preliminary rounds scored. Lock the top 8 in Standings when you are ready.';
       expect(status()).toBe(expected);
       expect(root.querySelector('.btc-demo-card .btc-demo-status')).not.toBeNull();
       expect(root.querySelector('.btc-demo-status').getAttribute('role')).toBe('status');
@@ -325,8 +337,8 @@ describe('mountSetupScreen', () => {
       answerFeedback('confirm');
       await flush();
 
-      expect(client.rpcCalls[0][1].p_scored).toBe(false);
-      expect(status()).toBe('Demo roster loaded: 8 teams and 5 judges, no matches.');
+      expect(client.rpcCalls[0][1].p_stage).toBe('roster');
+      expect(status()).toBe('Demo roster loaded: 20 teams and 8 judges, no matches.');
     });
 
     it('asks when only teams exist, and when only judges exist (either is data to lose)', async () => {
@@ -414,8 +426,9 @@ describe('mountSetupScreen', () => {
 
       expect(status()).toBe('Loading demo…');
       expect(rosterOnlyButton().textContent).toBe('Loading…');
-      expect(loadButton().textContent).toBe('Load demo');
-      // both are inert while it works, whichever was pressed
+      expect(loadButton().textContent).toBe('Load Round 2 demo');
+      // all are inert while it works, whichever was pressed
+      expect(round1Button().getAttribute('aria-disabled')).toBe('true');
       expect(loadButton().getAttribute('aria-disabled')).toBe('true');
       expect(rosterOnlyButton().getAttribute('aria-disabled')).toBe('true');
       release();
@@ -439,14 +452,14 @@ describe('mountSetupScreen', () => {
       await flush();
 
       expect(client.rpcCalls).toHaveLength(1);
-      expect(client.rpcCalls[0][1].p_scored).toBe(true);
+      expect(client.rpcCalls[0][1].p_stage).toBe('round2_done');
       expect(loadButton().getAttribute('aria-disabled')).toBe('true');
       expect(loadButton().textContent).toBe('Loading…');
       expect(rosterOnlyButton().textContent).toBe('Load roster only');
       release();
       await flush();
       expect(client.rpcCalls).toHaveLength(1);
-      expect(status()).toMatch(/28 scored matches/);
+      expect(status()).toMatch(/both preliminary rounds scored/);
     });
 
     it('does not wait forever: after the timeout it says the demo may or may not have loaded, and unlocks the screen', async () => {
