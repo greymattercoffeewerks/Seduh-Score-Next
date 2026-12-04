@@ -7,6 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin console on the left rail (Admin World W1a) · no version yet · 2026-12-04
+
+**Status: PR into `dev`, not released (Admin World ships together as a major, per the owner).** The first part of the Admin "World console" refresh: the console frame is now the app-wide left rail. The rail carries the brand, the navigation (still drawn from `panels.js`, so every panel and route is unchanged) and both sign-out buttons; a slim top bar carries who is signed in and "Verified (AAL2)". From 861px the rail sits beside the page; below it (360px first) it is a left drawer opened by a Menu button, closed by Escape, the scrim or choosing a screen, with focus moved in and back. No horizontal scroll at 360px. Panels, the gate, and every admin function are untouched (no migration, no cloud step).
+
+- **Tests.** `shell.test.js` (+4: rail contents, open and close with focus, scrim and link close, Escape listener removed on unmount). The admin Playwright specs open the drawer first through the new `tests/e2e/support/adminRail.js`; `expectFitsAndTappable` waits for a closed drawer to leave the page.
+- **Reviews:** `code-reviewer`: no important findings; two nits (a failed sign-out written into a drawer closed meanwhile; focus dropped when the current screen's link is chosen), both fixed. `ui-accessibility-reviewer`: four findings, all fixed or already covered by the same fixes (sign-out error text colour on the light theme, focus escaping the open drawer now blocked by making the page inert, the same two focus and feedback cases); not independently re-checked, source reading only. Playwright e2e 227/227 on the PC (one earlier run hit a transient local-auth 500 on the MFA challenge and passed on re-run).
+- **Not built (next stages):** search, second-factor ring, environment tag, theme switch, grouped navigation with chips, rail-footer menu for Change password, World overview. See `src/admin/CLAUDE.md`, "The frame: left rail".
+
 ## BTC demo data v2: 20 teams, two rounds, three stages · no version yet · 2026-12-04
 
 **Status: PR into `dev`. Migration `20261207100000` (`load_btc_demo_field`) must be applied to the cloud after merge.** The BTC setup card on a test event now loads a 20-team field (BN, MY, SG, ID, TH, PH, VN plus guests HK, KR, TW; 8 judges, all with a country) at one of three moments: **Round 1 demo** (Round 1 drawn, 9 of 10 matches scored, the last one open so the Round 2 random draw can be shown live), **Round 2 demo** (both rounds scored, no bracket yet, "Lock the top 8" is next; no tie at the cut) and **roster only**. Both draws avoid rematches and same-country pairs and have a draw record; no judge scores their own country. The old 8-team `load_btc_demo` RPC stays in the database (tests 028/041/073/074 use it) but the screen no longer calls it.

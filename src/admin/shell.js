@@ -1,6 +1,8 @@
-// The console frame once the gate says `ready`: header (who, "Verified (AAL2)", Sign out, Sign out
-// everywhere), navigation drawn from the panel registry, and the host the current panel mounts into. Panel
-// routes live in the URL hash (`#/orgs`, `#/orgs/<id>`), one panel at a time.
+// The console frame once the gate says `ready`: a left rail (the brand, the navigation drawn from the panel
+// registry, Sign out and Sign out everywhere), a top bar (who, "Verified (AAL2)", the Menu button) and the host the
+// current panel mounts into. From 861px the rail is beside the page; below it the same rail is a drawer from the
+// left, opened by Menu, closed by Escape, a tap on the scrim or choosing a screen. Panel routes live in the URL
+// hash (`#/orgs`, `#/orgs/<id>`), one panel at a time.
 import { el, brandLockup, setBusyDisabled } from '../core/dom.js';
 import { confirmDialog } from '../core/feedback.js';
 import { statusMark } from '../core/vocabulary.js';
@@ -22,6 +24,7 @@ export function routeOf(hash, panels) {
 export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEverywhere }) {
   const feedback = feedbackRegion('adm-header-feedback');
   const nav = el('nav', { className: 'adm-nav', attrs: { 'aria-label': 'Admin console' } });
+  const WIDE_QUERY = '(min-width: 861px)';
   const host = el('main', { className: 'adm-main', attrs: { id: 'admin-main', tabindex: '-1' } });
 
   // A panel may hold something that exists only on its screen (a one-time password): it says so through
@@ -75,6 +78,8 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
       if (!result?.ok) {
         busy = false;
         for (const other of signOutButtons) setBusyDisabled(other, false);
+        // The message lives in the rail: show the rail, or a drawer closed meanwhile would hide it.
+        setDrawer(true);
         setFeedback(feedback, SIGN_OUT_FAILED, 'error');
       }
     });
@@ -82,20 +87,62 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
     return button;
   }
 
-  const header = el('header', { className: 'adm-header' }, [
+  // The drawer (below 861px). Closed, it is out of the tab order and the accessibility tree (`visibility`, see
+  // admin.css), so a keyboard or screen-reader user never lands in a menu they cannot see.
+  const toggle = el('button', {
+    className: 'btn btn-outline tap-target adm-menu-toggle',
+    text: 'Menu',
+    attrs: { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'adm-rail' },
+  });
+
+  const rail = el('aside', { className: 'adm-rail', attrs: { id: 'adm-rail' } }, [
     el('div', { className: 'adm-brand' }, [
       brandLockup({ name: 'Seduh Score' }),
       el('span', { className: 'adm-brand-tag', text: 'Admin' }),
     ]),
+    nav,
+    el('div', { className: 'adm-rail-foot' }, [
+      el('div', { className: 'adm-actions' }, [
+        signOutButton('Sign out', () => onSignOut()),
+        signOutButton('Sign out everywhere', () => onSignOutEverywhere()),
+      ]),
+      feedback,
+    ]),
+  ]);
+  const scrim = el('div', { className: 'adm-scrim', attrs: { 'aria-hidden': 'true' } });
+
+  const header = el('header', { className: 'adm-bar' }, [
     el('div', { className: 'adm-who' }, [
       el('span', { className: 'adm-who-email', text: email }),
       statusMark('done', 'Verified (AAL2)', { className: 'adm-badge' }),
     ]),
-    el('div', { className: 'adm-actions' }, [
-      signOutButton('Sign out', () => onSignOut()),
-      signOutButton('Sign out everywhere', () => onSignOutEverywhere()),
-    ]),
+    toggle,
   ]);
+
+  const wide = window.matchMedia?.(WIDE_QUERY);
+  function setDrawer(open, { restoreFocus = false } = {}) {
+    rail.classList.toggle('adm-rail-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    // The page behind the scrim is not reachable by keyboard or screen reader while the drawer is open.
+    host.inert = open;
+    if (open) {
+      (nav.querySelector('a[aria-current="page"]') ?? nav.querySelector('a'))?.focus();
+    } else if (restoreFocus) {
+      toggle.focus();
+    }
+  }
+  const drawerOpen = () => rail.classList.contains('adm-rail-open');
+  toggle.addEventListener('click', () => setDrawer(!drawerOpen(), { restoreFocus: true }));
+  scrim.addEventListener('click', () => setDrawer(false, { restoreFocus: true }));
+  function onKeydown(event) {
+    if (event.key === 'Escape' && drawerOpen() && !asking) setDrawer(false, { restoreFocus: true });
+  }
+  // A wide window has the rail beside the page: forget the drawer, so narrowing again starts closed.
+  function onWidth() {
+    if (wide?.matches) setDrawer(false);
+  }
+  document.addEventListener('keydown', onKeydown);
+  wide?.addEventListener?.('change', onWidth);
 
   // A keyboard user reaches the page's content without tabbing through the header and the navigation each time. A
   // button, not a link to #admin-main: this page routes by the URL hash, and a link to another hash would navigate.
@@ -106,7 +153,8 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
   });
   skip.addEventListener('click', () => host.focus());
 
-  root.append(skip, header, feedback, nav, host);
+  const content = el('div', { className: 'adm-content' }, [header, host]);
+  root.append(skip, el('div', { className: 'adm-frame' }, [rail, scrim, content]));
 
   function showPanel() {
     if (asking) return;
@@ -153,12 +201,23 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
     );
   }
 
+  // Choosing a screen closes the drawer. The hash change that follows asks first when the panel on show holds
+  // something that cannot be got back, so the drawer closes either way: the question is a dialog over the page.
+  nav.addEventListener('click', (event) => {
+    if (!event.target.closest?.('a')) return;
+    setDrawer(false);
+    // The link for the screen already showing changes no hash, so nothing else moves focus off the hidden drawer.
+    if (event.target.closest('a').dataset.route === mountedPanel?.route) host.focus();
+  });
+
   window.addEventListener('hashchange', showPanel);
   showPanel();
 
   return {
     unmount() {
       window.removeEventListener('hashchange', showPanel);
+      document.removeEventListener('keydown', onKeydown);
+      wide?.removeEventListener?.('change', onWidth);
       mounted?.unmount?.();
     },
   };

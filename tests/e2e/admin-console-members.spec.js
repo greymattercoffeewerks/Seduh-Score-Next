@@ -2,6 +2,7 @@ import { test } from '@playwright/test';
 import { addMember, createLoneUser, createTenant } from './support/tenants.js';
 import { nextCode, createPlatformAdmin, removePlatformAdmin } from './support/admins.js';
 import { expect, heading, signIn, enrol, expectFitsAndTappable } from './support/adminUi.js';
+import { openRail } from './support/adminRail.js';
 
 // T-ADM.D4 and D5: attaching an existing account to an organisation, changing a member's role, and the Audit log
 // screen, against the real page and a real local Supabase stack. Everything the panel asks is answered by the real
@@ -92,6 +93,7 @@ test.describe('Members and the Audit log (real page, real local Supabase)', () =
     await expect(page.locator('.adm-audit-item').first()).toContainText(
       'Member added as Organiser',
     );
+    await openRail(page);
     await page.locator('nav').getByRole('link', { name: 'Audit log' }).click();
     await expect(heading(page)).toHaveText('Audit log');
     const entry = page.locator('.adm-audit-item').filter({ hasText: person.email }).first();
@@ -238,6 +240,7 @@ test.describe('Members and the Audit log at 360px', () => {
     await expect(page.getByRole('button', { name: /^Confirm/ })).toBeVisible();
     await expectFitsAndTappable(page);
 
+    await openRail(page);
     await page.locator('nav').getByRole('link', { name: 'Audit log' }).click();
     await expect(page.locator('.adm-audit-item').first()).toBeVisible();
     await expectFitsAndTappable(page);

@@ -2,6 +2,7 @@ import { test } from '@playwright/test';
 import { createLoneUser } from './support/tenants.js';
 import { nextCode, createPlatformAdmin, removePlatformAdmin } from './support/admins.js';
 import { expect, heading, signIn, enrol, expectFitsAndTappable } from './support/adminUi.js';
+import { openRail } from './support/adminRail.js';
 
 // T-ADM.D1: the admin console's sign-in and second-factor gate, against the real built page (served by the dev
 // server) and a real local Supabase stack with TOTP switched on. Every account here is real; the admin is made
@@ -48,6 +49,7 @@ test.describe('the admin console (real page, real local Supabase)', () => {
     await expect(heading(page)).toHaveText('No access');
     await expect(page.locator('body')).toContainText('does not have access to the admin console');
     await expect(page.locator('nav')).toHaveCount(0);
+    await openRail(page);
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(heading(page)).toHaveText('Admin sign in');
   });
@@ -66,6 +68,7 @@ test.describe('the admin console (real page, real local Supabase)', () => {
     await expect(page.locator('header')).toContainText(admin.email);
     await expect(page.locator('nav a[aria-current="page"]')).toHaveText('Organisations');
     // The whole gate agrees, not just the token: the console only opens after the database said yes.
+    await openRail(page);
     await expect(page.getByRole('button', { name: 'Sign out everywhere' })).toBeVisible();
   });
 
@@ -90,6 +93,7 @@ test.describe('the admin console (real page, real local Supabase)', () => {
     await expect(page.locator('header')).toContainText('Verified (AAL2)');
     await page.reload();
     await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await openRail(page);
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(heading(page)).toHaveText('Admin sign in');
     await page.reload();
@@ -133,6 +137,7 @@ test.describe('the admin console (real page, real local Supabase)', () => {
       await second.getByRole('button', { name: 'Verify' }).click();
       await expect(second.locator('header')).toContainText('Verified (AAL2)');
 
+      await openRail(first);
       await first.getByRole('button', { name: 'Sign out everywhere' }).click();
       await expect(heading(first)).toHaveText('Admin sign in');
 

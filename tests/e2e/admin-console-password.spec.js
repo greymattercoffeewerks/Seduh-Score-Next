@@ -2,6 +2,7 @@ import { test } from '@playwright/test';
 import { nextCode, createPlatformAdmin, removePlatformAdmin } from './support/admins.js';
 import { signInPassword } from './support/api.js';
 import { expect, heading, signIn, enrol, expectFitsAndTappable } from './support/adminUi.js';
+import { openRail } from './support/adminRail.js';
 
 // The Change password panel (ADMIN-PASSWORD-DESIGN section 9, A1 to A6), against the real page and the real local
 // stack: a real TOTP enrolment, a real GoTrue password change, a real second browser context for the other session.
@@ -63,6 +64,7 @@ test.describe('the admin console: Change password (real page, real local Supabas
   }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await open(page);
+    await openRail(page);
     await page.getByRole('link', { name: 'Change password' }).click();
     await expect(heading(page)).toHaveText('Change password');
     await expect(page.locator('h1')).toBeFocused();
@@ -131,12 +133,14 @@ test.describe('the admin console: Change password (real page, real local Supabas
     page,
   }) => {
     await open(page);
+    await openRail(page);
     await page.getByRole('link', { name: 'Change password' }).click();
     await fillForm(page, { current: password, next: NEW_1 });
     await expect(heading(page)).toHaveText('Password changed');
     await expect(page.locator('main')).toContainText('your other sessions were signed out');
     // A3: this session is still ready: the header says so and an admin function still answers
     await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await openRail(page);
     await page.getByRole('link', { name: 'Audit log' }).click();
     await expect(page.locator('h1')).toHaveText('Audit log');
     await page.reload();
@@ -164,22 +168,27 @@ test.describe('the admin console: Change password (real page, real local Supabas
     try {
       await open(first);
       await open(second);
+      await openRail(second);
       await second.getByRole('link', { name: 'Audit log' }).click();
       await expect(second.locator('h1')).toHaveText('Audit log');
 
+      await openRail(first);
       await first.getByRole('link', { name: 'Change password' }).click();
       await fillForm(first, { current: password, next: NEW_2 });
       await expect(heading(first)).toHaveText('Password changed');
       password = NEW_2;
 
       // the second session's next admin call is refused and the console takes it back to sign-in
+      await openRail(second);
       await second.getByRole('link', { name: 'Organisations' }).click();
       await expect(heading(second)).toHaveText('Admin sign in');
 
       // the first stays ready and can still call an admin function
+      await openRail(first);
       await first.getByRole('link', { name: 'Organisations' }).click();
       await expect(first.locator('header')).toContainText('Verified (AAL2)');
       await expect(first.locator('main h1')).toBeVisible();
+      await openRail(first);
       await first.getByRole('link', { name: 'Audit log' }).click();
       await expect(first.locator('h1')).toHaveText('Audit log');
     } finally {
