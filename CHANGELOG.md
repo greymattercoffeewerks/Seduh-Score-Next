@@ -12,7 +12,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 **Status: PR into `dev`, not released (Admin World ships together).** The Plan panel now says what a plan does. Each plan shows a one-sentence summary on an organisation's page (Community: free, up to 8 people per event, one open event; Per-event: one event per format, no people limit, five-day window; Annual: everything). Words changed: "Granted by hand" is "Given by you", "Default grant" is "Free plan, automatic", "Revoke" is "End plan" (badge "Ended"), "Plan fixed when the event went live" is "This event keeps the plan it started with", "Needs X or above" is "Available on X and above", "Preview turning it on" is "Check who it would affect", and a key reads "On: the rule applies" or "Off: nothing changes yet". Keys are grouped by area (Limits, Throwdown, Reports and history, Branding and pages, Other) with a "Find a key" search; a new key lands in Other until it is given a group in `planFormat.js`. No database change, no new function.
 
 - **Tests.** `planFormat.test.js` (+2), `planPanel.test.js` (+1, wording updates); the Plan e2e spec updated; `dev-admin` 108 of 108.
-- **Not built yet:** an undo after a key flip and a "recently changed" strip (both need a design call: undo would be a second audited flip).
+- **Part 2 (follow-up PR).** A "Recently changed" strip under the key search: the last five key changes from the audit log (`admin_list_audit`, an existing read), with an Undo (a confirmed turn-off, the same `admin_set_key_enforced` call as the card) on a key that is on and was last turned on. No new database function, so no security gate beyond the review below; Undo of a turn-off is not offered (turning on needs its preview).
 
 ---
 

@@ -212,7 +212,7 @@ organisation's plan (`#/plan/<organisation id>`: tier now, grants, events, the k
   which key or plan they act on; a failed keys load has a Retry; a refusal moves focus to its own message. Keys
   are drawn by plain name (`planFormat.js` `keyName`, with the id as small text; a catalog test fails when a key has no
   name), key notes are shown without their decision codes (`keyNote`), and "frozen plan" is "plan fixed when the event
-  went live". A new key needs a name in `KEY_NAMES` and, to sit in an area, a group in `KEY_GROUP_OF` (`keyGroup`; unknown keys land in Other). The Keys list is grouped by area with a "Find a key" search that hides cards (never rebuilds them, so an open preview survives); each plan has a one-line summary (`tierSummary`). Wording lives in `planFormat.js` and `planKeys.js`.
+  went live". A new key needs a name in `KEY_NAMES` and, to sit in an area, a group in `KEY_GROUP_OF` (`keyGroup`; unknown keys land in Other). The Keys list is grouped by area with a "Find a key" search that hides cards (never rebuilds them, so an open preview survives); each plan has a one-line summary (`tierSummary`). Wording lives in `planFormat.js` and `planKeys.js`. Below the search, "Recently changed" (`recentStrip`) reads the last key changes from `admin_list_audit` and offers Undo only for a key that is on and was last turned on (one confirmed `admin_set_key_enforced(false)`; turning a key back on always goes through its preview).
 - **Tests:** `planFormat.test.js`, `planPanel.test.js` (vitest, fake client), `tests/e2e/admin-console-plan.spec.js`
   (real page at 360px: a preview changes nothing; give and revoke an Annual plan; no event name in any response), and
   the adversarial attack list (the Plan functions were added to it).

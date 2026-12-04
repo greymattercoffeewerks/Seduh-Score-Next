@@ -64,6 +64,7 @@ test.describe('the Plan panel (real page, real local Supabase)', () => {
     expect(
       await page.locator('li.adm-key .adm-badge', { hasText: /^On: the rule applies$/ }).count(),
     ).toBe(0);
+    await expect(page.getByRole('heading', { name: 'Recently changed' })).toBeVisible();
     // the search really hides cards (an author display rule must not beat [hidden])
     await page.locator('#adm-key-search').fill('zzz-no-such-key');
     await expect(page.locator('li.adm-key').first()).toBeHidden();

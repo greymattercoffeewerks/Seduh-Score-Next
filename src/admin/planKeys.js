@@ -7,7 +7,7 @@ import { statusMark } from '../core/vocabulary.js';
 import { isGateRefusal } from './gate.js';
 import { SLOW_MESSAGE } from './gate.js';
 import { describeAdminError } from './adminErrors.js';
-import { plural } from './format.js';
+import { plural, formatDateTime } from './format.js';
 import { tierLabel, keyRuleText, keyName, keyNote, keyGroup, KEY_GROUPS } from './planFormat.js';
 import { textInput } from './formParts.js';
 import { ask, confirmAction, failureMessage, ALWAYS } from './planParts.js';
@@ -55,6 +55,13 @@ function detailText(detail) {
     bits.push(`${plural(detail.locked_events, 'event')} past the end of the Per-event window`);
   return bits.join(' · ');
 }
+
+const RECENT_SHOWN = 5;
+const RECENT_ASKED = 100;
+const KEY_ACTIONS = Object.freeze({
+  'gating.key_enforced': 'turned on',
+  'gating.key_relaxed': 'turned off',
+});
 
 export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes = ALWAYS }) {
   const feedback = feedbackRegion();
@@ -195,6 +202,88 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
     return card;
   }
 
+  // The last few key changes from the audit log (an existing audited read; this panel adds no function), newest first. A key
+  // that is on, whose latest change was turning it on, can be turned off again here: the same one confirmed step as on its
+  // card (admin_set_key_enforced), so this is a shortcut, not a new power. If the log cannot be read the strip says so and
+  // the keys still work.
+  async function recentStrip(keys) {
+    const section = el('section', { className: 'adm-section adm-key-recent' }, [
+      el('h3', { text: 'Recently changed' }),
+    ]);
+    const answer = await ask(ctx, 'admin_list_audit', { p_limit: RECENT_ASKED });
+    if (answer.error) {
+      if (isGateRefusal(answer.error)) {
+        onGateRefused();
+        return document.createDocumentFragment();
+      }
+      section.append(
+        el('p', { className: 'adm-muted', text: 'The change history could not be loaded.' }),
+      );
+      return section;
+    }
+    const byId = new Map(keys.map((k) => [k.key, k]));
+    const changes = (Array.isArray(answer.data) ? answer.data : [])
+      .filter(
+        (e) =>
+          Object.hasOwn(KEY_ACTIONS, e?.action) &&
+          typeof e?.detail?.key === 'string' &&
+          byId.has(e.detail.key),
+      )
+      .slice(0, RECENT_SHOWN);
+    if (changes.length === 0) {
+      section.append(
+        el('p', { className: 'adm-muted', text: 'No key change in the latest 100 audit entries.' }),
+      );
+      return section;
+    }
+    const latest = new Set();
+    const list = el(
+      'ul',
+      { className: 'adm-org-list', attrs: { role: 'list' } },
+      changes.map((entry) => {
+        const id = entry.detail.key;
+        const key = byId.get(id);
+        const name = keyName(id);
+        const first = !latest.has(id);
+        latest.add(id);
+        const by = entry.actor_email ? ` · by ${entry.actor_email}` : '';
+        const row = el('li', { className: 'adm-member' }, [
+          el('span', {
+            className: 'adm-member-email',
+            text: `${name} ${KEY_ACTIONS[entry.action]}`,
+          }),
+          el('span', { className: 'adm-muted', text: `${formatDateTime(entry.at)}${by}` }),
+        ]);
+        if (first && entry.action === 'gating.key_enforced' && key.enforced === true) {
+          row.append(
+            confirmAction({
+              label: 'Undo',
+              subject: name,
+              question: `Undo: turn “${name}” off again? Everyone keeps today’s behaviour again at once.`,
+              confirmLabel: 'Turn off',
+              workingLabel: 'Turning off…',
+              unknown: FLIP_UNKNOWN,
+              run: () =>
+                ask(ctx, 'admin_set_key_enforced', {
+                  p_key: id,
+                  p_enforced: false,
+                  p_confirm: null,
+                }),
+              onDone: reload,
+              onGateRefused,
+              mayTakeFocus,
+              writes,
+              successMessage: `“${name}” is turned off.`,
+            }),
+          );
+        }
+        return row;
+      }),
+    );
+    section.append(list);
+    return section;
+  }
+
   async function load() {
     setFeedback(feedback, '');
     body.replaceChildren(el('p', { className: 'adm-muted', text: 'Loading the keys…' }));
@@ -214,6 +303,8 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
       return;
     }
     const keys = Array.isArray(answer.data) ? answer.data : [];
+    const recent = await recentStrip(keys);
+    if (!node.isConnected && !body.isConnected) return;
     const entries = keys.map((key) => ({
       card: keyCard(key),
       haystack: `${keyName(key.key)} ${key.key ?? ''} ${keyNote(key.note)}`.toLowerCase(),
@@ -264,6 +355,7 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
         searchInput,
       ]),
       count,
+      recent,
       ...groups.map((g) => g.section),
     );
   }
