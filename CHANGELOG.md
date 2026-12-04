@@ -7,9 +7,9 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## BTC demo data v2: 20 teams, two rounds, three stages · no version yet · 2026-12-04
+## BTC demo data v2: 20 teams, two rounds, three stages · 4.42.0 · 2026-12-04
 
-**Status: PR into `dev`. Migration `20261207100000` (`load_btc_demo_field`) must be applied to the cloud after merge.** The BTC setup card on a test event now loads a 20-team field (BN, MY, SG, ID, TH, PH, VN plus guests HK, KR, TW; 8 judges, all with a country) at one of three moments: **Round 1 demo** (Round 1 drawn, 9 of 10 matches scored, the last one open so the Round 2 random draw can be shown live), **Round 2 demo** (both rounds scored, no bracket yet, "Lock the top 8" is next; no tie at the cut) and **roster only**. Both draws avoid rematches and same-country pairs and have a draw record; no judge scores their own country. The old 8-team `load_btc_demo` RPC stays in the database (tests 028/041/073/074 use it) but the screen no longer calls it.
+**Status: merged to `dev` (#619), released as 4.42.0 (minor: a new capability). Migration `20261207100000` (`load_btc_demo_field`) is in the cloud, recorded there as version `20261203231015` (name `btc_load_demo_field`), so a repo-vs-cloud comparison by version will list it as missing.** The BTC setup card on a test event now loads a 20-team field (BN, MY, SG, ID, TH, PH, VN plus guests HK, KR, TW; 8 judges, all with a country) at one of three moments: **Round 1 demo** (Round 1 drawn, 9 of 10 matches scored, the last one open so the Round 2 random draw can be shown live), **Round 2 demo** (both rounds scored, no bracket yet, "Lock the top 8" is next; no tie at the cut) and **roster only**. Both draws avoid rematches and same-country pairs and have a draw record; no judge scores their own country. The old 8-team `load_btc_demo` RPC stays in the database (tests 028/041/073/074 use it) but the screen no longer calls it.
 
 - **Reviews:** `security-reviewer`: no findings. Data checked on a scratch Postgres (standings, counts). pgTAP `096` (new) and `041` (matrix row, 53 RPCs) not run: no Docker in the cloud session, so run `npm run db:test` on the PC.
 
