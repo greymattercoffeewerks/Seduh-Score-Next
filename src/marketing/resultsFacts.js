@@ -67,3 +67,21 @@ export function organiserNoteFor(event) {
   const text = typeof event?.organiserNote === 'string' ? event.organiserNote.trim() : '';
   return text === '' ? null : text.slice(0, NOTE_MAX);
 }
+
+// When the organiser last changed their note (payload.organiserNoteAt, stamped by the database from the note's own column,
+// never from what a publisher sent), so a quietly edited public statement is visibly dated. null when there is no note, no
+// date (a note moved in from an older payload has none) or an unreadable one. UTC, so every reader sees the same day.
+export function organiserNoteUpdatedFor(event) {
+  if (organiserNoteFor(event) === null) return null;
+  const at = typeof event?.organiserNoteAt === 'string' ? new Date(event.organiserNoteAt) : null;
+  if (!at || Number.isNaN(at.getTime())) return null;
+  return `Updated ${at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
+}
+
+// The note as the public pages word it, one sentence for both surfaces; null when there is no note.
+export function organiserNoteLine(event) {
+  const note = organiserNoteFor(event);
+  if (note === null) return null;
+  const updated = organiserNoteUpdatedFor(event);
+  return `Note from the organisers: ${note}${updated ? ` (${updated})` : ''}`;
+}

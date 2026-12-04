@@ -50,10 +50,22 @@ export async function findLatestPublishedResult(client = getSupabase()) {
 // current state without going through the anon-only read path.
 // `.maybeSingle()` — most events are never published; that's the normal
 // case, not an error.
-export async function findPublishedResultForEvent(eventId, client = getSupabase()) {
+//
+// `withNote` adds the organiser's note columns (organiser_note, organiser_note_at). Only a signed-in organiser may read them:
+// anon holds a column grant that does not list them, so the PUBLIC pages (the results sheet) must never ask for them: the
+// note reaches readers inside the payload instead. The organiser's own cards pass withNote.
+export async function findPublishedResultForEvent(
+  eventId,
+  client = getSupabase(),
+  { withNote = false } = {},
+) {
   const { data, error } = await client
     .from('public_results')
-    .select('event_id, payload, published_at')
+    .select(
+      withNote
+        ? 'event_id, payload, published_at, organiser_note, organiser_note_at'
+        : 'event_id, payload, published_at',
+    )
     .eq('event_id', eventId)
     .maybeSingle();
   if (error) throw error;
@@ -70,6 +82,20 @@ export async function publishEventResults(orgId, eventId, payload, client = getS
     p_payload: payload,
   });
   if (error) throw error;
+}
+
+// The organiser's note on a published result (public.set_results_note, migration 20261208100000). `note` is the text; an empty
+// or whitespace-only text removes the note. The database cleans it (trim, one line, no control or text-direction characters)
+// and refuses one over 300 characters. Answers { note, noteAt } (both null once removed). A refusal carries a stable hint:
+// results_not_published, note_too_long, note_bad_character. Saving a note is not a republish: it changes nothing else.
+export async function setResultsNote(orgId, eventId, note, client = getSupabase()) {
+  const { data, error } = await client.rpc('set_results_note', {
+    p_org_id: orgId,
+    p_event_id: eventId,
+    p_note: note,
+  });
+  if (error) throw error;
+  return data;
 }
 
 // Org-scoped: which of these events already have a published row (a podium or a named-only entry). One read for a whole

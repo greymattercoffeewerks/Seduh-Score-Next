@@ -7,12 +7,14 @@ const mocks = vi.hoisted(() => ({
   findPublished: vi.fn(),
   publish: vi.fn(),
   unpublish: vi.fn(),
+  setNote: vi.fn(),
 }));
 vi.mock('./data.js', () => ({ loadThrowdown: mocks.loadThrowdown }));
 vi.mock('../../core/publicResults.js', () => ({
   findPublishedResultForEvent: mocks.findPublished,
   publishEventResults: mocks.publish,
   unpublishEventResults: mocks.unpublish,
+  setResultsNote: mocks.setNote,
 }));
 
 const { buildPublishCard } = await import('./publishCard.js');
@@ -59,6 +61,10 @@ beforeEach(() => {
   mocks.findPublished.mockResolvedValue(null);
   mocks.publish.mockResolvedValue(undefined);
   mocks.unpublish.mockResolvedValue(undefined);
+  mocks.setNote.mockResolvedValue({
+    note: 'Final played as a 3-way',
+    noteAt: '2026-12-04T01:00:00Z',
+  });
   mocks.loadThrowdown.mockResolvedValue({ bracket: finished(), entries });
 });
 
@@ -105,7 +111,7 @@ describe('the Public results card', () => {
     expect(payload.podium.map((p) => p.name)).toEqual(['Ana', 'Bima']);
     expect(payload.standings).toHaveLength(2);
     expect(card.textContent).toContain('Published to the public results archive');
-    expect(buttons(card)).toEqual(['Unpublish', 'Update published results']);
+    expect(buttons(card)).toEqual(['Add a note', 'Unpublish', 'Update published results']);
   });
 
   it('publishes the podium only when that is chosen', async () => {
@@ -125,7 +131,9 @@ describe('the Public results card', () => {
     click(card, 'Publish results');
     await settle();
     expect(mocks.publish).not.toHaveBeenCalled();
-    expect(card.querySelector('[role="status"]').textContent).toContain('not finished yet');
+    expect(card.querySelector(':scope > [role="status"]').textContent).toContain(
+      'not finished yet',
+    );
   });
 
   it('reflects an existing publication, and offers Update and Unpublish', async () => {
@@ -133,7 +141,7 @@ describe('the Public results card', () => {
     const { card, ready } = buildPublishCard({ event: realEvent, bracket: finished(), client: {} });
     await ready;
     expect(card.textContent).toContain('published to the public archive (the full standings)');
-    expect(buttons(card)).toEqual(['Unpublish', 'Update published results']);
+    expect(buttons(card)).toEqual(['Add a note', 'Unpublish', 'Update published results']);
     click(card, 'Unpublish');
     await settle();
     expect(mocks.unpublish).toHaveBeenCalledWith('org1', 'ev1', {});
@@ -150,7 +158,7 @@ describe('the Public results card', () => {
     await ready;
     click(card, 'Publish results');
     await settle();
-    const feedback = card.querySelector('[role="status"]');
+    const feedback = card.querySelector(':scope > [role="status"]');
     expect(feedback.dataset.tone).toBe('error');
     expect(feedback.textContent).toMatch(/test events are never published/i);
     expect(feedback.textContent).not.toContain('P0001');
@@ -184,7 +192,7 @@ describe('the Public results card', () => {
     controller.abort();
     await settle();
     expect(mocks.publish).not.toHaveBeenCalled();
-    expect(card.querySelector('[role="status"]').textContent).toBe('');
+    expect(card.querySelector(':scope > [role="status"]').textContent).toBe('');
   });
 
   it('writes nothing to the card when the screen is left while the publish is in flight', async () => {
@@ -204,7 +212,114 @@ describe('the Public results card', () => {
     controller.abort();
     finish();
     await settle();
-    expect(card.querySelector('[role="status"]').textContent).toBe('');
+    expect(card.querySelector(':scope > [role="status"]').textContent).toBe('');
     expect(card.textContent).not.toContain('Published to the public');
+  });
+
+  describe('the note from the organisers', () => {
+    const publishedRow = (extra = {}) => ({
+      payload: { podium: [{}], standings: [{}] },
+      organiser_note: null,
+      organiser_note_at: null,
+      ...extra,
+    });
+    const open = async () => {
+      const built = buildPublishCard({ event: realEvent, bracket: finished(), client: {} });
+      await built.ready;
+      return built.card;
+    };
+    const type = (card, text) => {
+      const field = card.querySelector('textarea');
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+    };
+
+    it('before publishing, says a note can be added once published and offers no editor', async () => {
+      const card = await open();
+      expect(card.textContent).toContain('once the results are published');
+      expect(card.querySelector('textarea')).toBeNull();
+    });
+
+    it('saves a note through setResultsNote without republishing, and announces it', async () => {
+      mocks.findPublished.mockResolvedValue(publishedRow());
+      const card = await open();
+      click(card, 'Add a note');
+      expect(card.querySelector('.results-note-counter').textContent).toBe('0 / 300');
+      expect(
+        [...card.querySelectorAll('button')].find((b) => b.textContent === 'Save note').disabled,
+      ).toBe(true);
+      type(card, '  Final played as a 3-way ');
+      expect(card.querySelector('.results-note-counter').textContent).toBe('26 / 300');
+      expect(card.querySelector('.results-note-preview').textContent).toContain(
+        'Note from the organisers:Final played as a 3-way',
+      );
+      click(card, 'Save note');
+      await settle();
+      expect(mocks.setNote).toHaveBeenCalledWith('org1', 'ev1', 'Final played as a 3-way', {});
+      expect(mocks.publish).not.toHaveBeenCalled();
+      expect(card.querySelector('.results-note-live').textContent).toBe(
+        'Note saved. It is on the public results now.',
+      );
+      expect(card.querySelector('.results-note-saved').textContent).toBe('Final played as a 3-way');
+    });
+
+    it('says what went wrong in plain words and keeps the draft', async () => {
+      mocks.findPublished.mockResolvedValue(publishedRow());
+      mocks.setNote.mockRejectedValue({
+        hint: 'note_bad_character',
+        message: 'results note: boom',
+      });
+      const card = await open();
+      click(card, 'Add a note');
+      type(card, 'abc');
+      click(card, 'Save note');
+      await settle();
+      const live = card.querySelector('.results-note-live');
+      expect(live.dataset.tone).toBe('error');
+      expect(live.textContent).toBe(
+        'The note has a character that cannot be shown. Remove it and try again.',
+      );
+      expect(card.querySelector('textarea').value).toBe('abc');
+    });
+
+    it('Remove note sends an empty note and says so', async () => {
+      mocks.findPublished.mockResolvedValue(
+        publishedRow({ organiser_note: 'Old', organiser_note_at: '2026-12-01T00:00:00Z' }),
+      );
+      mocks.setNote.mockResolvedValue({ note: null, noteAt: null });
+      const card = await open();
+      expect(card.querySelector('.results-note-saved').textContent).toBe('Old');
+      click(card, 'Remove note');
+      await settle();
+      expect(mocks.setNote).toHaveBeenCalledWith('org1', 'ev1', '', {});
+      expect(card.querySelector('.results-note-live').textContent).toBe('Note removed.');
+      expect(buttons(card)).toContain('Add a note');
+    });
+
+    it('Update published results keeps the note and says so', async () => {
+      mocks.findPublished.mockResolvedValue(publishedRow({ organiser_note: 'Kept me' }));
+      const card = await open();
+      click(card, 'Update published results');
+      await settle();
+      expect(card.textContent).toContain('Your note was kept.');
+      expect(card.querySelector('.results-note-saved').textContent).toBe('Kept me');
+    });
+
+    it('Unpublish with a note asks first, and Keep published changes nothing', async () => {
+      mocks.findPublished.mockResolvedValue(publishedRow({ organiser_note: 'Kept me' }));
+      const card = await open();
+      click(card, 'Unpublish');
+      expect(mocks.unpublish).not.toHaveBeenCalled();
+      expect(card.textContent).toContain('This also deletes the note from the organisers');
+      click(card, 'Keep published');
+      expect(mocks.unpublish).not.toHaveBeenCalled();
+      expect(buttons(card)).toContain('Update published results');
+      click(card, 'Unpublish');
+      click(card, 'Unpublish and delete note');
+      await settle();
+      expect(mocks.unpublish).toHaveBeenCalledWith('org1', 'ev1', {});
+      expect(buttons(card)).toEqual(['Publish results']);
+      expect(card.textContent).toContain('once the results are published');
+    });
   });
 });

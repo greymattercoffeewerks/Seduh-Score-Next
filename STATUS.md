@@ -15,7 +15,8 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. Owed: solo preview parity (096).
 - **BTC demo v2** (PR #619): 20 teams; apply migration `20261207100000`.
 - **Demo data** (4.38.0): Cup Taster and Throwdown Load/Clear; migration in the cloud.
-- **Open:** 4.36.0 reviews incomplete (CHANGELOG). The Vol 3 results note was lost on a republish; a separate thread restores it.
+- **Results note** (PR to `dev`): migration `20261208100000` owed.
+- **Open:** 4.36.0 reviews incomplete (CHANGELOG).
 - **BTC night dashboard, Phase 1** (4.30.0): night switch, Needs you, run strip, draft standings.
 - **Petrol Figma review fixes** (4.29.0): live; venue check dropped (covered by Throwdown).
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is not started.

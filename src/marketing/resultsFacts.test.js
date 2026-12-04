@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { highlightFactFor, organiserNoteFor } from './resultsFacts.js';
+import { highlightFactFor, organiserNoteFor, organiserNoteLine } from './resultsFacts.js';
 
 describe('highlightFactFor', () => {
   it('Cup Taster shows the winning time', () => {
@@ -55,5 +55,22 @@ describe('organiserNoteFor', () => {
 
   it('cuts a very long note', () => {
     expect(organiserNoteFor({ organiserNote: 'a'.repeat(1000) })).toHaveLength(300);
+  });
+});
+
+describe('organiserNoteLine', () => {
+  it('words the note, and dates it only when the database stamped a date', () => {
+    expect(organiserNoteLine({ organiserNote: ' Final played as a 3-way ' })).toBe(
+      'Note from the organisers: Final played as a 3-way',
+    );
+    expect(organiserNoteLine({ organiserNote: 'N', organiserNoteAt: '2026-12-04T01:00:00Z' })).toBe(
+      'Note from the organisers: N (Updated 4 Dec 2026)',
+    );
+  });
+  it('has no line without a note, and ignores an unreadable date', () => {
+    expect(organiserNoteLine({ organiserNoteAt: '2026-12-04T01:00:00Z' })).toBeNull();
+    expect(organiserNoteLine({ organiserNote: 'N', organiserNoteAt: 'nope' })).toBe(
+      'Note from the organisers: N',
+    );
   });
 });
