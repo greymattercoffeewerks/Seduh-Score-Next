@@ -168,6 +168,7 @@ const goto = async (hash) => {
 const overview = (extra = {}) => ({
   admin_list_keys: ok(KEYS),
   admin_plan_orgs: ok(ORGS),
+  admin_list_audit: ok([]),
   ...extra,
 });
 
@@ -214,6 +215,84 @@ describe('the keys list: groups and search', () => {
     search.value = '';
     search.dispatchEvent(new Event('input', { bubbles: true }));
     expect([...host.querySelectorAll('li.adm-key')].some((li) => li.hidden)).toBe(false);
+  });
+});
+
+describe('recently changed and undo', () => {
+  const change = (action, key, id) => ({
+    id,
+    at: '2026-12-04T01:00:00Z',
+    action,
+    actor_email: 'op@example.com',
+    detail: { key },
+  });
+
+  it('lists the latest key changes in words and says so when there are none', async () => {
+    mount(overview());
+    await flush();
+    expect(text()).toContain('Recently changed');
+    expect(text()).toContain('No key change in the latest 100 audit entries.');
+    host.remove();
+    mount(
+      overview({
+        admin_list_audit: ok([
+          change('gating.key_enforced', 'cup_taster_participants', 2),
+          change('org.create', 'cup_taster_participants', 1),
+        ]),
+      }),
+    );
+    await flush();
+    expect(text()).toContain('Participants per Cup Taster event turned on');
+    expect(text()).toContain('by op@example.com');
+    expect(text()).not.toContain('org.create');
+  });
+
+  it('offers Undo only for a key that is on and was last turned on; Undo is one confirmed turn-off with no count', async () => {
+    mount(
+      overview({
+        admin_set_key_enforced: ok(null),
+        admin_list_audit: ok([
+          change('gating.key_enforced', 'cup_taster_participants', 3),
+          change('gating.key_relaxed', 'btc_format', 2),
+        ]),
+      }),
+    );
+    await flush();
+    expect(host.querySelectorAll('.adm-key-recent button')).toHaveLength(1);
+    await click('Undo');
+    expect(calls('admin_set_key_enforced')).toHaveLength(0);
+    const confirm = [...host.querySelectorAll('.adm-key-recent button')].find(
+      (b) => b.textContent === 'Turn off',
+    );
+    confirm.click();
+    await flush();
+    expect(calls('admin_set_key_enforced')).toHaveLength(1);
+    expect(calls('admin_set_key_enforced')[0][1]).toEqual({
+      p_key: 'cup_taster_participants',
+      p_enforced: false,
+      p_confirm: null,
+    });
+  });
+
+  it('offers no Undo when the key is on but its latest change was turning it off, or its latest turn-on is older than a later change', async () => {
+    mount(
+      overview({
+        admin_list_audit: ok([
+          change('gating.key_relaxed', 'cup_taster_participants', 4),
+          change('gating.key_enforced', 'cup_taster_participants', 3),
+        ]),
+      }),
+    );
+    await flush();
+    expect(host.querySelectorAll('.adm-key-recent li')).toHaveLength(2);
+    expect(host.querySelectorAll('.adm-key-recent button')).toHaveLength(0);
+  });
+
+  it('keeps the keys working when the history cannot be read', async () => {
+    mount(overview({ admin_list_audit: refused('boom') }));
+    await flush();
+    expect(text()).toContain('The change history could not be loaded.');
+    expect(host.querySelectorAll('li.adm-key').length).toBeGreaterThan(0);
   });
 });
 
