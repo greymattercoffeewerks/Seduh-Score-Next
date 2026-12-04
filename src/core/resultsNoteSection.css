@@ -1,0 +1,78 @@
+/* The organiser's results note (core/resultsNoteSection.js): console only, 360px first. Role tokens only; every control is the
+   shared .btn / .field-input, so the section follows the day and night themes with the rest of the card. */
+.results-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: var(--border-hairline) solid var(--color-border);
+  padding-top: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.results-note-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.results-note-hint,
+.results-note-caption {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.results-note-caption {
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.results-note-field {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.results-note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.results-note-meta p {
+  margin: 0;
+}
+
+.results-note-saved,
+.results-note-preview {
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.results-note-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.results-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.results-note-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.results-note-confirm h3,
+.results-note-confirm p {
+  margin: 0;
+}

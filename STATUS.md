@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-12-03, app version 4.41.0, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-03, app version 4.42.0, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
@@ -13,9 +13,10 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Share result to a story** (4.32.0, live): Results page Share button. Owed: phone check.
 - **Phone results** (4.31.1), **left menu** (4.31.0) and **demo people** (4.31.0) are live.
 - **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. Owed: solo preview parity (096).
-- **BTC demo v2** (PR #619): 20 teams; apply migration `20261207100000`.
+- **BTC demo v2** (4.42.0, #619): 20 teams; migration in the cloud.
 - **Demo data** (4.38.0): Cup Taster and Throwdown Load/Clear; migration in the cloud.
-- **Open:** 4.36.0 reviews incomplete (CHANGELOG). The Vol 3 results note was lost on a republish; a separate thread restores it.
+- **Results note** (PR to `dev`): migration `20261208100000` owed.
+- **Open:** 4.36.0 reviews incomplete (CHANGELOG).
 - **BTC night dashboard, Phase 1** (4.30.0): night switch, Needs you, run strip, draft standings.
 - **Petrol Figma review fixes** (4.29.0): live; venue check dropped (covered by Throwdown).
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is not started.
