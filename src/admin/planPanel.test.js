@@ -194,6 +194,29 @@ describe('parsePlanRoute', () => {
   });
 });
 
+describe('the keys list: groups and search', () => {
+  it('groups the keys by area and the search hides the ones that do not match, then shows them again', async () => {
+    mount(overview());
+    await flush();
+    const headings = [...host.querySelectorAll('.adm-key-group h3')].map((h) => h.textContent);
+    expect(headings).toContain('Limits');
+    const search = host.querySelector('#adm-key-search');
+    search.value = 'participants';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    const visible = [...host.querySelectorAll('li.adm-key')].filter((li) => !li.hidden);
+    expect(visible.length).toBeGreaterThan(0);
+    expect(visible.every((li) => /participants/i.test(li.textContent))).toBe(true);
+    expect(text()).toContain('Showing');
+    search.value = 'zzz-no-such-key';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect([...host.querySelectorAll('li.adm-key')].every((li) => li.hidden)).toBe(true);
+    expect(text()).toContain('No key matches that');
+    search.value = '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect([...host.querySelectorAll('li.adm-key')].some((li) => li.hidden)).toBe(false);
+  });
+});
+
 describe('the overview', () => {
   it('draws every key with its state in words, and the organisations with their plan now', async () => {
     mount(overview());
@@ -202,19 +225,21 @@ describe('the overview', () => {
     expect(text()).toContain('Barista Team Championship (BTC) events');
     expect(text()).toContain('Participants per Cup Taster event');
     // the id stays, small, for the operator who needs to name the key
-    expect(host.querySelector('.adm-key-id').textContent).toBe('btc_format');
-    expect(text()).toContain('Off: nobody is restricted yet');
-    expect(text()).toContain('On: in force');
+    expect(host.querySelector('.adm-key-id').textContent).toBe('cup_taster_participants');
+    expect(text()).toContain('Off: nothing changes yet');
+    expect(text()).toContain('On: the rule applies');
     expect(host.querySelector('.adm-badge[data-state="queued"]').textContent).toBe(
-      'Off: nobody is restricted yet',
+      'Off: nothing changes yet',
     );
-    expect(host.querySelector('.adm-badge[data-state="live"]').textContent).toBe('On: in force');
+    expect(host.querySelector('.adm-badge[data-state="live"]').textContent).toBe(
+      'On: the rule applies',
+    );
     // the note keeps its words and drops the decision code
     expect(text()).toContain('Creating a BTC event.');
     expect(text()).not.toContain('D-G17');
     for (const jargon of ['Dark', 'Enforced', 'frozen']) expect(text()).not.toContain(jargon);
-    expect(text()).toContain('Needs Per-event or above');
-    expect(text()).toContain('Limit: Community 8, Per-event no limit, Annual no limit');
+    expect(text()).toContain('Available on Per-event and above');
+    expect(text()).toContain('Limit per plan: Community 8, Per-event no limit, Annual no limit');
     expect(text()).toContain('Alpha Roasters');
     expect(host.querySelector(`a[href="#/plan/${ORG}"]`)).not.toBeNull();
     expect(calls('admin_set_key_enforced')).toHaveLength(0);
@@ -233,7 +258,7 @@ describe('the overview', () => {
     );
     await flush();
     expect(button('Turn on')).toBeUndefined();
-    await click('Preview turning it on');
+    await click('Check who it would affect');
     expect(calls('admin_gating_preview')[0][1]).toEqual({ p_key: 'btc_format' });
     expect(text()).toContain('If you turned this on now, 2 organisations would lose access.');
     expect(text()).toContain('Beta');
@@ -241,7 +266,7 @@ describe('the overview', () => {
     expect(calls('admin_set_key_enforced')).toHaveLength(0);
     await click('Turn on');
     expect(text()).toContain('Turn on “Barista Team Championship (BTC) events” now?');
-    expect(text()).toContain('Needs Per-event or above');
+    expect(text()).toContain('Available on Per-event and above');
     expect(text()).toContain('2 organisations would lose access today.');
     expect(calls('admin_set_key_enforced')).toHaveLength(0);
     await click('Turn on');
@@ -265,8 +290,8 @@ describe('the overview', () => {
       admin_gating_preview: ok({ would_lose: 1, organisations: [] }),
     });
     await flush();
-    expect(host.querySelector('h3').textContent).toBe('One open event at a time');
-    await click('Preview turning it on');
+    expect(host.querySelector('h4').textContent).toBe('One open event at a time');
+    await click('Check who it would affect');
     expect(text()).toContain(
       'If you turned this on now, 1 organisation would be held to the limit.',
     );
@@ -280,7 +305,7 @@ describe('the overview', () => {
       admin_gating_preview: ok({ would_lose: 0, organisations: [] }),
     });
     await flush();
-    await click('Preview turning it on');
+    await click('Check who it would affect');
     expect(text()).toContain('If you turned this on now, nobody would lose anything.');
   });
 
@@ -290,7 +315,7 @@ describe('the overview', () => {
       admin_plan_orgs: ok(ORGS),
     });
     await flush();
-    expect(host.querySelector('h3').textContent).toBe('a_new_key');
+    expect(host.querySelector('h4').textContent).toBe('a_new_key');
     expect(host.querySelector('.adm-key-id')).toBeNull();
   });
 
@@ -302,7 +327,7 @@ describe('the overview', () => {
       }),
     );
     await flush();
-    await click('Preview turning it on');
+    await click('Check who it would affect');
     await click('Turn on');
     await click('Turn on');
     expect(text()).toContain('changed since the preview');
@@ -329,8 +354,8 @@ describe('the overview', () => {
       b.getAttribute('aria-label'),
     ]);
     expect(names).toContainEqual([
-      'Preview turning it on',
-      'Preview turning it on: Barista Team Championship (BTC) events',
+      'Check who it would affect',
+      'Check who it would affect: Barista Team Championship (BTC) events',
     ]);
     expect(names).toContainEqual(['Turn off', 'Turn off: Participants per Cup Taster event']);
     for (const [visible, name] of names) expect(name.startsWith(visible)).toBe(true);
@@ -344,13 +369,13 @@ describe('the overview', () => {
       }),
     );
     await flush();
-    await click('Preview turning it on');
+    await click('Check who it would affect');
     expect(button('Turn on')).toBeUndefined();
     expect(calls('admin_set_key_enforced')).toHaveLength(0);
     expect(text()).toContain('Something went wrong');
   });
 
-  it('a confirm is taken once: a double click on Turn off or Revoke sends one request', async () => {
+  it('a confirm is taken once: a double click on Turn off or End plan sends one request', async () => {
     let resolve;
     mount({
       ...overview(),
@@ -393,15 +418,15 @@ describe('one organisation', () => {
     await flush();
     expect(calls('admin_plan_org')[0][1]).toEqual({ p_org_id: ORG });
     expect(host.querySelector('h1').textContent).toBe('Plan: Alpha Roasters');
-    expect(text()).toContain('Payment confirmed');
+    expect(text()).toContain('Payment received');
     expect(text()).toContain('2026-12-08 00:00 to 2026-12-13 00:00 Brunei time');
-    expect(text()).toContain('Revoked');
-    expect(host.querySelector('.adm-badge[data-state="failed"]').textContent).toBe('Revoked');
+    expect(text()).toContain('Ended');
+    expect(host.querySelector('.adm-badge[data-state="failed"]').textContent).toBe('Ended');
     expect(text()).toContain('Note: BND 18 cash');
     expect(text()).toContain('by 99999999');
     expect(text()).toContain('cup_taster · 2026-12-10 · 33333333');
     expect(text()).toContain('Finished by the organiser');
-    expect(text()).toContain('Plan fixed when the event went live: Per-event');
+    expect(text()).toContain('This event keeps the plan it started with: Per-event');
     expect(text()).toContain('Cup Taster · 2026-12-10');
     expect(text()).not.toContain('frozen');
     const rows = [...host.querySelectorAll('.adm-members li')].map((li) => li.textContent);
@@ -591,11 +616,11 @@ describe('one organisation', () => {
   it('a revoked plan offers no actions; a live one offers revoke after a question', async () => {
     mount({ admin_plan_org: ok(PLAN), admin_grant_revoke: ok(null) });
     await flush();
-    expect(host.querySelectorAll('button[aria-label^="Revoke:"]')).toHaveLength(1);
-    await click('Revoke');
+    expect(host.querySelectorAll('button[aria-label^="End plan:"]')).toHaveLength(1);
+    await click('End plan');
     expect(calls('admin_grant_revoke')).toHaveLength(0);
-    expect(text()).toContain('Revoke this Per-event plan?');
-    await click('Revoke');
+    expect(text()).toContain('End this Per-event plan?');
+    await click('End plan');
     expect(calls('admin_grant_revoke')[0][1]).toEqual({ p_grant_id: GRANT_A, p_note: null });
   });
 
