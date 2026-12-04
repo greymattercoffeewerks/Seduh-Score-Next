@@ -7,7 +7,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Admin console on the left rail (Admin World W1a) · no version yet · 2026-12-04
+## Admin console on the left rail (Admin World W1a) · 4.42.0 · 2026-12-04
 
 **Status: PR into `dev`, not released (Admin World ships together as a major, per the owner).** The first part of the Admin "World console" refresh: the console frame is now the app-wide left rail. The rail carries the brand, the navigation (still drawn from `panels.js`, so every panel and route is unchanged) and both sign-out buttons; a slim top bar carries who is signed in and "Verified (AAL2)". From 861px the rail sits beside the page; below it (360px first) it is a left drawer opened by a Menu button, closed by Escape, the scrim or choosing a screen, with focus moved in and back. No horizontal scroll at 360px. Panels, the gate, and every admin function are untouched (no migration, no cloud step).
 
@@ -17,7 +17,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Organiser results note screen · no version yet · 2026-12-04
+## Organiser results note screen · 4.42.0 · 2026-12-04
 
 **Status: PR into `dev`. Migration `20261208100000` must be applied to the cloud after merge.** The "Public results" card (Throwdown and Cup Taster) gains a "Note from the organisers" section once results are published: add, edit, remove, with a live 300-character counter and a preview. The note lives in its own column (`public_results.organiser_note`, with who and when), and the stamp trigger copies it into the payload, so **"Update published results" no longer deletes it** (the Vol 3 bug). Unpublish with a note asks first (the note goes with the row). The public pages add "(Updated 4 Dec 2026)". Spec: `docs/specs/RESULTS-NOTE-SPEC.md`.
 
