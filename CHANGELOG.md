@@ -7,6 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World: the rail in sections (W2 nav) · no version yet · 2026-12-05
+
+**Status: PR into `dev`, not released (Admin World ships together).** The admin rail is sorted into labelled sections: **Platform** (Organisations, New organisation, Plans and keys, Seduh ID), **Oversight** (Audit log) and **Account** (Change password). Each panel in `panels.js` names its `group`; the shell draws a `role="group"` per section, named by its label, and the links are unchanged (same classes, routes and order). Not built: the number chips and moving Change password into the footer menu (they need the World overview's reads); New organisation stays in the rail until the overview has its button.
+
+- **Tests.** `shell.test.js` (+3: sections in order and labelled, an ungrouped panel, the current screen), new `panels.test.js` (every panel has a section, sections are contiguous, routes unique); `dev-admin` Playwright passing.
+
+---
+
 ## Plain plan and key wording, keys grouped and searchable (Admin World W4, part 1) · 2026-12-04
 
 **Status: PR into `dev`, not released (Admin World ships together).** The Plan panel now says what a plan does. Each plan shows a one-sentence summary on an organisation's page (Community: free, up to 8 people per event, one open event; Per-event: one event per format, no people limit, five-day window; Annual: everything). Words changed: "Granted by hand" is "Given by you", "Default grant" is "Free plan, automatic", "Revoke" is "End plan" (badge "Ended"), "Plan fixed when the event went live" is "This event keeps the plan it started with", "Needs X or above" is "Available on X and above", "Preview turning it on" is "Check who it would affect", and a key reads "On: the rule applies" or "Off: nothing changes yet". Keys are grouped by area (Limits, Throwdown, Reports and history, Branding and pages, Other) with a "Find a key" search; a new key lands in Other until it is given a group in `planFormat.js`. No database change, no new function.
