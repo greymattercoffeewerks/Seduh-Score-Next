@@ -13,6 +13,7 @@
 // ctx.callAdmin(name, args) (and Edge Functions through ctx.callFunction(name, body)), never client.rpc: a gate refusal in the answer (the second factor went stale, the
 // session ended) then sends the whole console back through the access check, so no panel has to remember to
 // look for it. Translate any other refusal with describeAdminError (adminErrors.js).
+import { mountOverviewPanel } from './overviewPanel.js';
 import { mountOrgsPanel } from './orgsPanel.js';
 import { mountCreateOrgPanel } from './createOrgPanel.js';
 import { mountAuditPanel } from './auditPanel.js';
@@ -21,6 +22,13 @@ import { mountSeduhIdPanel } from './seduhIdPanel.js';
 import { mountPasswordPanel } from './passwordPanel.js';
 
 export const PANELS = Object.freeze([
+  Object.freeze({
+    id: 'overview',
+    group: 'Platform',
+    label: 'World overview',
+    route: 'overview',
+    mount: mountOverviewPanel,
+  }),
   Object.freeze({
     id: 'orgs',
     group: 'Platform',
