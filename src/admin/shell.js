@@ -208,13 +208,36 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
     host.querySelector('[data-heading]')?.focus();
   }
 
+  // Sections: a panel names its `group` ("Platform", "Oversight", "Account"); groups appear in the order their first panel
+  // does, and a panel with no group is drawn above the sections with no label. Every group is a labelled `role="group"`,
+  // so a screen reader says which section a link is in; the links are the same `a.adm-nav-link` as before.
+  const link = (panel) =>
+    el('a', {
+      className: 'adm-nav-link tap-target',
+      text: panel.label,
+      attrs: { href: `#/${panel.route}`, 'data-route': panel.route },
+    });
+  const sections = new Map();
   for (const panel of panels) {
+    const name = typeof panel.group === 'string' && panel.group ? panel.group : '';
+    if (!sections.has(name)) sections.set(name, []);
+    sections.get(name).push(panel);
+  }
+  nav.append(...(sections.get('') ?? []).map(link));
+  let groupNumber = 0;
+  for (const [name, members] of sections) {
+    if (!name) continue;
+    groupNumber += 1;
+    const labelId = `adm-nav-group-${groupNumber}`;
     nav.appendChild(
-      el('a', {
-        className: 'adm-nav-link tap-target',
-        text: panel.label,
-        attrs: { href: `#/${panel.route}`, 'data-route': panel.route },
-      }),
+      el(
+        'div',
+        { className: 'adm-nav-group', attrs: { role: 'group', 'aria-labelledby': labelId } },
+        [
+          el('p', { className: 'adm-nav-group-label', id: labelId, text: name }),
+          ...members.map(link),
+        ],
+      ),
     );
   }
 

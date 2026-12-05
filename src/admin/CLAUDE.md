@@ -155,6 +155,7 @@ and the sign-out feedback line at the foot. The top bar (`<header class="adm-bar
 - **The skip button stays the first child of the root, and the panel host is still `#admin-main`.**
 - **Playwright at 360px must open the drawer before clicking in the rail:** `tests/e2e/support/adminRail.js`
   `openRail(page)`. `expectFitsAndTappable` waits for a closed drawer to finish leaving first.
+- **Sections (W2 nav, 2026-12-05).** Each `panels.js` entry has a `group`; the shell draws one labelled `role="group"` per section (Platform, Oversight, Account), in the order the first panel of each appears (`panels.test.js` keeps sections contiguous and requires a group on every panel). A panel with no group is drawn above the sections. Chips and moving Change password to the footer menu are later stages.
 - Not in W1a (later Admin World stages, spec `WORLD-CONSOLE-SPEC-DRAFT.md`, local only): grouped navigation with chips, moving Change password into
   the rail footer menu, and the World overview.
 
