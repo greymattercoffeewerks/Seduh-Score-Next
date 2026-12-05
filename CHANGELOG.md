@@ -7,6 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World: the World overview (W2) · no version yet · 2026-12-06
+
+**Status: PR into `dev`, not released (Admin World ships together).** A new first screen, `#/overview` ("The world, at a glance"): four figures (organisations with new-in-90-days and with-an-event-in-30; Seduh IDs; events running now by format with test events apart; how many things need the operator), "Needs your decision" (a Per-event window that closes within 24 hours, naming the organisation and linking to its plan; the Seduh ID feed queue and how long it has waited) and "Events run, by week" (last 12 weeks, as a table). The console now opens here. Migration `20261209100000` adds three admin reads, counts and ids only, no name, email or phone: `admin_world_summary()`, `admin_event_activity(p_weeks)`, `admin_attention_list()`. The page adds the organisation's NAME from the list it already reads. Not built yet: the sparklines, the cross-organisation share, the country counts, "Platform health", the "member never set a password" and "Community cap" queue items (the database has no signal for them), and rail chips.
+
+- **Tests.** pgTAP `101_admin_world_overview.sql` (gate matrix for all three, `weeks_out_of_range`, pinned key sets, counts for a fixture, window listed / extended / test event, no audit row, no name or phone), `050` and the adversarial list updated; `overviewPanel.test.js` (12), `admin-console-overview.spec.js` (360px, no phone or email on the page or in any response); orgs, console and password specs updated for the new default screen.
+- **Reviews:** `security-reviewer` clean; `schema-guardian` clean (rollback run inside a transaction); findings fixed: test events no longer listed, "active" counts only organisations with a recent event (the operator's own audit rows are not use), more key-set tests.
+
+---
+
 ## Admin World: the rail in sections (W2 nav) · no version yet · 2026-12-05
 
 **Status: PR into `dev`, not released (Admin World ships together).** The admin rail is sorted into labelled sections: **Platform** (Organisations, New organisation, Plans and keys, Seduh ID), **Oversight** (Audit log) and **Account** (Change password). Each panel in `panels.js` names its `group`; the shell draws a `role="group"` per section, named by its label, and the links are unchanged (same classes, routes and order). Not built: the number chips and moving Change password into the footer menu (they need the World overview's reads); New organisation stays in the rail until the overview has its button.

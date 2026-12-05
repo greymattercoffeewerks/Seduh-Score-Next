@@ -994,3 +994,30 @@
   margin: 0;
   font-size: var(--text-md);
 }
+
+/* ---- the World overview (overviewPanel.js) ---- */
+
+.adm-table-wrap {
+  overflow-x: auto;
+}
+
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-table th,
+.adm-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+  text-align: left;
+}
+
+.adm-table td {
+  text-align: right;
+}
+
+.adm-table thead th:not(:first-child) {
+  text-align: right;
+}

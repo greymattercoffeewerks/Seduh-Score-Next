@@ -265,8 +265,8 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind in ('f', 'p') and p.proname like 'admin\_%'
       and p.prosrc ~* '(seduh_identities|seduh_identity_merges|person_link_blocks)'),
-  'admin_seduh_id_counts()',
-  'the only admin function that touches the Seduh ID tables is the counts function (no merge, no unlink, no lookup from the console)');
+  'admin_seduh_id_counts(), admin_world_summary()',
+  'the only admin function that touches the Seduh ID tables are the two counts-only reads (the Seduh ID counts, and the World overview summary) (no merge, no unlink, no lookup from the console)');
 select is(
   (select p.prosrc ~* '(display_name|email|name)' from pg_proc p where p.oid = 'public.admin_seduh_id_counts()'::regprocedure),
   false, 'the counts function never names a display name, an email or any name column');
