@@ -9,6 +9,7 @@ export function themeButton({ root = document.documentElement, storage } = {}) {
     attrs: {
       type: 'button',
       'aria-label': 'Dark mode',
+      title: 'Dark mode',
       'aria-pressed': String(root.getAttribute('data-surface') === 'stage'),
     },
   });

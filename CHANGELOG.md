@@ -45,7 +45,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 **Status: PR into `dev`, not released (Admin World ships together).** The built top bar had drifted from `WORLD-CONSOLE-PROTOTYPE.html`: it carried the signed-in email and a "Verified (AAL2)" badge on the left and a text "Dark" button, which pushed the ring, environment tag and button onto a second row on a normal screen. Now the bar is one row: the search (magnifier and "/" hint inside the field), the second-factor ring with its words, the environment tag and an icon-only light/dark button. The email and Verified (AAL2) mark moved to the foot of the left rail, above Sign out, so nothing is lost. Not changed (still open): the search placeholder (it does not offer Seduh IDs until W8 can find them), and the overview's page head (the "Review identities" button, the date line's styling and the bordered figure cards).
 
 - **Tests.** `theme.test.js`, `shell.test.js`, `console.test.js`, the top-bar spec and the e2e helper now look for the identity in the rail and the theme button by its name "Dark mode".
-- **Reviews:** (below).
+- **Reviews:** `ui-accessibility-reviewer`: one 🔴 (the pressed Dark mode state was a faint fill that forced colours drops) fixed with an accent edge and a forced-colours outline, plus a tooltip. Left as is: the search placeholder is cut off at 360px (it names the exact-email rule, so it is kept whole), and the identity now sits in the closed drawer on small screens (owner call, per the prototype).
 
 ---
 
