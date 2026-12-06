@@ -408,10 +408,12 @@ describe('mountBtcEventDashboardScreen', () => {
       expect(hint.textContent).toMatch(/only with the people involved/);
     });
 
-    it('marks the file name of a rehearsal event, so it cannot pass for a real record', async () => {
+    it('marks every file name of a rehearsal event, so none can pass for a real record', async () => {
       await mount(root, { events: { data: { ...EVENT, is_test: true }, error: null } });
       const file = root.querySelector('.ok-records .ok-records-file').textContent;
       expect(file).toBe('TEST-regional-bracket-dispute-pack.json');
+      const csvs = [...root.querySelectorAll('.ok-records .ok-records-file')].slice(1);
+      expect(csvs.map((n) => n.textContent.startsWith('TEST-'))).toEqual([true, true]);
     });
 
     it('builds the record through get_dispute_pack for this event', async () => {
