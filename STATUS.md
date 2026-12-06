@@ -12,7 +12,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Throwdown redemption (TD.3)** (4.33.0, live).
 - **Share result to a story** (4.32.0, live): Results page Share button. Owed: phone check.
 - **Phone results** (4.31.1), **left menu** (4.31.0) and **demo people** (4.31.0) are live.
-- **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. Owed: solo preview parity (096).
+- **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. Owed: solo preview parity in pgTAP 096.
 - **BTC demo v2** (4.42.0, #619): 20 teams; migration in the cloud.
 - **Demo data** (4.38.0): Cup Taster and Throwdown Load/Clear; migration in the cloud.
 - **Results note** (4.42.0, #623): migration `20261208100000` owed.
