@@ -232,5 +232,5 @@ Deferred on purpose; the spec is `docs/specs/BTC-NIGHT-DASHBOARD-SPEC.md`.
 - The phase cards are now folded under "All phases, with their actions" (4.30.2). Decide whether the strip replaces them for good (their per-phase actions and blocked reasons would need a home).
 - **Side menu from the concept** (event links in a left rail, `--color-chrome`): the app has a top header; a rail is an app-shell change for every screen. Owner to decide.
 - `core/needsYou.js` and `core/eventWarnings.js` draw the same data in two styles (Throwdown and the organiser home still use the older card). Pick one card with a presentation option.
-- A database rule for the committee's tie at the cut (shortest combined preliminary time goes through) would be a scoring change: `scoring-auditor` and a migration. Today the organiser records the order.
+- **CLOSED (2026-12-06):** the database now applies the committee's tie rule at the cut (`20261211100000`). Left open: when combined times also tie, only the organiser's record settles it.
 - The Night mode switch's CSS (`.console-surface-switch*`) is in `btc/eventDashboardScreen.css`. When a second format's screen takes the switch, move it to `src/ui/tokens` as a Petrol part (with its contrast rows in `consoleChrome.test.js`).

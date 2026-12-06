@@ -92,9 +92,27 @@ describe('fetchSeedingOrder', () => {
       tiebreakRank: 2,
       reason: 'Cup-off',
       groupResolved: true,
+      decidedBy: null,
+      timeSumSecs: null,
     });
     expect(rows[0].tiebreakRank).toBeNull();
     expect(rows[0].reason).toBeNull();
+  });
+
+  it('reads who settled a tie and the combined time (the database applies the committee time rule)', async () => {
+    const client = fakeClient({
+      order: [
+        viewRow('a', '1', '40', '1', {
+          tied_count: '2',
+          tiebreak_rank: '1',
+          reason: 'Shortest combined preliminary time (committee rule)',
+          decided_by: 'time_rule',
+          time_sum_secs: '970',
+        }),
+      ],
+    });
+    const [row] = await fetchSeedingOrder('ev1', client);
+    expect(row).toMatchObject({ decidedBy: 'time_rule', timeSumSecs: 970 });
   });
 
   it('reads only this event, and only the one view', async () => {
@@ -179,6 +197,23 @@ describe('seedingTieGroups', () => {
     ]);
     expect(groups[0]).toMatchObject({ points: 40, resolved: false, reason: null });
     expect(groups[0]).not.toHaveProperty('wins');
+  });
+
+  it('carries who settled a resolved group, and nothing for an unresolved one', () => {
+    const settled = (teamId, seed, decidedBy) =>
+      tied(teamId, seed, 40, 1, { groupResolved: true, decidedBy, reason: 'r' });
+    const groups = seedingTieGroups([
+      settled('a', 8, 'time_rule'),
+      settled('b', 9, 'time_rule'),
+      tied('c', 3, 30, 1, { decidedBy: null }),
+      tied('d', 4, 30, 1, { decidedBy: null }),
+    ]);
+    expect(groups.map((g) => [g.firstSeed, g.resolved, g.decidedBy])).toEqual([
+      [3, false, null],
+      [8, true, 'time_rule'],
+    ]);
+    // a time-rule group across the cut-off does not block the bracket
+    expect(blockingGroups(groups)).toEqual([]);
   });
 
   it('marks only the group across the cut-off as deciding who qualifies', () => {

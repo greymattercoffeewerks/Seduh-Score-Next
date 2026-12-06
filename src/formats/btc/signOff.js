@@ -61,7 +61,10 @@ export function buildBtcSignOff({
   const noteFor = (row) => {
     const group = groupOfTeam.get(row.teamId);
     if (!group) return '';
-    return group.resolved ? 'Level on points: order settled' : 'Level on points: NOT SETTLED';
+    if (!group.resolved) return 'Level on points: NOT SETTLED';
+    return group.decidedBy === 'time_rule'
+      ? 'Level on points: shortest combined time'
+      : 'Level on points: order settled';
   };
 
   const places = new Map(rankCutRows(rows).map(({ item, position }) => [item.teamId, position]));
@@ -106,7 +109,7 @@ export function buildBtcSignOff({
       items: groups.map((group) => ({
         title: groupTitle(group),
         text: group.resolved
-          ? `Order: ${group.teams.map((t) => nameOf(t.teamId)).join(', then ')}.${group.reason ? ` Reason: ${group.reason}` : ''}`
+          ? `Order: ${group.teams.map((t) => nameOf(t.teamId)).join(', then ')}.${group.decidedBy === 'time_rule' ? ' Settled by the committee rule: the shortest combined preliminary time goes through.' : group.reason ? ` Reason: ${group.reason}` : ''}`
           : 'No order recorded yet.',
       })),
     },

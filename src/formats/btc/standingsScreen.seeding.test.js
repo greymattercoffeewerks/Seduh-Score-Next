@@ -216,6 +216,25 @@ describe('the seeding ties card on the standings screen', () => {
     expect(names(group(0))).toEqual(['Team 2', 'Team 3']);
   });
 
+  it('says a group was settled by the committee time rule, and that the organiser can still change it', async () => {
+    const order = nineTeamsWithTies().map((r) =>
+      ['t8', 't9'].includes(r.team_id)
+        ? {
+            ...r,
+            group_resolved: true,
+            tiebreak_rank: r.team_id === 't8' ? 1 : 2,
+            reason: 'Shortest combined preliminary time (committee rule)',
+            decided_by: 'time_rule',
+          }
+        : r,
+    );
+    await mount(fakeClient(order));
+    expect(card().textContent).not.toContain('cannot be locked');
+    expect(group(1).textContent).toContain('Settled by the committee rule');
+    expect(group(1).textContent).toContain('shortest combined preliminary time goes through');
+    expect(openButtonOf(group(1)).textContent).toBe('Change order');
+  });
+
   it('only the unordered group across the cut-off blocks, so ordering it removes the warning', async () => {
     const order = nineTeamsWithTies().map((r) =>
       ['t8', 't9'].includes(r.team_id)
