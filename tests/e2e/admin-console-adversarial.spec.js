@@ -80,6 +80,8 @@ const ADMIN_FUNCTIONS = {
   admin_world_summary: () => ({}),
   admin_event_activity: () => ({ p_weeks: 12 }),
   admin_attention_list: () => ({}),
+  // The Organisations table's activity columns (counts and flags only)
+  admin_org_activity: () => ({}),
   admin_seduh_feed_reject: (w) => ({ p_result_id: w.a.orgId }),
   admin_seduh_feed_approve: (w) => ({
     p_result_id: w.a.orgId,

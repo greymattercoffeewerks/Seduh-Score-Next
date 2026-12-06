@@ -79,6 +79,14 @@ test.describe('the Organisations panel (real page, real local Supabase)', () => 
     await expect(card.locator('a')).toHaveText(tenant.orgName);
     await expect(card.locator('code')).toHaveText(tenant.slug);
     await expect(card).toContainText('2 members · 1 event · last event');
+    // the plan, a status and the last active time, and the plan filter
+    await expect(card).toContainText('Community');
+    await expect(card).toContainText('Last active:');
+    await page.getByRole('button', { name: /^Community [0-9]+$/ }).click();
+    await expect(page.locator('li.adm-org').filter({ hasText: tenant.slug })).toHaveCount(1);
+    await page.getByRole('button', { name: /^Annual [0-9]+$/ }).click();
+    await expect(page.locator('li.adm-org').filter({ hasText: tenant.slug })).toHaveCount(0);
+    await page.getByRole('button', { name: /^All [0-9]+$/ }).click();
     // The event this organisation ran is nowhere on the page.
     await expect(page.locator('body')).not.toContainText(EVENT_NAME);
   });

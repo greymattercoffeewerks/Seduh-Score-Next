@@ -1021,3 +1021,29 @@
 .adm-table thead th:not(:first-child) {
   text-align: right;
 }
+
+/* The Organisations list (W3): a plan filter above the cards, and a plan, status and last-active line in each. */
+.adm-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.adm-filter .btn[aria-pressed='true'] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 700;
+}
+@media (forced-colors: active) {
+  .adm-filter .btn[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+.adm-org-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}

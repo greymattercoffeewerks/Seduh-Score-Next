@@ -40,6 +40,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World: the Organisations list gets plan, status and activity (W3) · 4.43.0 · 2026-12-06
+
+**Status: PR into `dev`, not released (Admin World ships together).** Each organisation card now shows its plan, one status word (Live now, Window ends soon, Test only, New, Quiet N d, else Active) and when it was last active, and the list is sorted by last activity with a plan filter (All, Annual, Per-event, Community, each with its count). Migration `20261209110000` adds one admin read, `admin_org_activity()`: per organisation an id, the latest change to any of its events, a live-now flag, a roster count and an all-test flag. No name, email or phone. The plan, activity and window reads only add to the list: if one fails its part is left out and the organisations still show. Not built: the "At cap" status (no signal yet) and the detail panel restyle (380px side panel, audience link, Change plan and Audit trail buttons).
+
+- **Tests.** pgTAP `103_admin_org_activity.sql` (gate matrix, shape, flags and counts for a fixture, no name or phone, no audit row), `050` and the adversarial list updated; `orgsTable.test.js`, `orgsPanel.test.js` (plan, status, filter, extra reads failing); `admin-console-orgs.spec.js` (plan and filter on the real page).
+- **Reviews:** `code-reviewer` clean (one pre-existing-style nit, none acted on); `security-reviewer` clean on the migration and pgTAP 103; `ui-accessibility-reviewer` one 🔴 (the pressed filter was shown by fill colour alone, lost in forced-colors mode), fixed with a bolder label, a border and a forced-colors outline.
+
+---
+
 ## Admin World: the World overview (W2) · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`, not released (Admin World ships together).** A new first screen, `#/overview` ("The world, at a glance"): four figures (organisations with new-in-90-days and with-an-event-in-30; Seduh IDs; events running now by format with test events apart; how many things need the operator), "Needs your decision" (a Per-event window that closes within 24 hours, naming the organisation and linking to its plan; the Seduh ID feed queue and how long it has waited) and "Events run, by week" (last 12 weeks, as a table). The console now opens here. Migration `20261209100000` adds three admin reads, counts and ids only, no name, email or phone: `admin_world_summary()`, `admin_event_activity(p_weeks)`, `admin_attention_list()`. The page adds the organisation's NAME from the list it already reads. Not built yet: the sparklines, the cross-organisation share, the country counts, "Platform health", the "member never set a password" and "Community cap" queue items (the database has no signal for them), and rail chips.
