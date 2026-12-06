@@ -2,30 +2,45 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { previewShape, comparePreviews } from './bracketPreview.js';
+import { BYE_STYLES, soloFormForStyle, byeStyleOf } from './soloRound.js';
 
 // An independent reference: it plays a real bracket out with named brewers (slot 1 always wins), following the rules of
 // app.td_advance and app.td_group_sizes as written in the migrations, with none of the preview's count arithmetic. The
 // preview must agree with it for every size, so a change to the engine's shape rule that is not mirrored fails here.
-function play(n, { third = true, feed = [], size = 2, cap = 0 } = {}) {
+function play(
+  n,
+  { third = true, feed = [], size = 2, cap = 0, solo = false, failSolo = false } = {},
+) {
   let field = Array.from({ length: n }, (_, i) => `b${i + 1}`);
-  const out = { rounds: [], matches: 0, byes: 0, thirdPlayed: false, repeatByes: 0 };
+  const out = { rounds: [], matches: 0, byes: 0, solos: 0, thirdPlayed: false, repeatByes: 0 };
   let round = 1;
   let lastBye = null;
   while (field.length > 1) {
     const pairs = [];
     for (let i = 0; i < field.length; i += 2) pairs.push([field[i], field[i + 1] ?? null]);
     const real = pairs.filter(([, b]) => b !== null);
-    const byeRows = pairs.filter(([, b]) => b === null);
-    const winners = pairs.map(([a]) => a);
+    // the odd seat: a true bye, or (solo round module) a solo match td_confirm_solo decides. A failed solo brewer has no
+    // winner slot, so they are not carried on (and, with revive off, not into the redemption pool either).
+    const oddRows = pairs.filter(([, b]) => b === null);
+    const byeRows = solo ? [] : oddRows;
+    const soloRows = solo ? oddRows : [];
+    const winners = pairs.filter(([, b]) => b !== null || !(solo && failSolo)).map(([a]) => a);
     const losers = real.map(([, b]) => b);
     const row = {
       enter: field.length,
       matches: real.length,
       byes: byeRows.length,
+      solos: soloRows.length,
       through: winners.length,
     };
     out.matches += real.length;
     out.byes += byeRows.length;
+    out.solos += soloRows.length;
+    // one brewer left: the champion, no Final (td_advance: v_n <= 1)
+    if (winners.length <= 1) {
+      out.rounds.push(row);
+      break;
+    }
     if (byeRows.length) {
       if (lastBye === byeRows[0][0]) out.repeatByes += 1;
       lastBye = byeRows[0][0];
@@ -84,6 +99,116 @@ describe('previewShape against the played-out reference', () => {
         );
       }
     }
+  });
+});
+
+// The solo round module (bye style). The same played-out reference, with the odd seat as a solo match, run for all three
+// styles the setup offers. The preview describes the case where nobody fails; a failed solo round can only shrink the bracket,
+// and the plan says so with the solo_can_fail flag (elimination only).
+describe('previewShape for every bye style against the played-out reference', () => {
+  // the options the plan card passes to previewShape for a style (bracketPreviewCard.js)
+  const soloOf = (style) =>
+    style === 'bye' ? null : { elimination: style === 'solo_elimination' };
+  const setups = [{}, { third: false }];
+  for (const feed of [[1], [1, 2]]) {
+    for (const size of [2, 4]) for (const cap of [0, 2]) setups.push({ feed, size, cap });
+  }
+  const preview = (n, s, style) =>
+    previewShape({
+      entrants: n,
+      thirdPlace: s.third !== false,
+      redemption: s.feed ? { feed: s.feed, groupSize: s.size, cap: s.cap } : null,
+      solo: soloOf(style),
+    });
+  const shape = (rounds) =>
+    rounds.map((r) => [r.enter, r.matches, r.byes, r.solos ?? 0, r.through]);
+
+  it('offers exactly three styles, and the card maps each to one preview option', () => {
+    expect(BYE_STYLES).toEqual(['bye', 'solo', 'solo_elimination']);
+    for (const style of BYE_STYLES) {
+      expect(byeStyleOf(soloFormForStyle(style))).toBe(style);
+    }
+  });
+
+  it('agrees for every field from 2 to 64, every setup and every style when nobody fails', () => {
+    for (const style of BYE_STYLES) {
+      for (let n = 2; n <= 64; n += 1) {
+        for (const s of setups) {
+          const ref = play(n, { ...s, solo: style !== 'bye' });
+          const got = preview(n, s, style);
+          const where = `style=${style} n=${n} ${JSON.stringify(s)}`;
+          expect(shape(got.rounds), where).toEqual(shape(ref.rounds));
+          expect(
+            got.rounds.map((r) => r.redemption ?? null).map((r) => r && [r.pool, r.groups, r.back]),
+            where,
+          ).toEqual(ref.rounds.map((r) => (r.red ? [r.red.pool, r.red.groups, r.red.back] : null)));
+          expect(got.totals.matches, where).toBe(ref.matches);
+          expect(got.totals.byes, where).toBe(ref.byes);
+          expect(got.totals.solos, where).toBe(ref.solos);
+          // a solo round blocks the 3rd place match exactly as a bye does
+          expect(got.thirdPlace.played, where).toBe(ref.thirdPlayed);
+          expect(got.flags.filter((f) => f.code === 'repeat_bye' && f.certain).length, where).toBe(
+            ref.repeatByes,
+          );
+        }
+      }
+    }
+  });
+
+  it('a solo style never shows a bye, a true bye never shows a solo round, and only elimination can fail', () => {
+    for (let n = 2; n <= 64; n += 1) {
+      const bye = preview(n, {}, 'bye');
+      const solo = preview(n, {}, 'solo');
+      const elim = preview(n, {}, 'solo_elimination');
+      expect(bye.totals.solos, `n=${n}`).toBe(0);
+      expect(solo.totals.byes, `n=${n}`).toBe(0);
+      expect(elim.totals.byes, `n=${n}`).toBe(0);
+      // the odd seats are the same seats, only spent differently
+      expect(solo.totals.solos, `n=${n}`).toBe(bye.totals.byes);
+      expect(
+        bye.flags.some((f) => f.code === 'solo_can_fail'),
+        `n=${n}`,
+      ).toBe(false);
+      expect(
+        solo.flags.some((f) => f.code === 'solo_can_fail'),
+        `n=${n}`,
+      ).toBe(false);
+      expect(
+        elim.flags.some((f) => f.code === 'solo_can_fail'),
+        `n=${n}`,
+      ).toBe(elim.totals.solos > 0);
+    }
+  });
+
+  it('when every solo round is failed the real bracket is never bigger than the plan, and the plan flags the first solo round', () => {
+    for (let n = 2; n <= 64; n += 1) {
+      for (const s of setups) {
+        const ref = play(n, { ...s, solo: true, failSolo: true });
+        const got = preview(n, s, 'solo_elimination');
+        const where = `n=${n} ${JSON.stringify(s)}`;
+        expect(ref.rounds.length, where).toBeLessThanOrEqual(got.totals.rounds);
+        expect(ref.matches, where).toBeLessThanOrEqual(got.totals.matches);
+        // The plan is the best case, so it can only be wrong from the first solo round on: every round before the first
+        // solo round is exactly as planned, and that first solo round is one the plan flagged. (After a failure the field
+        // can turn odd in a round the plan shows as even, so later solo rounds are not all named; that is the flag's limit.)
+        const first = ref.rounds.findIndex((r) => r.solos);
+        const upTo = first === -1 ? ref.rounds.length : first;
+        expect(shape(ref.rounds.slice(0, upTo)), where).toEqual(shape(got.rounds.slice(0, upTo)));
+        if (first !== -1) {
+          const flagged = got.flags.find((f) => f.code === 'solo_can_fail')?.rounds ?? [];
+          expect(flagged, where).toContain(first + 1);
+        }
+      }
+    }
+  });
+
+  it('three brewers with elimination: a failed solo leaves one brewer, so the real bracket has no Final', () => {
+    const ref = play(3, { solo: true, failSolo: true });
+    expect(ref.rounds.map((r) => [r.enter, r.matches, r.solos, r.through])).toEqual([[3, 1, 1, 1]]);
+    // the plan shows the best case (a Final) and says a solo round could take a brewer out
+    const got = preview(3, {}, 'solo_elimination');
+    expect(got.totals.rounds).toBe(2);
+    expect(got.flags.find((f) => f.code === 'solo_can_fail')?.rounds).toEqual([1]);
   });
 });
 

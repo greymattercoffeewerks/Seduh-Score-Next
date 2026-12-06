@@ -22,7 +22,7 @@ export function recordKind(filename) {
   return match ? match[1].toLowerCase() : null;
 }
 
-// Pure. The entries a card can offer: a non-empty label, a file name of a known kind and a `build` function.
+// Pure. The entries a card can offer: a non-empty label, a file name of a known kind and a `build` function (and, optionally, a `hint` line and a `timeoutMs`).
 // Anything else is dropped (a half-filled entry must not become a dead button). A repeated file name keeps the
 // first.
 export function usableRecords(records) {
@@ -35,7 +35,17 @@ export function usableRecords(records) {
     if (recordKind(record.filename) === null) continue;
     if (seen.has(record.filename)) continue;
     seen.add(record.filename);
-    out.push({ label: record.label.trim(), filename: record.filename.trim(), build: record.build });
+    out.push({
+      label: record.label.trim(),
+      filename: record.filename.trim(),
+      build: record.build,
+      // Optional: one plain line under the button (what the file holds, who may see it), and a longer wait for a
+      // big read (the dispute pack reads a whole event; the card's default is 10 s).
+      hint:
+        typeof record.hint === 'string' && record.hint.trim() !== '' ? record.hint.trim() : null,
+      timeoutMs:
+        Number.isFinite(record.timeoutMs) && record.timeoutMs > 0 ? record.timeoutMs : null,
+    });
   }
   return out;
 }
@@ -95,6 +105,10 @@ export function buildRecordsCard(records, options = {}) {
       el('span', { className: 'ok-records-label', text: record.label }),
       el('span', { className: 'ok-records-file', text: record.filename }),
     );
+    const hint = record.hint
+      ? el('p', { className: 'ok-records-hint', id: kitId('ok-records-hint'), text: record.hint })
+      : null;
+    if (hint) button.setAttribute('aria-describedby', hint.id);
     let busy = false;
     button.addEventListener('click', async () => {
       if (busy) return;
@@ -102,7 +116,10 @@ export function buildRecordsCard(records, options = {}) {
       setBusyDisabled(button, true);
       setStatus(`Preparing ${record.filename}…`);
       try {
-        const content = await raceTimeout(Promise.resolve().then(record.build), timeoutMs);
+        const content = await raceTimeout(
+          Promise.resolve().then(record.build),
+          record.timeoutMs ?? timeoutMs,
+        );
         save(record, content);
         setStatus(`${record.filename} downloaded.`, 'success');
       } catch (error) {
@@ -117,7 +134,7 @@ export function buildRecordsCard(records, options = {}) {
         setBusyDisabled(button, false);
       }
     });
-    return el('li', { className: 'ok-records-item' }, [button]);
+    return el('li', { className: 'ok-records-item' }, hint ? [button, hint] : [button]);
   });
 
   const body =

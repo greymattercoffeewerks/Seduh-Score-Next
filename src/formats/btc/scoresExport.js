@@ -274,11 +274,12 @@ export function buildScoresTables({
 }
 
 // Pure. `<event-slug>-<kind>-<YYYY-MM-DD>.csv`, the slug the same shape the dispute-pack file name uses.
+// A rehearsal event's file starts `TEST-` (D9), so it cannot pass for a real event's scores.
 export function scoresFilename(event, kind, date = new Date()) {
   const slug =
     String(event?.name ?? '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'btc-event';
-  return `${slug}-${kind}-${formatGeneratedAt(date).slice(0, 10)}.csv`;
+  return `${event?.is_test ? 'TEST-' : ''}${slug}-${kind}-${formatGeneratedAt(date).slice(0, 10)}.csv`;
 }

@@ -124,7 +124,7 @@ export function createSeedingController(ctx) {
     state.groupKey = group.key;
     // A group's teams are already in seed order, which for a group ordered earlier is the order recorded.
     state.draftOrder = group.teams.map((team) => team.teamId);
-    state.draftReason = group.reason ?? '';
+    state.draftReason = group.decidedBy === 'time_rule' ? '' : (group.reason ?? '');
     state.error = null;
     ctx.setPendingFocus('seeding-form');
     ctx.render();

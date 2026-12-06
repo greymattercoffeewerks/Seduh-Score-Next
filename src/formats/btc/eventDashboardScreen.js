@@ -64,23 +64,32 @@ function metaLine(event, phaseLabel) {
   return parts.filter(Boolean).join(' · ');
 }
 
-// A file name made from the event's name: letters, digits and hyphens.
-function recordFilename(event) {
+// A file name made from the event's name: letters, digits and hyphens. A rehearsal event's pack is marked in the
+// NAME itself (D9), so a test file can never be mistaken for the record of a real event.
+function packFilename(event) {
   const slug = String(event.name ?? '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return `${slug || 'btc-event'}-record.json`;
+  return `${event.is_test ? 'TEST-' : ''}${slug || 'btc-event'}-dispute-pack.json`;
 }
 
-// The files this event offers: the exact record (the existing get_dispute_pack) and the two scores CSVs for the
+// The dispute pack reads a whole event plus its change log, so it is allowed longer than the card's 10 s default
+// (the Cup Taster report allows the same 30 s).
+const DISPUTE_PACK_TIMEOUT_MS = 30_000;
+
+// The files this event offers: the dispute pack (get_dispute_pack) and the two scores CSVs for the
 // shadow comparison (docs/specs/BTC-SCORES-CSV-PROPOSAL.md). Each build() reads on the click, never on page load.
 function recordsFor(event, client) {
   const now = new Date();
   return [
     {
-      label: 'Download the record (JSON)',
-      filename: recordFilename(event),
+      label: 'Download dispute pack',
+      filename: packFilename(event),
+      hint:
+        'The exact record: every score, draw and tie-break, and every change with before and after. ' +
+        'It names competitors, so share it only with the people involved.',
+      timeoutMs: DISPUTE_PACK_TIMEOUT_MS,
       build: () => getDisputePack(event.org_id, event.id, client),
     },
     {

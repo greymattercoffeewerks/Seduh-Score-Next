@@ -40,6 +40,10 @@ export async function fetchSeedingOrder(eventId, client = getSupabase()) {
       tiebreakRank: row.tiebreak_rank == null ? null : Number(row.tiebreak_rank),
       reason: row.reason ?? null,
       groupResolved: row.group_resolved === true,
+      // Who settled the tie (migration 20261211100000): 'time_rule' (the committee's shortest combined preliminary
+      // time, applied by the database), 'organiser' (a recorded order, which wins) or null. Absent before that migration.
+      decidedBy: row.decided_by ?? null,
+      timeSumSecs: row.time_sum_secs == null ? null : Number(row.time_sum_secs),
     }))
     .sort((a, b) => a.seed - b.seed);
 }
@@ -86,6 +90,7 @@ export function seedingTieGroups(rows) {
           teams[0].seed <= KNOCKOUT_PLACES && teams[teams.length - 1].seed > KNOCKOUT_PLACES,
         resolved,
         reason: resolved ? (teams.find((team) => team.reason)?.reason ?? null) : null,
+        decidedBy: resolved ? (teams.find((team) => team.decidedBy)?.decidedBy ?? null) : null,
       };
     })
     .sort((a, b) => a.firstSeed - b.firstSeed);
