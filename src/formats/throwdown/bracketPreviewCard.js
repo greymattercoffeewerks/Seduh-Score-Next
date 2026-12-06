@@ -26,8 +26,8 @@ export function flagWords(flag) {
   }
   if (flag.code === 'solo_can_fail') {
     return {
-      title: `A solo round could take a brewer out (${flag.rounds.length === 1 ? `Round ${flag.rounds[0]}` : `Rounds ${flag.rounds.join(', ')}`})`,
-      text: 'The counts here assume nobody fails. If the organiser records a failure, the next round has one brewer fewer.',
+      title: `If a brewer fails a solo round, this plan changes (${flag.rounds.length === 1 ? `Round ${flag.rounds[0]}` : `Rounds ${flag.rounds.join(', ')}`})`,
+      text: 'The numbers shown are the best case, where every solo brewer goes through. A failed brewer is out, so the next round has one brewer fewer. That can make a later round odd (or even) when this plan shows it the other way round, so the byes, the number of matches and the 3rd place match can change, and a round with only one brewer left has no Final. This plan cannot know who will fail.',
     };
   }
   if (flag.code === 'third_place_skipped') {
