@@ -65,7 +65,7 @@ test.describe('the admin console (real page, real local Supabase)', () => {
   }) => {
     await signIn(page, admin);
     secret = await enrol(page);
-    await expect(page.locator('header')).toContainText(admin.email);
+    await expect(page.locator('.adm-rail')).toContainText(admin.email);
     await expect(page.locator('nav a[aria-current="page"]')).toHaveText('World overview');
     // The whole gate agrees, not just the token: the console only opens after the database said yes.
     await openRail(page);
@@ -83,16 +83,16 @@ test.describe('the admin console (real page, real local Supabase)', () => {
     await expect(heading(page)).toHaveText('Verify it is you');
     await page.locator('[data-field="code"]').fill(await nextCode(secret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
   });
 
   test('a reload keeps the session (this tab), and Sign out ends it', async ({ page }) => {
     await signIn(page, admin);
     await page.locator('[data-field="code"]').fill(await nextCode(secret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
     await page.reload();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
     await openRail(page);
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(heading(page)).toHaveText('Admin sign in');
@@ -106,7 +106,7 @@ test.describe('the admin console (real page, real local Supabase)', () => {
     await signIn(page, admin);
     await page.locator('[data-field="code"]').fill(await nextCode(secret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
     const storage = await page.evaluate(() => ({
       local: Object.keys(localStorage),
       session: Object.keys(sessionStorage),
@@ -130,12 +130,12 @@ test.describe('the admin console (real page, real local Supabase)', () => {
       await signIn(first, admin);
       await first.locator('[data-field="code"]').fill(await nextCode(secret));
       await first.getByRole('button', { name: 'Verify' }).click();
-      await expect(first.locator('header')).toContainText('Verified (AAL2)');
+      await expect(first.locator('.adm-rail')).toContainText('Verified (AAL2)');
 
       await signIn(second, admin);
       await second.locator('[data-field="code"]').fill(await nextCode(secret));
       await second.getByRole('button', { name: 'Verify' }).click();
-      await expect(second.locator('header')).toContainText('Verified (AAL2)');
+      await expect(second.locator('.adm-rail')).toContainText('Verified (AAL2)');
 
       await openRail(first);
       await first.getByRole('button', { name: 'Sign out everywhere' }).click();
@@ -204,7 +204,7 @@ test.describe('the admin console at 360px', () => {
     const secret = (await page.locator('[data-field="secret"]').textContent()).replace(/\s/g, '');
     await page.locator('[data-field="code"]').fill(await nextCode(secret));
     await page.getByRole('button', { name: 'Verify and continue' }).click();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
     await expectFitsAndTappable(page);
     const headerOverflow = await page
       .locator('header')

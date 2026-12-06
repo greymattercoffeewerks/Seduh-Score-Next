@@ -24,7 +24,7 @@ export async function enrol(page) {
   await expect(page.locator('img.adm-qr')).toBeVisible();
   await page.locator('[data-field="code"]').fill(await nextCode(secret));
   await page.getByRole('button', { name: 'Verify and continue' }).click();
-  await expect(page.locator('header')).toContainText('Verified (AAL2)');
+  await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
   return secret;
 }
 
