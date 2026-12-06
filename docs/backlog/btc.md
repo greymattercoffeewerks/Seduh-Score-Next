@@ -70,7 +70,7 @@ _The BTC podium card and the knockout re-confirm-as-tie fix shipped; these were 
 - **The semifinal-tie refusal wording for the "loser" branch is untested.** Reaching it needs a final or third-place match to exist, which needs sf1 seeded.
 - **No podium on a live surface yet.** `derivePodium` is ready for T-BTC.3 and is meant to be reused unedited; that surface must carry its own `is_test` treatment (D9). **CLOSED (triage 2026-11-07):** the live payload assembler calls `derivePodium` for the projector and phone (src/formats/btc/liveSession.js:37, :215).
 - **A missing team in the roster shows "Unknown team" as a decided name** (`podium.js`'s `nameOf` fallback). If that can happen, it should be a visible "missing" state, not a name.
-- **BTC dispute-pack button is still missing.**
+- **BTC dispute-pack button: CLOSED 2026-12-06** (dashboard Records card, "Download dispute pack"; the pack now holds the round draws and cut tie-breaks, migration `20261210100000`). Still open: a re-record of a draw or tie-break replaces the earlier decision, and neither is in the change log (see the "recorded order" item below).
 
 ---
 
@@ -232,5 +232,5 @@ Deferred on purpose; the spec is `docs/specs/BTC-NIGHT-DASHBOARD-SPEC.md`.
 - The phase cards are now folded under "All phases, with their actions" (4.30.2). Decide whether the strip replaces them for good (their per-phase actions and blocked reasons would need a home).
 - **Side menu from the concept** (event links in a left rail, `--color-chrome`): the app has a top header; a rail is an app-shell change for every screen. Owner to decide.
 - `core/needsYou.js` and `core/eventWarnings.js` draw the same data in two styles (Throwdown and the organiser home still use the older card). Pick one card with a presentation option.
-- A database rule for the committee's tie at the cut (shortest combined preliminary time goes through) would be a scoring change: `scoring-auditor` and a migration. Today the organiser records the order.
+- **CLOSED (2026-12-06):** the database now applies the committee's tie rule at the cut (`20261211100000`). Left open: when combined times also tie, only the organiser's record settles it.
 - The Night mode switch's CSS (`.console-surface-switch*`) is in `btc/eventDashboardScreen.css`. When a second format's screen takes the switch, move it to `src/ui/tokens` as a Petrol part (with its contrast rows in `consoleChrome.test.js`).

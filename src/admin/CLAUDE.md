@@ -155,9 +155,35 @@ and the sign-out feedback line at the foot. The top bar (`<header class="adm-bar
 - **The skip button stays the first child of the root, and the panel host is still `#admin-main`.**
 - **Playwright at 360px must open the drawer before clicking in the rail:** `tests/e2e/support/adminRail.js`
   `openRail(page)`. `expectFitsAndTappable` waits for a closed drawer to finish leaving first.
-- Not in this change (later Admin World stages, spec `WORLD-CONSOLE-SPEC-DRAFT.md`, local only): the search box, the
-  second-factor ring, the environment tag, the theme switch, grouped navigation with chips, moving Change password into
+- **Sections (W2 nav, 2026-12-05).** Each `panels.js` entry has a `group`; the shell draws one labelled `role="group"` per section (Platform, Oversight, Account), in the order the first panel of each appears (`panels.test.js` keeps sections contiguous and requires a group on every panel). A panel with no group is drawn above the sections. Chips and moving Change password to the footer menu are later stages.
+- **The World overview (W2, 2026-12-06; `overviewPanel.js`, route `#/overview`, the first panel so the console opens on it).** Draws three COUNTS-ONLY reads (`admin_world_summary`, `admin_event_activity`, `admin_attention_list`, migration `20261209100000`, pgTAP `101`) plus organisation NAMES from `admin_list_orgs` (a failed list falls back to "an organisation"). Each answer is validated before anything is drawn (`readSummary`, `readActivity`, `readAttention`); an unknown attention kind is left out. A new attention kind is a database change plus a reader and a row here; the page never shows an event name, person, phone or email (D-A4). Not built: sparklines, cross-organisation share, countries, Platform health, rail chips.
+- Not in W1a (later Admin World stages, spec `WORLD-CONSOLE-SPEC-DRAFT.md`, local only): grouped navigation with chips, moving Change password into
   the rail footer menu, and the World overview.
+
+## The top bar (Admin World W1b, 2026-12-04; `search.js`, `mfaRing.js` + `mfaClock.js`, `environmentTag.js`, `theme.js` + `themeButton.js`)
+
+The top bar carries, left to right: who is signed in, the search, then the second-factor ring, the environment tag, the
+Dark button and (below 861px) Menu. Each is a small module the shell mounts; a shell given no `ctx.client` or
+`ctx.callAdmin` (a test of the frame alone) simply has no ring or search. Rules that hold:
+
+- **Search finds, it does not enumerate.** Organisations by name or link name from the list `admin_list_orgs` returns (asked
+  once, on first focus, through `ctx.callAdmin`, so a gate refusal is the console's). An account by its EXACT email, on
+  Enter only, never as you type (`admin_find_user`); the result is a status line (name, count of organisations), not a
+  link, because there is no account screen yet. Nothing typed goes in the URL; only an organisation's id does
+  (`#/orgs/<id>`). `/` focuses it unless a field has focus. Seduh numbers wait for the Seduh ID amendment (Q1, W8).
+- **The ring is information only.** `mfaClock.js` reads the newest `totp` entry of the token's `amr` claim (the token is
+  already in the browser; nothing is verified here) and counts the 60-minute window down; the database still decides. It
+  warns at five minutes and calls `onExpired` once at zero, which runs the console's ordinary access check
+  (`onGateRefused`). A token with no TOTP time draws no ring. Its name is its time, changed once a minute (no live region);
+  the words show from 861px.
+- **The environment tag is on at every width** (`Production` for `www.seduhscore.com` / `seduhscore.com`, `Local` for this
+  machine, `Preview` for anything else). Words in an outline, red for production.
+- **Light or dark is `data-surface` on `<html>`** (`stage` is dark). The default follows the system; the choice is kept in
+  `sessionStorage` (`seduh-admin-surface`, this tab only; the console never touches `localStorage`, a test reads the
+  sources for it). `main.js` applies it before the console draws, so the sign-in screen follows it too.
+- Tests: `search.test.js`, `mfaClock.test.js`, `mfaRing.test.js`, `environmentTag.test.js`, `theme.test.js`,
+  `tests/e2e/admin-console-top-bar.spec.js` (360px: tag, ring name, theme kept through a reload, `/` then a link name opens
+  the organisation).
 
 ## Adding a panel
 
@@ -212,7 +238,7 @@ organisation's plan (`#/plan/<organisation id>`: tier now, grants, events, the k
   which key or plan they act on; a failed keys load has a Retry; a refusal moves focus to its own message. Keys
   are drawn by plain name (`planFormat.js` `keyName`, with the id as small text; a catalog test fails when a key has no
   name), key notes are shown without their decision codes (`keyNote`), and "frozen plan" is "plan fixed when the event
-  went live". A new key needs a name in `KEY_NAMES`.
+  went live". A new key needs a name in `KEY_NAMES` and, to sit in an area, a group in `KEY_GROUP_OF` (`keyGroup`; unknown keys land in Other). The Keys list is grouped by area with a "Find a key" search that hides cards (never rebuilds them, so an open preview survives); each plan has a one-line summary (`tierSummary`). Wording lives in `planFormat.js` and `planKeys.js`. Below the search, "Recently changed" (`recentStrip`) reads the last key changes from `admin_list_audit` and offers Undo only for a key that is on and was last turned on (one confirmed `admin_set_key_enforced(false)`; turning a key back on always goes through its preview).
 - **Tests:** `planFormat.test.js`, `planPanel.test.js` (vitest, fake client), `tests/e2e/admin-console-plan.spec.js`
   (real page at 360px: a preview changes nothing; give and revoke an Annual plan; no event name in any response), and
   the adversarial attack list (the Plan functions were added to it).

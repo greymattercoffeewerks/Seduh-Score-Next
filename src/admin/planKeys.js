@@ -7,8 +7,9 @@ import { statusMark } from '../core/vocabulary.js';
 import { isGateRefusal } from './gate.js';
 import { SLOW_MESSAGE } from './gate.js';
 import { describeAdminError } from './adminErrors.js';
-import { plural } from './format.js';
-import { tierLabel, keyRuleText, keyName, keyNote } from './planFormat.js';
+import { plural, formatDateTime } from './format.js';
+import { tierLabel, keyRuleText, keyName, keyNote, keyGroup, KEY_GROUPS } from './planFormat.js';
+import { textInput } from './formParts.js';
 import { ask, confirmAction, failureMessage, ALWAYS } from './planParts.js';
 import { feedbackRegion, setFeedback } from './screenParts.js';
 
@@ -55,6 +56,13 @@ function detailText(detail) {
   return bits.join(' · ');
 }
 
+const RECENT_SHOWN = 5;
+const RECENT_ASKED = 100;
+const KEY_ACTIONS = Object.freeze({
+  'gating.key_enforced': 'turned on',
+  'gating.key_relaxed': 'turned off',
+});
+
 export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes = ALWAYS }) {
   const feedback = feedbackRegion();
   const body = el('div', { className: 'adm-panel-body' });
@@ -62,7 +70,7 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
     el('h2', { text: 'Keys' }),
     el('p', {
       className: 'adm-muted',
-      text: 'Each key is off until you turn it on. While it is off, everyone keeps today’s behaviour. Preview first, then turn it on.',
+      text: 'A key is a rule that says which plan can do what. A rule that is off changes nothing: everyone keeps today’s behaviour. To turn one on, check who it would affect first, then confirm.',
     }),
     feedback,
     body,
@@ -76,7 +84,7 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
     const status = el('p', { className: 'adm-key-status' }, [
       statusMark(
         enforced ? 'live' : 'queued',
-        enforced ? 'On: in force' : 'Off: nobody is restricted yet',
+        enforced ? 'On: the rule applies' : 'Off: nothing changes yet',
         { className: 'adm-badge' },
       ),
       el('span', { className: 'adm-muted', text: keyRuleText(key) }),
@@ -87,7 +95,7 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
       'li',
       { className: 'card adm-key' },
       [
-        el('h3', { text: name }),
+        el('h4', { text: name }),
         name === String(key.key ?? '')
           ? null
           : el('p', { className: 'adm-muted adm-key-id', text: String(key.key ?? '') }),
@@ -127,8 +135,8 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
 
     const previewButton = el('button', {
       className: 'btn btn-outline tap-target',
-      text: 'Preview turning it on',
-      attrs: { type: 'button', 'aria-label': `Preview turning it on: ${name}` },
+      text: 'Check who it would affect',
+      attrs: { type: 'button', 'aria-label': `Check who it would affect: ${name}` },
     });
     let busy = false;
     previewButton.addEventListener('click', async () => {
@@ -141,8 +149,8 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
       if (!card.isConnected) return;
       busy = false;
       setBusyDisabled(previewButton, false);
-      previewButton.textContent = 'Preview turning it on';
-      previewButton.setAttribute('aria-label', `Preview turning it on: ${name}`);
+      previewButton.textContent = 'Check who it would affect';
+      previewButton.setAttribute('aria-label', `Check who it would affect: ${name}`);
       if (answer.error) {
         if (isGateRefusal(answer.error)) return onGateRefused();
         preview.replaceChildren(
@@ -194,6 +202,88 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
     return card;
   }
 
+  // The last few key changes from the audit log (an existing audited read; this panel adds no function), newest first. A key
+  // that is on, whose latest change was turning it on, can be turned off again here: the same one confirmed step as on its
+  // card (admin_set_key_enforced), so this is a shortcut, not a new power. If the log cannot be read the strip says so and
+  // the keys still work.
+  async function recentStrip(keys) {
+    const section = el('section', { className: 'adm-section adm-key-recent' }, [
+      el('h3', { text: 'Recently changed' }),
+    ]);
+    const answer = await ask(ctx, 'admin_list_audit', { p_limit: RECENT_ASKED });
+    if (answer.error) {
+      if (isGateRefusal(answer.error)) {
+        onGateRefused();
+        return document.createDocumentFragment();
+      }
+      section.append(
+        el('p', { className: 'adm-muted', text: 'The change history could not be loaded.' }),
+      );
+      return section;
+    }
+    const byId = new Map(keys.map((k) => [k.key, k]));
+    const changes = (Array.isArray(answer.data) ? answer.data : [])
+      .filter(
+        (e) =>
+          Object.hasOwn(KEY_ACTIONS, e?.action) &&
+          typeof e?.detail?.key === 'string' &&
+          byId.has(e.detail.key),
+      )
+      .slice(0, RECENT_SHOWN);
+    if (changes.length === 0) {
+      section.append(
+        el('p', { className: 'adm-muted', text: 'No key change in the latest 100 audit entries.' }),
+      );
+      return section;
+    }
+    const latest = new Set();
+    const list = el(
+      'ul',
+      { className: 'adm-org-list', attrs: { role: 'list' } },
+      changes.map((entry) => {
+        const id = entry.detail.key;
+        const key = byId.get(id);
+        const name = keyName(id);
+        const first = !latest.has(id);
+        latest.add(id);
+        const by = entry.actor_email ? ` · by ${entry.actor_email}` : '';
+        const row = el('li', { className: 'adm-member' }, [
+          el('span', {
+            className: 'adm-member-email',
+            text: `${name} ${KEY_ACTIONS[entry.action]}`,
+          }),
+          el('span', { className: 'adm-muted', text: `${formatDateTime(entry.at)}${by}` }),
+        ]);
+        if (first && entry.action === 'gating.key_enforced' && key.enforced === true) {
+          row.append(
+            confirmAction({
+              label: 'Undo',
+              subject: name,
+              question: `Undo: turn “${name}” off again? Everyone keeps today’s behaviour again at once.`,
+              confirmLabel: 'Turn off',
+              workingLabel: 'Turning off…',
+              unknown: FLIP_UNKNOWN,
+              run: () =>
+                ask(ctx, 'admin_set_key_enforced', {
+                  p_key: id,
+                  p_enforced: false,
+                  p_confirm: null,
+                }),
+              onDone: reload,
+              onGateRefused,
+              mayTakeFocus,
+              writes,
+              successMessage: `“${name}” is turned off.`,
+            }),
+          );
+        }
+        return row;
+      }),
+    );
+    section.append(list);
+    return section;
+  }
+
   async function load() {
     setFeedback(feedback, '');
     body.replaceChildren(el('p', { className: 'adm-muted', text: 'Loading the keys…' }));
@@ -213,8 +303,60 @@ export function keysSection({ ctx, onGateRefused, mayTakeFocus, reload, writes =
       return;
     }
     const keys = Array.isArray(answer.data) ? answer.data : [];
+    const recent = await recentStrip(keys);
+    if (!node.isConnected && !body.isConnected) return;
+    const entries = keys.map((key) => ({
+      card: keyCard(key),
+      haystack: `${keyName(key.key)} ${key.key ?? ''} ${keyNote(key.note)}`.toLowerCase(),
+    }));
+    const groups = KEY_GROUPS.map((title) => {
+      const mine = keys
+        .map((key, i) => (keyGroup(key.key) === title ? entries[i] : null))
+        .filter(Boolean);
+      if (mine.length === 0) return null;
+      const list = el(
+        'ul',
+        { className: 'adm-org-list', attrs: { role: 'list' } },
+        mine.map((e) => e.card),
+      );
+      return {
+        section: el('section', { className: 'adm-key-group' }, [el('h3', { text: title }), list]),
+        mine,
+      };
+    }).filter(Boolean);
+    const searchInput = textInput('adm-key-search');
+    const count = el('p', {
+      className: 'adm-muted',
+      attrs: { role: 'status', 'aria-live': 'polite' },
+    });
+    function applyFilter() {
+      const q = searchInput.value.trim().toLowerCase();
+      let shown = 0;
+      for (const entry of entries) {
+        const hit = !q || entry.haystack.includes(q);
+        entry.card.hidden = !hit;
+        if (hit) shown += 1;
+      }
+      for (const g of groups) g.section.hidden = g.mine.every((e) => e.card.hidden);
+      count.textContent = !q
+        ? ''
+        : shown === 0
+          ? 'No key matches that. Clear the search to see them all.'
+          : `Showing ${shown} of ${entries.length} keys.`;
+    }
+    searchInput.addEventListener('input', applyFilter);
     body.replaceChildren(
-      el('ul', { className: 'adm-org-list', attrs: { role: 'list' } }, keys.map(keyCard)),
+      el('div', { className: 'form-field' }, [
+        el('label', {
+          className: 'form-field-label',
+          text: 'Find a key',
+          attrs: { for: 'adm-key-search' },
+        }),
+        searchInput,
+      ]),
+      count,
+      recent,
+      ...groups.map((g) => g.section),
     );
   }
 

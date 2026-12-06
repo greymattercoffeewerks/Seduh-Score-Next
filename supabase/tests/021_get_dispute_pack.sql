@@ -5,7 +5,7 @@
 -- contact detail; it is deterministic; a test event exports with an unmistakable warning; the log cap
 -- is exact at the boundary; it covers BTC tables too; and it is configured safely.
 begin;
-select plan(30);
+select plan(37);
 -- NOTE: membership is enforced twice — by the explicit guard in the function AND by the caller's own RLS
 -- (an event a non-member cannot read makes the function raise the same "not found"). Removing either
 -- guard alone therefore cannot be detected from outside; that is deliberate defence in depth, not a gap.
@@ -118,6 +118,20 @@ insert into btc_bracket_slots (id, event_id, round, slot_label) values
   ('00000000-0000-0000-0000-000000000a71', '00000000-0000-0000-0000-0000000000e8', 'quarterfinal', 'qf1'),
   ('00000000-0000-0000-0000-000000000a72', '00000000-0000-0000-0000-0000000000e9', 'quarterfinal', 'qf1');
 
+-- the draw and the cut tie-break: e3 has one of each; the sibling (same org) and the other-org event have
+-- their own, which must never ride into e3's pack
+insert into btc_round_draws (event_id, prelim_round, mode, seed, match_count, avoid_rematches) values
+  ('00000000-0000-0000-0000-0000000000e3', 1, 'random', 'seed-e3', 1, true),
+  ('00000000-0000-0000-0000-0000000000e8', 1, 'random', 'seed-sib', 1, true),
+  ('00000000-0000-0000-0000-0000000000e9', 1, 'random', 'seed-oth', 1, true);
+insert into btc_seeding_tiebreaks (event_id, team_id, total_points, group_size, tiebreak_rank, reason) values
+  ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-000000000c01', 5, 2, 1, 'shortest cumulative time'),
+  ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-000000000c02', 5, 2, 2, 'shortest cumulative time'),
+  ('00000000-0000-0000-0000-0000000000e8', '00000000-0000-0000-0000-000000000c11', 4, 2, 1, 'sibling reason'),
+  ('00000000-0000-0000-0000-0000000000e8', '00000000-0000-0000-0000-000000000c12', 4, 2, 2, 'sibling reason'),
+  ('00000000-0000-0000-0000-0000000000e9', '00000000-0000-0000-0000-000000000c21', 3, 2, 1, 'other org reason'),
+  ('00000000-0000-0000-0000-0000000000e9', '00000000-0000-0000-0000-000000000c22', 3, 2, 2, 'other org reason');
+
 -- confirm the real heat, then make a reasoned correction after confirmation, as the organiser
 update ct_heat_entries set elapsed_secs = 300 where id = '00000000-0000-0000-0000-000000000a01';
 update ct_heats set status = 'confirmed' where id = '00000000-0000-0000-0000-0000000000d1';
@@ -129,8 +143,8 @@ select set_config('app.change_reason', '', true);
 update ct_heat_entries set elapsed_secs = 310 where id = '00000000-0000-0000-0000-000000000a01';
 
 -- ---------- the pack holds the exact record ----------
-select is((get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e1') ->> 'pack_version')::int, 1,
-  'the pack is versioned');
+select is((get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e1') ->> 'pack_version')::int, 3,
+  'the pack is versioned (3: the BTC draws, cut tie-breaks and seed order joined it)');
 select is(get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e1') -> 'event' ->> 'name',
   'Real Event', 'it identifies the event');
 select is(
@@ -231,8 +245,50 @@ select is(
   jsonb_array_length(get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e3') -> 'btc' -> 'match_bonuses')
     || '/' || jsonb_array_length(get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e3') -> 'btc' -> 'teams'),
   '1/2', 'and its bonuses and teams');
+select is(
+  (select (c ->> 'btc_round_draws') || '/' || (c ->> 'btc_seeding_tiebreaks')
+     from (select get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e3') -> 'counts' as c) q),
+  '1/2', 'a BTC pack counts its round draws and cut tie-breaks, this event only (sibling and other-org rows do not leak in)');
+select is(
+  (get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e3') -> 'btc' -> 'round_draws' -> 0 ->> 'seed'),
+  'seed-e3', 'the draw record carries the mode and seed of THIS event''s draw');
+select is(
+  (select string_agg(t ->> 'tiebreak_rank' || ':' || (t ->> 'reason'), ',' order by (t ->> 'tiebreak_rank')::int)
+     from jsonb_array_elements(get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e3') -> 'btc' -> 'seeding_tiebreaks') t),
+  '1:shortest cumulative time,2:shortest cumulative time', 'the cut tie-break rows carry rank and the stated reason');
+select is(
+  (get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e1') -> 'counts' ->> 'btc_round_draws') || '/'
+    || (get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e1') -> 'counts' ->> 'btc_seeding_tiebreaks'),
+  '0/0', 'a Cup Taster event has empty draw and tie-break sections');
 reset role;
 
+-- a member of ANOTHER org cannot read this event's draw or tie-breaks through the pack (unified refusal)
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000006';
+select throws_ok(
+  $$select get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e3')$$,
+  'P0001', 'get_dispute_pack: event 00000000-0000-0000-0000-0000000000e3 not found',
+  'another organisation''s member gets the unified not-found for a BTC event with draws and tie-breaks');
+reset role;
+
+-- a NULL org id is refused by the guard itself, with the same unified not-found
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+select throws_ok(
+  $$select get_dispute_pack(null, '00000000-0000-0000-0000-0000000000e3')$$,
+  'P0001', 'get_dispute_pack: event 00000000-0000-0000-0000-0000000000e3 not found',
+  'a null org id is refused with the unified not-found');
+reset role;
+
+-- the pack says, in its own words, that the draw and tie-break rows are current-state only
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+select ok(
+  exists (select 1 from jsonb_array_elements_text(
+    get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e3') -> 'about') a
+    where a like '%round_draws%' and a like '%replaces the earlier decision%'),
+  'the pack''s own limits name the draw and tie-break tables and that a re-record replaces the earlier decision');
+reset role;
 -- ---------- deterministic ----------
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';

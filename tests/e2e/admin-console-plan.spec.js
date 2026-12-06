@@ -59,20 +59,27 @@ test.describe('the Plan panel (real page, real local Supabase)', () => {
     // every key is off in a fresh stack, and none is turned on by looking
     await expect(page.locator('li.adm-key').first()).toBeVisible();
     await expect(
-      page.locator('li.adm-key .adm-badge', { hasText: /^Off: nobody is restricted yet$/ }).first(),
+      page.locator('li.adm-key .adm-badge', { hasText: /^Off: nothing changes yet$/ }).first(),
     ).toBeVisible();
-    expect(await page.locator('li.adm-key .adm-badge', { hasText: /^On: in force$/ }).count()).toBe(
-      0,
-    );
+    expect(
+      await page.locator('li.adm-key .adm-badge', { hasText: /^On: the rule applies$/ }).count(),
+    ).toBe(0);
+    await expect(page.getByRole('heading', { name: 'Recently changed' })).toBeVisible();
+    // the search really hides cards (an author display rule must not beat [hidden])
+    await page.locator('#adm-key-search').fill('zzz-no-such-key');
+    await expect(page.locator('li.adm-key').first()).toBeHidden();
+    await expect(page.getByText('No key matches that')).toBeVisible();
+    await page.locator('#adm-key-search').fill('');
+    await expect(page.locator('li.adm-key').first()).toBeVisible();
     const first = page.locator('li.adm-key').first();
-    await first.getByRole('button', { name: /^Preview turning it on/ }).click();
+    await first.getByRole('button', { name: /^Check who it would affect/ }).click();
     await expect(first.locator('.adm-key-preview')).toContainText('Turn on');
     await expect(first.locator('.adm-key-preview')).toContainText(
       /would lose access|would be held to the limit|nobody would lose anything/,
     );
-    expect(await page.locator('li.adm-key .adm-badge', { hasText: /^On: in force$/ }).count()).toBe(
-      0,
-    );
+    expect(
+      await page.locator('li.adm-key .adm-badge', { hasText: /^On: the rule applies$/ }).count(),
+    ).toBe(0);
     await expectFitsAndTappable(page);
 
     // the organisation, found by its own link name
@@ -89,15 +96,13 @@ test.describe('the Plan panel (real page, real local Supabase)', () => {
     await form.getByRole('button', { name: 'Give the plan' }).click();
     await expect(page.locator('.adm-main > .screen-feedback')).toContainText('Annual plan given.');
     await expect(page.locator('.adm-facts')).toContainText('Annual');
-    await expect(page.locator('li.adm-grant')).toContainText('Granted by hand');
+    await expect(page.locator('li.adm-grant')).toContainText('Given by you');
 
     // revoke it (a question first)
-    await page.locator('li.adm-grant').getByRole('button', { name: 'Revoke' }).click();
-    await expect(page.locator('li.adm-grant')).toContainText('Revoke this Annual plan?');
-    await page.locator('li.adm-grant').getByRole('button', { name: 'Revoke' }).click();
-    await expect(page.locator('.adm-main > .screen-feedback')).toContainText(
-      'The plan was revoked.',
-    );
+    await page.locator('li.adm-grant').getByRole('button', { name: 'End plan' }).click();
+    await expect(page.locator('li.adm-grant')).toContainText('End this Annual plan?');
+    await page.locator('li.adm-grant').getByRole('button', { name: 'End plan' }).click();
+    await expect(page.locator('.adm-main > .screen-feedback')).toContainText('The plan was ended.');
     await expect(page.locator('.adm-facts')).toContainText('Community');
     await expectFitsAndTappable(page);
 

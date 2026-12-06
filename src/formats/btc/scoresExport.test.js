@@ -423,6 +423,12 @@ describe('rows and edge cases', () => {
     expect(scoresFilename({ name: 'BTC Regional 2027!' }, 'cups', new Date(2027, 2, 4))).toBe(
       'btc-regional-2027-cups-2027-03-04.csv',
     );
+    expect(scoresFilename({ name: 'Drill', is_test: true }, 'cups', new Date(2027, 2, 4))).toBe(
+      'TEST-drill-cups-2027-03-04.csv',
+    );
+    expect(scoresFilename({ name: 'Drill', is_test: false }, 'cups', new Date(2027, 2, 4))).toBe(
+      'drill-cups-2027-03-04.csv',
+    );
     expect(scoresFilename({ name: '' }, 'matches', new Date(2027, 0, 9))).toBe(
       'btc-event-matches-2027-01-09.csv',
     );

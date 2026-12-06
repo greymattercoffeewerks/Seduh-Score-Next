@@ -205,3 +205,40 @@ describe('buildRecordsCard', () => {
     }
   });
 });
+
+describe('record hint and per-record timeout', () => {
+  it('draws a hint under its button only when one is given', () => {
+    const card = buildRecordsCard([
+      { label: 'With', filename: 'a.json', build: () => 1, hint: '  Names people.  ' },
+      { label: 'Without', filename: 'b.json', build: () => 1 },
+    ]);
+    const items = card.querySelectorAll('.ok-records-item');
+    expect(items[0].querySelector('.ok-records-hint').textContent).toBe('Names people.');
+    expect(items[1].querySelector('.ok-records-hint')).toBeNull();
+    // a screen-reader user hears the hint as part of the button
+    const hintId = items[0].querySelector('.ok-records-hint').id;
+    expect(hintId).not.toBe('');
+    expect(items[0].querySelector('button').getAttribute('aria-describedby')).toBe(hintId);
+    expect(items[1].querySelector('button').hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('lets one record wait longer than the card default, and keeps the default for the rest', async () => {
+    const slow = () => new Promise((resolve) => setTimeout(() => resolve({ ok: 1 }), 30));
+    const save = vi.fn();
+    const card = buildRecordsCard(
+      [
+        { label: 'Patient', filename: 'p.json', build: slow, timeoutMs: 500 },
+        { label: 'Default', filename: 'd.json', build: slow },
+      ],
+      { timeoutMs: 5, save },
+    );
+    const [patient, normal] = card.querySelectorAll('button');
+    normal.click();
+    await vi.waitFor(() =>
+      expect(card.querySelector('.ok-records-status').textContent).toMatch(/taking too long/),
+    );
+    expect(save).not.toHaveBeenCalled();
+    patient.click();
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  });
+});

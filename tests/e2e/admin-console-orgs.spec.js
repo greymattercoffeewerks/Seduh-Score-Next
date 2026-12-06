@@ -2,6 +2,7 @@ import { test } from '@playwright/test';
 import { addMember, createLoneUser, createTenant } from './support/tenants.js';
 import { nextCode, createPlatformAdmin, removePlatformAdmin } from './support/admins.js';
 import { expect, heading, signIn, enrol, expectFitsAndTappable } from './support/adminUi.js';
+import { openRail } from './support/adminRail.js';
 
 // T-ADM.D2: the Organisations panel (list and detail) against the real page and a real local Supabase stack. The
 // organisations, their members and their event are made through the doors production uses (support/tenants.js);
@@ -63,10 +64,13 @@ test.describe('the Organisations panel (real page, real local Supabase)', () => 
 
   let secret;
 
-  test('after the first sign-in the console opens on the Organisations list, with the counts for each organisation', async ({
+  test('after the first sign-in the console opens on the World overview; the Organisations list has the counts for each organisation', async ({
     page,
   }) => {
     secret = await open(page, { enrolFirst: true });
+    await expect(heading(page)).toHaveText('The world, at a glance');
+    await openRail(page);
+    await page.locator('nav').getByRole('link', { name: 'Organisations' }).click();
     await expect(heading(page)).toHaveText('Organisations');
     await expect(page.locator('nav a[aria-current="page"]')).toHaveText('Organisations');
     // found by its own link name: other specs add organisations to the same list at the same time
@@ -83,6 +87,8 @@ test.describe('the Organisations panel (real page, real local Supabase)', () => 
     page,
   }) => {
     await open(page, { secret });
+    await openRail(page);
+    await page.locator('nav').getByRole('link', { name: 'Organisations' }).click();
     await expect(heading(page)).toHaveText('Organisations');
     await page.locator('li.adm-org').filter({ hasText: tenant.slug }).locator('a').click();
     await expect(heading(page)).toHaveText(tenant.orgName);
@@ -150,19 +156,19 @@ test.describe('the Organisations panel (real page, real local Supabase)', () => 
     expect(panelCalls()).toBe(before);
   });
 
-  test('an address that names no panel is rewritten to the Organisations list, so Back does not strand the page', async ({
+  test('an address that names no panel is rewritten to the first screen (the World overview), so Back does not strand the page', async ({
     page,
   }) => {
     await open(page, { secret });
     await page.goto('/admin/#/nowhere');
     await page.reload();
-    await expect(heading(page)).toHaveText('Organisations');
-    await expect(page).toHaveURL(/\/admin\/#\/orgs$/);
+    await expect(heading(page)).toHaveText('The world, at a glance');
+    await expect(page).toHaveURL(/\/admin\/#\/overview$/);
   });
 
   test('the skip button takes the keyboard straight to the content', async ({ page }) => {
     await open(page, { secret });
-    await expect(heading(page)).toHaveText('Organisations');
+    await expect(heading(page)).toHaveText('The world, at a glance');
     // Keyboard position back at the very top of the document (the console has moved focus to the heading).
     await page.evaluate(() => {
       document.body.tabIndex = -1;
@@ -205,6 +211,8 @@ test.describe('the Organisations panel at 360px', () => {
   test('the list and a detail fit the screen and every control is tappable', async ({ page }) => {
     await signIn(page, admin);
     await enrol(page);
+    await openRail(page);
+    await page.locator('nav').getByRole('link', { name: 'Organisations' }).click();
     await expect(heading(page)).toHaveText('Organisations');
     const card = page.locator('li.adm-org').filter({ hasText: tenant.slug });
     await expect(card).toHaveCount(1);

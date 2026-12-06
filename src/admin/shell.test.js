@@ -195,6 +195,50 @@ describe('the shell', () => {
     const links = [...root.querySelectorAll('nav a')];
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['#/orgs', '#/audit']);
   });
+  describe('the rail sections', () => {
+    const grouped = (route, group) => ({ ...panel(route), group });
+    it('puts each panel under its labelled section, in the order the sections first appear, links unchanged', () => {
+      open([
+        grouped('orgs', 'Platform'),
+        grouped('plan', 'Platform'),
+        grouped('audit', 'Oversight'),
+        grouped('password', 'Account'),
+      ]);
+      const groups = [...root.querySelectorAll('nav [role="group"]')];
+      expect(groups.map((g) => g.querySelector('.adm-nav-group-label').textContent)).toEqual([
+        'Platform',
+        'Oversight',
+        'Account',
+      ]);
+      for (const g of groups) {
+        const label = g.querySelector('.adm-nav-group-label');
+        expect(g.getAttribute('aria-labelledby')).toBe(label.id);
+      }
+      expect(new Set(groups.map((g) => g.getAttribute('aria-labelledby'))).size).toBe(3);
+      expect(groups[0].querySelectorAll('a')).toHaveLength(2);
+      expect([...root.querySelectorAll('nav a')].map((a) => a.dataset.route)).toEqual([
+        'orgs',
+        'plan',
+        'audit',
+        'password',
+      ]);
+    });
+    it('draws a panel with no group above the sections, with no label of its own', () => {
+      open([panel('orgs'), grouped('audit', 'Oversight')]);
+      const nav = root.querySelector('nav');
+      expect(nav.firstElementChild.tagName).toBe('A');
+      expect(nav.querySelectorAll('[role="group"]')).toHaveLength(1);
+    });
+    it('draws an ungrouped panel above the sections even when it comes after one in the list', () => {
+      open([grouped('orgs', 'Platform'), panel('audit')]);
+      expect(root.querySelector('nav').firstElementChild.dataset.route).toBe('audit');
+    });
+    it('still marks the current screen and opens one panel per link', () => {
+      open([grouped('orgs', 'Platform'), grouped('audit', 'Oversight')]);
+      expect(root.querySelector('nav a[aria-current="page"]').dataset.route).toBe('orgs');
+    });
+  });
+
   describe('the left rail drawer (below 861px)', () => {
     const rail = () => root.querySelector('#adm-rail');
     const menu = () => root.querySelector('.adm-menu-toggle');

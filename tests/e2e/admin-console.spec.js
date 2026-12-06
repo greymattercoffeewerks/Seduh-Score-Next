@@ -66,7 +66,7 @@ test.describe('the admin console (real page, real local Supabase)', () => {
     await signIn(page, admin);
     secret = await enrol(page);
     await expect(page.locator('header')).toContainText(admin.email);
-    await expect(page.locator('nav a[aria-current="page"]')).toHaveText('Organisations');
+    await expect(page.locator('nav a[aria-current="page"]')).toHaveText('World overview');
     // The whole gate agrees, not just the token: the console only opens after the database said yes.
     await openRail(page);
     await expect(page.getByRole('button', { name: 'Sign out everywhere' })).toBeVisible();

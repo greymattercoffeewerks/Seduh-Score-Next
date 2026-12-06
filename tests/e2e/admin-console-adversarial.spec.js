@@ -76,6 +76,10 @@ const ADMIN_FUNCTIONS = {
   admin_seduh_id_counts: () => ({}),
   // The console's Seduh ID queue: a names view, Reject, and Approve (switched off; refused for everyone while the switch is off)
   admin_seduh_feed_queue: () => ({}),
+  // The World overview's three reads (counts only)
+  admin_world_summary: () => ({}),
+  admin_event_activity: () => ({ p_weeks: 12 }),
+  admin_attention_list: () => ({}),
   admin_seduh_feed_reject: (w) => ({ p_result_id: w.a.orgId }),
   admin_seduh_feed_approve: (w) => ({
     p_result_id: w.a.orgId,
