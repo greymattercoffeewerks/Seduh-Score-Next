@@ -144,8 +144,7 @@ through `ctx.callFunction`) or an EXISTING account (`admin_find_user`, then a co
 
 The console frame is the app-wide left rail (adopted 27 Nov from the PDS night concept), petrol on both surfaces:
 brand lockup and "Admin" tag, the navigation (built from `panels.js`, unchanged), then Sign out and Sign out everywhere
-and the sign-out feedback line at the foot. The top bar (`<header class="adm-bar">`) holds who is signed in, the
-"Verified (AAL2)" mark and, below 861px, the Menu button. Rules that hold:
+and the sign-out feedback line at the foot, above them who is signed in with the "Verified (AAL2)" mark (moved here from the top bar on 2026-12-06 to match the prototype). The top bar (`<header class="adm-bar">`) holds the search and the tools, and below 861px the Menu button. Rules that hold:
 
 - **From 861px the rail is beside the page; below it the same rail is a drawer** (260px at most, never wider than the
   screen minus 4.5rem, so the Menu button stays in view and nothing scrolls sideways at 360px). Closed, it is
@@ -163,8 +162,7 @@ and the sign-out feedback line at the foot. The top bar (`<header class="adm-bar
 
 ## The top bar (Admin World W1b, 2026-12-04; `search.js`, `mfaRing.js` + `mfaClock.js`, `environmentTag.js`, `theme.js` + `themeButton.js`)
 
-The top bar carries, left to right: who is signed in, the search, then the second-factor ring, the environment tag, the
-Dark button and (below 861px) Menu. Each is a small module the shell mounts; a shell given no `ctx.client` or
+The top bar is one row (2026-12-06, matching the prototype): the search (with its magnifier and "/" hint inside the field), then the second-factor ring, the environment tag, the light/dark icon button (named "Dark mode", `aria-pressed`) and (below 861px) Menu. Each is a small module the shell mounts; a shell given no `ctx.client` or
 `ctx.callAdmin` (a test of the frame alone) simply has no ring or search. Rules that hold:
 
 - **Search finds, it does not enumerate.** Organisations by name or link name from the list `admin_list_orgs` returns (asked

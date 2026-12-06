@@ -3,7 +3,7 @@
 // be used to guess who has an account. `/` focuses it (not while typing in a field). Nothing typed goes in the URL.
 // Seduh numbers wait for the Seduh ID amendment (Q1). A combobox: the field owns focus, options are chosen with the
 // arrow keys and Enter, or pressed.
-import { el } from '../core/dom.js';
+import { el, svgEl } from '../core/dom.js';
 import { isEmailShaped } from '../core/email.js';
 import { ask } from './panelRequest.js';
 import { isGateRefusal } from './gate.js';
@@ -71,8 +71,23 @@ export function mountSearch({ ctx, navigate = (hash) => (window.location.hash = 
   });
   const popup = el('div', { className: 'adm-search-popup' }, [list, note]);
   popup.hidden = true;
+  const icon = svgEl('svg', {
+    viewBox: '0 0 16 16',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.6',
+    class: 'adm-search-icon',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  });
+  icon.append(
+    svgEl('circle', { cx: '7', cy: '7', r: '5' }),
+    svgEl('path', { d: 'm11 11 3.5 3.5' }),
+  );
   const node = el('div', { className: 'adm-search', attrs: { role: 'search' } }, [
+    icon,
     input,
+    el('span', { className: 'adm-search-kbd', text: '/', attrs: { 'aria-hidden': 'true' } }),
     popup,
     announcer,
   ]);

@@ -40,6 +40,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World: the top bar matches the prototype (W1b fix) · 4.43.0 · 2026-12-06
+
+**Status: PR into `dev`, not released (Admin World ships together).** The built top bar had drifted from `WORLD-CONSOLE-PROTOTYPE.html`: it carried the signed-in email and a "Verified (AAL2)" badge on the left and a text "Dark" button, which pushed the ring, environment tag and button onto a second row on a normal screen. Now the bar is one row: the search (magnifier and "/" hint inside the field), the second-factor ring with its words, the environment tag and an icon-only light/dark button. The email and Verified (AAL2) mark moved to the foot of the left rail, above Sign out, so nothing is lost. Not changed (still open): the search placeholder (it does not offer Seduh IDs until W8 can find them), and the overview's page head (the "Review identities" button, the date line's styling and the bordered figure cards).
+
+- **Tests.** `theme.test.js`, `shell.test.js`, `console.test.js`, the top-bar spec and the e2e helper now look for the identity in the rail and the theme button by its name "Dark mode".
+- **Reviews:** (below).
+
+---
+
 ## Admin World: the Organisations list gets plan, status and activity (W3) · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`, not released (Admin World ships together).** Each organisation card now shows its plan, one status word (Live now, Window ends soon, Test only, New, Quiet N d, else Active) and when it was last active, and the list is sorted by last activity with a plan filter (All, Annual, Per-event, Community, each with its count). Migration `20261209110000` adds one admin read, `admin_org_activity()`: per organisation an id, the latest change to any of its events, a live-now flag, a roster count and an all-test flag. No name, email or phone. The plan, activity and window reads only add to the list: if one fails its part is left out and the organisations still show. Not built: the "At cap" status (no signal yet) and the detail panel restyle (380px side panel, audience link, Change plan and Audit trail buttons).
