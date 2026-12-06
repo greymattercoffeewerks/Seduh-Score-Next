@@ -7,7 +7,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## BTC: the committee's time rule at the cut, applied by the database · no version yet · 2026-12-06
+## BTC: the committee's time rule at the cut, applied by the database · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`, not released.** Teams level on points at the top-8 cut are now ordered by the database: the shortest sum of the round 1 and round 2 typed finish times goes through (committee rule, owner 2026-12-06). The organiser still confirms the cut.
 
@@ -20,7 +20,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## BTC: the dispute pack button, with the draw and the cut tie-break · no version yet · 2026-12-06
+## BTC: the dispute pack button, with the draw and the cut tie-break · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`, not released.** The BTC event dashboard's Records card now offers **Download dispute pack** (it was "Download the record (JSON)"), with a line under it saying what is inside and that it names competitors. A rehearsal event's three files are named `TEST-<event>-…` (D9): the pack and the two scores CSVs. The read is allowed 30 s (the Cup Taster report's allowance), not the card's 10 s. `core/recordsCard.js` takes an optional `hint` and `timeoutMs` per record (format-agnostic).
 
@@ -30,7 +30,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Throwdown solo round: preview parity test and a clearer warning · no version · 2026-12-06
+## Throwdown solo round: preview parity test and a clearer warning · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`; one wording change in the plan card, no logic change.** `bracketPreview.test.js` now plays a real bracket (the existing reference, with the odd seat as a solo match as `app.td_advance` and `td_confirm_solo` treat it) for all three bye styles, 2 to 64 brewers and every setup. Nobody fails: rounds, matches, byes, solos, redemption groups and the 3rd place rule match exactly. Every solo fails: the real bracket is never bigger than the plan, rounds before the first solo are as planned, and that first solo round is flagged `solo_can_fail`. Three brewers with elimination: a failed solo leaves no Final.
 
@@ -40,7 +40,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Admin World: the World overview (W2) · no version yet · 2026-12-06
+## Admin World: the World overview (W2) · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`, not released (Admin World ships together).** A new first screen, `#/overview` ("The world, at a glance"): four figures (organisations with new-in-90-days and with-an-event-in-30; Seduh IDs; events running now by format with test events apart; how many things need the operator), "Needs your decision" (a Per-event window that closes within 24 hours, naming the organisation and linking to its plan; the Seduh ID feed queue and how long it has waited) and "Events run, by week" (last 12 weeks, as a table). The console now opens here. Migration `20261209100000` adds three admin reads, counts and ids only, no name, email or phone: `admin_world_summary()`, `admin_event_activity(p_weeks)`, `admin_attention_list()`. The page adds the organisation's NAME from the list it already reads. Not built yet: the sparklines, the cross-organisation share, the country counts, "Platform health", the "member never set a password" and "Community cap" queue items (the database has no signal for them), and rail chips.
 
@@ -49,7 +49,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Admin World: the rail in sections (W2 nav) · no version yet · 2026-12-05
+## Admin World: the rail in sections (W2 nav) · 4.43.0 · 2026-12-05
 
 **Status: PR into `dev`, not released (Admin World ships together).** The admin rail is sorted into labelled sections: **Platform** (Organisations, New organisation, Plans and keys, Seduh ID), **Oversight** (Audit log) and **Account** (Change password). Each panel in `panels.js` names its `group`; the shell draws a `role="group"` per section, named by its label, and the links are unchanged (same classes, routes and order). Not built: the number chips and moving Change password into the footer menu (they need the World overview's reads); New organisation stays in the rail until the overview has its button.
 
@@ -57,7 +57,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Plain plan and key wording, keys grouped and searchable (Admin World W4, part 1) · 2026-12-04
+## Plain plan and key wording, keys grouped and searchable (Admin World W4, part 1) · 4.43.0 · 2026-12-04
 
 **Status: PR into `dev`, not released (Admin World ships together).** The Plan panel now says what a plan does. Each plan shows a one-sentence summary on an organisation's page (Community: free, up to 8 people per event, one open event; Per-event: one event per format, no people limit, five-day window; Annual: everything). Words changed: "Granted by hand" is "Given by you", "Default grant" is "Free plan, automatic", "Revoke" is "End plan" (badge "Ended"), "Plan fixed when the event went live" is "This event keeps the plan it started with", "Needs X or above" is "Available on X and above", "Preview turning it on" is "Check who it would affect", and a key reads "On: the rule applies" or "Off: nothing changes yet". Keys are grouped by area (Limits, Throwdown, Reports and history, Branding and pages, Other) with a "Find a key" search; a new key lands in Other until it is given a group in `planFormat.js`. No database change, no new function.
 
@@ -66,7 +66,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Admin World W1b: the top bar · no version yet · 2026-12-04
+## Admin World W1b: the top bar · 4.43.0 · 2026-12-04
 
 **Status: PR into `dev`, not released (Admin World ships together as a major).** The admin top bar gains a search (an organisation by name or link name; an account by exact email on Enter only; `/` focuses it), the second-factor ring (the 60-minute window counting down from the token's own TOTP time, warning at five minutes, running the access check at zero), an environment tag (Production, Local or Preview, at every width) and a Dark button (`data-surface`, kept for the tab in sessionStorage, following the system by default). No migration, no new admin function, no cloud step.
 
