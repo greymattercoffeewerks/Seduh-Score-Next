@@ -7,7 +7,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## BTC: the committee's time rule at the cut, applied by the database · no version yet · 2026-12-06
+## BTC: the committee's time rule at the cut, applied by the database · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`, not released.** Teams level on points at the top-8 cut are now ordered by the database: the shortest sum of the round 1 and round 2 typed finish times goes through (committee rule, owner 2026-12-06). The organiser still confirms the cut.
 
@@ -20,7 +20,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## BTC: the dispute pack button, with the draw and the cut tie-break · no version yet · 2026-12-06
+## BTC: the dispute pack button, with the draw and the cut tie-break · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`, not released.** The BTC event dashboard's Records card now offers **Download dispute pack** (it was "Download the record (JSON)"), with a line under it saying what is inside and that it names competitors. A rehearsal event's three files are named `TEST-<event>-…` (D9): the pack and the two scores CSVs. The read is allowed 30 s (the Cup Taster report's allowance), not the card's 10 s. `core/recordsCard.js` takes an optional `hint` and `timeoutMs` per record (format-agnostic).
 
@@ -30,7 +30,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Throwdown solo round: preview parity test and a clearer warning · no version · 2026-12-06
+## Throwdown solo round: preview parity test and a clearer warning · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`; one wording change in the plan card, no logic change.** `bracketPreview.test.js` now plays a real bracket (the existing reference, with the odd seat as a solo match as `app.td_advance` and `td_confirm_solo` treat it) for all three bye styles, 2 to 64 brewers and every setup. Nobody fails: rounds, matches, byes, solos, redemption groups and the 3rd place rule match exactly. Every solo fails: the real bracket is never bigger than the plan, rounds before the first solo are as planned, and that first solo round is flagged `solo_can_fail`. Three brewers with elimination: a failed solo leaves no Final.
 
@@ -40,7 +40,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Admin World: the World overview (W2) · no version yet · 2026-12-06
+## Admin World: the World overview (W2) · 4.43.0 · 2026-12-06
 
 **Status: PR into `dev`, not released (Admin World ships together).** A new first screen, `#/overview` ("The world, at a glance"): four figures (organisations with new-in-90-days and with-an-event-in-30; Seduh IDs; events running now by format with test events apart; how many things need the operator), "Needs your decision" (a Per-event window that closes within 24 hours, naming the organisation and linking to its plan; the Seduh ID feed queue and how long it has waited) and "Events run, by week" (last 12 weeks, as a table). The console now opens here. Migration `20261209100000` adds three admin reads, counts and ids only, no name, email or phone: `admin_world_summary()`, `admin_event_activity(p_weeks)`, `admin_attention_list()`. The page adds the organisation's NAME from the list it already reads. Not built yet: the sparklines, the cross-organisation share, the country counts, "Platform health", the "member never set a password" and "Community cap" queue items (the database has no signal for them), and rail chips.
 
@@ -49,7 +49,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Admin World: the rail in sections (W2 nav) · no version yet · 2026-12-05
+## Admin World: the rail in sections (W2 nav) · 4.43.0 · 2026-12-05
 
 **Status: PR into `dev`, not released (Admin World ships together).** The admin rail is sorted into labelled sections: **Platform** (Organisations, New organisation, Plans and keys, Seduh ID), **Oversight** (Audit log) and **Account** (Change password). Each panel in `panels.js` names its `group`; the shell draws a `role="group"` per section, named by its label, and the links are unchanged (same classes, routes and order). Not built: the number chips and moving Change password into the footer menu (they need the World overview's reads); New organisation stays in the rail until the overview has its button.
 
@@ -57,7 +57,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Plain plan and key wording, keys grouped and searchable (Admin World W4, part 1) · 2026-12-04
+## Plain plan and key wording, keys grouped and searchable (Admin World W4, part 1) · 4.43.0 · 2026-12-04
 
 **Status: PR into `dev`, not released (Admin World ships together).** The Plan panel now says what a plan does. Each plan shows a one-sentence summary on an organisation's page (Community: free, up to 8 people per event, one open event; Per-event: one event per format, no people limit, five-day window; Annual: everything). Words changed: "Granted by hand" is "Given by you", "Default grant" is "Free plan, automatic", "Revoke" is "End plan" (badge "Ended"), "Plan fixed when the event went live" is "This event keeps the plan it started with", "Needs X or above" is "Available on X and above", "Preview turning it on" is "Check who it would affect", and a key reads "On: the rule applies" or "Off: nothing changes yet". Keys are grouped by area (Limits, Throwdown, Reports and history, Branding and pages, Other) with a "Find a key" search; a new key lands in Other until it is given a group in `planFormat.js`. No database change, no new function.
 
@@ -66,7 +66,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Admin World W1b: the top bar · no version yet · 2026-12-04
+## Admin World W1b: the top bar · 4.43.0 · 2026-12-04
 
 **Status: PR into `dev`, not released (Admin World ships together as a major).** The admin top bar gains a search (an organisation by name or link name; an account by exact email on Enter only; `/` focuses it), the second-factor ring (the 60-minute window counting down from the token's own TOTP time, warning at five minutes, running the access check at zero), an environment tag (Production, Local or Preview, at every width) and a Dark button (`data-surface`, kept for the tab in sessionStorage, following the system by default). No migration, no new admin function, no cloud step.
 
@@ -921,27 +921,3 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
   - `test-auditor`: 0 important; 4 nits, all fixed (spacer-label guard, `border: 0` guard, a failed-read case, route patterns checked against `main.js`).
 - **Open follow-up:** check the event bar on a real event (owner's device, and the 360px layout with a long event name) before calling it closed. No review findings left open.
 - **Not touched:** `CONVENTIONS.md` (the composition-file pattern is documented in `src/core/CLAUDE.md` only, as the brief asked). `state.json` does not exist in this worktree, so there was nothing to reset.
-
-## Seduh ID Layer 2, C2: profile photos · 2026-11-17
-
-**Task:** T-ID2.C2. Branch `claude/l2-c2-photo-cf7493`, PR into `dev`. Migration `20261123100000_seduh_photo.sql` (not in the cloud until pushed by hand). **Minor bump to 4.14.0** (a person can add a photo).
-
-- **Storage and database:** public bucket `seduh-avatars` (200 KB, webp and jpeg, enforced by the bucket); path `<handle>/<random hex>.<ext>`; Storage policies insert, delete and select for the caller's own folder only (no anon policy, no UPDATE); owner-only table `app.seduh_account_photos`; doors `seduh_set_my_photo`, `seduh_remove_my_photo`; owner function `app.seduh_photo_remove` (audit action `photo.remove`); `public_seduh_profile` fills `identity.photo_url` only while the name is public; `seduh_my_record` shows the person their own.
-- **Front end:** `photoPipeline.js` (crop, 512, re-encode, 200 KB loop, EXIF gone), a Photo tab in My Seduh ID, the photo and a "Report this photo" link on the person page, initials as the fallback.
-- **Privacy page** (same release): one paragraph, "A profile photo, if you add one".
-- **Tests:** pgTAP `086` (Storage policies as each role, doors, door visibility, owner removal, rollback; `050` and `079` and `085` kept in step); unit (`photoPipeline`, `meApi`, `meScreen`, `profileScreen`, `seduhProfile`, Privacy); Playwright `seduh-photo-live.spec.js` (project `dev-identity`: the real Storage API refuses a PNG and 200 KB + 1 byte, nobody else can write, delete or list, anon lists nothing; a 6 MB JPEG with GPS data goes in and a 512 x 512 file of 40 KB with no EXIF comes out, shows on the public page, and is removed).
-- **Found by the e2e:** `hidden` buttons stayed visible (`.action` sets `display`); fixed in `me.css`.
-- **Reviews:** `security-reviewer`: no 🔴; 🟡 a hidden or closed account's file stays at its unguessable address (intentional; Privacy and the Photo tab now say so, and the runbook says to run the owner removal on close), the room-cap helper takes any folder (harmless oracle on public handles; left), the cap is not serialised (bounded by the next save's sweep). `schema-guardian`: no 🔴; rollback run for real in a transaction and re-applied; the two redefined functions differ from the old ones only by the photo. `ui-accessibility-reviewer`: 🔴 a failed reload after a save or remove left the Photo controls disabled (fixed, both paths, tested); 🟡 a failure announced twice, a wrong label for a broken photo, a cancelled dialog leaving a dead preview, a stale-choice race (all fixed, tested). `module-boundary-checker`: clean; 🟡 the bucket name is now one export. `test-auditor`: 🔴 the audit "no path" check could not fail (now checks the removed file name and the exact key set); 🟡 order assertions, a trivial assertion and the e2e "nothing uploaded" check (fixed); the rollback replay is a hand copy (kept, schema-guardian runs the real one). `code-reviewer`: no 🔴; 🟡 a failed door after the old file is removed leaves no photo (accepted trade-off, in CONVENTIONS), a timeout deleted a possibly-saved file (fixed), blob-URL leak and race (fixed), dead `inputTypes` (now used), section comment (fixed).
-
----
-
-## Seduh ID Layer 2, D-b: My Seduh ID, and the person page's record · 2026-11-17
-
-**Task:** T-ID2.D-b. Branch `claude/l2-db-my-seduh-id-2e5f8f`, PR into `dev`. No migration, no cloud change. **Minor bump to 4.13.0** (a new usable capability: a person manages their own record and privacy).
-
-- **Person page fixes** (`/id/<handle>/`, seen live on `mfosa`): all 14 self-reported entries now show (`core/seduhProfile.js` pins the two door shapes); a team link is titled by `competition_name`, grouped by `edition_year`, shows the team with its country, the role and the result in words ("4th place", "Quarter-final", "Preliminaries"; a champion or finalist with no number reads "Champion" or "Runner-up") and two labels ("Team result from the organiser's records" and "Membership self-reported" or "confirmed"). The stats row counts everything by kind plus podiums and says that self-reported entries and memberships are included; the best-result card shows a verified result (recorded by Seduh Score, or a team result with a CONFIRMED membership) headed "Best verified result"; otherwise a team result with a self-reported membership, then the person's own entries, headed "Best result" (the owner's card: 4th, ASEAN BTC 2024). Years stay in one column at every width; an entry without a placing shows its kind as a small label in its meta line, not in the place cell. Country links only while `COUNTRY_PAGES_PUBLIC`. The sticky header was checked at 360px and desktop: it is a screenshot artifact, not a bug. A real 360px bug was found and fixed: the long "Self-reported, not verified by Seduh" tag ran under the place cell. The page now uses the country pages' 1160px width (owner request) and the summary beside the best card from 900px.
-- **My Seduh ID** (`/id/me/`, noindex, no referrer, no cache; `me.css`, `meScreen.js`, `meFlow.js`, `meApi.js`): returning sign-in by emailed code on the competitor client only; header (name, #0001, link to the public page, Sign out); **My record** (by year, add, edit, delete with an in-page confirmation, every field and limit, 200 entries); **My teams** (the picker, BN by default, role, remove; self-reported or confirmed in words, and who can confirm); **Privacy** (every setting in plain words, each saved at once, the country listing OFF by default, "Only organisers I competed for" explained as not yet viewable by organisers). Every hint of the eight doors has words. Routing in `worker/idRoute.js`, `worker/index.js`, `vite.config.js`; `/id/<handle>/`, `/id/claim/`, `/id/country/*` and the `/id/firdaus` 301 unchanged. No public link to it yet (C5). Skipped on purpose: an "Edit your Seduh ID" link on the person page for the signed-in owner.
-- **Privacy page** (same release): the "settings, which are coming soon" sentence is replaced by what exists, and a paragraph "What you add to your Seduh ID yourself" is added (before and after in the PR body, for the owner's approval).
-- **Tests:** unit (`meFlow`, `meApi`, `meScreen`, the profile suites incl. an owner-shaped 14 + 4 fixture and a 60-entry mixed one, worker and route tests, the Privacy test); Playwright `seduh-my-seduh-id-live.spec.js` (`dev-identity`) and an `id-routing.spec.js` case. **Not run here:** both Playwright specs (no Docker or local Supabase on this machine); they are read-only against the real code paths and CI runs them.
-- **Owner decisions (2026-11-17, applied):** a team link is "verified" only when its membership is confirmed; the stats include self-reported entries, with the note; the Privacy wording stands as drafted.
-- **Reviews:** `ui-accessibility-reviewer`: 🔴 focus dropped when a focused control is disabled during a save (five instances, one class; fixed: `busy()` restores focus, the settings radios are never disabled and saves are queued), nits (h3 inside summary, role=alert on the delete question): not changed. `security-reviewer`: 🔴 the 429 branch of the code request would show only for a known address (fixed: any refusal but a connection failure is the same neutral answer, floor 700 to 1500 ms), nit Privacy wording about owner removal of a team link (fixed). `module-boundary-checker`: no boundary violation; 🔴 self-linked memberships feed the stats (owner decision above, caveat added to the note); nits: shared ordinal and team-result words (fixed), duplicated hint words with `claimFlow.js` (not changed). `test-auditor`: two Important test gaps (success branch of the answer-time floor; no email or phone in the record fixture): fixed, with a vacuous `waitFor` removed. `code-reviewer`: the same focus finding, plus nits (country reset after linking: fixed; buttons stuck after a failed reload: fixed; note wording: fixed; year ceiling: kept, the database decides). Round 2 (ui, security): security clean (nits: a timing floor is only as good as the mail send latency; the neutral message now also says to check spam); ui found 3 flaws in the first focus fix (redraw on failure, per-redraw queue, focus stolen back), fixed by saving in place with one screen-lifetime queue. Round 3 (ui): one narrow issue (a panel rebuilt during a pending save showed the older value), fixed with a test; **that last fix had no fourth review pass** (protocol stops at three rounds).
