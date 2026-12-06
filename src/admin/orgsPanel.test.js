@@ -127,7 +127,7 @@ describe('the list', () => {
     });
     expect(host.querySelector('h1').textContent).toBe('Organisations');
     expect(text()).toContain('Loading organisations…');
-    expect(callAdmin).toHaveBeenCalledTimes(1);
+    expect(callAdmin.mock.calls.filter(([name]) => name === 'admin_list_orgs')).toHaveLength(1);
     expect(callAdmin).toHaveBeenCalledWith('admin_list_orgs', undefined);
     answer(ok([orgRow()]));
     await flush();
@@ -233,7 +233,7 @@ describe('the list', () => {
     retry.click();
     retry.click();
     await flush();
-    expect(callAdmin).toHaveBeenCalledTimes(2);
+    expect(callAdmin.mock.calls.filter(([name]) => name === 'admin_list_orgs')).toHaveLength(2);
     expect(host.querySelector('li.adm-org')).not.toBeNull();
     expect(host.querySelector('.screen-feedback').textContent).toBe('');
   });
@@ -770,7 +770,7 @@ describe('moving inside the panel', () => {
     const { callAdmin } = mount({ admin_list_orgs: ok([orgRow()]) });
     await flush();
     await goto('#/audit');
-    expect(callAdmin).toHaveBeenCalledTimes(1);
+    expect(callAdmin.mock.calls.filter(([name]) => name === 'admin_list_orgs')).toHaveLength(1);
     expect(host.querySelector('h1').textContent).toBe('Organisations');
   });
 
@@ -788,7 +788,7 @@ describe('moving inside the panel', () => {
     await flush();
     expect(host.innerHTML).toBe(before);
     await goto(`#/orgs/${ID_A}`);
-    expect(callAdmin).toHaveBeenCalledTimes(1);
+    expect(callAdmin.mock.calls.filter(([name]) => name === 'admin_list_orgs')).toHaveLength(1);
     expect(host.innerHTML).toBe(before);
   });
 
@@ -798,7 +798,7 @@ describe('moving inside the panel', () => {
     await flush();
     expect(host.querySelector('h1').textContent).toBe('Organisations');
     await goto('#/orgs');
-    expect(callAdmin).toHaveBeenCalledTimes(1);
+    expect(callAdmin.mock.calls.filter(([name]) => name === 'admin_list_orgs')).toHaveLength(1);
   });
 
   it('mounting does not move focus by itself (the shell moves it to the heading when the panel opens)', async () => {
@@ -1281,5 +1281,67 @@ describe('leaving the organisations screen', () => {
     expect(host.innerHTML).not.toBe('');
     handle.unmount();
     expect(host.innerHTML).toBe('');
+  });
+});
+
+describe('the list: plan, status and last active (W3)', () => {
+  const row = (id, name, over = {}) => ({
+    org_id: id,
+    name,
+    slug: name.toLowerCase(),
+    created_at: '2026-01-01T00:00:00Z',
+    member_count: 1,
+    event_count: 2,
+    last_event_date: '2026-12-01',
+    ...over,
+  });
+  const A = '11111111-1111-4111-8111-111111111111';
+  const B = '22222222-2222-4222-8222-222222222222';
+
+  it('adds the plan, the status and the last active time, newest activity first, and filters by plan', async () => {
+    const recent = new Date(Date.now() - 3 * 3600000).toISOString();
+    const old = new Date(Date.now() - 60 * 86400000).toISOString();
+    mount({
+      admin_list_orgs: ok([row(A, 'Alpha'), row(B, 'Bravo')]),
+      admin_plan_orgs: ok([
+        { org_id: A, tier: 'community' },
+        { org_id: B, tier: 'annual' },
+      ]),
+      admin_org_activity: ok([
+        { org_id: A, last_active_at: old, live_now: false, people_count: 0, all_test: false },
+        { org_id: B, last_active_at: recent, live_now: true, people_count: 4, all_test: false },
+      ]),
+      admin_attention_list: ok([]),
+    });
+    await flush();
+    const cards = [...host.querySelectorAll('li.adm-org')];
+    expect(cards.map((c) => c.querySelector('.adm-org-name').textContent)).toEqual([
+      'Bravo',
+      'Alpha',
+    ]);
+    expect(cards[0].textContent).toContain('Annual');
+    expect(cards[0].textContent).toContain('Live now');
+    expect(cards[0].textContent).toContain('3 h ago');
+    expect(cards[1].textContent).toContain('Quiet 60 d');
+    const annual = [...host.querySelectorAll('.adm-filter button')].find((b) =>
+      b.textContent.startsWith('Annual'),
+    );
+    expect(annual.textContent).toBe('Annual 1');
+    annual.click();
+    expect(annual.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelectorAll('li.adm-org')).toHaveLength(1);
+  });
+
+  it('still draws the organisations when the extra reads fail', async () => {
+    mount({
+      admin_list_orgs: ok([row(A, 'Alpha')]),
+      admin_plan_orgs: { error: { hint: 'x' } },
+      admin_org_activity: { error: { hint: 'x' } },
+      admin_attention_list: { error: { hint: 'x' } },
+    });
+    await flush();
+    expect(host.querySelectorAll('li.adm-org')).toHaveLength(1);
+    expect(host.querySelector('.adm-filter')).toBeNull();
+    expect(host.textContent).not.toContain('Last active');
   });
 });

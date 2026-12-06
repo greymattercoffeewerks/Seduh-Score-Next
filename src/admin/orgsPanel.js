@@ -22,6 +22,16 @@ import { UUID } from './ids.js';
 import { auditItem } from './auditView.js';
 import { roleLabel } from './roles.js';
 import { addMemberSection, roleControl } from './memberActions.js';
+import { statusMark } from '../core/vocabulary.js';
+import { tierLabel } from './planFormat.js';
+import {
+  PLAN_FILTERS,
+  byLastActive,
+  filterByPlan,
+  lastActiveText,
+  orgStatus,
+  planCounts,
+} from './orgsTable.js';
 import { ask as askAdmin, mayTakeFocus as focusAllowed } from './panelRequest.js';
 const AUDIT_LIMIT = 20;
 
@@ -125,7 +135,7 @@ export function mountOrgsPanel(host, ctx) {
 
   // ---- the list ----
 
-  function orgCard(org) {
+  function orgCard(org, extra = {}) {
     const slugId = `adm-org-slug-${org.org_id}`;
     return el('li', { className: 'card adm-org' }, [
       // The link name is its description: two organisations may share a name, only the link name is unique.
@@ -135,6 +145,17 @@ export function mountOrgsPanel(host, ctx) {
       el('p', { className: 'adm-org-slug', text: 'Link name: ', id: slugId }, [
         el('code', { text: String(org.slug ?? '') }),
       ]),
+      ...(extra.status
+        ? [
+            el('p', { className: 'adm-org-state' }, [
+              ...(extra.tier
+                ? [el('span', { className: 'adm-role', text: tierLabel(extra.tier) })]
+                : []),
+              statusMark(extra.status.state, extra.status.label, { light: true }),
+              el('span', { className: 'adm-muted', text: `Last active: ${extra.lastActive}` }),
+            ]),
+          ]
+        : []),
       el('p', {
         className: 'adm-muted',
         text: `${plural(org.member_count, 'member')} · ${plural(org.event_count, 'event')} · last event ${formatDate(org.last_event_date)} · created ${formatDate(org.created_at)}`,
@@ -153,8 +174,17 @@ export function mountOrgsPanel(host, ctx) {
     if (focusHeading) title.focus();
     body.appendChild(el('p', { className: 'adm-muted', text: 'Loading organisations…' }));
 
-    const { data, error } = await ask('admin_list_orgs');
+    // The list is what matters; the plan, the activity and the windows-ending reads only add to it, so one that fails
+    // leaves its column out and does not hide the organisations.
+    const [{ data, error }, plans, activity, attention] = await Promise.all([
+      ask('admin_list_orgs'),
+      ask('admin_plan_orgs'),
+      ask('admin_org_activity'),
+      ask('admin_attention_list'),
+    ]);
     if (!isCurrent(mine)) return;
+    if (!error && [plans, activity, attention].some((r) => r.error && isGateRefusal(r.error)))
+      return stepAside();
     body.replaceChildren();
     if (error) {
       if (isGateRefusal(error)) return stepAside();
@@ -168,10 +198,77 @@ export function mountOrgsPanel(host, ctx) {
         status.textContent = 'There are no organisations yet.';
         return;
       }
-      body.append(
-        el('p', { className: 'adm-muted', text: plural(rows.length, 'organisation') }),
-        el('ul', { className: 'adm-org-list', attrs: { role: 'list' } }, rows.map(orgCard)),
-      );
+      const tierById = new Map();
+      if (!plans.error && Array.isArray(plans.data))
+        for (const p of plans.data) tierById.set(p.org_id, p.tier);
+      const actById = new Map();
+      if (!activity.error && Array.isArray(activity.data))
+        for (const a of activity.data) actById.set(a.org_id, a);
+      const ending = new Set();
+      if (!attention.error && Array.isArray(attention.data))
+        for (const item of attention.data)
+          if (item?.kind === 'window_ending' && typeof item.org_id === 'string')
+            ending.add(item.org_id);
+      const haveExtras = actById.size > 0;
+      const now = Date.now();
+      const extraOf = (org) =>
+        haveExtras
+          ? {
+              tier: tierById.get(org.org_id),
+              lastActive: lastActiveText(actById.get(org.org_id)?.last_active_at, now),
+              status: orgStatus(
+                {
+                  createdAt: org.created_at,
+                  eventCount: org.event_count,
+                  activity: actById.get(org.org_id),
+                  windowEnding: ending.has(org.org_id),
+                },
+                now,
+              ),
+            }
+          : {};
+      const ordered = haveExtras ? byLastActive(rows, (o) => actById.get(o.org_id)) : rows;
+      const tierOf = (o) => tierById.get(o.org_id);
+      const list = el('ul', { className: 'adm-org-list', attrs: { role: 'list' } });
+      const count = el('p', { className: 'adm-muted', attrs: { role: 'status' } });
+      let filter = 'all';
+      const draw = () => {
+        const shown = filterByPlan(ordered, filter, tierOf);
+        list.replaceChildren(...shown.map((o) => orgCard(o, extraOf(o))));
+        count.textContent =
+          filter === 'all'
+            ? plural(rows.length, 'organisation')
+            : `${shown.length} of ${plural(rows.length, 'organisation')}`;
+      };
+      const parts = [count];
+      if (tierById.size > 0) {
+        const counts = planCounts(rows, tierOf);
+        const buttons = PLAN_FILTERS.map(({ id, label }) => {
+          const b = el('button', {
+            className: 'btn btn-outline tap-target',
+            text: `${label} ${counts[id]}`,
+            attrs: { type: 'button', 'aria-pressed': String(id === filter) },
+          });
+          b.addEventListener('click', () => {
+            filter = id;
+            for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
+            draw();
+          });
+          return b;
+        });
+        parts.unshift(
+          el(
+            'div',
+            {
+              className: 'adm-filter',
+              attrs: { role: 'group', 'aria-label': 'Show organisations by plan' },
+            },
+            buttons,
+          ),
+        );
+      }
+      draw();
+      body.append(...parts, list);
       status.textContent = `${plural(rows.length, 'organisation')} loaded.`;
     } catch {
       // a row that is not what the function documents: say so rather than leave the page blank
