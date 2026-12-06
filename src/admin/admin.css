@@ -1030,7 +1030,15 @@
 }
 .adm-filter .btn[aria-pressed='true'] {
   background: var(--color-accent);
+  border-color: var(--color-accent);
   color: var(--color-accent-contrast);
+  font-weight: 700;
+}
+@media (forced-colors: active) {
+  .adm-filter .btn[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
 }
 .adm-org-state {
   display: flex;

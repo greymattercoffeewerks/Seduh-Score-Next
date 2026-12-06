@@ -45,7 +45,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 **Status: PR into `dev`, not released (Admin World ships together).** Each organisation card now shows its plan, one status word (Live now, Window ends soon, Test only, New, Quiet N d, else Active) and when it was last active, and the list is sorted by last activity with a plan filter (All, Annual, Per-event, Community, each with its count). Migration `20261209110000` adds one admin read, `admin_org_activity()`: per organisation an id, the latest change to any of its events, a live-now flag, a roster count and an all-test flag. No name, email or phone. The plan, activity and window reads only add to the list: if one fails its part is left out and the organisations still show. Not built: the "At cap" status (no signal yet) and the detail panel restyle (380px side panel, audience link, Change plan and Audit trail buttons).
 
 - **Tests.** pgTAP `103_admin_org_activity.sql` (gate matrix, shape, flags and counts for a fixture, no name or phone, no audit row), `050` and the adversarial list updated; `orgsTable.test.js`, `orgsPanel.test.js` (plan, status, filter, extra reads failing); `admin-console-orgs.spec.js` (plan and filter on the real page).
-- **Reviews:** (filled in below).
+- **Reviews:** `code-reviewer` clean (one pre-existing-style nit, none acted on); `security-reviewer` clean on the migration and pgTAP 103; `ui-accessibility-reviewer` one 🔴 (the pressed filter was shown by fill colour alone, lost in forced-colors mode), fixed with a bolder label, a border and a forced-colors outline.
 
 ---
 
