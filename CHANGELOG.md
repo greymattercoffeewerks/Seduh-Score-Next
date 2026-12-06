@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC: the dispute pack button, with the draw and the cut tie-break · no version yet · 2026-12-06
+
+**Status: PR into `dev`, not released.** The BTC event dashboard's Records card now offers **Download dispute pack** (it was "Download the record (JSON)"), with a line under it saying what is inside and that it names competitors. A rehearsal event's three files are named `TEST-<event>-…` (D9): the pack and the two scores CSVs. The read is allowed 30 s (the Cup Taster report's allowance), not the card's 10 s. `core/recordsCard.js` takes an optional `hint` and `timeoutMs` per record (format-agnostic).
+
+- **Database (new migration `20261210100000_dispute_pack_btc_draws.sql`).** `get_dispute_pack` also returns `btc.round_draws` (how each preliminary round was drawn: mode, seed, avoidance ticks, who) and `btc.seeding_tiebreaks` (rank and stated reason at the cut, who recorded), with counts; `pack_version` 1 to 2; the pack's `about` list says a re-record replaces the earlier decision (neither table is in the change log). Same SECURITY INVOKER function, same guard, grants untouched. Rollback: the body from `20261011140000` (with the null-org guard), verbatim.
+- **Tests.** pgTAP `021` (+7: a null org id, counts, this-event-only with sibling and other-org rows, seed, ranks and reasons, Cup Taster empty, other-org refusal, the limits line); unit tests for the card and the dashboard (label, hint, TEST name, 30 s).
+- **Cloud.** The migration must be applied to the cloud project after merge (merging deploys the frontend only). The button works before that, with the old shape.
+
+---
+
 ## Throwdown solo round: preview parity test and a clearer warning · no version · 2026-12-06
 
 **Status: PR into `dev`; one wording change in the plan card, no logic change.** `bracketPreview.test.js` now plays a real bracket (the existing reference, with the odd seat as a solo match as `app.td_advance` and `td_confirm_solo` treat it) for all three bye styles, 2 to 64 brewers and every setup. Nobody fails: rounds, matches, byes, solos, redemption groups and the 3rd place rule match exactly. Every solo fails: the real bracket is never bigger than the plan, rounds before the first solo are as planned, and that first solo round is flagged `solo_can_fail`. Three brewers with elimination: a failed solo leaves no Final.

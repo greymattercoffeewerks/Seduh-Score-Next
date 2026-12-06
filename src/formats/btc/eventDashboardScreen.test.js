@@ -365,16 +365,16 @@ describe('mountBtcEventDashboardScreen', () => {
   });
 
   describe('records card', () => {
-    it('offers the JSON record and the two scores CSVs, named for the event and the date', async () => {
+    it('offers the dispute pack and the two scores CSVs, named for the event and the date', async () => {
       await mount(root, {});
       const buttons = [...root.querySelectorAll('.ok-records button')];
       expect(buttons.map((b) => b.querySelector('.ok-records-label').textContent)).toEqual([
-        'Download the record (JSON)',
+        'Download dispute pack',
         'Download matches (CSV)',
         'Download cups (CSV)',
       ]);
       const files = buttons.map((b) => b.querySelector('.ok-records-file').textContent);
-      expect(files[0]).toBe('regional-bracket-record.json');
+      expect(files[0]).toBe('regional-bracket-dispute-pack.json');
       expect(files[1]).toMatch(/^regional-bracket-matches-\d{4}-\d{2}-\d{2}\.csv$/);
       expect(files[2]).toMatch(/^regional-bracket-cups-\d{4}-\d{2}-\d{2}\.csv$/);
     });
@@ -401,6 +401,21 @@ describe('mountBtcEventDashboardScreen', () => {
       );
     });
 
+    it('says in a line what the pack holds and who may see it', async () => {
+      await mount(root, {});
+      const hint = root.querySelector('.ok-records .ok-records-hint');
+      expect(hint.textContent).toMatch(/every score, draw and tie-break/);
+      expect(hint.textContent).toMatch(/only with the people involved/);
+    });
+
+    it('marks every file name of a rehearsal event, so none can pass for a real record', async () => {
+      await mount(root, { events: { data: { ...EVENT, is_test: true }, error: null } });
+      const file = root.querySelector('.ok-records .ok-records-file').textContent;
+      expect(file).toBe('TEST-regional-bracket-dispute-pack.json');
+      const csvs = [...root.querySelectorAll('.ok-records .ok-records-file')].slice(1);
+      expect(csvs.map((n) => n.textContent.startsWith('TEST-'))).toEqual([true, true]);
+    });
+
     it('builds the record through get_dispute_pack for this event', async () => {
       const calls = [];
       getDisputePack.mockImplementation(async (...args) => {
@@ -412,7 +427,10 @@ describe('mountBtcEventDashboardScreen', () => {
       await vi.waitFor(() => expect(calls).toHaveLength(1));
       expect(calls[0].slice(0, 2)).toEqual(['org1', 'ev1']);
       await vi.waitFor(() => expect(downloadJson).toHaveBeenCalledTimes(1));
-      expect(downloadJson.mock.calls[0]).toEqual(['regional-bracket-record.json', { ok: true }]);
+      expect(downloadJson.mock.calls[0]).toEqual([
+        'regional-bracket-dispute-pack.json',
+        { ok: true },
+      ]);
     });
   });
 
