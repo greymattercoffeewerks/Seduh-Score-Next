@@ -7,6 +7,19 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC: the committee's time rule at the cut, applied by the database · no version yet · 2026-12-06
+
+**Status: PR into `dev`, not released.** Teams level on points at the top-8 cut are now ordered by the database: the shortest sum of the round 1 and round 2 typed finish times goes through (committee rule, owner 2026-12-06). The organiser still confirms the cut.
+
+- **Database (`20261211100000_btc_cut_time_rule.sql`).** `btc_seeding_order` settles a level group itself when every team has exactly one valid M:SS time in each of rounds 1 and 2 and no two sums are equal. It adds `time_sum_secs` and `decided_by` (`time_rule`, `organiser`, or null). Derived live, nothing stored. A recorded organiser order still wins (the override). Equal sums, a missing or malformed time, or two times in one round leave the group unsettled, so the bracket still refuses and the organiser decides. `generate_btc_bracket` and `record_btc_seeding_tiebreak` are unchanged.
+- **Dispute pack (`20261211110000_dispute_pack_btc_seeding_order.sql`, built on #632's pack).** `btc.seeding_order` joins the pack (pack_version 3), so a cut settled by the rule is on record.
+- **Screens.** The cut card says "Settled by the committee rule" (and that the organiser can change it), says when equal combined times stop the rule, and the sign-off sheet names the rule.
+- **Tests.** pgTAP `102` (36 assertions, run on a scratch Postgres with a stand-in for pgTAP; CI runs the real one), `021` (version), vitest for the card and seeding reads. Not yet run: the e2e suite (owner's PC).
+- **Reviews:** `scoring-auditor` and `security-reviewer`/`schema-guardian` found nothing blocking; one nit fixed (tabs and newlines around a typed time now trimmed like the browser does).
+- **Cloud.** Both migrations must be applied to the cloud project after merge; apply `20261210100000` first.
+
+---
+
 ## BTC: the dispute pack button, with the draw and the cut tie-break · no version yet · 2026-12-06
 
 **Status: PR into `dev`, not released.** The BTC event dashboard's Records card now offers **Download dispute pack** (it was "Download the record (JSON)"), with a line under it saying what is inside and that it names competitors. A rehearsal event's three files are named `TEST-<event>-…` (D9): the pack and the two scores CSVs. The read is allowed 30 s (the Cup Taster report's allowance), not the card's 10 s. `core/recordsCard.js` takes an optional `hint` and `timeoutMs` per record (format-agnostic).

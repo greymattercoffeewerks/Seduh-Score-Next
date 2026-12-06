@@ -143,8 +143,8 @@ select set_config('app.change_reason', '', true);
 update ct_heat_entries set elapsed_secs = 310 where id = '00000000-0000-0000-0000-000000000a01';
 
 -- ---------- the pack holds the exact record ----------
-select is((get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e1') ->> 'pack_version')::int, 2,
-  'the pack is versioned (2: the BTC draws and cut tie-breaks joined it)');
+select is((get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e1') ->> 'pack_version')::int, 3,
+  'the pack is versioned (3: the BTC draws, cut tie-breaks and seed order joined it)');
 select is(get_dispute_pack('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e1') -> 'event' ->> 'name',
   'Real Event', 'it identifies the event');
 select is(

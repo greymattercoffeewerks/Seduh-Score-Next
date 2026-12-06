@@ -236,11 +236,22 @@ export function renderSeedingTies({
     return formNode;
   }
 
+  // True when the group is not settled although every team has a combined time: the sums are not all different.
+  function sameCombinedTime(group, times) {
+    if (group.resolved) return false;
+    const sums = groupTimeEvidence(group, times).teams.map((team) => team.sumSecs);
+    return sums.every((sum) => sum !== null) && new Set(sums).size < sums.length;
+  }
+
   function renderGroup(group) {
     const editing = form?.groupKey === group.key;
     const otherFormOpen = Boolean(form) && !editing;
+    // The database applies the committee's rule itself when every team in the group has both preliminary times and
+    // no two sums are equal: say so, and that the organiser can still record a different order.
     const status = group.resolved
-      ? `Ordered${group.reason ? `: ${group.reason}` : ''}`
+      ? group.decidedBy === 'time_rule'
+        ? 'Settled by the committee rule: the shortest combined preliminary time goes through. You can still record a different order.'
+        : `Ordered${group.reason ? `: ${group.reason}` : ''}`
       : 'Not ordered yet';
     const open = el('button', {
       className: 'btn btn-outline tap-target',
@@ -278,7 +289,12 @@ export function renderSeedingTies({
                 className: 'stage-meta',
                 text: `Every team here is at the ${formatDuration(maxTimeSecsForRound('preliminary'))} limit in both rounds, so the times cannot separate them. You decide.`,
               })
-            : null,
+            : sameCombinedTime(group, times)
+              ? el('p', {
+                  className: 'stage-meta',
+                  text: 'Two or more teams here have the same combined preliminary time, so the committee rule cannot separate them. You decide.',
+                })
+              : null,
         editing
           ? renderForm(group)
           : renderOrderList(group, group.teams, { editable: false, provisional: !group.resolved }),
