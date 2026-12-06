@@ -7,11 +7,11 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Throwdown solo round: preview parity test · no version (tests only) · 2026-12-06
+## Throwdown solo round: preview parity test and a clearer warning · no version · 2026-12-06
 
-**Status: PR into `dev`; no app change.** `bracketPreview.test.js` now plays a real bracket (the existing reference, with the odd seat as a solo match as `app.td_advance` and `td_confirm_solo` treat it) for all three bye styles, 2 to 64 brewers and every setup. Nobody fails: rounds, matches, byes, solos, redemption groups and the 3rd place rule match exactly. Every solo fails: the real bracket is never bigger than the plan, rounds before the first solo are as planned, and that first solo round is flagged `solo_can_fail`. Three brewers with elimination: a failed solo leaves no Final.
+**Status: PR into `dev`; one wording change in the plan card, no logic change.** `bracketPreview.test.js` now plays a real bracket (the existing reference, with the odd seat as a solo match as `app.td_advance` and `td_confirm_solo` treat it) for all three bye styles, 2 to 64 brewers and every setup. Nobody fails: rounds, matches, byes, solos, redemption groups and the 3rd place rule match exactly. Every solo fails: the real bracket is never bigger than the plan, rounds before the first solo are as planned, and that first solo round is flagged `solo_can_fail`. Three brewers with elimination: a failed solo leaves no Final.
 
-- **Known limit found, not changed:** after a failed solo the field can turn odd in a later round the plan shows as even (7 brewers, Round 2), so `solo_can_fail` names only the plan's own solo rounds. Wording or behaviour is the owner's call.
+- **Known limit, now stated in the warning (owner, 6 Dec):** after a failed solo the field can turn odd in a later round the plan shows as even (7 brewers, Round 2), so `solo_can_fail` names only the plan's own solo rounds. The warning's words (`bracketPreviewCard.js`) now say the numbers are the best case and what can change (byes, match count, 3rd place, no Final).
 - **Still owed:** the solo option in pgTAP `096` (needs Docker).
 - **Reviews:** test-only change; `test-auditor` not run in this cloud session. Unit tests, ESLint and Prettier pass; Playwright e2e and pgTAP not run (no Docker here).
 
