@@ -17,6 +17,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Throwdown solo round: preview parity test and a clearer warning · no version · 2026-12-06
+
+**Status: PR into `dev`; one wording change in the plan card, no logic change.** `bracketPreview.test.js` now plays a real bracket (the existing reference, with the odd seat as a solo match as `app.td_advance` and `td_confirm_solo` treat it) for all three bye styles, 2 to 64 brewers and every setup. Nobody fails: rounds, matches, byes, solos, redemption groups and the 3rd place rule match exactly. Every solo fails: the real bracket is never bigger than the plan, rounds before the first solo are as planned, and that first solo round is flagged `solo_can_fail`. Three brewers with elimination: a failed solo leaves no Final.
+
+- **Known limit, now stated in the warning (owner, 6 Dec):** after a failed solo the field can turn odd in a later round the plan shows as even (7 brewers, Round 2), so `solo_can_fail` names only the plan's own solo rounds. The warning's words (`bracketPreviewCard.js`) now say the numbers are the best case and what can change (byes, match count, 3rd place, no Final).
+- **Still owed:** the solo option in pgTAP `096` (needs Docker).
+- **Reviews:** test-only change; `test-auditor` not run in this cloud session. Unit tests, ESLint and Prettier pass; Playwright e2e and pgTAP not run (no Docker here).
+
+---
+
 ## Admin World: the World overview (W2) · no version yet · 2026-12-06
 
 **Status: PR into `dev`, not released (Admin World ships together).** A new first screen, `#/overview` ("The world, at a glance"): four figures (organisations with new-in-90-days and with-an-event-in-30; Seduh IDs; events running now by format with test events apart; how many things need the operator), "Needs your decision" (a Per-event window that closes within 24 hours, naming the organisation and linking to its plan; the Seduh ID feed queue and how long it has waited) and "Events run, by week" (last 12 weeks, as a table). The console now opens here. Migration `20261209100000` adds three admin reads, counts and ids only, no name, email or phone: `admin_world_summary()`, `admin_event_activity(p_weeks)`, `admin_attention_list()`. The page adds the organisation's NAME from the list it already reads. Not built yet: the sparklines, the cross-organisation share, the country counts, "Platform health", the "member never set a password" and "Community cap" queue items (the database has no signal for them), and rail chips.
