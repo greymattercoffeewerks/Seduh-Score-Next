@@ -70,7 +70,7 @@ _The BTC podium card and the knockout re-confirm-as-tie fix shipped; these were 
 - **The semifinal-tie refusal wording for the "loser" branch is untested.** Reaching it needs a final or third-place match to exist, which needs sf1 seeded.
 - **No podium on a live surface yet.** `derivePodium` is ready for T-BTC.3 and is meant to be reused unedited; that surface must carry its own `is_test` treatment (D9). **CLOSED (triage 2026-11-07):** the live payload assembler calls `derivePodium` for the projector and phone (src/formats/btc/liveSession.js:37, :215).
 - **A missing team in the roster shows "Unknown team" as a decided name** (`podium.js`'s `nameOf` fallback). If that can happen, it should be a visible "missing" state, not a name.
-- **BTC dispute-pack button is still missing.**
+- **BTC dispute-pack button: CLOSED 2026-12-06** (dashboard Records card, "Download dispute pack"; the pack now holds the round draws and cut tie-breaks, migration `20261210100000`). Still open: a re-record of a draw or tie-break replaces the earlier decision, and neither is in the change log (see the "recorded order" item below).
 
 ---
 

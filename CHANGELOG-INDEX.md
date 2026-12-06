@@ -288,3 +288,4 @@ One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most re
 - Seduh ID Layer 2, B3b: the claim screens and re-claim after undo · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
 - Seduh ID: the handle watch list (system words, impersonation, swear words) · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
 - Seduh ID Layer 2, C1: the person page · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
+- Seduh ID Layer 2, D-a: a person's own record, the backend · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
