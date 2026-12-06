@@ -2,6 +2,8 @@
 
 One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most recent entries are in [`CHANGELOG.md`](CHANGELOG.md).
 
+- Seduh ID Layer 2, C2: profile photos · 2026-11-17 → [`2026-11-H2-d`](docs/archive/changelog/2026-11-H2-d.md)
+- Seduh ID Layer 2, D-b: My Seduh ID, and the person page's record · 2026-11-17 → [`2026-11-H2-d`](docs/archive/changelog/2026-11-H2-d.md)
 - Seduh ID Layer 2, B3a: the claim backend (issue, redeem, #0001) · 2026-11-18 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
 - Seduh ID Layer 2, B2: record coverage (the feed reads full standings) · 2026-11-17 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
 - Seduh ID Layer 2, B1: the profile door `public_seduh_profile(handle)` · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
