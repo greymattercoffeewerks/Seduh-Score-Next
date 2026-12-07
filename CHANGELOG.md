@@ -9,7 +9,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## Admin World: the overview page head · 2026-12-07
 
-**Status: PR into `dev`, not released.** The World overview now opens with the prototype's page head: a mono date line above the title, with "Review identities" and "New organisation" together on the right, and the four figures sit in one bordered strip. No database change. Unit tests added (head, links). **Not run:** the admin e2e (Docker was not running); to run before merge.
+**Status: PR into `dev`, not released.** The World overview now opens with the prototype's page head: a mono date line above the title, with "Review identities" and "New organisation" together on the right, and the four figures sit in one bordered strip. No database change. Unit tests added (head, links). Admin e2e 73/73 locally. Reviewers: accessibility (3 nits, fixed: gap in the + label, wrapped actions aligned left below 640px, forced-colors dividers) and code-reviewer (clean).
 
 ## BTC: the committee's time rule at the cut, applied by the database · 4.43.0 · 2026-12-06
 

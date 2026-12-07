@@ -236,7 +236,7 @@ export function mountOverviewPanel(host, ctx) {
     'a',
     { className: 'btn btn-primary tap-target', attrs: { href: '#/new-org' } },
     [
-      el('span', { text: '+ ', attrs: { 'aria-hidden': 'true' } }),
+      el('span', { className: 'adm-btn-plus', text: '+', attrs: { 'aria-hidden': 'true' } }),
       document.createTextNode('New organisation'),
     ],
   );
