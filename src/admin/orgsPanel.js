@@ -172,9 +172,7 @@ export function mountOrgsPanel(host, ctx) {
     const status = announcer();
     const body = el('div', { className: 'adm-panel-body' });
     host.replaceChildren(
-      pageHead(TENANTS_EYEBROW, title, [
-        link('New organisation', '#/new-org', 'btn btn-primary'),
-      ]),
+      pageHead(TENANTS_EYEBROW, title, [link('New organisation', '#/new-org', 'btn btn-primary')]),
       feedback,
       status,
       body,
