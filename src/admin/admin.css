@@ -1087,6 +1087,11 @@
   color: var(--color-accent-contrast);
   font-weight: 700;
 }
+/* the shared outline button changes its fill on hover and press at a higher specificity; the selected one keeps its fill */
+.adm-filter .btn[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']),
+.adm-filter .btn[aria-pressed='true']:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--color-accent);
+}
 @media (forced-colors: active) {
   .adm-filter .btn[aria-pressed='true'] {
     outline: 3px solid Highlight;
@@ -1173,4 +1178,73 @@
 .adm-tier-count {
   margin: var(--space-1) 0;
   font-weight: var(--font-weight-semibold);
+}
+
+.adm-day {
+  margin-block-start: var(--space-4);
+}
+
+.adm-day-head {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* Admins and access (W6) */
+.adm-admins,
+.adm-checks {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-admin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.adm-admin-who {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.adm-admin-who p {
+  margin: 0;
+}
+
+.adm-admin-email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+  font-weight: var(--font-weight-semibold);
+}
+
+.adm-initials {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--tap-target-min);
+  block-size: var(--tap-target-min);
+  border-radius: var(--radius-full);
+  border: var(--border-hairline) solid var(--color-border-card);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.adm-gate-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-hairline) solid var(--color-border-card);
 }

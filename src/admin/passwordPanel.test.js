@@ -92,6 +92,7 @@ describe('U-1 the registry', () => {
       'plan',
       'seduh-id',
       'audit',
+      'admins',
       'password',
     ]);
     const entry = PANELS.find((p) => p.id === 'password');

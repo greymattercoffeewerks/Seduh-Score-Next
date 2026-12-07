@@ -23,7 +23,7 @@
 -- soft-deleted, removed-from-team, pw (in A and B, with a one-time-password flag), a blank-email account, and two
 -- live accounts differing only in case. Claims are set as JSON in request.jwt.claims; the sub is also set.
 begin;
-select plan(98);
+select plan(104);
 
 create schema t048;
 grant usage on schema t048 to anon, authenticated, service_role;
@@ -206,8 +206,8 @@ select is((select proargnames from pg_proc where oid = 'public.admin_list_orgs()
 select is((select proargnames from pg_proc where oid = 'public.admin_find_user(text)'::regprocedure),
   array['p_email', 'user_id', 'email', 'banned', 'deleted', 'org_count', 'must_change_password', 'needs_attestation'],
   'admin_find_user returns exactly: user_id, email, banned, deleted, org_count, must_change_password, needs_attestation');
-select is((select proargnames from pg_proc where oid = 'public.admin_list_audit(integer, bigint, uuid)'::regprocedure),
-  array['p_limit', 'p_before', 'p_org_id', 'id', 'at', 'actor_id', 'actor_email', 'action', 'target_org_id', 'target_org_slug',
+select is((select proargnames from pg_proc where oid = 'public.admin_list_audit(integer, bigint, uuid, text)'::regprocedure),
+  array['p_limit', 'p_before', 'p_org_id', 'p_category', 'id', 'at', 'actor_id', 'actor_email', 'action', 'target_org_id', 'target_org_slug',
         'target_user_id', 'target_user_email', 'detail'],
   'admin_list_audit returns exactly: id, at, actor_id, actor_email, action, target_org_id, target_org_slug, target_user_id, target_user_email, detail');
 select is((select pg_get_function_result('public.admin_org_detail(uuid)'::regprocedure)), 'jsonb',
@@ -422,6 +422,21 @@ select is((select count(*)::int from public.admin_list_audit()), 50, 'and the de
 select is((select count(*)::int from public.admin_list_audit(null)), 50, 'and an explicit null limit means the same default of 50');
 select is((select count(*)::int from public.admin_list_audit(100000, null, '00000000-0000-0000-0000-0000000c00a0')), 200,
   'the clamp holds with an org filter too (and that branch is the one that uses the per-org index)');
+-- the category filter is applied in SQL (W5): only the named prefixes, newest first, and the clamp and paging still hold
+select results_eq(
+  $$ select action from public.admin_list_audit(200, (select max(id) + 1 from t048.aid), null, 'organisations') where id in (select id from t048.aid) $$,
+  $$ values ('org.create'), ('org.create') $$, 'organisations: only org.* entries');
+select results_eq(
+  $$ select action from public.admin_list_audit(200, (select max(id) + 1 from t048.aid), null, 'members') where id in (select id from t048.aid) $$,
+  $$ values ('account.create'), ('member.role_set'), ('member.add') $$, 'members: member.* and account.* entries');
+select is((select count(*)::int from public.admin_list_audit(200, (select max(id) + 1 from t048.aid), null, 'plans') where id in (select id from t048.aid)), 0,
+  'plans: none of these fixture rows');
+select is((select count(*)::int from public.admin_list_audit(200, null, null, 'organisations') where action not like 'org.%'), 0,
+  'a category never returns an action outside its prefixes');
+select throws_ok($$ select * from public.admin_list_audit(50, null, null, 'everything') $$, '22023', null,
+  'an unknown category is refused');
+select is((select count(*)::int from public.admin_list_audit(50, null, '00000000-0000-0000-0000-0000000c00a0', 'plans')), 0,
+  'the category filter also holds with an org filter');
 reset role;
 
 select * from finish();
