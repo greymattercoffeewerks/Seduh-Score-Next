@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World W5: the Audit timeline and a category filter on the audit log · 2026-12-07
+
+**Status: PR into `dev`, not released; the migration is NOT pushed to the cloud.** The Audit log has the "Append-only" head, a filter (All, Organisations, Members, Identity, Plans) that is a SERVER argument, and a timeline grouped by Brunei day ("Today", "Yesterday", then the date). Migration `20261212100000` replaces `admin_list_audit(integer, bigint, uuid)` with a four-argument version (`p_category`; unknown value refused with hint `category_invalid`); pins updated in pgTAP `041`, `048` (6 new checks) and `050`; the adversarial list gained the category attacks. Database tests all pass, admin e2e 73/73, vitest 686. Reviews: security-reviewer clean, schema-guardian clean, code-reviewer clean, accessibility one important finding fixed (the selected filter button lost its fill on hover and press; this also corrects the Organisations list) and one forced-colors nit left (the focus ring and the selected mark look alike there). **Cloud push owed:** push `20261212100000` only on the owner's word.
+
 ## Admin World W4 (part 2): Plans screen head and plan cards · 2026-12-07
 
 **Status: in the same PR as the page head, not released.** The Plans screen has the "Entitlements" head and three plan cards (Community, Per-event, Annual) with how many organisations are on each, from the existing `admin_plan_orgs`. Admin e2e 73/73; reviews: code-reviewer clean, accessibility two nits fixed (card heading style, a token). **Not built:** the open per-event windows table with Extend (needs a new cross-organisation read), the "Plans & windows" rename (nav label and tests), Change password restyle.

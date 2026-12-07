@@ -1087,6 +1087,11 @@
   color: var(--color-accent-contrast);
   font-weight: 700;
 }
+/* the shared outline button changes its fill on hover and press at a higher specificity; the selected one keeps its fill */
+.adm-filter .btn[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']),
+.adm-filter .btn[aria-pressed='true']:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--color-accent);
+}
 @media (forced-colors: active) {
   .adm-filter .btn[aria-pressed='true'] {
     outline: 3px solid Highlight;
