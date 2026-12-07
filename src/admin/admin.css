@@ -1155,3 +1155,22 @@
     border: var(--border-hairline) solid CanvasText;
   }
 }
+
+.adm-tiers {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.adm-tier h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.adm-tier-count {
+  margin: var(--space-1) 0;
+  font-weight: var(--font-weight-semibold);
+}

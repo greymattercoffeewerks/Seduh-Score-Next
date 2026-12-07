@@ -13,6 +13,7 @@
 // panel listens for hash changes itself to move between its two views. Every request goes through
 // ctx.callAdmin, so a gate refusal (second factor stale, session ended) sends the whole console back through
 // the access check instead of showing up here as an error.
+import { pageHead, TENANTS_EYEBROW } from './pageHead.js';
 import { el, setBusyDisabled } from '../core/dom.js';
 import { describeAdminError } from './adminErrors.js';
 import { isGateRefusal, SLOW_MESSAGE } from './gate.js';
@@ -170,7 +171,12 @@ export function mountOrgsPanel(host, ctx) {
     const feedback = feedbackRegion();
     const status = announcer();
     const body = el('div', { className: 'adm-panel-body' });
-    host.replaceChildren(title, feedback, status, body);
+    host.replaceChildren(
+      pageHead(TENANTS_EYEBROW, title, [link('New organisation', '#/new-org', 'btn btn-primary')]),
+      feedback,
+      status,
+      body,
+    );
     if (focusHeading) title.focus();
     body.appendChild(el('p', { className: 'adm-muted', text: 'Loading organisations…' }));
 
@@ -361,7 +367,14 @@ export function mountOrgsPanel(host, ctx) {
     const feedback = feedbackRegion();
     const status = announcer();
     const body = el('div', { className: 'adm-panel-body' });
-    host.replaceChildren(backLink(), title, feedback, status, body);
+    const planLink = link('Change plan', `#/plan/${id}`, 'btn btn-outline');
+    host.replaceChildren(
+      backLink(),
+      pageHead(TENANTS_EYEBROW, title, [planLink]),
+      feedback,
+      status,
+      body,
+    );
     // After a change the heading is focused once the page is drawn again (not while it still says "Organisation"),
     // so what is read is the organisation's name and the notice, once.
     if (focusHeading && !notice) title.focus();
@@ -376,6 +389,8 @@ export function mountOrgsPanel(host, ctx) {
     body.replaceChildren();
     if (detail.error) {
       if (isGateRefusal(detail.error)) return stepAside();
+      // no plan link for an organisation that could not be read (or does not exist)
+      planLink.remove();
       showFailure(
         body,
         feedback,
@@ -422,6 +437,10 @@ export function mountOrgsPanel(host, ctx) {
           el('h2', { text: 'Recent changes' }),
           changes,
         ]),
+        el('p', {
+          className: 'adm-muted',
+          text: 'You can attach people to this organisation. You cannot open its events or scores.',
+        }),
       );
       // After a change the notice is what is said; "<name> loaded." on top of it would say the same thing twice.
       if (notice) {

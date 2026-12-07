@@ -18,6 +18,7 @@ import { el, setBusyDisabled } from '../core/dom.js';
 import { ADMIN_ERROR_COPY, describeAdminError } from './adminErrors.js';
 import { isGateRefusal, SLOW_MESSAGE } from './gate.js';
 import { plural } from './format.js';
+import { pageHead, TENANTS_EYEBROW } from './pageHead.js';
 import { feedbackRegion, setFeedback } from './screenParts.js';
 import { adminPasswordCard } from './passwordCard.js';
 import { UUID } from './ids.js';
@@ -599,7 +600,7 @@ export function mountCreateOrgPanel(host, ctx) {
       feedback.appendChild(button);
     }
 
-    host.append(title, feedback, progress, form);
+    host.append(pageHead(TENANTS_EYEBROW, title), feedback, progress, form);
     if (focusHeading) title.focus();
   }
 
