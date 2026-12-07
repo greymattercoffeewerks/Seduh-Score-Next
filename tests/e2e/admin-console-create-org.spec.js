@@ -54,7 +54,7 @@ async function openNewOrganisation(page, { secret, enrolFirst = false, admin }) 
     await expect(heading(page)).toHaveText('Verify it is you');
     await page.locator('[data-field="code"]').fill(await nextCode(secret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
   }
   await openRail(page);
   await page.locator('nav').getByRole('link', { name: 'New organisation' }).click();

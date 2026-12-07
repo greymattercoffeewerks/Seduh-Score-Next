@@ -198,8 +198,8 @@ describe('after sign-in', () => {
     await type(root, 'code', '123456');
     await submit(root);
     await flush();
-    expect(root.querySelector('header').textContent).toContain('ops@example.test');
-    expect(root.querySelector('header').textContent).toContain('Verified (AAL2)');
+    expect(root.querySelector('.adm-rail').textContent).toContain('ops@example.test');
+    expect(root.querySelector('.adm-rail').textContent).toContain('Verified (AAL2)');
     expect(root.querySelector('nav a[aria-current="page"]').textContent).toBe('World overview');
     expect(client.auth.mfa.challengeAndVerify).toHaveBeenCalledWith({
       factorId: 'factor-1',

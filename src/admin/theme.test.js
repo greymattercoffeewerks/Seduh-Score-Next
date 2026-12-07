@@ -65,7 +65,7 @@ describe('theme', () => {
     const store = memory();
     applySurface(root, 'paper');
     const button = themeButton({ root, storage: store });
-    expect(button.textContent).toBe('Dark');
+    expect(button.getAttribute('aria-label')).toBe('Dark mode');
     expect(button.getAttribute('aria-pressed')).toBe('false');
     button.click();
     expect(root.getAttribute('data-surface')).toBe('stage');

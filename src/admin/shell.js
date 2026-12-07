@@ -106,6 +106,10 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
     ]),
     nav,
     el('div', { className: 'adm-rail-foot' }, [
+      el('div', { className: 'adm-who' }, [
+        el('span', { className: 'adm-who-email', text: email }),
+        statusMark('done', 'Verified (AAL2)', { className: 'adm-badge' }),
+      ]),
       el('div', { className: 'adm-actions' }, [
         signOutButton('Sign out', () => onSignOut()),
         signOutButton('Sign out everywhere', () => onSignOutEverywhere()),
@@ -123,10 +127,6 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
   const search = ctx?.callAdmin ? mountSearch({ ctx }) : null;
 
   const header = el('header', { className: 'adm-bar' }, [
-    el('div', { className: 'adm-who' }, [
-      el('span', { className: 'adm-who-email', text: email }),
-      statusMark('done', 'Verified (AAL2)', { className: 'adm-badge' }),
-    ]),
     ...(search ? [search.node] : []),
     el('div', { className: 'adm-bar-tools' }, [
       ...(ring ? [ring.node] : []),
