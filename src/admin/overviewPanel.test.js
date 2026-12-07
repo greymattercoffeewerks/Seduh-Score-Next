@@ -132,6 +132,19 @@ describe('the screen', () => {
       'admin_world_summary',
     ]);
   });
+  it('has a page head with the date, a Review identities link and a New organisation link', async () => {
+    mount();
+    await flush();
+    const head = host.querySelector('.adm-head');
+    expect(head).not.toBeNull();
+    expect(head.querySelector('.adm-eyebrow').textContent).toContain('BNT');
+    expect(head.querySelector('h1').textContent).toBe('The world, at a glance');
+    const review = head.querySelector('a[href="#/seduh-id"]');
+    expect(review.textContent).toBe('Review identities');
+    const create = head.querySelector('a[href="#/new-org"]');
+    expect(create.textContent).toContain('New organisation');
+    expect(create.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
   it('says so when nothing needs the operator', async () => {
     mount({ admin_attention_list: { data: [], error: null } });
     await flush();
