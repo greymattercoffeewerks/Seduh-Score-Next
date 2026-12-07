@@ -166,6 +166,11 @@ describe('Behind the Seduh: the reader', () => {
   });
 
   it('keyboard focus survives the rebuild: a chapter button keeps it, older moves it to the heading', () => {
+    // A new place starts with one chapter, so open the first cycle that has two.
+    for (const cycle of root.querySelectorAll('a.bts-cycle')) {
+      if (root.querySelectorAll('.bts-ch').length >= 2) break;
+      cycle.click();
+    }
     const second = root.querySelectorAll('.bts-ch')[1];
     const id = second.dataset.chapter;
     second.focus();

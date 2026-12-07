@@ -1,24 +1,21 @@
 # Status — read this first
 
-_As of 2026-12-06, app version 4.43.0, nameplate Kiarong. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-07, app version 5.0.0, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
+- **Admin World console** (5.0.0, Menglait): W1 to W6 live; migrations `20261212100000` and `20261212110000` in the cloud. W7, W8 and polish paused to next week. Owed: phone, wide screen and screen reader checks.
 - **BTC avoid same-country draws** (4.41.0, #615, #616): migration `20261206100000` is in the cloud.
 - **BTC guided tours** (4.40.0, #611): first-visit tours on BTC setup and dashboard. Owed: 360px.
-- **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and its audit row. **Admin queue and People tidy-up** (4.36.0): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
+- **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and its audit row. **Admin queue and People tidy-up** (4.36.0, reviews incomplete): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
 - **Throwdown bracket preview** (4.34.0, live; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
-- **Throwdown redemption (TD.3)** (4.33.0, live).
-- **Share result to a story** (4.32.0, live): Results page Share button. Owed: phone check.
-- **Phone results** (4.31.1), **left menu** (4.31.0) and **demo people** (4.31.0) are live.
+- **Throwdown redemption** (4.33.0), **story share** (4.32.0, phone check owed), **phone results**, **left menu** and **demo people** (4.31.x) are live.
 - **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. Owed: solo preview parity in pgTAP 096.
 - **BTC demo v2** (4.42.0, #619): 20 teams; migration in the cloud.
 - **Demo data** (4.38.0): Cup Taster and Throwdown Load/Clear; migration in the cloud.
 - **Results note** (4.42.0, #623): migration `20261208100000` owed.
-- **Open:** 4.36.0 reviews incomplete (CHANGELOG).
-- **BTC night dashboard, Phase 1** (4.30.0): night switch, Needs you, run strip, draft standings.
-- **Petrol Figma review fixes** (4.29.0): live; venue check dropped (covered by Throwdown).
+- **BTC night dashboard, Phase 1** (4.30.0) and **Petrol Figma fixes** (4.29.0) are live.
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is not started.
 - **Tenancy** (many organisations, one database) done 2026-10-14. **Admin console** live in the cloud since 2026-10-17.
 - **Gating:** three keys enforced for the Brunei organisation since 2026-11-02 (`cup_taster_participants`, `events_open`,

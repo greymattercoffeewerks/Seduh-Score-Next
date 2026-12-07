@@ -7,23 +7,29 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Admin World W6: Admins and access · 2026-12-07
+## Release 5.0.0, Menglait: the Admin World console · 5.0.0 · 2026-12-07
+
+**Major, and the place moves from Kiarong to Menglait** (owner decision 2026-11-26: Admin World is a relaunch of the operator's side and takes 5.0.0 and Menglait ahead of Liga Seduh). Ships stages W1 to W6 (W7, W8 and polish follow as minors). `src/core/version.js` `NAMEPLATE` is Menglait; `docs/versioning.md` has the place row; the Behind the Seduh page gets a Menglait cycle with its first chapter ("The operator's side, rebuilt"), the scoreboard on v5.0.0 and Kiarong marked Shipped. Cloud migrations `20261212100000_admin_list_audit_category` and `20261212110000_admin_list_admins` are pushed just before the merge.
+
+---
+
+## Admin World W6: Admins and access · 5.0.0 · 2026-12-07
 
 **Status: PR into `dev`, not released; the migration is NOT pushed to the cloud.** New screen `#/admins` (`adminsPanel.js`, Oversight section): the platform admins (email, "You" for the caller, when the authenticator was enrolled, and "aal2 · active", "No authenticator" or "Login disabled"), then the four checks every admin action needs, with the TOTP minutes left counted from the token like the ring. Read only: adding or removing an admin stays owner SQL. Migration `20261212110000` adds `admin_list_admins()` (four fields, no id, factor id or secret; pgTAP `104`, pinned in `050`, in the adversarial list and the leak list). Database tests all pass, vitest 694, admin e2e 74/74 (new `admin-console-admins.spec.js` at 360px). Reviews: security-reviewer clean, schema-guardian clean (rollback run), code-reviewer one nit fixed (the TOTP check now counts down), accessibility one important (focus after a successful Retry) and one nit (a class name that would have restyled the form checkboxes) both fixed. **Cloud push owed** on the owner's word.
 
-## Admin World W5: the Audit timeline and a category filter on the audit log · 2026-12-07
+## Admin World W5: the Audit timeline and a category filter on the audit log · 5.0.0 · 2026-12-07
 
 **Status: PR into `dev`, not released; the migration is NOT pushed to the cloud.** The Audit log has the "Append-only" head, a filter (All, Organisations, Members, Identity, Plans) that is a SERVER argument, and a timeline grouped by Brunei day ("Today", "Yesterday", then the date). Migration `20261212100000` replaces `admin_list_audit(integer, bigint, uuid)` with a four-argument version (`p_category`; unknown value refused with hint `category_invalid`); pins updated in pgTAP `041`, `048` (6 new checks) and `050`; the adversarial list gained the category attacks. Database tests all pass, admin e2e 73/73, vitest 686. Reviews: security-reviewer clean, schema-guardian clean, code-reviewer clean, accessibility one important finding fixed (the selected filter button lost its fill on hover and press; this also corrects the Organisations list) and one forced-colors nit left (the focus ring and the selected mark look alike there). **Cloud push owed:** push `20261212100000` only on the owner's word.
 
-## Admin World W4 (part 2): Plans screen head and plan cards · 2026-12-07
+## Admin World W4 (part 2): Plans screen head and plan cards · 5.0.0 · 2026-12-07
 
 **Status: in the same PR as the page head, not released.** The Plans screen has the "Entitlements" head and three plan cards (Community, Per-event, Annual) with how many organisations are on each, from the existing `admin_plan_orgs`. Admin e2e 73/73; reviews: code-reviewer clean, accessibility two nits fixed (card heading style, a token). **Not built:** the open per-event windows table with Extend (needs a new cross-organisation read), the "Plans & windows" rename (nav label and tests), Change password restyle.
 
-## Admin World W4 (part): shared page head on Organisations and New organisation · 2026-12-07
+## Admin World W4 (part): shared page head on Organisations and New organisation · 5.0.0 · 2026-12-07
 
 **Status: PR into `dev`, not released.** A small shared `pageHead.js` (eyebrow, title, actions) now heads the Organisations list ("New organisation"), an organisation's detail ("Change plan", plus the closing "you cannot open its events or scores" note) and New organisation. No database change. Admin e2e 73/73. Reviews: accessibility (clean at the 360px reading; one nit, the Change plan link showing for an organisation that could not be read, fixed), code-reviewer (clean). **Still to do in W4:** Plans & windows restyle and Change password (it moves to the rail footer menu later).
 
-## Admin World: the overview page head · 2026-12-07
+## Admin World: the overview page head · 5.0.0 · 2026-12-07
 
 **Status: PR into `dev`, not released.** The World overview now opens with the prototype's page head: a mono date line above the title, with "Review identities" and "New organisation" together on the right, and the four figures sit in one bordered strip. No database change. Unit tests added (head, links). Admin e2e 73/73 locally. Reviewers: accessibility (3 nits, fixed: gap in the + label, wrapped actions aligned left below 640px, forced-colors dividers) and code-reviewer (clean).
 
