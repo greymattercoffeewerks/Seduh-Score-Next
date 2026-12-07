@@ -82,10 +82,15 @@ export function mountAdminsPanel(host, ctx) {
 
   async function drawChecks() {
     let minutes = null;
+    let warn = false;
     try {
       const { data } = (await ctx.client?.auth?.getSession?.()) ?? {};
       const start = totpStartMs(data?.session?.access_token ?? null);
-      if (start !== null) minutes = windowState(start, Date.now()).minutes;
+      if (start !== null) {
+        const state = windowState(start, Date.now());
+        minutes = state.minutes;
+        warn = state.warn || state.over;
+      }
     } catch {
       minutes = null;
     }
@@ -99,7 +104,7 @@ export function mountAdminsPanel(host, ctx) {
         'TOTP within 60 minutes',
         minutes === null
           ? statusMark('attention', 'Unknown', { light: true })
-          : statusMark(minutes <= 5 ? 'attention' : 'done', `${plural(minutes, 'minute')} left`, {
+          : statusMark(warn ? 'attention' : 'done', `${plural(minutes, 'minute')} left`, {
               light: true,
             }),
       ),
@@ -167,11 +172,14 @@ export function mountAdminsPanel(host, ctx) {
   }
 
   drawChecks();
+  // counted down like the ring in the top bar (a minute is the finest the words show)
+  const timer = setInterval(drawChecks, 30000);
   load();
 
   return {
     unmount() {
       disposed = true;
+      clearInterval(timer);
       host.replaceChildren();
     },
   };
