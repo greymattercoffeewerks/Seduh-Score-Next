@@ -33,7 +33,7 @@ test.describe('the admin console: Change password (real page, real local Supabas
     await expect(heading(page)).toHaveText('Verify it is you');
     await page.locator('[data-field="code"]').fill(await nextCode(secret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
   }
 
   async function fillForm(page, { current, next, confirmation = next }) {
@@ -139,12 +139,12 @@ test.describe('the admin console: Change password (real page, real local Supabas
     await expect(heading(page)).toHaveText('Password changed');
     await expect(page.locator('main')).toContainText('your other sessions were signed out');
     // A3: this session is still ready: the header says so and an admin function still answers
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
     await openRail(page);
     await page.getByRole('link', { name: 'Audit log' }).click();
     await expect(page.locator('h1')).toHaveText('Audit log');
     await page.reload();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
     const old = password;
     password = NEW_1;
     // the old password no longer signs in; the new one does
@@ -186,7 +186,7 @@ test.describe('the admin console: Change password (real page, real local Supabas
       // the first stays ready and can still call an admin function
       await openRail(first);
       await first.getByRole('link', { name: 'Organisations' }).click();
-      await expect(first.locator('header')).toContainText('Verified (AAL2)');
+      await expect(first.locator('.adm-rail')).toContainText('Verified (AAL2)');
       await expect(first.locator('main h1')).toBeVisible();
       await openRail(first);
       await first.getByRole('link', { name: 'Audit log' }).click();

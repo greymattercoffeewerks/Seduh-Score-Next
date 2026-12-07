@@ -46,6 +46,7 @@ const ADMIN_FUNCTIONS = {
   admin_org_detail: (w) => ({ p_org_id: w.a.orgId }),
   admin_find_user: (w) => ({ p_email: w.lone.email }),
   admin_list_audit: () => ({}),
+  admin_list_admins: () => ({}),
   admin_create_org: (w) => ({
     p_name: 'Attack',
     p_slug: `adv-${w.tag}-c`,
@@ -80,6 +81,8 @@ const ADMIN_FUNCTIONS = {
   admin_world_summary: () => ({}),
   admin_event_activity: () => ({ p_weeks: 12 }),
   admin_attention_list: () => ({}),
+  // The Organisations table's activity columns (counts and flags only)
+  admin_org_activity: () => ({}),
   admin_seduh_feed_reject: (w) => ({ p_result_id: w.a.orgId }),
   admin_seduh_feed_approve: (w) => ({
     p_result_id: w.a.orgId,
@@ -563,6 +566,22 @@ test.describe('the admin surface under attack (HTTP, real local stack)', () => {
     refused(
       await rpc('admin_org_detail', { p_org_id: unknown }, { token: adminAal2 }),
       invalid('org_not_found', 'org_detail unknown org'),
+    );
+    // the audit category is one of four words (a pattern or a prefix is refused, never matched)
+    for (const category of ['everything', 'org.%', "' or 1=1 --", 'ORGANISATIONS']) {
+      refused(
+        await rpc('admin_list_audit', { p_limit: 5, p_category: category }, { token: adminAal2 }),
+        invalid('category_invalid', `audit category ${category}`),
+      );
+    }
+    const planAudit = await rpc(
+      'admin_list_audit',
+      { p_limit: 200, p_category: 'plans' },
+      { token: adminAal2 },
+    );
+    expect(planAudit.status).toBe(200);
+    expect(planAudit.body.every((row) => /^(grant|payment|gating|event)./.test(row.action))).toBe(
+      true,
     );
     refused(
       await rpc(

@@ -26,7 +26,7 @@ async function openDetail(page, { admin, tenant, secret, enrolFirst = false }) {
     await expect(heading(page)).toHaveText('Verify it is you');
     await page.locator('[data-field="code"]').fill(await nextCode(secret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
   }
   await page.goto(`/admin/#/orgs/${tenant.orgId}`);
   await expect(heading(page)).toHaveText(tenant.orgName);
@@ -182,7 +182,7 @@ test.describe('Members and the Audit log (real page, real local Supabase)', () =
     await expect(heading(page)).toHaveText('Verify it is you');
     await page.locator('[data-field="code"]').fill(await nextCode(secret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
     await page.goto(`/admin/#/orgs/${other.orgId}`);
     await expect(heading(page)).toHaveText(other.orgName);
     // `other` has its owner and one organiser: the owner is the ONLY owner (this test needs the enrolment made in the

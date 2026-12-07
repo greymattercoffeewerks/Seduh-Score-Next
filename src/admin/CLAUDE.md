@@ -144,8 +144,7 @@ through `ctx.callFunction`) or an EXISTING account (`admin_find_user`, then a co
 
 The console frame is the app-wide left rail (adopted 27 Nov from the PDS night concept), petrol on both surfaces:
 brand lockup and "Admin" tag, the navigation (built from `panels.js`, unchanged), then Sign out and Sign out everywhere
-and the sign-out feedback line at the foot. The top bar (`<header class="adm-bar">`) holds who is signed in, the
-"Verified (AAL2)" mark and, below 861px, the Menu button. Rules that hold:
+and the sign-out feedback line at the foot, above them who is signed in with the "Verified (AAL2)" mark (moved here from the top bar on 2026-12-06 to match the prototype). The top bar (`<header class="adm-bar">`) holds the search and the tools, and below 861px the Menu button. Rules that hold:
 
 - **From 861px the rail is beside the page; below it the same rail is a drawer** (260px at most, never wider than the
   screen minus 4.5rem, so the Menu button stays in view and nothing scrolls sideways at 360px). Closed, it is
@@ -156,14 +155,17 @@ and the sign-out feedback line at the foot. The top bar (`<header class="adm-bar
 - **Playwright at 360px must open the drawer before clicking in the rail:** `tests/e2e/support/adminRail.js`
   `openRail(page)`. `expectFitsAndTappable` waits for a closed drawer to finish leaving first.
 - **Sections (W2 nav, 2026-12-05).** Each `panels.js` entry has a `group`; the shell draws one labelled `role="group"` per section (Platform, Oversight, Account), in the order the first panel of each appears (`panels.test.js` keeps sections contiguous and requires a group on every panel). A panel with no group is drawn above the sections. Chips and moving Change password to the footer menu are later stages.
+- **The Organisations list (W3, 2026-12-06; `orgsPanel.js` + `orgsTable.js`).** Beside `admin_list_orgs` the list reads `admin_plan_orgs`, `admin_org_activity` (migration `20261209110000`, pgTAP `103`; id, last active, live-now, roster COUNT, all-test, no name or phone) and the window rows of `admin_attention_list`, in parallel; a failed extra leaves its part out, never the list. Status order and wording live in `orgsTable.js` `orgStatus`; an unknown state would throw in `statusMark`, so a new status needs a vocabulary state.
+- **Page head (W4, 2026-12-07; `pageHead.js`).** `pageHead(eyebrow, h1, actions)` is the shared head (eyebrow, title, actions on the right); the caller keeps focus on the h1. Used by the Organisations list and detail and New organisation; the overview builds the same classes itself.
+- **The Audit timeline (W5, 2026-12-07; `auditPanel.js`, migration `20261212100000`).** The filter is `p_category` on `admin_list_audit` (organisations = `org.*`; members = `member.*`, `account.*`; identity = `seduh_feed.*`, `identity.*`, `dispute.*`, `privacy.*`; plans = `grant.*`, `payment.*`, `gating.*`, `event.*`), applied in SQL so paging keeps working; an action under another prefix shows only under All. A change of filter bumps a generation so an answer for the filter just left is dropped. Days are Brunei days (`dayKey`, `dayLabel`) and one day continues across pages. A new audit action under a new prefix needs a place in the migration's CASE.
+- **Admins and access (W6, 2026-12-07; `adminsPanel.js`, route `#/admins`, migration `20261212110000`, pgTAP `104`).** Read only: `admin_list_admins()` returns email, is_caller, factor_enrolled_at (oldest VERIFIED TOTP) and login_active, nothing else. The four checks restate the database gate; the panel is only drawn while the gate is `ready`, so three read Pass and the TOTP one counts down from the token (information only, like the ring). Adding or removing an admin stays owner SQL.
 - **The World overview (W2, 2026-12-06; `overviewPanel.js`, route `#/overview`, the first panel so the console opens on it).** Draws three COUNTS-ONLY reads (`admin_world_summary`, `admin_event_activity`, `admin_attention_list`, migration `20261209100000`, pgTAP `101`) plus organisation NAMES from `admin_list_orgs` (a failed list falls back to "an organisation"). Each answer is validated before anything is drawn (`readSummary`, `readActivity`, `readAttention`); an unknown attention kind is left out. A new attention kind is a database change plus a reader and a row here; the page never shows an event name, person, phone or email (D-A4). Not built: sparklines, cross-organisation share, countries, Platform health, rail chips.
 - Not in W1a (later Admin World stages, spec `WORLD-CONSOLE-SPEC-DRAFT.md`, local only): grouped navigation with chips, moving Change password into
   the rail footer menu, and the World overview.
 
 ## The top bar (Admin World W1b, 2026-12-04; `search.js`, `mfaRing.js` + `mfaClock.js`, `environmentTag.js`, `theme.js` + `themeButton.js`)
 
-The top bar carries, left to right: who is signed in, the search, then the second-factor ring, the environment tag, the
-Dark button and (below 861px) Menu. Each is a small module the shell mounts; a shell given no `ctx.client` or
+The top bar is one row (2026-12-06, matching the prototype): the search (with its magnifier and "/" hint inside the field), then the second-factor ring, the environment tag, the light/dark icon button (named "Dark mode", `aria-pressed`) and (below 861px) Menu. Each is a small module the shell mounts; a shell given no `ctx.client` or
 `ctx.callAdmin` (a test of the frame alone) simply has no ring or search. Rules that hold:
 
 - **Search finds, it does not enumerate.** Organisations by name or link name from the list `admin_list_orgs` returns (asked

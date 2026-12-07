@@ -20,6 +20,7 @@ import { mountAuditPanel } from './auditPanel.js';
 import { mountPlanPanel } from './planPanel.js';
 import { mountSeduhIdPanel } from './seduhIdPanel.js';
 import { mountPasswordPanel } from './passwordPanel.js';
+import { mountAdminsPanel } from './adminsPanel.js';
 
 export const PANELS = Object.freeze([
   Object.freeze({
@@ -63,6 +64,13 @@ export const PANELS = Object.freeze([
     label: 'Audit log',
     route: 'audit',
     mount: mountAuditPanel,
+  }),
+  Object.freeze({
+    id: 'admins',
+    group: 'Oversight',
+    label: 'Admins and access',
+    route: 'admins',
+    mount: mountAdminsPanel,
   }),
   Object.freeze({
     id: 'password',

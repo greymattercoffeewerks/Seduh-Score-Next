@@ -37,7 +37,11 @@
 // it to v3.6.6 before anyone noticed. The bump catches the number up; it changes no feature. ROADMAP.md had
 // reserved Kiarong for "whichever of Throwdown/Liga Seduh ships 3rd". bts/index.html's btsPage.test.js now fails
 // when that page's current place or major version disagrees with this file.
+//
+// Kiarong -> Menglait, 2026-12-07 (v5.0.0): the Admin World console, a relaunch of the operator's side (owner
+// decision 2026-11-26: it bumps a major). Menglait had been planned for Liga Seduh; the same decision gave 5.0.0
+// and Menglait to whichever shipped first, so Liga Seduh takes the next major and the next unused place.
 import pkg from '../../package.json';
 
 export const APP_VERSION = pkg.version;
-export const NAMEPLATE = 'Kiarong';
+export const NAMEPLATE = 'Menglait';

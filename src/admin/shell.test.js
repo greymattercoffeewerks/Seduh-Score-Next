@@ -243,13 +243,13 @@ describe('the shell', () => {
     const rail = () => root.querySelector('#adm-rail');
     const menu = () => root.querySelector('.adm-menu-toggle');
 
-    it('keeps the navigation and both sign-outs in the rail, and who is signed in in the top bar', () => {
+    it('keeps the navigation and both sign-outs in the rail, and who is signed in at the foot of the rail', () => {
       open([panel('orgs'), panel('audit')]);
       expect(rail().querySelector('nav')).not.toBeNull();
       const names = [...rail().querySelectorAll('button')].map((b) => b.textContent);
       expect(names).toEqual(['Sign out', 'Sign out everywhere']);
-      expect(root.querySelector('header').textContent).toContain('ops@example.test');
-      expect(root.querySelector('header').textContent).toContain('Verified (AAL2)');
+      expect(root.querySelector('.adm-rail').textContent).toContain('ops@example.test');
+      expect(root.querySelector('.adm-rail').textContent).toContain('Verified (AAL2)');
     });
 
     it('starts closed; Menu opens it (focus goes to the current screen) and Escape closes it, focus back on Menu', () => {

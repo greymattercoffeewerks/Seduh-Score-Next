@@ -70,6 +70,18 @@ const TIER_SUMMARIES = Object.freeze({
   annual: 'Everything, for the whole year.',
 });
 
+// The three plan cards on the Plans screen: one per tier, with how many organisations are on it. Rows without a known
+// tier are left out of the three (they still show in the list below).
+export const TIER_ORDER = Object.freeze(['community', 'per_event', 'annual']);
+
+export function tierCounts(rows) {
+  const counts = { community: 0, per_event: 0, annual: 0 };
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (typeof row?.tier === 'string' && Object.hasOwn(counts, row.tier)) counts[row.tier] += 1;
+  }
+  return counts;
+}
+
 export function tierSummary(tier) {
   return typeof tier === 'string' && Object.hasOwn(TIER_SUMMARIES, tier)
     ? TIER_SUMMARIES[tier]

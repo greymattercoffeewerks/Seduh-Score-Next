@@ -15,7 +15,8 @@ import { UUID } from './ids.js';
 import { plural } from './format.js';
 import { feedbackRegion, setFeedback } from './screenParts.js';
 import { ask as askAdmin, mayTakeFocus as focusAllowed } from './panelRequest.js';
-import { tierLabel } from './planFormat.js';
+import { tierLabel, tierSummary, tierCounts, TIER_ORDER } from './planFormat.js';
+import { pageHead } from './pageHead.js';
 import { keysSection } from './planKeys.js';
 import { orgPlanView } from './planOrg.js';
 
@@ -117,10 +118,12 @@ export function mountPlanPanel(host, ctx) {
       },
     });
     const orgsBody = el('div', { className: 'adm-panel-body' });
+    const tiers = el('div', { className: 'adm-tiers' });
     host.replaceChildren(
-      title,
+      pageHead('Entitlements', title),
       feedback,
       status,
+      tiers,
       keys.node,
       el('section', { className: 'adm-section' }, [el('h2', { text: 'Organisations' }), orgsBody]),
     );
@@ -140,6 +143,16 @@ export function mountPlanPanel(host, ctx) {
     } else {
       try {
         const rows = Array.isArray(data) ? data : [];
+        const counts = tierCounts(rows);
+        tiers.replaceChildren(
+          ...TIER_ORDER.map((tier) =>
+            el('section', { className: 'card adm-tier' }, [
+              el('h2', { text: tierLabel(tier) }),
+              el('p', { className: 'adm-tier-count', text: plural(counts[tier], 'organisation') }),
+              el('p', { className: 'adm-muted', text: tierSummary(tier) }),
+            ]),
+          ),
+        );
         if (rows.length === 0)
           orgsBody.appendChild(el('p', { text: 'There are no organisations yet.' }));
         else

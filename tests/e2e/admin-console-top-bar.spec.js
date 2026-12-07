@@ -37,14 +37,14 @@ test.describe('the admin console top bar (real page, real local Supabase)', () =
 
     // light or dark: kept for this tab through a reload
     const html = page.locator('html');
-    const dark = bar.getByRole('button', { name: 'Dark' });
+    const dark = bar.getByRole('button', { name: 'Dark mode' });
     await expect(dark).toHaveAttribute('aria-pressed', 'false');
     await dark.click();
     await expect(html).toHaveAttribute('data-surface', 'stage');
     await expect(dark).toHaveAttribute('aria-pressed', 'true');
     await page.reload();
     await expect(html).toHaveAttribute('data-surface', 'stage');
-    await bar.getByRole('button', { name: 'Dark' }).click();
+    await bar.getByRole('button', { name: 'Dark mode' }).click();
     await expect(html).toHaveAttribute('data-surface', 'paper');
 
     // search: "/" focuses it, a link name finds the organisation, Enter opens it

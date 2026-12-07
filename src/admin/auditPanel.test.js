@@ -380,3 +380,86 @@ describe('the Audit log screen: focus and the shared host', () => {
     expect(item.querySelector('a').getAttribute('aria-label')).toBe('Organisation alpha');
   });
 });
+
+describe('the category filter and the day groups (W5)', () => {
+  it('has the Append-only eyebrow and five filter buttons, All pressed', async () => {
+    mount(ok([row(3)]));
+    await flush();
+    expect(host.querySelector('.adm-eyebrow').textContent).toBe('Append-only');
+    const group = host.querySelector('[role="group"][aria-label="Show"]');
+    const names = [...group.querySelectorAll('button')].map((b) => b.textContent);
+    expect(names).toEqual(['All', 'Organisations', 'Members', 'Identity', 'Plans']);
+    expect(button('All').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('asks the SERVER for a category, from the newest page, and starts the list again', async () => {
+    const { callAdmin } = mount((args) =>
+      ok(
+        args.p_category === 'plans'
+          ? [row(9, { action: 'grant.create', detail: {} })]
+          : page(30, 3),
+      ),
+    );
+    await flush();
+    expect(items()).toHaveLength(3);
+    button('Plans').click();
+    await flush();
+    expect(callAdmin).toHaveBeenLastCalledWith('admin_list_audit', {
+      p_limit: PAGE_SIZE,
+      p_category: 'plans',
+    });
+    expect(items()).toHaveLength(1);
+    expect(button('Plans').getAttribute('aria-pressed')).toBe('true');
+    expect(button('All').getAttribute('aria-pressed')).toBe('false');
+    button('All').click();
+    await flush();
+    expect(callAdmin).toHaveBeenLastCalledWith('admin_list_audit', { p_limit: PAGE_SIZE });
+    expect(items()).toHaveLength(3);
+  });
+
+  it('an empty category says so, and an answer for the filter just left is thrown away', async () => {
+    let release;
+    const slow = new Promise((resolve) => {
+      release = resolve;
+    });
+    const { callAdmin } = mount(async (args) => {
+      if (args.p_category === 'members') return slow;
+      return ok(args.p_category === 'identity' ? [] : page(5, 2));
+    });
+    await flush();
+    button('Members').click();
+    button('Identity').click();
+    await flush();
+    expect(host.textContent).toContain(
+      'Nothing in this category has been changed through the console yet.',
+    );
+    release(ok(page(99, 4)));
+    await flush();
+    expect(items()).toHaveLength(0);
+    expect(callAdmin).toHaveBeenCalledTimes(3);
+  });
+
+  it('groups entries by Brunei day, and one day continues across pages', async () => {
+    mount(
+      ok([
+        row(5, { at: '2026-10-03T20:00:00Z' }), // 4 Oct 04:00 in Brunei
+        row(4, { at: '2026-10-03T18:00:00Z' }), // 4 Oct 02:00
+        row(3, { at: '2026-10-03T10:00:00Z' }), // 3 Oct 18:00
+      ]),
+    );
+    await flush();
+    const days = [...host.querySelectorAll('.adm-day')];
+    expect(days).toHaveLength(2);
+    expect(days[0].querySelectorAll('li')).toHaveLength(2);
+    expect(days[1].querySelectorAll('li')).toHaveLength(1);
+    expect(days[0].querySelector('h2').textContent).toBe('4 October 2026');
+  });
+
+  it('dayLabel says Today and Yesterday', async () => {
+    const { dayLabel } = await import('./auditPanel.js');
+    const now = Date.parse('2026-12-07T03:00:00Z'); // 7 Dec, 11:00 in Brunei
+    expect(dayLabel('2026-12-07T01:00:00Z', now)).toBe('Today');
+    expect(dayLabel('2026-12-06T10:00:00Z', now)).toBe('Yesterday');
+    expect(dayLabel('garbage', now)).toBe('Date unknown');
+  });
+});

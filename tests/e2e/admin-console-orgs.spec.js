@@ -58,7 +58,7 @@ test.describe('the Organisations panel (real page, real local Supabase)', () => 
     await expect(heading(page)).toHaveText('Verify it is you');
     await page.locator('[data-field="code"]').fill(await nextCode(secret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.locator('header')).toContainText('Verified (AAL2)');
+    await expect(page.locator('.adm-rail')).toContainText('Verified (AAL2)');
     return secret;
   }
 
@@ -79,6 +79,14 @@ test.describe('the Organisations panel (real page, real local Supabase)', () => 
     await expect(card.locator('a')).toHaveText(tenant.orgName);
     await expect(card.locator('code')).toHaveText(tenant.slug);
     await expect(card).toContainText('2 members · 1 event · last event');
+    // the plan, a status and the last active time, and the plan filter
+    await expect(card).toContainText('Community');
+    await expect(card).toContainText('Last active:');
+    await page.getByRole('button', { name: /^Community [0-9]+$/ }).click();
+    await expect(page.locator('li.adm-org').filter({ hasText: tenant.slug })).toHaveCount(1);
+    await page.getByRole('button', { name: /^Annual [0-9]+$/ }).click();
+    await expect(page.locator('li.adm-org').filter({ hasText: tenant.slug })).toHaveCount(0);
+    await page.getByRole('button', { name: /^All [0-9]+$/ }).click();
     // The event this organisation ran is nowhere on the page.
     await expect(page.locator('body')).not.toContainText(EVENT_NAME);
   });

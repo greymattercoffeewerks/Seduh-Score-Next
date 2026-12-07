@@ -231,21 +231,31 @@ export function mountOverviewPanel(host, ctx) {
     text: 'The world, at a glance',
     attrs: { tabindex: '-1', 'data-heading': 'true' },
   });
-  const eyebrow = el('p', { className: 'adm-muted', text: dateLine() });
-  const create = el('a', {
-    className: 'btn btn-primary tap-target',
-    text: 'New organisation',
-    attrs: { href: '#/new-org' },
+  const eyebrow = el('p', { className: 'adm-eyebrow', text: dateLine() });
+  const create = el(
+    'a',
+    { className: 'btn btn-primary tap-target', attrs: { href: '#/new-org' } },
+    [
+      el('span', { className: 'adm-btn-plus', text: '+', attrs: { 'aria-hidden': 'true' } }),
+      document.createTextNode('New organisation'),
+    ],
+  );
+  const review = el('a', {
+    className: 'btn btn-outline tap-target',
+    text: 'Review identities',
+    attrs: { href: '#/seduh-id' },
   });
+  const head = el('div', { className: 'adm-head' }, [
+    el('div', { className: 'adm-head-title' }, [eyebrow, title]),
+    el('div', { className: 'adm-head-actions' }, [review, create]),
+  ]);
   const feedback = feedbackRegion();
   const status = el('div', {
     className: 'sr-only',
     attrs: { role: 'status', 'aria-live': 'polite' },
   });
   const body = el('div', { className: 'adm-panel-body' });
-  host.replaceChildren(
-    ...[eyebrow, title, el('div', { className: 'adm-actions' }, [create]), feedback, status, body],
-  );
+  host.replaceChildren(head, feedback, status, body);
 
   function retryButton() {
     const retry = el('button', {

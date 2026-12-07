@@ -56,6 +56,7 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   amount_required: 'Write the amount and reference of the payment.',
   amount_too_long: 'The payment note is too long (200 characters at most).',
   weeks_out_of_range: 'That number of weeks is not allowed. Reload the page.',
+  category_invalid: 'That filter is not one the audit log knows. Reload the page.',
   feed_not_queued: 'That podium is no longer waiting. Refresh the list.',
   seduh_feed_console_off:
     'Approving from the console is switched off. The owner turns it on in SQL.',
