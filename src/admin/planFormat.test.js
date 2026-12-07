@@ -186,3 +186,20 @@ describe('plan wording and key groups', () => {
     expect(keyGroup('events_open')).toBe('Limits');
   });
 });
+
+import { tierCounts as tierCountsForCards, TIER_ORDER as CARD_ORDER } from './planFormat.js';
+describe('tierCounts', () => {
+  it('counts organisations per known tier and ignores a row it does not know', () => {
+    expect(
+      tierCountsForCards([
+        { tier: 'annual' },
+        { tier: 'community' },
+        { tier: 'community' },
+        { tier: 'x' },
+        null,
+      ]),
+    ).toEqual({ community: 2, per_event: 0, annual: 1 });
+    expect(tierCountsForCards(undefined)).toEqual({ community: 0, per_event: 0, annual: 0 });
+    expect(CARD_ORDER).toEqual(['community', 'per_event', 'annual']);
+  });
+});

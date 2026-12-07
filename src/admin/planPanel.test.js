@@ -297,6 +297,20 @@ describe('recently changed and undo', () => {
 });
 
 describe('the overview', () => {
+  it('has the Entitlements eyebrow and three plan cards with a count each', async () => {
+    mount(overview());
+    await flush();
+    expect(host.querySelector('.adm-eyebrow').textContent).toBe('Entitlements');
+    const cards = [...host.querySelectorAll('.adm-tier')];
+    expect(cards).toHaveLength(3);
+    expect(cards.map((c) => c.querySelector('h2').textContent)).toEqual([
+      'Community',
+      'Per-event',
+      'Annual',
+    ]);
+    for (const c of cards)
+      expect(c.querySelector('.adm-tier-count').textContent).toMatch(/organisation/);
+  });
   it('draws every key with its state in words, and the organisations with their plan now', async () => {
     mount(overview());
     await flush();
