@@ -1233,7 +1233,7 @@
   place-items: center;
   inline-size: var(--tap-target-min);
   block-size: var(--tap-target-min);
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   border: var(--border-hairline) solid var(--color-border-card);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
