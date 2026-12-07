@@ -46,6 +46,7 @@ const ADMIN_FUNCTIONS = {
   admin_org_detail: (w) => ({ p_org_id: w.a.orgId }),
   admin_find_user: (w) => ({ p_email: w.lone.email }),
   admin_list_audit: () => ({}),
+  admin_list_admins: () => ({}),
   admin_create_org: (w) => ({
     p_name: 'Attack',
     p_slug: `adv-${w.tag}-c`,
