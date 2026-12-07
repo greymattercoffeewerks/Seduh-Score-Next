@@ -391,6 +391,8 @@ export function mountOrgsPanel(host, ctx) {
     body.replaceChildren();
     if (detail.error) {
       if (isGateRefusal(detail.error)) return stepAside();
+      // no plan link for an organisation that could not be read (or does not exist)
+      planLink.remove();
       showFailure(
         body,
         feedback,
