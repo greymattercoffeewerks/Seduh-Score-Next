@@ -1239,7 +1239,7 @@
   font-size: var(--text-2xs);
 }
 
-.adm-check {
+.adm-gate-check {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

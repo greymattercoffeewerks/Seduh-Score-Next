@@ -78,7 +78,7 @@ describe('the screen', () => {
     expect(cards[0].textContent).toContain('Authenticator enrolled 2026-10-17');
     expect(cards[1].textContent).toContain('No authenticator');
     expect(cards[2].textContent).toContain('Login disabled');
-    expect(host.querySelectorAll('li.adm-check')).toHaveLength(4);
+    expect(host.querySelectorAll('li.adm-gate-check')).toHaveLength(4);
     expect(host.textContent).toContain(NOTICE);
     expect(host.querySelectorAll('button')).toHaveLength(0);
   });
@@ -97,6 +97,24 @@ describe('the screen', () => {
   it('without a TOTP time in the token the fourth check says Unknown', async () => {
     mount({ data: ADMINS, error: null }, { access_token: 'x.e30.y' });
     await flush();
-    expect(host.querySelectorAll('li.adm-check')[3].textContent).toContain('Unknown');
+    expect(host.querySelectorAll('li.adm-gate-check')[3].textContent).toContain('Unknown');
+  });
+});
+
+describe('Retry', () => {
+  it('after a successful Retry the keyboard lands on the first admin', async () => {
+    let n = 0;
+    const callAdmin = vi.fn(async () =>
+      n++ === 0 ? { data: null, error: { hint: 'boom' } } : { data: ADMINS, error: null },
+    );
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    handle = mountAdminsPanel(host, { callAdmin, client: null });
+    await flush();
+    const retry = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Retry');
+    retry.focus();
+    retry.click();
+    await flush();
+    expect(document.activeElement).toBe(host.querySelector('li.adm-admin'));
   });
 });

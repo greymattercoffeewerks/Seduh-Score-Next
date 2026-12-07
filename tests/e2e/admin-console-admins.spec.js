@@ -40,8 +40,8 @@ test.describe('Admins and access (real page, real local Supabase)', () => {
     await expect(mine).toContainText('You');
     await expect(mine).toContainText('Authenticator enrolled');
     await expect(mine).toContainText('aal2 · active');
-    await expect(page.locator('li.adm-check')).toHaveCount(4);
-    await expect(page.locator('li.adm-check').nth(3)).toContainText('minute');
+    await expect(page.locator('li.adm-gate-check')).toHaveCount(4);
+    await expect(page.locator('li.adm-gate-check').nth(3)).toContainText('minute');
     await expectFitsAndTappable(page);
 
     expect(bodies.length).toBeGreaterThan(0);

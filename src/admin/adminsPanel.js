@@ -77,7 +77,7 @@ export function mountAdminsPanel(host, ctx) {
   const mayTakeFocus = () => focusAllowed(host);
 
   function check(label, mark) {
-    return el('li', { className: 'adm-check' }, [el('span', { text: label }), mark]);
+    return el('li', { className: 'adm-gate-check' }, [el('span', { text: label }), mark]);
   }
 
   async function drawChecks() {
@@ -169,6 +169,14 @@ export function mountAdminsPanel(host, ctx) {
       el('ul', { className: 'adm-admins', attrs: { role: 'list' } }, admins.map(adminItem)),
     );
     status.textContent = `${plural(admins.length, 'admin')} loaded.`;
+    // the Retry that was pressed is gone: put the keyboard on what arrived
+    if (asked) {
+      const first = list.querySelector('li');
+      if (first) {
+        first.setAttribute('tabindex', '-1');
+        first.focus();
+      }
+    }
   }
 
   drawChecks();
