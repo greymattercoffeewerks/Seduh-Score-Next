@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World W4 (part 2): Plans screen head and plan cards · 2026-12-07
+
+**Status: in the same PR as the page head, not released.** The Plans screen has the "Entitlements" head and three plan cards (Community, Per-event, Annual) with how many organisations are on each, from the existing `admin_plan_orgs`. Admin e2e 73/73; reviews: code-reviewer clean, accessibility two nits fixed (card heading style, a token). **Not built:** the open per-event windows table with Extend (needs a new cross-organisation read), the "Plans & windows" rename (nav label and tests), Change password restyle.
+
 ## Admin World W4 (part): shared page head on Organisations and New organisation · 2026-12-07
 
 **Status: PR into `dev`, not released.** A small shared `pageHead.js` (eyebrow, title, actions) now heads the Organisations list ("New organisation"), an organisation's detail ("Change plan", plus the closing "you cannot open its events or scores" note) and New organisation. No database change. Admin e2e 73/73. Reviews: accessibility (clean at the 360px reading; one nit, the Change plan link showing for an organisation that could not be read, fixed), code-reviewer (clean). **Still to do in W4:** Plans & windows restyle and Change password (it moves to the rail footer menu later).

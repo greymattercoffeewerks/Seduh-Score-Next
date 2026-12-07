@@ -1164,9 +1164,13 @@
 
 .adm-tier h2 {
   margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
 }
 
 .adm-tier-count {
   margin: var(--space-1) 0;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
