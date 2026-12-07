@@ -1174,3 +1174,16 @@
   margin: var(--space-1) 0;
   font-weight: var(--font-weight-semibold);
 }
+
+.adm-day {
+  margin-block-start: var(--space-4);
+}
+
+.adm-day-head {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
