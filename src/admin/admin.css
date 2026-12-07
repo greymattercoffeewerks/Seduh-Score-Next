@@ -163,7 +163,16 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-left: auto;
+}
+
+@media (min-width: 640px) {
+  .adm-head-actions {
+    margin-left: auto;
+  }
+}
+
+.adm-btn-plus {
+  margin-right: var(--space-2);
 }
 
 .adm-ring {
@@ -1090,4 +1099,59 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
+}
+
+/* The overview's page head (W2 polish, from the prototype's .head): the date line and title on the left, the two actions on
+   the right, wrapping under the title on a narrow screen. */
+.adm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.adm-head-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.adm-head-title h1 {
+  margin: 0;
+}
+
+.adm-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.adm-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* The four figures as one bordered strip of cells divided by hairlines (the prototype's .kpis). */
+.adm-world-figures {
+  gap: var(--border-hairline);
+  background: var(--color-border-card);
+  border: var(--border-hairline) solid var(--color-border-card);
+}
+
+.adm-world-figures .adm-fact {
+  background: var(--color-surface);
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+@media (forced-colors: active) {
+  .adm-world-figures .adm-fact {
+    border: var(--border-hairline) solid CanvasText;
+  }
 }
