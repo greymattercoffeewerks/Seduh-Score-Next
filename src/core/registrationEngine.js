@@ -2,7 +2,8 @@
 // data; this module checks a draft against it. Nothing here names a format, so BTC's team of four and a single
 // competitor use the same code (module boundary, handoff §6).
 //
-// spec = { contact: [field], members: { count, label, fields: [field] } | null }
+// spec = { titleKey, contact: [field], members: { count, label, fields: [field] } | null }
+// titleKey: the contact field that names a registration on the organiser's list (a person's name, a team's name).
 // field = { key, label, type: 'text'|'email'|'phone'|'country'|'dob', required, max? }
 // draft = { contact: {key: value}, members: [{key: value}], consent: boolean }
 import { parsePhone, phoneErrorMessage, DEFAULT_COUNTRY } from './phone.js';
@@ -13,6 +14,7 @@ export const MIN_AGE = 18;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const PERSON_SPEC = Object.freeze({
+  titleKey: 'name',
   contact: [
     {
       key: 'name',

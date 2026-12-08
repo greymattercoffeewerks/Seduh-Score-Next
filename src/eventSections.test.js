@@ -26,6 +26,9 @@ describe('route patterns', () => {
       '/events/:eventId/btc/matches/:matchId/scoring',
       '/events/:eventId/throwdown/matches',
       '/events/:eventId/throwdown/results',
+      '/events/:eventId/registration',
+      '/events/:eventId/registration/setup',
+      '/register/:orgSlug/:eventId',
     ];
     for (const p of patterns) expect(routes.has(p), p).toBe(true);
   });
@@ -34,10 +37,23 @@ describe('route patterns', () => {
 describe('describeEventBar', () => {
   it('Cup Taster: Setup, Roster and Report are sections; the one for the route is current', () => {
     const bar = describeEventBar(ev('cup_taster'), '/events/:eventId/roster');
-    expect(bar.sections.map((s) => s.label)).toEqual(['Event home', 'Setup', 'Roster', 'Report']);
+    expect(bar.sections.map((s) => s.label)).toEqual([
+      'Event home',
+      'Setup',
+      'Roster',
+      'Report',
+      'Registration',
+    ]);
     expect(bar.currentKey).toBe('roster');
     expect(bar.currentLabel).toBe('Roster');
     expect(bar.sections.find((s) => s.key === 'roster').href).toBe('#/events/e1/roster');
+  });
+
+  it('the registration setup is a leaf under the Registration section', () => {
+    for (const f of ['cup_taster', 'btc', 'throwdown']) {
+      const bar = describeEventBar(ev(f), '/events/:eventId/registration/setup');
+      expect(bar.currentLabel).toBe('Registration setup');
+    }
   });
 
   it('the event home is current with no trailing label', () => {
@@ -55,6 +71,7 @@ describe('describeEventBar', () => {
       'Standings',
       'Bracket',
       'Sign-off',
+      'Registration',
     ]);
     const leaf = describeEventBar(ev('btc'), '/events/:eventId/btc/matches/:matchId/scoring');
     expect(leaf.currentKey).toBeNull();
@@ -67,6 +84,7 @@ describe('describeEventBar', () => {
       ['Event home', '#/events/e1'],
       ['Matches', '#/events/e1/throwdown/matches'],
       ['Results', '#/events/e1/throwdown/results'],
+      ['Registration', '#/events/e1/registration'],
     ]);
     expect(matches.currentKey).toBe('matches');
     expect(matches.currentLabel).toBe('Matches');
