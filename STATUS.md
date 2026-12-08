@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-12-07, app version 5.0.0, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-08, app version 5.1.0, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
@@ -12,8 +12,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Throwdown bracket preview** (4.34.0, live; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
 - **Throwdown redemption** (4.33.0), **story share** (4.32.0, phone check owed), **phone results**, **left menu** and **demo people** (4.31.x) are live.
 - **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. Owed: solo preview parity in pgTAP 096.
-- **BTC demo v2** (4.42.0, #619): 20 teams; migration in the cloud.
-- **Demo data** (4.38.0): Cup Taster and Throwdown Load/Clear; migration in the cloud.
+- **Demo data**: Cup Taster, Throwdown (4.38.0) and BTC v2 with 20 teams (4.42.0, #619); migrations in the cloud.
 - **Results note** (4.42.0, #623): migration `20261208100000` owed.
 - **BTC night dashboard, Phase 1** (4.30.0) and **Petrol Figma fixes** (4.29.0) are live.
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is not started.
@@ -23,10 +22,10 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
   has published nothing yet.
 - **Organiser home** (`#/events` rebuild): live as 4.17.0; its migration is in the cloud. Owner's real-device check owed.
 - **Country pages** (4.10.2): live, data in the cloud. Board only: `noindex`, unlinked, `COUNTRY_PAGES_PUBLIC` false.
-- **Petrol Kaizen P4 to P6** live; tablet and iPad checks owed.
+- **Soft pass** (softer PDS, 5.1.0, #643) and **registration** groundwork (#644, in the cloud; no screen yet). Owed: 360px look.
 - **Cloud database:** every migration on `main` is in the cloud (owner-confirmed 2026-11-28, incl. `20261202110000` and `20261202120000`).
-- **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event. Owed: the owner's tablet test event.
-- **Throwdown joins Seduh ID** (released as **4.24.0**, #527 to #529; CHANGELOG 4.24.0). Owed: the owner to confirm that "This isn't
+- **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event.
+- **Throwdown joins Seduh ID** (**4.24.0**, #527 to #529). Owed: the owner to confirm that "This isn't
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.
 - **Throwdown competitor Edit** (4.25.0), **projector on the shared kit** (4.26.0), **dashboard B and C** (4.28.0): tablet and TV checks owed.
 - **Throwdown undo and offline vote screen** (4.27.0): undo a confirmed match; the event screen survives a dropped connection. Migration in the cloud. Owed: the owner's tablet check before 27 Nov.

@@ -46,8 +46,8 @@
 
 /* Keep this edge and corner identical to .panel in base.css (the shared card shape the public pages use);
    sharedPrimitives.test.js holds them equal. */
-/* Petrol V2: a hairline in --color-border-card (3:1 or better against the
-   canvas in both modes), not the 2px near-black frame. The frame did the
+/* Petrol V2: a hairline in --color-border-card (2.5:1 paper, 2.7:1 stage against
+   the canvas: Soft pass, DESIGN.md), not the 2px near-black frame. The frame did the
    container-separation work against a one-step canvas/surface gap
    (2026-09-05 feedback); V2 keeps that separation with a lighter, still
    visible edge and a 6px corner. Still no shadow. Shared by
@@ -227,10 +227,9 @@
 /* --color-text-secondary, not -muted: this is the value the console has always rendered (btc/shared.css, linked
    after this file's old copy, carried it and won on source order), and it is the higher-contrast of the two. */
 .form-field-label {
-  font-size: var(--text-2xs);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
 }
 
 /* A real, token-colored explanation line — not placeholder text alone
@@ -249,10 +248,10 @@
   width: 100%;
   padding: var(--space-2) var(--space-3);
   /* --color-border-input (petrol-400), not --color-border (2.1:1): a form control's edge must reach 3:1 against
-     what it sits on (WCAG 1.4.11). 4.0:1 on the paper surface, 4.2:1 on the stage surface. */
+     what it sits on (WCAG 1.4.11). 4.3:1 on the paper surface, 4.2:1 on the stage surface. */
   border: var(--border-hairline) solid var(--field-edge);
   border-radius: var(--radius-field);
-  background: var(--color-surface);
+  background: var(--field-bg);
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-base);

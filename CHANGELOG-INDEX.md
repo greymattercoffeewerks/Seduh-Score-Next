@@ -2,6 +2,9 @@
 
 One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most recent entries are in [`CHANGELOG.md`](CHANGELOG.md).
 
+- Organiser home: the events rebuild, new-event screen and org event summaries · 2026-11-17 → [`2026-11-H2-d`](docs/archive/changelog/2026-11-H2-d.md)
+- Seduh ID Layer 2, C3: the person share-to-story card · 2026-11-17 → [`2026-11-H2-d`](docs/archive/changelog/2026-11-H2-d.md)
+- Console UI: event bar, BTC roster form, success feedback, Cup Taster phone field · 2026-11-17 → [`2026-11-H2-d`](docs/archive/changelog/2026-11-H2-d.md)
 - Seduh ID Layer 2, C2: profile photos · 2026-11-17 → [`2026-11-H2-d`](docs/archive/changelog/2026-11-H2-d.md)
 - Seduh ID Layer 2, D-b: My Seduh ID, and the person page's record · 2026-11-17 → [`2026-11-H2-d`](docs/archive/changelog/2026-11-H2-d.md)
 - Seduh ID Layer 2, B3a: the claim backend (issue, redeem, #0001) · 2026-11-18 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
