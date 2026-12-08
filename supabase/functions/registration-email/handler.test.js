@@ -7,7 +7,6 @@ const REF = 'SS-7K4M-2QX9';
 const PAYLOAD = {
   registration_id: ID,
   to: 'siti@example.bn',
-  name: 'Siti',
   reference: REF,
   event_name: 'Cup Taster Open',
   org_name: 'Kopi Club',
@@ -129,6 +128,19 @@ describe('registration-email: the person who registered', () => {
     }
   });
 
+  it('after a failed send, "try again" really works: the retry asks the database again and sends', async () => {
+    const failed = makeDeps({ sendOk: false });
+    const first = await handleRequest(post({ registration_id: ID, reference: REF }), failed.deps);
+    expect(first.status).toBe(502);
+    expect((await first.json()).error).toMatch(/Try again/);
+    // the database still answers (nothing was stamped sent): the retry goes out
+    const retry = makeDeps();
+    expect(
+      (await handleRequest(post({ registration_id: ID, reference: REF }), retry.deps)).status,
+    ).toBe(200);
+    expect(retry.calls.fetch).toHaveLength(1);
+  });
+
   it('never logs the email address, the reference or an error message', async () => {
     for (const opts of [
       {},
@@ -197,10 +209,15 @@ describe('the email', () => {
     expect(e.text).not.toContain('Please pay');
   });
 
-  it('escapes what people typed in the HTML part', () => {
-    const e = buildEmail({ ...PAYLOAD, name: '<script>x</script>', org_name: 'A & B' });
+  it("escapes the organiser's text in the HTML part", () => {
+    const e = buildEmail({ ...PAYLOAD, event_name: '<script>x</script>', org_name: 'A & B' });
     expect(e.html).not.toContain('<script>');
     expect(e.html).toContain('A &amp; B');
     expect(escapeHtml(`"'`)).toBe('&quot;&#39;');
+  });
+
+  it('carries nothing the registrant typed, even if the payload had it (the sender chose the address)', () => {
+    const e = buildEmail({ ...PAYLOAD, name: 'Win a prize at http://evil.example' });
+    expect(e.text + e.html + e.subject).not.toContain('evil.example');
   });
 });

@@ -50,6 +50,7 @@
 --   drop function if exists app.registration_guard(text, uuid, uuid);
 --   drop function if exists app.registration_draft_problem(text, jsonb, jsonb);
 --   drop function if exists app.registration_text_ok(jsonb, text, int, boolean);
+--   drop function if exists app.registration_trim(text);
 --   drop function if exists app.registration_adult(jsonb, text);
 --   drop function if exists app.registration_open_problem(uuid);
 --   drop function if exists app.registration_status(timestamptz, date, timestamptz, timestamptz, text, integer, timestamptz);
@@ -193,6 +194,18 @@ end;
 $$;
 revoke all on function app.new_registration_reference(text) from public, anon, authenticated, service_role;
 
+-- Whitespace off both ends, including the no-break and zero-width spaces a phone keyboard or a paste can leave
+-- (JavaScript's trim() takes the first; btrim() takes neither).
+create or replace function app.registration_trim(p text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select regexp_replace(p, '^[\s\u00a0\u200b\ufeff]+|[\s\u00a0\u200b\ufeff]+$', '', 'g')
+$$;
+revoke all on function app.registration_trim(text) from public, anon, authenticated, service_role;
+
 -- A text field of a draft: present (when required), a string, trimmed, 1 to max characters.
 create or replace function app.registration_text_ok(p_obj jsonb, p_key text, p_max int, p_required boolean)
 returns boolean
@@ -201,9 +214,9 @@ immutable
 set search_path = ''
 as $$
   select case
-    when p_obj -> p_key is null or p_obj -> p_key = 'null'::jsonb or btrim(coalesce(p_obj ->> p_key, '')) = ''
+    when p_obj -> p_key is null or p_obj -> p_key = 'null'::jsonb or app.registration_trim(coalesce(p_obj ->> p_key, '')) = ''
       then not p_required and (p_obj -> p_key is null or p_obj -> p_key = 'null'::jsonb or jsonb_typeof(p_obj -> p_key) = 'string')
-    else jsonb_typeof(p_obj -> p_key) = 'string' and char_length(btrim(p_obj ->> p_key)) between 1 and p_max
+    else jsonb_typeof(p_obj -> p_key) = 'string' and char_length(app.registration_trim(p_obj ->> p_key)) between 1 and p_max
   end
 $$;
 revoke all on function app.registration_text_ok(jsonb, text, int, boolean) from public, anon, authenticated, service_role;
@@ -255,7 +268,7 @@ begin
     if not app.registration_text_ok(p_contact, 'name', 200, true) then return 'contact.name'; end if;
   end if;
   if not app.registration_text_ok(p_contact, 'email', 254, true)
-     or btrim(p_contact ->> 'email') !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' then
+     or app.registration_trim(p_contact ->> 'email') !~ '^[^\s@\u00a0]+@[^\s@\u00a0]+\.[^\s@\u00a0]+$' then
     return 'contact.email';
   end if;
   if jsonb_typeof(p_contact -> 'phone') is distinct from 'string' or not coalesce(app.is_e164(p_contact ->> 'phone'), false) then
@@ -417,42 +430,44 @@ begin
     raise exception 'submit_registration: this event is closed' using errcode = 'P0001', hint = 'registration_event_closed';
   end if;
 
-  v_why := app.registration_draft_problem(e.format, p_contact, p_members);
-  if v_why is not null then
-    raise exception 'submit_registration: % is not valid', v_why using errcode = '22023', hint = 'registration_invalid', detail = v_why;
-  end if;
-
-  v_email := lower(btrim(p_contact ->> 'email'));
-  if exists (select 1 from public.event_registrations r
-              where r.event_id = p_event_id and r.email = v_email and r.withdrawn_at is null) then
-    raise exception 'submit_registration: this email is already registered for this event'
-      using errcode = 'P0001', hint = 'registration_already_registered';
-  end if;
+  -- the event's throttle comes first: a refusal below (invalid, already registered) must not be a free probe
   if (select count(*) from public.event_registrations r
        where r.event_id = p_event_id and r.registered_at > now() - interval '10 minutes') >= 30 then
     raise exception 'submit_registration: too many registrations just now, try again in a few minutes'
       using errcode = 'P0001', hint = 'registration_too_busy';
   end if;
 
+  v_why := app.registration_draft_problem(e.format, p_contact, p_members);
+  if v_why is not null then
+    raise exception 'submit_registration: % is not valid', v_why using errcode = '22023', hint = 'registration_invalid', detail = v_why;
+  end if;
+
+  v_email := lower(app.registration_trim(p_contact ->> 'email'));
+  if exists (select 1 from public.event_registrations r
+              where r.event_id = p_event_id and r.email = v_email and r.withdrawn_at is null) then
+    raise exception 'submit_registration: this email is already registered for this event'
+      using errcode = 'P0001', hint = 'registration_already_registered';
+  end if;
+
   -- only the known fields are kept, trimmed
   if e.format = 'btc' then
     v_contact := jsonb_strip_nulls(jsonb_build_object(
-      'teamName', btrim(p_contact ->> 'teamName'),
-      'cafe', nullif(btrim(coalesce(p_contact ->> 'cafe', '')), ''),
+      'teamName', app.registration_trim(p_contact ->> 'teamName'),
+      'cafe', nullif(app.registration_trim(coalesce(p_contact ->> 'cafe', '')), ''),
       'country', p_contact ->> 'country',
       'email', v_email,
       'phone', p_contact ->> 'phone'));
     for i in 0..3 loop
       v_members := v_members || jsonb_build_array(jsonb_build_object(
-        'name', btrim(p_members -> i ->> 'name'), 'dob', p_members -> i ->> 'dob'));
+        'name', app.registration_trim(p_members -> i ->> 'name'), 'dob', p_members -> i ->> 'dob'));
     end loop;
   else
     v_contact := jsonb_strip_nulls(jsonb_build_object(
-      'name', btrim(p_contact ->> 'name'),
+      'name', app.registration_trim(p_contact ->> 'name'),
       'email', v_email,
       'phone', p_contact ->> 'phone',
       'country', p_contact ->> 'country',
-      'cafe', nullif(btrim(coalesce(p_contact ->> 'cafe', '')), ''),
+      'cafe', nullif(app.registration_trim(coalesce(p_contact ->> 'cafe', '')), ''),
       'dob', p_contact ->> 'dob'));
   end if;
 
@@ -548,6 +563,25 @@ as $$
 begin
   perform app.registration_guard('set_registration_withdrawn', p_org_id,
     (select r.event_id from public.event_registrations r where r.id = p_registration_id));
+  if p_withdrawn is null then
+    raise exception 'set_registration_withdrawn: say withdrawn or not' using errcode = '22023', hint = 'registration_bad_request';
+  end if;
+  if not p_withdrawn then
+    -- a restore must still fit: the place limit and one live registration per email (someone may have taken the place)
+    perform 1 from public.registration_settings s where s.event_id = (select event_id from public.event_registrations where id = p_registration_id) for update;
+    if exists (select 1 from public.event_registrations r
+                 join public.event_registrations me on me.id = p_registration_id
+                where r.event_id = me.event_id and r.email = me.email and r.id <> me.id and r.withdrawn_at is null)
+       and (select withdrawn_at from public.event_registrations where id = p_registration_id) is not null then
+      raise exception 'set_registration_withdrawn: this email has another live registration' using errcode = 'P0001', hint = 'registration_already_registered';
+    end if;
+    if (select withdrawn_at from public.event_registrations where id = p_registration_id) is not null
+       and (select s.place_limit from public.registration_settings s join public.event_registrations me on me.event_id = s.event_id
+             where me.id = p_registration_id) <= (select count(*) from public.event_registrations r join public.event_registrations me
+             on me.event_id = r.event_id where me.id = p_registration_id and r.withdrawn_at is null) then
+      raise exception 'set_registration_withdrawn: every place is taken' using errcode = 'P0001', hint = 'registration_full';
+    end if;
+  end if;
   update public.event_registrations
      set withdrawn_at = case when p_withdrawn then coalesce(withdrawn_at, now()) end
    where id = p_registration_id;
@@ -573,11 +607,15 @@ begin
   perform app.registration_guard('mark_registration_on_roster', p_org_id, r.event_id);
   if r.on_roster_at is not null then
     if r.roster_ref = p_roster_ref then return; end if;
-    raise exception 'mark_registration_on_roster: this registration is already on the roster'
-      using errcode = 'P0001', hint = 'registration_on_roster';
+    -- moved only when the roster row it named is gone (the organiser deleted and recreated the entry or team)
+    if exists (select 1 from public.event_entries x where x.id = r.roster_ref)
+       or exists (select 1 from public.btc_teams t where t.id = r.roster_ref) then
+      raise exception 'mark_registration_on_roster: this registration is already on the roster'
+        using errcode = 'P0001', hint = 'registration_on_roster';
+    end if;
   end if;
   select * into s from public.registration_settings where event_id = r.event_id;
-  if app.registration_status(r.registered_at, r.fee_received_on, r.withdrawn_at, r.on_roster_at,
+  if r.on_roster_at is null and app.registration_status(r.registered_at, r.fee_received_on, r.withdrawn_at, r.on_roster_at,
                              s.fee_mode, s.fee_deadline_hours, now()) <> 'ready' then
     raise exception 'mark_registration_on_roster: only a ready registration can go on the roster'
       using errcode = 'P0001', hint = 'registration_not_ready';
@@ -596,7 +634,8 @@ grant execute on function public.mark_registration_on_roster(uuid, uuid, uuid) t
 
 -- ============ the confirmation email (the registration-email Edge Function sends it) ============
 
--- What the email says, for one registration (never a date of birth or a teammate's details).
+-- What the email says, for one registration: the event's and organiser's words only. Nothing the registrant typed goes
+-- into it (no name, no team name, no date of birth), because whoever fills in the form chooses the address.
 create or replace function app.registration_email_payload(p_registration_id uuid)
 returns jsonb
 language sql
@@ -607,7 +646,6 @@ as $$
   select jsonb_build_object(
     'registration_id', r.id,
     'to', r.email,
-    'name', coalesce(r.contact ->> 'teamName', r.contact ->> 'name'),
     'reference', r.reference,
     'registered_at', r.registered_at,
     'event_name', e.name,
@@ -625,8 +663,9 @@ as $$
 $$;
 revoke all on function app.registration_email_payload(uuid) from public, anon, authenticated, service_role;
 
--- The submitter's one confirmation: proved by the id AND the reference the form returned, within 30 minutes of
--- registering, once. Service role only (the Edge Function); null when any of that does not hold.
+-- The submitter's confirmation: proved by the id AND the reference the form returned, within 30 minutes of registering,
+-- until one is actually sent (a failed send may be retried, three tries in all). Service role only (the Edge Function);
+-- null when any of that does not hold.
 create or replace function public.registration_email_first_begin(p_registration_id uuid, p_reference text)
 returns jsonb
 language plpgsql
@@ -637,7 +676,7 @@ as $$
 begin
   update public.event_registrations
      set email_sends = email_sends + 1, email_last_at = now()
-   where id = p_registration_id and reference = p_reference and email_sends = 0 and withdrawn_at is null
+   where id = p_registration_id and reference = p_reference and email_sent_at is null and email_sends < 3 and withdrawn_at is null
      and registered_at > now() - interval '30 minutes';
   if not found then return null; end if;
   return app.registration_email_payload(p_registration_id);
@@ -647,7 +686,8 @@ revoke all on function public.registration_email_first_begin(uuid, text) from pu
 grant execute on function public.registration_email_first_begin(uuid, text) to service_role;
 
 -- The organiser's "send the email again": a member of the event's organisation, at most 5 sends per registration in
--- all and one a minute. Runs as the caller (through the Edge Function, with the caller's own token).
+-- all and one a minute. The Edge Function calls it with the caller's own token, so auth.uid() is the organiser and the
+-- guard checks their membership (it is SECURITY DEFINER: it reads and writes with the owner's rights after that check).
 create or replace function public.registration_email_resend_begin(p_org_id uuid, p_registration_id uuid)
 returns jsonb
 language plpgsql

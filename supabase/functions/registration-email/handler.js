@@ -3,9 +3,11 @@
 // Two ways in, both POST JSON (the gateway verifies the JWT, so a caller holds at least the project's anon key):
 //   (A) the person who just registered: { registration_id, reference }. The page has both from submit_registration's
 //       answer. The DATABASE decides (public.registration_email_first_begin, service role only): the reference must
-//       match, within 30 minutes of registering, once. Anything else gets the same 404, so this cannot mail strangers.
+//       match, within 30 minutes of registering, until one is sent (three tries). Anything else gets the same 404.
+//       NOTE: whoever fills in the public form chooses the address, so this path can send ONE confirmation to an address
+//       its owner did not type. The email therefore carries no text the registrant wrote (no name, no team name).
 //   (B) an organiser's "send it again": { registration_id, org_id } with the organiser's own token in Authorization.
-//       public.registration_email_resend_begin runs AS THEM: a member of the event's organisation, at most 5 sends and
+//       public.registration_email_resend_begin is called with their token (auth.uid() is them): a member of the event's organisation, at most 5 sends and
 //       one a minute. Its refusals come back as 403 / 429.
 // Then the email goes out through Resend (secret RESEND_API_KEY, set by the owner in the Edge Function secrets, never
 // in the repo), from registrations@send.seduhscore.com, and the send is stamped (registration_email_mark_sent).
@@ -60,7 +62,7 @@ export function escapeHtml(s) {
   );
 }
 
-// "14 Jan 2027, 09:14" in Brunei time (the organisers' time zone; the page shows the same).
+// "14 Jan 2027, 09:14" in Brunei time: every organisation is in Brunei today; give organisations a time zone before one is not.
 export function formatWhen(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
@@ -92,7 +94,7 @@ export function buildEmail(p) {
   const subject = `${p.is_test ? '[TEST] ' : ''}Your registration for ${p.event_name}: ${p.reference}`;
   const text =
     test +
-    `Hello ${p.name},\n\n` +
+    `Hello,\n\n` +
     `Thank you for registering for ${p.event_name}, run by ${p.org_name}.\n\n` +
     `Your reference: ${p.reference}\n\n` +
     (feeLines.length ? feeLines.join('\n') + '\n\n' : '') +
@@ -102,7 +104,7 @@ export function buildEmail(p) {
     (p.is_test
       ? `<p><strong>TEST EVENT:</strong> this is a rehearsal, not a real registration.</p>`
       : '') +
-    `<p>Hello ${escapeHtml(p.name)},</p>` +
+    `<p>Hello,</p>` +
     `<p>Thank you for registering for <strong>${escapeHtml(p.event_name)}</strong>, run by ${escapeHtml(p.org_name)}.</p>` +
     `<p>Your reference: <strong style="font-size:1.25em;letter-spacing:0.05em">${escapeHtml(p.reference)}</strong></p>` +
     feeLines.map((l) => `<p>${escapeHtml(l)}</p>`).join('') +

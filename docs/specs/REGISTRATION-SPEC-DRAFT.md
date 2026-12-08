@@ -18,14 +18,14 @@ organiser list). This file is the build plan. It is the repo's only registration
 
 ## Phases
 
-1. **Pure logic (this PR):** `core/registrationRef.js`, `core/registrationGate.js`, `core/registrationEngine.js`
+1. **Pure logic (built, #642):** `core/registrationRef.js`, `core/registrationGate.js`, `core/registrationEngine.js`
    (+ `PERSON_SPEC`), `formats/btc/registrationSpec.js`, with unit tests.
-2. **Database (needs a machine with Docker for pgTAP):** tables `event_registrations` (+ members as jsonb or child table),
+2. **Database (built, migration `20261213100000`; not in the cloud yet):** tables `event_registrations` (+ members as jsonb or child table),
    `registration_settings` per event; tenant rules from CLAUDE.md (parent frozen, `app.is_org_member`, entries in
    pgTAP `040` and `041`); anonymous door `public.submit_registration` (SECURITY DEFINER, rate limited, honeypot, issues the
    reference, checks open/closed/full/18+); organiser RPCs: list, tick fee received (with date), withdraw, seed to roster
    (reuses `registerEntry`). `security-reviewer` and `schema-guardian` are hard gates.
-3. **Email:** Edge Function `registration-email` (service role + Resend), sends the confirmation with the reference, the fee
+3. **Email (built, `supabase/functions/registration-email`; not deployed yet):** Edge Function `registration-email` (service role + Resend), sends the confirmation with the reference, the fee
    note and the deadline; resend button for organisers. Sender domain and key as secrets, never in the repo.
 4. **Screens:** organiser setup wizard and Registrations list; public `#/register/<org>/<event>` form and thank-you page.
    360px first. Petrol tokens.
@@ -33,5 +33,7 @@ organiser list). This file is the build plan. It is the repo's only registration
 
 ## Open
 
-- Resend key and sending domain location. Who may register if "invited only" (private link token, like the claim link).
+- Resend: sender `registrations@send.seduhscore.com`, key in the Edge Function secret `RESEND_API_KEY` (owner sets it; never in the repo or chat).
+- A per-client limit or challenge (for example Cloudflare Turnstile) on the public form: today only the event throttle (30 in 10 minutes) and one registration per email per event hold, so one person can make the service send up to 30 confirmations to addresses they choose (the email carries no text they wrote).
+- Whether a lapsed registration (unpaid past the deadline) still holds a place against the limit (it does now; the organiser withdraws it to free the place). Who may register if "invited only" (private link token, like the claim link).
 - Whether a registration may be edited by the participant (proposed: no, ask the organiser).

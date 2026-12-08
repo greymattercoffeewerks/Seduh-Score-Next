@@ -2,7 +2,7 @@
 -- and the confirmation-email counters. The cross-organisation matrices (040 tables, 041 RPCs) and the window lock
 -- (056) cover these tables and functions too; this file is the behaviour.
 begin;
-select plan(61);
+select plan(81);
 
 create schema t105;
 grant usage on schema t105 to anon, authenticated, service_role;
@@ -47,7 +47,8 @@ insert into org_members (org_id, user_id, role) values
 insert into events (id, org_id, format, name, is_test) values
   ('00000000-0000-0000-0105-000000000e01', '00000000-0000-0000-0105-00000000000a', 'cup_taster', 'Reg Cup', false),
   ('00000000-0000-0000-0105-000000000e02', '00000000-0000-0000-0105-00000000000a', 'btc', 'Reg BTC', true),
-  ('00000000-0000-0000-0105-000000000e03', '00000000-0000-0000-0105-00000000000a', 'cup_taster', 'Reg Fee', false);
+  ('00000000-0000-0000-0105-000000000e03', '00000000-0000-0000-0105-00000000000a', 'cup_taster', 'Reg Fee', false),
+  ('00000000-0000-0000-0105-000000000e04', '00000000-0000-0000-0105-00000000000a', 'cup_taster', 'Reg Boundaries', false);
 insert into event_entries (id, event_id, display_name) values
   ('00000000-0000-0000-0105-000000000f01', '00000000-0000-0000-0105-000000000e03', 'Entry one'),
   ('00000000-0000-0000-0105-000000000f02', '00000000-0000-0000-0105-000000000e01', 'Other event entry');
@@ -247,11 +248,23 @@ select is(public.registration_email_first_begin((select id from t105_ids where e
   null, 'the first email needs the right reference');
 select is(public.registration_email_first_begin((select id from t105_ids where email = 'siti@x.bn'),
   (select r ->> 'reference' from t105_first)) ->> 'to', 'siti@x.bn', 'with it, the payload names the registrant''s email');
+select is(public.registration_email_first_begin((select id from t105_ids where email = 'second@x.bn'),
+  (select r ->> 'reference' from t105_first)), null, 'one registration''s reference does not open another''s email');
 select is(public.registration_email_first_begin((select id from t105_ids where email = 'siti@x.bn'),
-  (select r ->> 'reference' from t105_first)), null, 'and only once');
+  (select r ->> 'reference' from t105_first)) ->> 'to', 'siti@x.bn', 'a failed send (not marked sent) may be tried again');
+select lives_ok($$ select public.registration_email_mark_sent((select id from t105_ids where email = 'siti@x.bn')) $$,
+  'the Edge Function marks it sent');
+select is(public.registration_email_first_begin((select id from t105_ids where email = 'siti@x.bn'),
+  (select r ->> 'reference' from t105_first)), null, 'and once sent, never again from the public path');
 reset role;
-select is((app.registration_email_payload((select id from public.event_registrations where email = 'team@x.bn'))::text ~ 'dob|Member'),
-  false, 'the email payload carries no date of birth and no teammate');
+update event_registrations set registered_at = now() - interval '31 minutes' where email = 'second@x.bn';
+set local role service_role;
+select is(public.registration_email_first_begin((select id from t105_ids where email = 'second@x.bn'),
+  (select reference from event_registrations where email = 'second@x.bn')), null,
+  'after 30 minutes the public path is closed (the organiser can still send it again)');
+reset role;
+select is((app.registration_email_payload((select id from public.event_registrations where email = 'team@x.bn'))::text ~ 'dob|Member|Bean Team|"name"'),
+  false, 'the email payload carries nothing the registrant typed: no name, team name, teammate or date of birth');
 
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
@@ -260,6 +273,91 @@ select lives_ok($$ select public.registration_email_resend_begin('00000000-0000-
 select is(t105.hint($$ select public.registration_email_resend_begin('00000000-0000-0000-0105-00000000000a',
   (select id from public.event_registrations where email = 'team@x.bn')) $$), 'registration_email_limit',
   'but not twice in a minute');
+reset role;
+
+-- ============ the 18+ boundary, BTC five, the roster gate, restore, re-point, the throttle ============
+insert into registration_settings (event_id, is_open) values ('00000000-0000-0000-0105-000000000e04', true);
+set local role anon;
+select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e04',
+  t105.person('eighteen@x.bn', to_char(current_date - interval '18 years', 'YYYY-MM-DD')), '[]', true, '') $$), 'ok',
+  'someone who turns 18 today may register');
+select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e04',
+  t105.person('almost@x.bn', to_char(current_date - interval '18 years' + interval '1 day', 'YYYY-MM-DD')), '[]', true, '') $$),
+  'registration_invalid contact.dob', 'someone who turns 18 tomorrow may not');
+select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e04',
+  t105.person(E'nbsp@x.bn\u00a0', '1990-01-01'), '[]', true, '') $$), 'ok',
+  'a trailing no-break space on the email is trimmed, not stored');
+reset role;
+update registration_settings set is_open = true, closes_at = null where event_id = '00000000-0000-0000-0105-000000000e02';
+set local role anon;
+select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
+  jsonb_build_object('teamName', 'Five Team', 'email', 'five@x.bn', 'phone', '+6737123456', 'country', 'BN'),
+  t105.team(5), true, '') $$), 'registration_invalid members', 'a BTC team of five is refused');
+reset role;
+
+-- the roster gate beyond lapsed: waiting for an open fee, and withdrawn
+insert into event_registrations (id, event_id, reference, contact, email) values
+  ('00000000-0000-0000-0105-0000000000d2', '00000000-0000-0000-0105-000000000e02', 'SS-2345-6788', '{"teamName": "Waiting"}', 'waiting@x.bn'),
+  ('00000000-0000-0000-0105-0000000000d3', '00000000-0000-0000-0105-000000000e04', 'SS-2345-6787', '{"name": "Gone"}', 'gone@x.bn');
+insert into btc_teams (id, event_id, name) values
+  ('00000000-0000-0000-0105-000000000b01', '00000000-0000-0000-0105-000000000e02', 'Team one'),
+  ('00000000-0000-0000-0105-000000000b02', '00000000-0000-0000-0105-000000000e02', 'Team two');
+insert into event_entries (id, event_id, display_name) values
+  ('00000000-0000-0000-0105-000000000f04', '00000000-0000-0000-0105-000000000e04', 'Entry four');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select is(t105.hint($$ select public.mark_registration_on_roster('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d2', '00000000-0000-0000-0105-000000000b01') $$), 'registration_not_ready',
+  'a registration still waiting for an open fee cannot go on the roster');
+select lives_ok($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d3', true) $$, 'the organiser withdraws one');
+select is(t105.hint($$ select public.mark_registration_on_roster('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d3', '00000000-0000-0000-0105-000000000f04') $$), 'registration_not_ready',
+  'a withdrawn registration cannot go on the roster');
+select is(t105.hint($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d3', null) $$), 'registration_bad_request', 'withdrawn must be said, not left out');
+-- the BTC team, ticked and put on the roster as Team one; the team is deleted and recreated; it may be re-pointed
+select lives_ok($$ select public.set_registration_fee('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d2', current_date, null) $$, 'the BTC team''s fee is ticked');
+select lives_ok($$ select public.mark_registration_on_roster('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d2', '00000000-0000-0000-0105-000000000b01') $$, 'and it goes on the roster as Team one');
+select is(t105.hint($$ select public.mark_registration_on_roster('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d2', '00000000-0000-0000-0105-000000000b02') $$), 'registration_on_roster',
+  'it cannot be moved to another team while Team one exists');
+reset role;
+delete from btc_teams where id = '00000000-0000-0000-0105-000000000b01';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select is(t105.hint($$ select public.mark_registration_on_roster('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d2', '00000000-0000-0000-0105-000000000b02') $$), 'ok',
+  'once Team one is deleted, it may be re-pointed to the new team');
+reset role;
+
+-- restore: the place limit still applies (e01 is full at 2 of 2; withdraw one, a newcomer takes it, restore is refused)
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select lives_ok($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
+  (select id from public.event_registrations where email = 'second@x.bn'), true) $$, 'a place is freed');
+reset role;
+set local role anon;
+select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e01',
+  t105.person('newcomer@x.bn', '1990-01-01'), '[]', true, '') $$, 'a newcomer takes it');
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select is(t105.hint($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
+  (select id from public.event_registrations where email = 'second@x.bn'), false) $$), 'registration_full',
+  'restoring the withdrawn one is refused: the event is full again');
+reset role;
+
+-- the throttle answers before validation and the duplicate check, so "already registered" cannot be probed
+insert into event_registrations (event_id, reference, contact, email)
+  select '00000000-0000-0000-0105-000000000e04', 'SS-' || substr('23456789ABCDEFGHJKMNPQRSTVWXYZ', i, 1) || 'AAA-ZZZZ', '{}'::jsonb, 'flood' || i || '@x.bn'
+    from generate_series(1, 30) i;
+set local role anon;
+select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e04',
+  t105.person('eighteen@x.bn', '1990-01-01'), '[]', true, '') $$), 'registration_too_busy',
+  'when the event is throttled, an already-registered address gets the same answer as any other');
 reset role;
 
 select * from finish();
