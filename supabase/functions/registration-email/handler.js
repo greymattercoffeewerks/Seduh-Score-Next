@@ -3,8 +3,8 @@
 // Two ways in, both POST JSON (the gateway verifies the JWT, so a caller holds at least the project's anon key):
 //   (A) the person who just registered: { registration_id, reference }. The page has both from submit_registration's
 //       answer. The DATABASE decides (public.registration_email_first_begin, service role only): the reference must
-//       match, within 30 minutes of registering, until one is sent (three tries). Anything else gets the same 404.
-//       NOTE: whoever fills in the public form chooses the address, so this path can send ONE confirmation to an address
+//       match, within 30 minutes of registering, until one is sent (three tries, a minute apart). Anything else gets the same 404.
+//       NOTE: whoever fills in the public form chooses the address, so this path can send a confirmation (at most three tries, a minute apart) to an address
 //       its owner did not type. The email therefore carries no text the registrant wrote (no name, no team name).
 //   (B) an organiser's "send it again": { registration_id, org_id } with the organiser's own token in Authorization.
 //       public.registration_email_resend_begin is called with their token (auth.uid() is them): a member of the event's organisation, at most 5 sends and

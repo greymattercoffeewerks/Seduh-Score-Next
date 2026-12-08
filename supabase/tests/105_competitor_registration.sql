@@ -2,7 +2,7 @@
 -- and the confirmation-email counters. The cross-organisation matrices (040 tables, 041 RPCs) and the window lock
 -- (056) cover these tables and functions too; this file is the behaviour.
 begin;
-select plan(81);
+select plan(84);
 
 create schema t105;
 grant usage on schema t105 to anon, authenticated, service_role;
@@ -251,6 +251,11 @@ select is(public.registration_email_first_begin((select id from t105_ids where e
 select is(public.registration_email_first_begin((select id from t105_ids where email = 'second@x.bn'),
   (select r ->> 'reference' from t105_first)), null, 'one registration''s reference does not open another''s email');
 select is(public.registration_email_first_begin((select id from t105_ids where email = 'siti@x.bn'),
+  (select r ->> 'reference' from t105_first)), null, 'a second try at once is refused (a minute apart, so a burst cannot multiply the email)');
+reset role;
+update event_registrations set email_last_at = now() - interval '2 minutes' where email = 'siti@x.bn';
+set local role service_role;
+select is(public.registration_email_first_begin((select id from t105_ids where email = 'siti@x.bn'),
   (select r ->> 'reference' from t105_first)) ->> 'to', 'siti@x.bn', 'a failed send (not marked sent) may be tried again');
 select lives_ok($$ select public.registration_email_mark_sent((select id from t105_ids where email = 'siti@x.bn')) $$,
   'the Edge Function marks it sent');
@@ -331,6 +336,21 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
 select is(t105.hint($$ select public.mark_registration_on_roster('00000000-0000-0000-0105-00000000000a',
   '00000000-0000-0000-0105-0000000000d2', '00000000-0000-0000-0105-000000000b02') $$), 'ok',
   'once Team one is deleted, it may be re-pointed to the new team');
+reset role;
+
+-- a withdrawn registration is not re-pointed back onto the roster
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select lives_ok($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d2', true) $$, 'the BTC team withdraws');
+reset role;
+delete from btc_teams where id = '00000000-0000-0000-0105-000000000b02';
+insert into btc_teams (id, event_id, name) values ('00000000-0000-0000-0105-000000000b03', '00000000-0000-0000-0105-000000000e02', 'Team three');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select is(t105.hint($$ select public.mark_registration_on_roster('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d2', '00000000-0000-0000-0105-000000000b03') $$), 'registration_not_ready',
+  'and once withdrawn it cannot be re-pointed onto the roster');
 reset role;
 
 -- restore: the place limit still applies (e01 is full at 2 of 2; withdraw one, a newcomer takes it, restore is refused)

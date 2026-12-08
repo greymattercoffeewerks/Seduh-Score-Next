@@ -615,6 +615,10 @@ begin
     end if;
   end if;
   select * into s from public.registration_settings where event_id = r.event_id;
+  if r.withdrawn_at is not null then
+    raise exception 'mark_registration_on_roster: only a ready registration can go on the roster'
+      using errcode = 'P0001', hint = 'registration_not_ready';
+  end if;
   if r.on_roster_at is null and app.registration_status(r.registered_at, r.fee_received_on, r.withdrawn_at, r.on_roster_at,
                              s.fee_mode, s.fee_deadline_hours, now()) <> 'ready' then
     raise exception 'mark_registration_on_roster: only a ready registration can go on the roster'
@@ -664,7 +668,7 @@ $$;
 revoke all on function app.registration_email_payload(uuid) from public, anon, authenticated, service_role;
 
 -- The submitter's confirmation: proved by the id AND the reference the form returned, within 30 minutes of registering,
--- until one is actually sent (a failed send may be retried, three tries in all). Service role only (the Edge Function);
+-- until one is actually sent (a failed send may be retried a minute later, three tries in all). Service role only (the Edge Function);
 -- null when any of that does not hold.
 create or replace function public.registration_email_first_begin(p_registration_id uuid, p_reference text)
 returns jsonb
@@ -677,6 +681,7 @@ begin
   update public.event_registrations
      set email_sends = email_sends + 1, email_last_at = now()
    where id = p_registration_id and reference = p_reference and email_sent_at is null and email_sends < 3 and withdrawn_at is null
+     and (email_last_at is null or email_last_at < now() - interval '1 minute')
      and registered_at > now() - interval '30 minutes';
   if not found then return null; end if;
   return app.registration_email_payload(p_registration_id);
