@@ -7,6 +7,7 @@
 // draft = { contact: {key: value}, members: [{key: value}], consent: boolean }
 import { parsePhone, phoneErrorMessage, DEFAULT_COUNTRY } from './phone.js';
 import { REGISTRATION_LIMITS } from './registration.js';
+import { isCountryCode } from './country.js';
 
 export const MIN_AGE = 18;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -56,6 +57,8 @@ function fieldProblem(field, value, now, country) {
     return `${field.label} is too long (${field.max} characters at most).`;
   if (field.type === 'email' && !EMAIL.test(v))
     return `${field.label} does not look like an email address.`;
+  if (field.type === 'country' && !isCountryCode(v))
+    return `${field.label} must be chosen from the list.`;
   if (field.type === 'phone') {
     const p = parsePhone(v, { country: country ?? DEFAULT_COUNTRY });
     return p.ok ? null : phoneErrorMessage(p.code);

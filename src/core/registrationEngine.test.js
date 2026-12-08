@@ -11,6 +11,14 @@ const person = {
 };
 
 describe('registration engine', () => {
+  it('refuses a country code that is not on the list', () => {
+    const r = validateRegistration(
+      PERSON_SPEC,
+      { contact: { ...person, country: 'ZZ' }, consent: true },
+      { now },
+    );
+    expect(r.errors.map((e) => e.path)).toEqual(['contact.country']);
+  });
   it('counts age exactly on the birthday', () => {
     expect(ageOn('2009-01-12', now)).toBe(18);
     expect(ageOn('2009-01-13', now)).toBe(17);
