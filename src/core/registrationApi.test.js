@@ -4,6 +4,8 @@ import {
   submitRegistration,
   statusOf,
   registrantName,
+  holdsPlace,
+  describeRegistrationError,
   registrationFormUrl,
   describeRegistrationHint,
   saveRegistrationSettings,
@@ -29,8 +31,10 @@ describe('registration api', () => {
       statusOf(row({ fee_received_on: '2027-01-14' }), settings, t + 99 * 3600000).status,
     ).toBe('ready');
   });
-  it('names a registration by team, then person, then email', () => {
-    expect(registrantName(row({ contact: { teamName: 'Crew', name: 'A' } }))).toBe('Crew');
+  it("names a registration by the field list's title key, else by email", () => {
+    expect(registrantName(row({ contact: { teamName: 'Crew', name: 'A' } }), 'teamName')).toBe(
+      'Crew',
+    );
     expect(registrantName(row({ contact: { name: 'A' } }))).toBe('A');
     expect(registrantName(row())).toBe('a@x.com');
   });
@@ -84,6 +88,18 @@ describe('registration api', () => {
     expect(c.rpc).toHaveBeenCalledWith(
       'save_registration_settings',
       expect.objectContaining({ p_fee_deadline_hours: null, p_place_limit: 24 }),
+    );
+  });
+  it('a lapsed registration holds no place only when the event auto-releases', () => {
+    const late = Date.parse('2027-02-01T00:00:00Z');
+    const lapsed = row();
+    expect(holdsPlace(lapsed, { ...settings, auto_release: true }, late)).toBe(false);
+    expect(holdsPlace(lapsed, { ...settings, auto_release: false }, late)).toBe(true);
+    expect(holdsPlace(row({ withdrawn_at: '2027-01-13T00:00:00Z' }), settings, late)).toBe(false);
+  });
+  it('a call that ran out of time says it may have gone through', () => {
+    expect(describeRegistrationError(Object.assign(new Error('t'), { timedOut: true }))).toMatch(
+      /may or may not/,
     );
   });
 });

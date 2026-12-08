@@ -127,18 +127,37 @@ export async function mountRegistrationSetupScreen(
         attrs: { role: 'alert' },
       }),
     );
-    return () => {};
+    return { unmount() {} };
   }
-  if (signal?.aborted) return () => {};
+  if (signal?.aborted) return { unmount() {} };
   if (!takesRegistrations(event.format)) {
     page.replaceChildren(
       el('h1', { text: 'Registration' }),
       el('p', { text: 'This type of event does not take registrations.' }),
     );
-    return () => {};
+    return { unmount() {} };
   }
 
+  // Two persistent regions: progress and success are polite, a problem is an alert. A problem with one box also marks
+  // that box invalid and points it at the message, so a screen reader reads it when the box takes focus.
   const feedback = el('p', { className: 'screen-feedback', attrs: { role: 'status' } });
+  const problem = el('p', {
+    className: 'screen-feedback',
+    id: 'regs-problem',
+    attrs: { role: 'alert' },
+  });
+  const say = (message, tone) => {
+    setFeedback(tone === 'error' ? feedback : problem, '');
+    setFeedback(tone === 'error' ? problem : feedback, message, tone);
+  };
+  const markedInputs = new Set();
+  const clearMarks = () => {
+    for (const i of markedInputs) {
+      i.removeAttribute('aria-invalid');
+      i.removeAttribute('aria-describedby');
+    }
+    markedInputs.clear();
+  };
   const inputs = {};
   const field = (key, label, input, hint) => {
     inputs[key] = input;
@@ -230,9 +249,9 @@ export async function mountRegistrationSetupScreen(
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(link);
-      setFeedback(feedback, 'Link copied.', 'success');
+      say('Link copied.', 'success');
     } catch {
-      setFeedback(feedback, `Copy this link: ${link}`);
+      say(`Copy this link: ${link}`);
     }
   });
 
@@ -279,6 +298,7 @@ export async function mountRegistrationSetupScreen(
     ),
     save,
     feedback,
+    problem,
   ]);
 
   page.replaceChildren(
@@ -297,22 +317,29 @@ export async function mountRegistrationSetupScreen(
   formNode.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (save.getAttribute('aria-busy') === 'true') return;
+    clearMarks();
     const payload = toSavePayload(form);
     if (payload.error) {
-      setFeedback(feedback, payload.error, 'error');
-      (inputs[payload.field] ?? null)?.focus();
+      say(payload.error, 'error');
+      const box = inputs[payload.field] ?? null;
+      if (box) {
+        box.setAttribute('aria-invalid', 'true');
+        box.setAttribute('aria-describedby', 'regs-problem');
+        markedInputs.add(box);
+        box.focus();
+      }
       return;
     }
     setBusyDisabled(save, true);
-    setFeedback(feedback, 'Saving…');
+    say('Saving…');
     try {
       await saveRegistrationSettings(client, event.org_id, eventId, payload);
-      setFeedback(feedback, 'Saved.', 'success');
+      say('Saved.', 'success');
     } catch (err) {
-      setFeedback(feedback, describeRegistrationError(err), 'error');
+      say(describeRegistrationError(err), 'error');
     } finally {
       setBusyDisabled(save, false);
     }
   });
-  return () => {};
+  return { unmount() {} };
 }

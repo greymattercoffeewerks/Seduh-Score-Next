@@ -115,7 +115,10 @@ describe('setup screen', () => {
     root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     await flush();
     expect(client.rpc).not.toHaveBeenCalled();
-    expect(root.querySelector('.screen-feedback').textContent).toMatch(/prefix/);
+    expect(root.querySelector('[role="alert"].screen-feedback').textContent).toMatch(/prefix/);
+    expect(prefix.getAttribute('aria-invalid')).toBe('true');
+    expect(prefix.getAttribute('aria-describedby')).toBe('regs-problem');
+    expect(document.activeElement).toBe(prefix);
   });
   it('refuses a format that takes no registrations', async () => {
     const { root, p } = make('liga');

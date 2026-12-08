@@ -13,7 +13,7 @@ The three screens on top of the 5.1.0 backend. **Public form** `#/register/<org>
 
 - **Not in this change:** the "Seed to roster" button (the list takes a `seedRegistration` hook; the formats' own roster writes are the next step, so no button shows yet), CSV export, and an "invited only" access mode (the backend has only open or closed).
 - **Needs:** `VITE_TURNSTILE_SITE_KEY` at build time; without it the form says registration is not available (fails closed).
-- **Reviews:** `code-reviewer`, `ui-accessibility-reviewer` and `module-boundary-checker` not yet run (cloud session); 360px checked by screenshot of the form only. Local e2e owed before merge.
+- **Reviews (PR 647):** local e2e 230/230 passed. Reviews raised eight classes, all fixed in one commit: the list counted lapsed places as taken when unpaid places are released (now `holdsPlace`, the twin of the database rule); the three screens returned a bare function where the router calls `.unmount()` (the form and its Turnstile widget kept running); a Turnstile load failure left an empty box and asked for a missing check; a failed fee tick stayed ticked and a timeout gave a generic error; the fee date used UTC (wrong before 8 am in Brunei); keyboard focus was lost after list actions and after "Send the email again" (now `withFocusPreservation` and aria-disabled); screen-reader gaps (field errors tied to their boxes with `aria-describedby`, one announced summary, a 44px fee label); shared code read BTC's `teamName` (now each field list names its `titleKey`). New e2e spec `registration-screens.spec.js`.
 
 ---
 

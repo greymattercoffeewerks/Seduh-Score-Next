@@ -25,6 +25,8 @@ const HINT_WORDS = {
 };
 const NO_ANSWER =
   'No answer from the server. It may or may not have gone through, so check your email before you try again.';
+const NO_ANSWER_ORGANISER =
+  'No answer from the server. It may or may not have gone through: refresh the list to see.';
 const GENERIC = 'Something went wrong. Try again.';
 
 export function describeRegistrationHint(hint) {
@@ -33,6 +35,8 @@ export function describeRegistrationHint(hint) {
 
 // A thrown organiser-side error, as words.
 export function describeRegistrationError(err) {
+  // A call that ran out of time may still have gone through: say so (raceTimeout marks it `timedOut`).
+  if (err?.timedOut) return NO_ANSWER_ORGANISER;
   return HINT_WORDS[err?.hint] ?? GENERIC;
 }
 
@@ -174,8 +178,16 @@ export function statusOf(row, settings, now = Date.now()) {
   );
 }
 
-export function registrantName(row) {
-  return row.contact?.teamName || row.contact?.name || row.email;
+// `titleKey` is the contact field the event's field list names a registration by (its spec's `titleKey`).
+export function registrantName(row, titleKey = 'name') {
+  return row.contact?.[titleKey] || row.email;
+}
+
+// Does this registration hold a place? The JS twin of app.registration_holds_place: not withdrawn, and not lapsed on an
+// event that releases unpaid places.
+export function holdsPlace(row, settings, now = Date.now()) {
+  if (row.withdrawn_at) return false;
+  return !(settings?.auto_release && statusOf(row, settings, now).status === 'lapsed');
 }
 
 // The link an organiser shares: the console page's own address plus the form's hash route.

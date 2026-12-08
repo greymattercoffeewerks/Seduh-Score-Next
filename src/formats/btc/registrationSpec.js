@@ -5,6 +5,7 @@ import { REGISTRATION_LIMITS } from '../../core/registration.js';
 export const BTC_TEAM_SIZE = 4;
 
 export const BTC_REGISTRATION_SPEC = Object.freeze({
+  titleKey: 'teamName',
   contact: [
     {
       key: 'teamName',

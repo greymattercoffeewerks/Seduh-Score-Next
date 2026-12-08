@@ -38,6 +38,8 @@ export default defineConfig({
     {
       command: 'npm run dev',
       port: 5273,
+      // The registration form needs a Turnstile site key at build time or it fails closed (registration-screens.spec.js).
+      env: { VITE_TURNSTILE_SITE_KEY: 'e2e-site-key' },
       reuseExistingServer: !process.env.CI,
     },
     {
@@ -175,7 +177,7 @@ export default defineConfig({
       // throwdown-event.spec.js (T-TD.1): a full 8-competitor Throwdown test event, console plus a projector and a phone,
       // against the real local stack. Last, for the same shared-backend reason as the projects above.
       name: 'dev-throwdown',
-      testMatch: /throwdown-(event|scoresheet|redemption)\.spec\.js/,
+      testMatch: /(throwdown-(event|scoresheet|redemption)|registration-screens)\.spec\.js/,
       dependencies: ['dev-archive-ui'],
       use: { baseURL: 'http://127.0.0.1:5273' },
     },

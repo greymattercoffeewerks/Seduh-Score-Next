@@ -170,8 +170,63 @@ describe('registration form screen', () => {
     root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     await flush();
     await flush();
-    expect(root.querySelector('.screen-feedback').textContent).toMatch(/already registered/);
+    expect(root.querySelector('[role="alert"].screen-feedback').textContent).toMatch(
+      /already registered/,
+    );
     expect(turnstile.reset).toHaveBeenCalled();
+  });
+});
+
+describe('registration form screen: leaving and failing', () => {
+  it('unmount is the shape the router calls, and it removes the Turnstile widget', async () => {
+    const { turnstile, p } = setup();
+    const mounted = await p;
+    expect(typeof mounted.unmount).toBe('function');
+    mounted.unmount();
+    expect(turnstile.remove).toHaveBeenCalledWith('w1');
+  });
+  it('when the check cannot load, the box says so and Register does not ask for a missing check', async () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    const client = fakeClient({
+      rpc: { public_registration_form: () => ({ data: FORM(), error: null }) },
+    });
+    const broken = {
+      render: () => {
+        throw new Error('script blocked');
+      },
+    };
+    await mountRegistrationForm(root, {
+      orgSlug: 'bba',
+      eventId: 'e1',
+      specFor,
+      client,
+      siteKey: 'k',
+      turnstile: broken,
+    });
+    await flush();
+    expect(root.querySelector('.reg-challenge').textContent).toMatch(/could not load the check/);
+    fillTeam(root);
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    const said = root.querySelector('[role="alert"].screen-feedback').textContent;
+    expect(said).toMatch(/Refresh the page/);
+    expect(said).not.toMatch(/complete the check/);
+    expect(client.functions.invoke).not.toHaveBeenCalled();
+  });
+  it('field errors are tied to their boxes, the first invalid box takes focus, and one summary is announced', async () => {
+    const { root, p } = setup();
+    await p;
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    const box = root.querySelector('#reg-contact-teamName');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(box.getAttribute('aria-describedby')).toBe('reg-contact-teamName-err');
+    expect(document.activeElement).toBe(box);
+    expect(root.querySelectorAll('.reg-error[role]')).toHaveLength(0);
+    expect(root.querySelector('[role="alert"].screen-feedback').textContent).toMatch(
+      /fix the boxes/,
+    );
   });
 });
 

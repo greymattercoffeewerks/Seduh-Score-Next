@@ -50,9 +50,6 @@
   color: var(--color-danger);
   font-size: var(--text-sm, 0.875rem);
 }
-.reg-error:empty {
-  display: none;
-}
 .reg-hp {
   position: absolute;
   left: -10000px;

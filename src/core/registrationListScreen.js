@@ -3,7 +3,7 @@
 // status is DERIVED (core/registrationGate.js), never stored: ready, awaiting payment, lapsed, on roster, withdrawn.
 // Only a ready registration may be seeded onto the roster; the seeding itself is format-specific, so the composition
 // root passes `seedRegistration(row, event)` and the button shows only when it is given.
-import { el, setFeedback, setBusyDisabled } from './dom.js';
+import { el, setFeedback, setBusyDisabled, withFocusPreservation } from './dom.js';
 import { getSupabase } from './supabaseClient.js';
 import { findEvent } from './events.js';
 import { countryName } from './country.js';
@@ -18,13 +18,20 @@ import {
   resendRegistrationEmail,
   describeRegistrationError,
   registrantName,
+  holdsPlace,
   statusOf,
   STATUS_LABEL,
   registrationFormUrl,
 } from './registrationApi.js';
 
 // Pure. Rows matching a search box (reference, name, team, email) and a status filter ('' = all).
-export function filterRows(rows, settings, { query = '', status = '' }, now = Date.now()) {
+export function filterRows(
+  rows,
+  settings,
+  { query = '', status = '' },
+  now = Date.now(),
+  titleKey = 'name',
+) {
   const q = query.trim().toLowerCase();
   const ref = normaliseReference(query);
   return rows.filter((r) => {
@@ -33,13 +40,17 @@ export function filterRows(rows, settings, { query = '', status = '' }, now = Da
     if (ref && r.reference === ref) return true;
     return [
       r.reference.toLowerCase(),
-      registrantName(r).toLowerCase(),
+      registrantName(r, titleKey).toLowerCase(),
       (r.email ?? '').toLowerCase(),
     ].some((s) => s.includes(q));
   });
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+// Today on the organiser's own clock as YYYY-MM-DD (not UTC: in Brunei, before 8 am UTC is still yesterday).
+export function todayLocal(now = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
 
 // The vocabulary's mark for each derived status (shape and label, never colour alone).
 const MARK = {
@@ -61,6 +72,7 @@ export async function mountRegistrationListScreen(
   {
     eventId,
     orgSlug,
+    specFor = () => null,
     seedRegistration = null,
     client = getSupabase(),
     signal,
@@ -95,9 +107,13 @@ export async function mountRegistrationListScreen(
         attrs: { role: 'alert' },
       }),
     );
-    return () => {};
+    return { unmount() {} };
   }
-  if (signal?.aborted) return () => {};
+  if (signal?.aborted) return { unmount() {} };
+  // What the event's field list says names a registration, and which member field to show (format-driven).
+  const spec = specFor(event.format);
+  const titleKey = spec?.titleKey ?? 'name';
+  const memberKey = spec?.members?.fields.find((f) => f.type === 'text')?.key ?? 'name';
 
   async function act(button, work, done) {
     if (button.getAttribute('aria-busy') === 'true') return;
@@ -110,7 +126,8 @@ export async function mountRegistrationListScreen(
       draw();
     } catch (err) {
       setFeedback(feedback, describeRegistrationError(err), 'error');
-      setBusyDisabled(button, false);
+      // put the screen back to what is stored (a tick that did not save must not stay ticked), keeping focus
+      draw();
     }
   }
 
@@ -118,21 +135,27 @@ export async function mountRegistrationListScreen(
     const s = statusOf(row, settings, now());
     const paid = Boolean(row.fee_received_on);
     const members = Array.isArray(row.members)
-      ? row.members.map((m) => m.name).filter(Boolean)
+      ? row.members.map((m) => m[memberKey]).filter(Boolean)
       : [];
     const feeBox = el('input', {
       attrs: {
         type: 'checkbox',
         id: `fee-${row.id}`,
-        'aria-label': `Fee received from ${registrantName(row)}`,
+        'aria-label': `Fee received from ${registrantName(row, titleKey)}`,
+        'data-focus-key': `${row.id}:fee`,
       },
     });
     feeBox.checked = paid;
     const date = el('input', {
       className: 'field-input reg-date',
-      attrs: { type: 'date', 'aria-label': 'Date fee received', max: todayIso() },
+      attrs: {
+        type: 'date',
+        'aria-label': `Date fee received from ${registrantName(row, titleKey)}`,
+        max: todayLocal(),
+        'data-focus-key': `${row.id}:date`,
+      },
     });
-    date.value = row.fee_received_on ?? todayIso();
+    date.value = row.fee_received_on ?? todayLocal();
     feeBox.addEventListener('change', () =>
       act(
         feeBox,
@@ -141,7 +164,7 @@ export async function mountRegistrationListScreen(
             client,
             event.org_id,
             row.id,
-            feeBox.checked ? date.value || todayIso() : null,
+            feeBox.checked ? date.value || todayLocal() : null,
           ),
         feeBox.checked ? 'Fee marked received.' : 'Fee tick removed.',
       ),
@@ -158,7 +181,7 @@ export async function mountRegistrationListScreen(
     const withdraw = el('button', {
       className: 'btn btn-outline',
       text: withdrawn ? 'Restore' : 'Withdraw',
-      attrs: { type: 'button' },
+      attrs: { type: 'button', 'data-focus-key': `${row.id}:withdraw` },
     });
     withdraw.addEventListener('click', () =>
       act(
@@ -170,9 +193,10 @@ export async function mountRegistrationListScreen(
     const resend = el('button', {
       className: 'btn btn-outline',
       text: 'Send email again',
-      attrs: { type: 'button' },
+      attrs: { type: 'button', 'data-focus-key': `${row.id}:resend` },
     });
     resend.addEventListener('click', async () => {
+      if (resend.getAttribute('aria-busy') === 'true') return;
       setBusyDisabled(resend, true);
       const r = await resendRegistrationEmail(client, event.org_id, row.id);
       setBusyDisabled(resend, false);
@@ -183,7 +207,7 @@ export async function mountRegistrationListScreen(
       const seed = el('button', {
         className: 'btn btn-primary',
         text: 'Seed to roster',
-        attrs: { type: 'button' },
+        attrs: { type: 'button', 'data-focus-key': `${row.id}:seed` },
       });
       seed.addEventListener('click', () =>
         act(seed, () => seedRegistration(row, event), 'Added to the roster.'),
@@ -195,7 +219,7 @@ export async function mountRegistrationListScreen(
         el('strong', { className: 'reg-ref-code', text: row.reference }),
         statusMark(MARK[s.status], statusText(s), { light: true }),
       ]),
-      el('p', { className: 'reg-name', text: registrantName(row) }),
+      el('p', { className: 'reg-name', text: registrantName(row, titleKey) }),
       el('p', {
         className: 'form-field-hint',
         text: [
@@ -207,8 +231,10 @@ export async function mountRegistrationListScreen(
           .join(' · '),
       }),
       el('div', { className: 'reg-fee-row' }, [
-        feeBox,
-        el('label', { text: 'Fee received', attrs: { for: feeBox.id } }),
+        el('label', { className: 'reg-fee-label', attrs: { for: feeBox.id } }, [
+          feeBox,
+          el('span', { text: 'Fee received' }),
+        ]),
         date,
       ]),
       el('div', { className: 'reg-actions' }, actions),
@@ -236,11 +262,9 @@ export async function mountRegistrationListScreen(
       ),
     ],
   );
-  function draw() {
-    const shown = filterRows(rows, settings, view, now());
-    const holding = rows.filter(
-      (r) => !['withdrawn'].includes(statusOf(r, settings, now()).status),
-    ).length;
+  function drawNow() {
+    const shown = filterRows(rows, settings, view, now(), titleKey);
+    const holding = rows.filter((r) => holdsPlace(r, settings, now())).length;
     count.textContent = settings?.place_limit
       ? `${holding} of ${settings.place_limit} places taken`
       : `${rows.length} registered`;
@@ -251,6 +275,10 @@ export async function mountRegistrationListScreen(
             el('li', { text: rows.length ? 'Nobody matches that.' : 'Nobody has registered yet.' }),
           ]),
     );
+  }
+  // Every redraw keeps keyboard focus on the same control (matched by data-focus-key), as the other screens do.
+  function draw() {
+    withFocusPreservation(list, drawNow);
   }
   search.addEventListener('input', () => {
     view.query = search.value;
@@ -296,5 +324,5 @@ export async function mountRegistrationListScreen(
     }),
   );
   draw();
-  return () => {};
+  return { unmount() {} };
 }

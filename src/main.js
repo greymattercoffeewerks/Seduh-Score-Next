@@ -858,7 +858,13 @@ export function buildRoutes({
       pattern: '/events/:eventId/registration',
       mount: requireAuth(
         (outlet, { eventId, orgSlug, client, signal }) =>
-          mountRegistrationListScreen(outlet, { eventId, orgSlug, client, signal }),
+          mountRegistrationListScreen(outlet, {
+            eventId,
+            orgSlug,
+            specFor: registrationSpecFor,
+            client,
+            signal,
+          }),
         auth,
       ),
     },

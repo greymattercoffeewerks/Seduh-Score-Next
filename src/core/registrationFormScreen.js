@@ -5,7 +5,7 @@
 // Edge Function checks a Cloudflare Turnstile challenge first, and with no site key the form fails closed.
 //
 // Seduh Score takes no payment: a fee, if there is one, is the organiser's, and the page says so.
-import { el, setFeedback } from './dom.js';
+import { el, setFeedback, setBusyDisabled } from './dom.js';
 import { getSupabase } from './supabaseClient.js';
 import { getTurnstileSiteKey } from './config.js';
 import { countryOptions, HOME_COUNTRY } from './country.js';
@@ -122,6 +122,8 @@ export async function mountRegistrationForm(
   let token = '';
   let widgetId = null;
   let alive = true;
+  // The Turnstile script or widget could not run: no token will ever come, so refreshing is the only way on.
+  let challengeFailed = false;
 
   const frame = (...children) => page.replaceChildren(...children.filter(Boolean));
   const heading = (text) => el('h1', { text, attrs: { tabindex: '-1' } });
@@ -140,9 +142,9 @@ export async function mountRegistrationForm(
         attrs: { role: 'alert' },
       }),
     );
-    return () => {};
+    return { unmount() {} };
   }
-  if (signal?.aborted) return () => {};
+  if (signal?.aborted) return { unmount() {} };
   const spec = info ? specFor?.(info.format) : null;
   if (!info || !spec) {
     frame(
@@ -151,7 +153,7 @@ export async function mountRegistrationForm(
         text: 'This registration form could not be found. Check the link you were given.',
       }),
     );
-    return () => {};
+    return { unmount() {} };
   }
   if (info.closed_reason) {
     frame(
@@ -160,7 +162,7 @@ export async function mountRegistrationForm(
       heading(info.event_name),
       el('p', { text: CLOSED_WORDS[info.closed_reason] ?? 'Registration is not available.' }),
     );
-    return () => {};
+    return { unmount() {} };
   }
   if (!siteKey) {
     frame(
@@ -168,7 +170,7 @@ export async function mountRegistrationForm(
       heading(info.event_name),
       el('p', { text: 'Registration is not available right now. Please try again later.' }),
     );
-    return () => {};
+    return { unmount() {} };
   }
 
   // ---- the form ----
@@ -207,7 +209,9 @@ export async function mountRegistrationForm(
       input = el('input', { className: 'field-input', id, attrs: { type, ...attrs } });
       input.value = read() ?? '';
     }
-    const err = el('p', { className: 'reg-error', id: `${id}-err`, attrs: { role: 'alert' } });
+    // Not a live region: the first invalid box takes focus and reads this through aria-describedby, and the summary
+    // line under the form is the one announcement (a row of alerts at once reads as noise).
+    const err = el('p', { className: 'reg-error', id: `${id}-err` });
     errorNodes.set(path, err);
     input.setAttribute('aria-describedby', err.id);
     input.addEventListener('input', () => {
@@ -261,12 +265,11 @@ export async function mountRegistrationForm(
     });
   }
 
-  const consent = el('input', { id: 'reg-consent', attrs: { type: 'checkbox' } });
-  const consentError = el('p', {
-    className: 'reg-error',
-    id: 'reg-consent-err',
-    attrs: { role: 'alert' },
+  const consent = el('input', {
+    id: 'reg-consent',
+    attrs: { type: 'checkbox', 'aria-describedby': 'reg-consent-err' },
   });
+  const consentError = el('p', { className: 'reg-error', id: 'reg-consent-err' });
   errorNodes.set('consent', consentError);
   consent.addEventListener('change', () => {
     draft.consent = consent.checked;
@@ -295,7 +298,13 @@ export async function mountRegistrationForm(
     },
   });
   const challenge = el('div', { className: 'reg-challenge' });
-  const feedback = el('p', { className: 'screen-feedback', attrs: { role: 'alert' } });
+  // Two persistent regions: progress ("Registering…") is polite, a problem is an alert.
+  const feedback = el('p', { className: 'screen-feedback', attrs: { role: 'status' } });
+  const problem = el('p', { className: 'screen-feedback', attrs: { role: 'alert' } });
+  const say = (message, tone) => {
+    setFeedback(tone === 'error' ? feedback : problem, '');
+    setFeedback(tone === 'error' ? problem : feedback, message, tone);
+  };
   const submit = el('button', {
     className: 'btn btn-primary btn-lg',
     text: spec.members ? 'Register team' : 'Register',
@@ -308,6 +317,7 @@ export async function mountRegistrationForm(
     honeypot,
     challenge,
     feedback,
+    problem,
     submit,
   ]);
 
@@ -346,6 +356,15 @@ export async function mountRegistrationForm(
     form,
   );
 
+  const CHALLENGE_FAILED =
+    'We could not load the check that you are a person. Refresh the page and try again.';
+  function failChallenge() {
+    token = '';
+    challengeFailed = true;
+    challenge.textContent = CHALLENGE_FAILED;
+    say(CHALLENGE_FAILED, 'error');
+  }
+
   // The Turnstile challenge: injected in tests, the real script otherwise.
   (async () => {
     try {
@@ -355,16 +374,22 @@ export async function mountRegistrationForm(
         sitekey: siteKey,
         callback: (t) => (token = t),
         'expired-callback': () => (token = ''),
-        'error-callback': () => (token = ''),
+        'error-callback': () => failChallenge(),
       });
     } catch {
-      setFeedback(
-        feedback,
-        'We could not load the check that you are a person. Refresh and try again.',
-        'error',
-      );
+      failChallenge();
     }
   })();
+
+  function removeWidget() {
+    if (widgetId === null) return;
+    try {
+      (turnstile ?? window.turnstile)?.remove?.(widgetId);
+    } catch {
+      /* the widget is already gone */
+    }
+    widgetId = null;
+  }
 
   function showErrors(errors) {
     for (const node of errorNodes.values()) setFeedback(node, '');
@@ -421,7 +446,8 @@ export async function mountRegistrationForm(
       });
       const note = el('p', { attrs: { role: 'status' } });
       again.addEventListener('click', async () => {
-        again.disabled = true;
+        if (again.getAttribute('aria-busy') === 'true') return;
+        setBusyDisabled(again, true);
         note.textContent = 'Sending…';
         const ok = await requestConfirmationAgain(
           client,
@@ -431,7 +457,8 @@ export async function mountRegistrationForm(
         note.textContent = ok
           ? 'Sent. Check your inbox and spam.'
           : 'Not sent. Wait a minute and try again, or ask the organiser.';
-        again.disabled = ok;
+        // aria-disabled, never `disabled`: the button keeps keyboard focus. Sent: it stays off; not sent: try again.
+        if (!ok) setBusyDisabled(again, false);
       });
       children.push(again, note);
     }
@@ -445,15 +472,15 @@ export async function mountRegistrationForm(
     const { ok, errors } = validateRegistration(spec, draft);
     if (!ok) {
       showErrors(errors);
-      setFeedback(feedback, 'Please fix the boxes marked above.', 'error');
+      say('Please fix the boxes marked above.', 'error');
+      return;
+    }
+    if (challengeFailed) {
+      say(CHALLENGE_FAILED, 'error');
       return;
     }
     if (!token) {
-      setFeedback(
-        feedback,
-        'Please complete the check that you are a person, then press Register again.',
-        'error',
-      );
+      say('Please complete the check that you are a person, then press Register again.', 'error');
       return;
     }
     const payload = buildSubmission(spec, draft, {
@@ -468,12 +495,13 @@ export async function mountRegistrationForm(
     }
     busy = true;
     submit.setAttribute('aria-disabled', 'true');
-    setFeedback(feedback, 'Registering…');
+    say('Registering…');
     const result = await submitRegistration(client, payload);
     busy = false;
     submit.removeAttribute('aria-disabled');
     if (!alive) return;
     if (result.ok) {
+      removeWidget();
       thanks(result.registration, result.email);
       return;
     }
@@ -484,18 +512,16 @@ export async function mountRegistrationForm(
     } catch {
       /* the widget is already gone */
     }
-    setFeedback(feedback, result.message ?? describeRegistrationHint(result.hint), 'error');
+    say(result.message ?? describeRegistrationHint(result.hint), 'error');
     if (result.field && errorNodes.has(result.field)) {
       setFeedback(errorNodes.get(result.field), result.message);
     }
   });
 
-  return () => {
-    alive = false;
-    try {
-      (turnstile ?? window.turnstile)?.remove?.(widgetId);
-    } catch {
-      /* nothing to remove */
-    }
+  return {
+    unmount() {
+      alive = false;
+      removeWidget();
+    },
   };
 }
