@@ -313,13 +313,18 @@ export async function mountRegistrationListScreen(
   exportBtn.addEventListener('click', () => {
     if (!spec) return;
     try {
-      const table = buildRegistrationsTable(rows, settings, spec, now());
+      const table = buildRegistrationsTable(rows, settings, spec, now(), {
+        isTest: event.is_test === true,
+      });
       const slug = String(event.name ?? 'event')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '')
         .slice(0, 40);
-      downloadCsv(`registrations-${slug || 'event'}.csv`, buildCsv(table));
+      downloadCsv(
+        `${event.is_test === true ? 'TEST-' : ''}registrations-${slug || 'event'}.csv`,
+        buildCsv(table),
+      );
       setFeedback(
         feedback,
         `Downloaded ${rows.length} registration${rows.length === 1 ? '' : 's'}.`,

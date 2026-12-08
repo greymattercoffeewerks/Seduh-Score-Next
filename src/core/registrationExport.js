@@ -5,12 +5,20 @@
 import { countryName } from './country.js';
 import { STATUS_LABEL, statusOf } from './registrationApi.js';
 
-const FORMULA_START = /^[=+\-@\t\r]/;
+// A formula starts with = + - @ (or their full-width forms), possibly after spaces, control characters or line breaks.
+/* eslint-disable no-control-regex */
+const FORMULA_START =
+  /^[\s\u0000-\u001f\u007f\u00a0\u200b-\u200f\u2028\u2029\ufeff]*[=+\-@\uff1d\uff0b\uff0d\uff20]/;
+/* eslint-enable no-control-regex */
 const DIALABLE = /^\+\d{6,15}$/;
 
 export function safeCell(value) {
   if (value == null) return '';
-  const text = String(value);
+  // Line breaks and control characters have no place in a registration cell and can hide a formula on a "second line":
+  // they become spaces.
+  const text = String(value)
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ');
   if (DIALABLE.test(text)) return text;
   return FORMULA_START.test(text) ? `'${text}` : text;
 }
@@ -20,8 +28,17 @@ function shown(field, value) {
   return field.type === 'country' ? countryName(value) : value;
 }
 
-export function buildRegistrationsTable(rows, settings, spec, now = Date.now()) {
+// isTest: a rehearsal event (D9). Every row says TEST in the first column, so a printed or forwarded sheet cannot pass
+// for real registrations; the caller also puts TEST in the file name.
+export function buildRegistrationsTable(
+  rows,
+  settings,
+  spec,
+  now = Date.now(),
+  { isTest = false } = {},
+) {
   const columns = [
+    ...(isTest ? [{ key: 'test', label: 'Test event' }] : []),
     { key: 'reference', label: 'Reference' },
     { key: 'status', label: 'Status' },
     { key: 'registered', label: 'Registered (UTC)' },
@@ -37,6 +54,7 @@ export function buildRegistrationsTable(rows, settings, spec, now = Date.now()) 
   }
   const out = rows.map((row) => {
     const line = {
+      ...(isTest ? { test: 'TEST' } : {}),
       reference: row.reference,
       status: STATUS_LABEL[statusOf(row, settings, now).status],
       registered: row.registered_at ? new Date(row.registered_at).toISOString() : '',

@@ -21,6 +21,8 @@ const HINT_WORDS = {
   registration_on_roster: 'This registration is already on the roster.',
   registration_not_ready:
     'Only a registration with its place confirmed (fee received, or no fee due) can go on the roster.',
+  registration_roster_taken:
+    'Another registration is already on the roster under this team or entry (two teams cannot share a name). Resolve that first.',
   registration_roster_ref: 'That roster entry is not in this event.',
   registration_fee_date: 'That is not a real payment date.',
   turnstile_failed: 'We could not check that you are a person. Please try again.',

@@ -41,6 +41,29 @@ describe('safeCell', () => {
   });
 });
 
+describe('formula defence beyond the first character', () => {
+  it('sees a formula after spaces, line breaks and control characters', () => {
+    expect(safeCell(' =1+1')).toBe("' =1+1");
+    expect(safeCell('\n=1+1')).toBe("' =1+1");
+    expect(safeCell('ok\r\n=1+1')).toBe('ok =1+1');
+    expect(safeCell('\u200b@SUM(1)')).toBe("'\u200b@SUM(1)");
+    expect(safeCell('＝1+1')).toBe("'＝1+1");
+  });
+  it('leaves no line break in a cell', () => {
+    expect(safeCell('Team\nA')).toBe('Team A');
+  });
+});
+
+describe('a test event', () => {
+  it('says TEST in the first column of every row', () => {
+    const t = buildRegistrationsTable([row()], { fee_mode: 'none' }, SPEC, NOW, { isTest: true });
+    expect(t.columns[0].label).toBe('Test event');
+    expect(t.rows.every((r) => r.test === 'TEST')).toBe(true);
+    const plain = buildRegistrationsTable([row()], { fee_mode: 'none' }, SPEC, NOW);
+    expect(plain.columns[0].label).toBe('Reference');
+  });
+});
+
 describe('buildRegistrationsTable', () => {
   const settings = { fee_mode: 'deadline', fee_deadline_hours: 48 };
   it('has a column per field and per member field, with a row per registration', () => {

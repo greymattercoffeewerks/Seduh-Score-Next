@@ -42,6 +42,19 @@ describe('registration seeding', () => {
     ).rejects.toThrow('boom');
     expect(markRegistrationOnRoster).not.toHaveBeenCalled();
   });
+  it('keeps the roster entry when marking fails, and a retry marks the same entry', async () => {
+    markRegistrationOnRoster.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { hint: 'registration_roster_taken' }),
+    );
+    const row = { id: 'r4', email: 'a@x.com', contact: { name: 'A', phone: '+6737123456' } };
+    const ev = { id: 'e1', org_id: 'o1', format: 'cup_taster' };
+    const seed = createRegistrationSeeder(client);
+    await expect(seed(row, ev)).rejects.toMatchObject({ hint: 'registration_roster_taken' });
+    expect(registerEntry).toHaveBeenCalledTimes(1); // the entry was saved
+    await seed(row, ev); // registerEntry is idempotent (dedups by phone), so the retry reuses it
+    expect(registerEntry).toHaveBeenCalledTimes(2);
+    expect(markRegistrationOnRoster).toHaveBeenLastCalledWith(client, 'o1', 'r4', 'entry-1');
+  });
   it('refuses a format with no roster seeding, including prototype names', async () => {
     expect(canSeedFormat('btc')).toBe(true);
     expect(canSeedFormat('toString')).toBe(false);
