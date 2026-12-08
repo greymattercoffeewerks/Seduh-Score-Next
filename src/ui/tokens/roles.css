@@ -42,10 +42,11 @@
   --btn-primary-hover: var(--color-accent-hover);
   --btn-danger-bg: var(--color-danger);
   --btn-danger-fg: var(--color-danger-contrast);
-  --btn-outline-edge: var(--color-border-strong);
+  --btn-outline-edge: var(--color-border-input);
 
   /* Fields: 3:1 edges (WCAG 1.4.11), and the error edge. */
   --field-edge: var(--color-border-input);
+  --field-bg: var(--color-field-bg);
   --field-edge-error: var(--color-danger);
 
   /* A box's hairline edge (card, panel, tile, confirm panel). */

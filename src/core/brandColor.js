@@ -21,8 +21,8 @@
 // far the colour moved and why. A screen never applies that object directly.)
 //
 // Stricter than BRANDING-SPEC 4.4 on purpose: 4.4 sketches 4.5:1 against the mode's canvas, but an accent also sits on
-// the card and on the sunken band, and paper's canvas is not white (#dfe4e2), so every surface of the mode is
-// checked. Example: #767676 is 4.54:1 on white yet the engine returns #545454 on paper, because the sunken band is
+// the card and on the sunken band, and paper's canvas is not white (#f4f6f5), so every surface of the mode is
+// checked. Example: #767676 is 4.54:1 on white yet the engine returns #656565 on paper, because the sunken band is
 // darker than white.
 //
 // Pure: no DOM, no I/O, no imports, no randomness, no clock. It costs about a millisecond a call, so a caller that
@@ -34,7 +34,7 @@
 // Frozen all the way down: these decide readability for every page, so no importer may change them.
 export const SURFACES = Object.freeze({
   stage: Object.freeze({ canvas: '#0b0e10', surface: '#12171a', sunken: '#1a2124' }),
-  paper: Object.freeze({ canvas: '#dfe4e2', surface: '#f4f6f5', sunken: '#c3cac8' }),
+  paper: Object.freeze({ canvas: '#f4f6f5', surface: '#ffffff', sunken: '#dfe4e2' }),
 });
 // The two text colours an accent may carry: dark ink (petrol 950) and white.
 export const INK = '#0b0e10';
