@@ -1,0 +1,79 @@
+// The competitor registration confirmation email: its words, and the one call that sends it through Resend. Shared by
+// the registration-submit function (the first email, straight after a registration) and registration-email (a retry, or
+// the organiser's "send it again"). Nothing the registrant typed goes into it: whoever fills in the public form chooses the
+// address, so the email carries only the organiser's and the database's words (event, organiser, reference, fee note).
+export const FROM = 'Seduh Score <registrations@send.seduhscore.com>';
+export const RESEND_URL = 'https://api.resend.com/emails';
+
+export function escapeHtml(s) {
+  return String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+}
+
+// "14 Jan 2027, 09:14" in Brunei time: every organisation is in Brunei today; give organisations a time zone before one is not.
+export function formatWhen(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Brunei',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+}
+
+// The email itself, from the database's payload. Plain text first; the HTML says the same.
+export function buildEmail(p) {
+  const test = p.is_test ? 'TEST EVENT: this is a rehearsal, not a real registration.\n\n' : '';
+  const fee = p.fee ?? {};
+  const feeLines = [];
+  if (fee.mode === 'deadline' && fee.due_at) {
+    feeLines.push(
+      `Please pay the entry fee by ${formatWhen(fee.due_at)} (Brunei time), quoting your reference.`,
+    );
+    feeLines.push('If it is not received by then, your place may be given up.');
+  } else if (fee.mode === 'open') {
+    feeLines.push('Please pay the entry fee to the organiser, quoting your reference.');
+  }
+  if (fee.note) feeLines.push(`From the organiser: ${fee.note}`);
+  const subject = `${p.is_test ? '[TEST] ' : ''}Your registration for ${p.event_name}: ${p.reference}`;
+  const text =
+    test +
+    `Hello,\n\n` +
+    `Thank you for registering for ${p.event_name}, run by ${p.org_name}.\n\n` +
+    `Your reference: ${p.reference}\n\n` +
+    (feeLines.length ? feeLines.join('\n') + '\n\n' : '') +
+    `Seduh Score takes no payment: the organiser collects any fee directly and confirms it.\n` +
+    `Your details are shared with ${p.org_name} only. If you did not register, you can ignore this email.\n`;
+  const html =
+    (p.is_test
+      ? `<p><strong>TEST EVENT:</strong> this is a rehearsal, not a real registration.</p>`
+      : '') +
+    `<p>Hello,</p>` +
+    `<p>Thank you for registering for <strong>${escapeHtml(p.event_name)}</strong>, run by ${escapeHtml(p.org_name)}.</p>` +
+    `<p>Your reference: <strong style="font-size:1.25em;letter-spacing:0.05em">${escapeHtml(p.reference)}</strong></p>` +
+    feeLines.map((l) => `<p>${escapeHtml(l)}</p>`).join('') +
+    `<p>Seduh Score takes no payment: the organiser collects any fee directly and confirms it.<br>` +
+    `Your details are shared with ${escapeHtml(p.org_name)} only. If you did not register, you can ignore this email.</p>`;
+  return { subject, text, html };
+}
+
+// Sends one email; true when Resend accepted it. Never logs the address or Resend's message (the caller logs a code).
+export async function sendRegistrationEmail(fetchFn, apiKey, payload) {
+  const { subject, text, html } = buildEmail(payload);
+  try {
+    const res = await fetchFn(RESEND_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: FROM, to: [payload.to], subject, text, html }),
+    });
+    return { ok: res.ok, status: res.status };
+  } catch {
+    return { ok: false, status: 'threw' };
+  }
+}

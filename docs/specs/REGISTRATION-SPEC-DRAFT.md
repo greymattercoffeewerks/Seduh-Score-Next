@@ -34,6 +34,6 @@ organiser list). This file is the build plan. It is the repo's only registration
 ## Open
 
 - Resend: sender `registrations@send.seduhscore.com`, key in the Edge Function secret `RESEND_API_KEY` (owner sets it; never in the repo or chat).
-- A per-client limit or challenge (for example Cloudflare Turnstile) on the public form: today only the event throttle (30 in 10 minutes) and one registration per email per event hold, so one person can make the service send up to 30 confirmations to addresses they choose (the email carries no text they wrote).
-- Whether a lapsed registration (unpaid past the deadline) still holds a place against the limit (it does now; the organiser withdraws it to free the place). Who may register if "invited only" (private link token, like the claim link).
+- **Decided (owner, 2026-12-08):** Cloudflare Turnstile on the public form, checked server-side by the `registration-submit` Edge Function before anything is written or emailed (secret `TURNSTILE_SECRET_KEY`; the page's site key is the build variable `VITE_TURNSTILE_SITE_KEY`). `submit_registration` is service-role only, so the check cannot be skipped.
+- **Decided (owner, 2026-12-08):** an organiser tick box "Auto-release unpaid places after the deadline" (deadline fee rule only). Off (default): a lapsed registration keeps its place until the organiser withdraws it. On: it stops counting against the place limit and the same email may register again. A late fee tick still reinstates it, even if that takes the event over its limit (the organiser's call). Who may register if "invited only" (private link token, like the claim link).
 - Whether a registration may be edited by the participant (proposed: no, ask the organiser).

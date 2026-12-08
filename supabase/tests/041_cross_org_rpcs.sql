@@ -332,7 +332,7 @@ select is(
         'public_event_summary(uuid)', 'seduh_results_profile_links(uuid)', 'team_can_manage(uuid,uuid)', 'team_can_restore(uuid,uuid)', 'get_scoring_record(uuid)',
         'reset_guess_session_data(uuid)', 'session_bean_count(uuid)', 'session_display_guesses(uuid)',
         'submit_guess(uuid,text,integer,text,text)',
-        'public_registration_form(text,uuid)', 'submit_registration(text,uuid,jsonb,jsonb,boolean,text)',
+        'public_registration_form(text,uuid)',
         'admin_org_detail(uuid)', 'admin_list_audit(integer,bigint,uuid,text)',
         'admin_create_org(text,text,uuid,boolean)', 'admin_add_member(uuid,uuid,text,boolean)', 'admin_set_role(uuid,uuid,text)',
         'admin_grant_create(uuid,text,uuid,integer,timestamp with time zone,text,text)', 'admin_grant_extend(uuid,timestamp with time zone,text)',

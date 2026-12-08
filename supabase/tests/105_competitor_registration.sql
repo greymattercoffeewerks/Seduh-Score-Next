@@ -2,7 +2,7 @@
 -- and the confirmation-email counters. The cross-organisation matrices (040 tables, 041 RPCs) and the window lock
 -- (056) cover these tables and functions too; this file is the behaviour.
 begin;
-select plan(84);
+select plan(94);
 
 create schema t105;
 grant usage on schema t105 to anon, authenticated, service_role;
@@ -57,6 +57,8 @@ insert into event_entries (id, event_id, display_name) values
 set local role anon;
 select throws_ok($$ select count(*) from public.event_registrations $$, '42501', null, 'anon cannot read registrations');
 select throws_ok($$ select count(*) from public.registration_settings $$, '42501', null, 'anon cannot read registration settings');
+select throws_ok($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e01', '{}', '[]', true, '') $$,
+  '42501', null, 'anon cannot call the registration door directly (only the Edge Function, after the Turnstile check)');
 
 -- ============ the form, before it is set up ============
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01'), null,
@@ -81,7 +83,7 @@ select is(t105.hint($$ select public.save_registration_settings('00000000-0000-0
   'a deadline fee rule with no hours is refused');
 reset role;
 
-set local role anon;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01') ->> 'closed_reason', 'not_open',
   'the form says it is not open yet');
 select is(public.public_registration_form('reg-org-b', '00000000-0000-0000-0105-000000000e01'), null,
@@ -99,7 +101,7 @@ select lives_ok($$ select public.save_registration_settings('00000000-0000-0000-
 reset role;
 
 -- ============ registering ============
-set local role anon;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01') ->> 'closed_reason', null,
   'the form is open');
 select is((public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01') ->> 'places_left')::int, 2,
@@ -141,7 +143,7 @@ select is((select contact from event_registrations where reference = (select r -
   '{"cafe": "Kopi Corner", "country": "BN", "dob": "2000-01-01", "email": "siti@x.bn", "name": "Siti Aminah", "phone": "+6737123456"}'::jsonb,
   'only the known fields are stored, trimmed, the email in lower case');
 
-set local role anon;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e01',
   t105.person('SITI@x.bn', '1990-01-01'), '[]', true, '') $$), 'registration_already_registered',
   'the same email cannot register twice for one event');
@@ -160,7 +162,7 @@ select lives_ok($$ select public.save_registration_settings('00000000-0000-0000-
   '00000000-0000-0000-0105-000000000e02', true, null, now() + interval '1 day', 'open', null, null, null) $$,
   'the BTC event opens registration');
 reset role;
-set local role anon;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e02') ->> 'is_test', 'true',
   'the form of a test event says so');
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
@@ -192,7 +194,7 @@ reset role;
 
 -- ============ the closing time ============
 update registration_settings set closes_at = now() - interval '1 minute' where event_id = '00000000-0000-0000-0105-000000000e02';
-set local role anon;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
   jsonb_build_object('teamName', 'Late Team', 'email', 'late@x.bn', 'phone', '+6737123456', 'country', 'BN'),
   t105.team(4), true, '') $$), 'registration_closed', 'after the closing time it is refused');
@@ -282,7 +284,7 @@ reset role;
 
 -- ============ the 18+ boundary, BTC five, the roster gate, restore, re-point, the throttle ============
 insert into registration_settings (event_id, is_open) values ('00000000-0000-0000-0105-000000000e04', true);
-set local role anon;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e04',
   t105.person('eighteen@x.bn', to_char(current_date - interval '18 years', 'YYYY-MM-DD')), '[]', true, '') $$), 'ok',
   'someone who turns 18 today may register');
@@ -294,7 +296,7 @@ select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-
   'a trailing no-break space on the email is trimmed, not stored');
 reset role;
 update registration_settings set is_open = true, closes_at = null where event_id = '00000000-0000-0000-0105-000000000e02';
-set local role anon;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
   jsonb_build_object('teamName', 'Five Team', 'email', 'five@x.bn', 'phone', '+6737123456', 'country', 'BN'),
   t105.team(5), true, '') $$), 'registration_invalid members', 'a BTC team of five is refused');
@@ -353,13 +355,50 @@ select is(t105.hint($$ select public.mark_registration_on_roster('00000000-0000-
   'and once withdrawn it cannot be re-pointed onto the roster');
 reset role;
 
+-- "auto-release unpaid places after the deadline": a lapsed registration gives its place back by itself
+insert into events (id, org_id, format, name) values
+  ('00000000-0000-0000-0105-000000000e05', '00000000-0000-0000-0105-00000000000a', 'cup_taster', 'Reg Auto');
+insert into event_registrations (event_id, reference, contact, email, registered_at) values
+  ('00000000-0000-0000-0105-000000000e05', 'SS-2345-6786', '{"name": "Unpaid"}', 'unpaid@x.bn', now() - interval '3 hours');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select lives_ok($$ select public.save_registration_settings('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-000000000e05', true, 1, null, 'deadline', 2, null, null, false) $$, 'one place, a 2-hour deadline, auto-release off');
+reset role;
+set local role service_role; -- the registration-submit Edge Function
+select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e05') ->> 'closed_reason', 'full',
+  'with auto-release off, the lapsed registration still holds the only place');
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select lives_ok($$ select public.save_registration_settings('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-000000000e05', true, 1, null, 'deadline', 2, null, null, true) $$, 'the organiser turns auto-release on');
+select lives_ok($$ select public.save_registration_settings('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-000000000e01', true, 2, null, 'none', null, 'Pay at the door', 'CT', true) $$,
+  '(auto-release asked for on a no-fee event)');
+reset role;
+select is((select auto_release from registration_settings where event_id = '00000000-0000-0000-0105-000000000e01'), false,
+  'auto-release is only stored with a deadline fee rule (nothing else can lapse)');
+set local role service_role; -- the registration-submit Edge Function
+select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e05') ->> 'closed_reason', null,
+  'with it on, the lapsed place is back and the form is open');
+select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e05',
+  t105.person('unpaid@x.bn', '1990-01-01'), '[]', true, '') $$), 'ok',
+  'and the same person may register again (their lapsed registration no longer counts)');
+select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e05',
+  t105.person('taker@x.bn', '1990-01-01'), '[]', true, '') $$, 'someone new takes the released place');
+select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e05',
+  t105.person('late@x.bn', '1990-01-01'), '[]', true, '') $$), 'registration_full',
+  'and then it is full again: a fresh unpaid registration within its deadline holds its place');
+reset role;
+
 -- restore: the place limit still applies (e01 is full at 2 of 2; withdraw one, a newcomer takes it, restore is refused)
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
 select lives_ok($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
   (select id from public.event_registrations where email = 'second@x.bn'), true) $$, 'a place is freed');
 reset role;
-set local role anon;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e01',
   t105.person('newcomer@x.bn', '1990-01-01'), '[]', true, '') $$, 'a newcomer takes it');
 reset role;
@@ -374,7 +413,7 @@ reset role;
 insert into event_registrations (event_id, reference, contact, email)
   select '00000000-0000-0000-0105-000000000e04', 'SS-' || substr('23456789ABCDEFGHJKMNPQRSTVWXYZ', i, 1) || 'AAA-ZZZZ', '{}'::jsonb, 'flood' || i || '@x.bn'
     from generate_series(1, 30) i;
-set local role anon;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e04',
   t105.person('eighteen@x.bn', '1990-01-01'), '[]', true, '') $$), 'registration_too_busy',
   'when the event is throttled, an already-registered address gets the same answer as any other');

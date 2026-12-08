@@ -44,7 +44,7 @@
 --   drop function if exists public.mark_registration_on_roster(uuid, uuid, uuid);
 --   drop function if exists public.set_registration_withdrawn(uuid, uuid, boolean);
 --   drop function if exists public.set_registration_fee(uuid, uuid, date, text);
---   drop function if exists public.save_registration_settings(uuid, uuid, boolean, integer, timestamptz, text, integer, text, text);
+--   drop function if exists public.save_registration_settings(uuid, uuid, boolean, integer, timestamptz, text, integer, text, text, boolean);
 --   drop function if exists public.submit_registration(text, uuid, jsonb, jsonb, boolean, text);
 --   drop function if exists public.public_registration_form(text, uuid);
 --   drop function if exists app.registration_guard(text, uuid, uuid);
@@ -53,6 +53,7 @@
 --   drop function if exists app.registration_trim(text);
 --   drop function if exists app.registration_adult(jsonb, text);
 --   drop function if exists app.registration_open_problem(uuid);
+--   drop function if exists app.registration_holds_place(uuid);
 --   drop function if exists app.registration_status(timestamptz, date, timestamptz, timestamptz, text, integer, timestamptz);
 --   drop function if exists app.new_registration_reference(text);
 --   drop policy if exists event_registrations_window_lock on public.event_registrations;
@@ -71,6 +72,7 @@ create table registration_settings (
   fee_deadline_hours integer,
   fee_note           text,
   ref_prefix         text not null default 'SS',
+  auto_release       boolean not null default false,
   created_at         timestamptz not null default now(),
   updated_at         timestamptz not null default now(),
   updated_by         uuid references auth.users(id) on delete set null,
@@ -169,6 +171,25 @@ as $$
 $$;
 revoke all on function app.registration_status(timestamptz, date, timestamptz, timestamptz, text, integer, timestamptz)
   from public, anon, authenticated, service_role;
+
+-- Whether a registration takes one of the event's places: not withdrawn, and not lapsed while the organiser has
+-- "auto-release unpaid places after the deadline" on (then the place goes back without anyone withdrawing it).
+create or replace function app.registration_holds_place(p_registration_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.withdrawn_at is null
+         and not (coalesce(s.auto_release, false)
+                  and app.registration_status(r.registered_at, r.fee_received_on, r.withdrawn_at, r.on_roster_at,
+                                              s.fee_mode, s.fee_deadline_hours, now()) = 'lapsed')
+    from public.event_registrations r
+    left join public.registration_settings s on s.event_id = r.event_id
+   where r.id = p_registration_id
+$$;
+revoke all on function app.registration_holds_place(uuid) from public, anon, authenticated, service_role;
 
 -- ============ helpers ============
 
@@ -312,7 +333,7 @@ begin
   if s.closes_at is not null and s.closes_at <= now() then return 'closed'; end if;
   if app.event_window_locked(p_event_id) then return 'event_closed'; end if;
   if s.place_limit is not null
-     and (select count(*) from public.event_registrations r where r.event_id = p_event_id and r.withdrawn_at is null)
+     and (select count(*) from public.event_registrations r where r.event_id = p_event_id and app.registration_holds_place(r.id))
          >= s.place_limit then
     return 'full';
   end if;
@@ -364,7 +385,7 @@ begin
   if o.slug is distinct from p_org_slug then return null; end if;
   select * into s from public.registration_settings where event_id = p_event_id;
   if not found then return null; end if;
-  select count(*) into v_taken from public.event_registrations r where r.event_id = p_event_id and r.withdrawn_at is null;
+  select count(*) into v_taken from public.event_registrations r where r.event_id = p_event_id and app.registration_holds_place(r.id);
   return jsonb_build_object(
     'org_name', o.name,
     'event_name', e.name,
@@ -373,11 +394,12 @@ begin
     'closed_reason', app.registration_open_problem(p_event_id),
     'closes_at', s.closes_at,
     'places_left', case when s.place_limit is null then null else greatest(s.place_limit - v_taken, 0) end,
-    'fee', jsonb_build_object('mode', s.fee_mode, 'deadline_hours', s.fee_deadline_hours, 'note', s.fee_note));
+    'fee', jsonb_build_object('mode', s.fee_mode, 'deadline_hours', s.fee_deadline_hours, 'note', s.fee_note,
+                               'auto_release', s.auto_release));
 end;
 $$;
 revoke all on function public.public_registration_form(text, uuid) from public;
-grant execute on function public.public_registration_form(text, uuid) to anon, authenticated;
+grant execute on function public.public_registration_form(text, uuid) to anon, authenticated, service_role;
 
 create or replace function public.submit_registration(
   p_org_slug text, p_event_id uuid, p_contact jsonb, p_members jsonb, p_consent boolean, p_website text
@@ -444,7 +466,7 @@ begin
 
   v_email := lower(app.registration_trim(p_contact ->> 'email'));
   if exists (select 1 from public.event_registrations r
-              where r.event_id = p_event_id and r.email = v_email and r.withdrawn_at is null) then
+              where r.event_id = p_event_id and r.email = v_email and app.registration_holds_place(r.id)) then
     raise exception 'submit_registration: this email is already registered for this event'
       using errcode = 'P0001', hint = 'registration_already_registered';
   end if;
@@ -493,14 +515,16 @@ begin
       'due_at', case when s.fee_mode = 'deadline' then v_at + make_interval(hours => s.fee_deadline_hours) end));
 end;
 $$;
-revoke all on function public.submit_registration(text, uuid, jsonb, jsonb, boolean, text) from public;
-grant execute on function public.submit_registration(text, uuid, jsonb, jsonb, boolean, text) to anon, authenticated;
+-- Only the registration-submit Edge Function calls this (it checks the Cloudflare Turnstile challenge first, which the
+-- database cannot do), so nobody can skip the challenge by calling the database directly.
+revoke all on function public.submit_registration(text, uuid, jsonb, jsonb, boolean, text) from public, anon, authenticated;
+grant execute on function public.submit_registration(text, uuid, jsonb, jsonb, boolean, text) to service_role;
 
 -- ============ the organiser's functions ============
 
 create or replace function public.save_registration_settings(
   p_org_id uuid, p_event_id uuid, p_is_open boolean, p_place_limit integer, p_closes_at timestamptz,
-  p_fee_mode text, p_fee_deadline_hours integer, p_fee_note text, p_ref_prefix text
+  p_fee_mode text, p_fee_deadline_hours integer, p_fee_note text, p_ref_prefix text, p_auto_release boolean default false
 )
 returns void
 language plpgsql
@@ -517,19 +541,19 @@ begin
       using errcode = 'P0001', hint = 'registration_format';
   end if;
   insert into public.registration_settings
-    (event_id, is_open, place_limit, closes_at, fee_mode, fee_deadline_hours, fee_note, ref_prefix, updated_by)
+    (event_id, is_open, place_limit, closes_at, fee_mode, fee_deadline_hours, fee_note, ref_prefix, auto_release, updated_by)
   values
     (p_event_id, coalesce(p_is_open, false), p_place_limit, p_closes_at, coalesce(p_fee_mode, 'none'),
      case when p_fee_mode = 'deadline' then p_fee_deadline_hours end, v_note, coalesce(nullif(btrim(p_ref_prefix), ''), 'SS'),
-     auth.uid())
+     coalesce(p_auto_release, false) and coalesce(p_fee_mode, 'none') = 'deadline', auth.uid())
   on conflict (event_id) do update set
     is_open = excluded.is_open, place_limit = excluded.place_limit, closes_at = excluded.closes_at,
     fee_mode = excluded.fee_mode, fee_deadline_hours = excluded.fee_deadline_hours, fee_note = excluded.fee_note,
-    ref_prefix = excluded.ref_prefix, updated_by = excluded.updated_by;
+    ref_prefix = excluded.ref_prefix, auto_release = excluded.auto_release, updated_by = excluded.updated_by;
 end;
 $$;
-revoke all on function public.save_registration_settings(uuid, uuid, boolean, integer, timestamptz, text, integer, text, text) from public, anon;
-grant execute on function public.save_registration_settings(uuid, uuid, boolean, integer, timestamptz, text, integer, text, text) to authenticated;
+revoke all on function public.save_registration_settings(uuid, uuid, boolean, integer, timestamptz, text, integer, text, text, boolean) from public, anon;
+grant execute on function public.save_registration_settings(uuid, uuid, boolean, integer, timestamptz, text, integer, text, text, boolean) to authenticated;
 
 -- "Fee received" is the organiser's own note: a date (null takes the tick off) and an optional note (how, how much).
 create or replace function public.set_registration_fee(p_org_id uuid, p_registration_id uuid, p_received_on date, p_note text)
@@ -578,7 +602,7 @@ begin
     if (select withdrawn_at from public.event_registrations where id = p_registration_id) is not null
        and (select s.place_limit from public.registration_settings s join public.event_registrations me on me.event_id = s.event_id
              where me.id = p_registration_id) <= (select count(*) from public.event_registrations r join public.event_registrations me
-             on me.event_id = r.event_id where me.id = p_registration_id and r.withdrawn_at is null) then
+             on me.event_id = r.event_id where me.id = p_registration_id and app.registration_holds_place(r.id)) then
       raise exception 'set_registration_withdrawn: every place is taken' using errcode = 'P0001', hint = 'registration_full';
     end if;
   end if;

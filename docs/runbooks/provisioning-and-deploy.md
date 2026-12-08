@@ -29,7 +29,9 @@ as the service role (the Supabase MCP's `execute_sql`), never from the app:
 **Build variables (Cloudflare Workers Builds → Settings → Build → Variables and secrets).** Three, all `VITE_`:
 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_LEGACY_AUDIENCE_ORG_SLUG=grey-matter-coffee-werks` (the one
 organisation the old slug-less audience links mean; retire it, and the shim in `src/core/config.js`, when those
-printed links are gone). `VITE_DEFAULT_ORG_ID` was **removed on 2026-10-13** (T-TEN.E5 step 6) and must not come back:
+printed links are gone). A fourth, `VITE_TURNSTILE_SITE_KEY` (the Cloudflare Turnstile site key for the competitor
+registration form, owner decision 2026-12-08), is read once the registration form ships (phase 4); its server half is the
+Edge Function secret `TURNSTILE_SECRET_KEY`, next to `RESEND_API_KEY` for the confirmation email. `VITE_DEFAULT_ORG_ID` was **removed on 2026-10-13** (T-TEN.E5 step 6) and must not come back:
 the organiser console takes its organisation from the signed-in person's memberships, and an unset variable never
 throws. A change to these variables takes effect only on the NEXT production build (retry the latest build on
 `main`). **Preview builds (pull request branches) do not receive them at all**, so a preview shows "supabaseUrl is
