@@ -207,6 +207,22 @@ const NOT_FOR_THE_CONSOLE = {
   note_too_long: 'results note (organiser screen, core/resultsNoteSection.js)',
   note_bad_character: 'results note (organiser screen, core/resultsNoteSection.js)',
   results_not_published: 'results note (organiser screen, core/resultsNoteSection.js)',
+  registration_bad_request: 'competitor registration (public form and organiser screens)',
+  registration_not_found: 'competitor registration (public form and organiser screens)',
+  registration_not_open: 'competitor registration (public form and organiser screens)',
+  registration_closed: 'competitor registration (public form and organiser screens)',
+  registration_full: 'competitor registration (public form and organiser screens)',
+  registration_event_closed: 'competitor registration (public form and organiser screens)',
+  registration_invalid: 'competitor registration (public form and organiser screens)',
+  registration_already_registered: 'competitor registration (public form and organiser screens)',
+  registration_too_busy: 'competitor registration (public form and organiser screens)',
+  registration_format: 'competitor registration (public form and organiser screens)',
+  registration_fee_date: 'competitor registration (public form and organiser screens)',
+  registration_on_roster: 'competitor registration (public form and organiser screens)',
+  registration_not_ready: 'competitor registration (public form and organiser screens)',
+  registration_roster_ref: 'competitor registration (public form and organiser screens)',
+  registration_withdrawn: 'competitor registration (public form and organiser screens)',
+  registration_email_limit: 'competitor registration (public form and organiser screens)',
 };
 
 describe('the hint copy covers every hint the console can meet', () => {

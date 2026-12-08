@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(126);
+select plan(136);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -83,6 +83,9 @@ begin
       (e1.u(t, 12), e1.u(t, 1), 'preliminary', e1.u(t, 9), e1.u(t, 10));
     insert into btc_match_judges (match_id, judge_id) values (e1.u(t, 12), e1.u(t, 11));
     insert into btc_bracket_slots (id, event_id, round, slot_label) values (e1.u(t, 14), e1.u(t, 1), 'final', 'Final ' || t);
+    -- competitor registration (20261213100000): one registration on the Cup Taster event (no settings row: no fee, so ready)
+    insert into event_registrations (id, event_id, reference, contact, email) values
+      (e1.u(t, 80), e1.u(t, 1), 'SS-2345-6789', '{"name": "Reg"}'::jsonb, 'reg-' || t || '@test.seduh-next');
     -- Throwdown (T-TD.1): a started event with one undecided match, and an event not yet started with two competitors
     insert into events (id, org_id, format, name) values (e1.u(t, 60), e1.u(t, 100), 'throwdown', 'Throwdown ' || t);
     insert into event_entries (id, event_id, display_name) values
@@ -159,7 +162,12 @@ insert into e1.rpc (name, sql, org_only) values
   ('td_save_score_sheet', 'select public.td_save_score_sheet(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62), e1.u(''%'',63), 1, ''{"1": {}}''::jsonb)', false),
   ('td_confirm_scored_match', 'select public.td_confirm_scored_match(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62), 1, null)', false),
   ('td_reopen_match', 'select public.td_reopen_match(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62))', false),
-  ('td_confirm_solo', 'select public.td_confirm_solo(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62), ''advanced'', null)', false);
+  ('td_confirm_solo', 'select public.td_confirm_solo(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62), ''advanced'', null)', false),
+  ('save_registration_settings', 'select public.save_registration_settings(e1.u(''@'',100), e1.u(''%'',1), true, null, null, ''none'', null, null, null)', false),
+  ('set_registration_fee', 'select public.set_registration_fee(e1.u(''@'',100), e1.u(''%'',80), current_date, null)', false),
+  ('set_registration_withdrawn', 'select public.set_registration_withdrawn(e1.u(''@'',100), e1.u(''%'',80), true)', false),
+  ('mark_registration_on_roster', 'select public.mark_registration_on_roster(e1.u(''@'',100), e1.u(''%'',80), e1.u(''%'',2))', false),
+  ('registration_email_resend_begin', 'select public.registration_email_resend_begin(e1.u(''@'',100), e1.u(''%'',80))', false);
 
 update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link');
 -- Where the organisation's own call is stopped by a LATER rule of the function (the fixture is a pending heat, an
@@ -189,7 +197,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 54, 'the matrix covers 54 RPCs');
+select is((select count(*)::int from e1.rpc), 59, 'the matrix covers 59 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),
@@ -324,6 +332,7 @@ select is(
         'public_event_summary(uuid)', 'seduh_results_profile_links(uuid)', 'team_can_manage(uuid,uuid)', 'team_can_restore(uuid,uuid)', 'get_scoring_record(uuid)',
         'reset_guess_session_data(uuid)', 'session_bean_count(uuid)', 'session_display_guesses(uuid)',
         'submit_guess(uuid,text,integer,text,text)',
+        'public_registration_form(text,uuid)', 'submit_registration(text,uuid,jsonb,jsonb,boolean,text)',
         'admin_org_detail(uuid)', 'admin_list_audit(integer,bigint,uuid,text)',
         'admin_create_org(text,text,uuid,boolean)', 'admin_add_member(uuid,uuid,text,boolean)', 'admin_set_role(uuid,uuid,text)',
         'admin_grant_create(uuid,text,uuid,integer,timestamp with time zone,text,text)', 'admin_grant_extend(uuid,timestamp with time zone,text)',

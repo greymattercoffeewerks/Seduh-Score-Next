@@ -32,7 +32,7 @@
 --   * the privileges `anon` holds on tables and columns are exactly the pinned list below.
 -- (org_id immutability on every table that carries the column is pinned separately by 033.)
 begin;
-select plan(218);
+select plan(228);
 
 -- ============ helpers (rolled back with the rest) ============
 
@@ -197,6 +197,10 @@ begin
       (e1.u(t, 21), e1.u(t, 100), e1.u(t, 17), 'staff');
     -- a removed team member (the table is only ever read and written through the team RPCs)
     insert into team_removed_members (org_id, user_id) values (e1.u(t, 100), '00000000-0000-0000-0000-000000000004');
+    -- competitor registration (20261213100000): the settings and one registration, written only through the definer functions
+    insert into registration_settings (event_id, is_open) values (e1.u(t, 1), true);
+    insert into event_registrations (id, event_id, reference, contact, email) values
+      (e1.u(t, 80), e1.u(t, 1), 'SS-2345-6789', '{"name": "Reg"}'::jsonb, 'reg-' || t || '@test.seduh-next');
     -- the per-event audit counters (kept by the definer functions; no member can touch them)
     insert into score_change_counts (event_id, table_name, n) values (e1.u(t, 1), 'ct_results', 1);
   end loop;
@@ -265,6 +269,8 @@ insert into e1.spec (tbl, filter, set_col, member_read, member_update, read_rule
   ('score_change_log',      'org_id = e1.u(''@'', 100)',    'reason',        true,  false, 'members', 'update public.score_change_log set org_id = e1.u(''#'', 100) where org_id = e1.u(''@'', 100)'),
   ('score_change_counts',   'event_id = e1.u(''@'', 1)',    'event_id',      false, false, 'members', 'update public.score_change_counts set event_id = e1.u(''#'', 1) where event_id = e1.u(''@'', 1)'),
   ('entitlement_grants',    'id = e1.u(''@'', 50)',         'id',            true,  false, 'members', 'update public.entitlement_grants set org_id = e1.u(''#'', 100) where id = e1.u(''@'', 50)'),
+  ('registration_settings',  'event_id = e1.u(''@'', 1)',    'fee_mode',      true,  false, 'members', 'update public.registration_settings set event_id = e1.u(''#'', 1) where event_id = e1.u(''@'', 1)'),
+  ('event_registrations',    'id = e1.u(''@'', 80)',        'email',         true,  false, 'members', 'update public.event_registrations set event_id = e1.u(''#'', 1) where id = e1.u(''@'', 80)'),
   ('org_person_affiliations', 'id = e1.u(''@'', 21)',        'relationship',  true,  true,  'members', 'update public.org_person_affiliations set org_id = e1.u(''#'', 100) where id = e1.u(''@'', 21)');
 
 -- a caller may insert only these columns of this table (recorded_by / recorded_at are set by the database), so a copy
@@ -285,7 +291,7 @@ update e1.spec set insert_cols = 'org_id, person_id, relationship, started_on, e
 -- an update where default privileges grant one; either way only the owning organisation's members may
 update e1.spec set update_env = true where tbl = 'processed_operations';
 
-select is((select count(*)::int from e1.spec), 38, 'the matrix covers 38 tenant tables');
+select is((select count(*)::int from e1.spec), 40, 'the matrix covers 40 tenant tables');
 
 -- one captured row per table and organisation, so a copy of it can be INSERTed by someone it does not belong to
 create table e1.fx (tbl text, org text, doc jsonb);
