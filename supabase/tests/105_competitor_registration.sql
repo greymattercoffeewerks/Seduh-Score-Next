@@ -114,10 +114,10 @@ reset role;
 set local role anon; -- the public page
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01') ->> 'closed_reason', null,
   'the form is open');
-reset role;
-set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is((public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01') ->> 'places_left')::int, 2,
   'with 2 places left');
+reset role;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(t105.hint($$ select public.submit_registration('reg-org-b', '00000000-0000-0000-0105-000000000e01',
   t105.person('a@x.bn', '2000-01-01'), '[]', true, '') $$), 'registration_not_found',
   'the wrong organisation''s link name is "not found"');

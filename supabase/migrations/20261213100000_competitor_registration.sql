@@ -400,7 +400,7 @@ begin
                                'auto_release', s.auto_release));
 end;
 $$;
-revoke all on function public.public_registration_form(text, uuid) from public;
+revoke all on function public.public_registration_form(text, uuid) from public, service_role;
 grant execute on function public.public_registration_form(text, uuid) to anon, authenticated;
 
 create or replace function public.submit_registration(
