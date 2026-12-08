@@ -121,8 +121,8 @@
   --color-surface-sunken: var(--clr-petrol-100);
   --color-border: var(--clr-petrol-300);
   --color-border-strong: var(--clr-petrol-950);
-  /* Card edge (Petrol V2): at least 3:1 against the canvas (WCAG 1.4.11),
-     unlike --color-border, which stays soft for dividers. */
+  /* Card edge (Soft pass): 2.5:1 against the canvas, deliberately under 3:1 (owner decision 2026-12-08; a card is
+     not a control). The 3:1 edge is --color-border-input. --color-border stays softer still, for dividers. */
   --color-border-card: var(--clr-petrol-300);
   /* Form-control edges (WCAG 1.4.11, 3:1): the one edge that stays at 3:1, now its own ramp step (petrol-400), no longer
      shared with the card edge. */

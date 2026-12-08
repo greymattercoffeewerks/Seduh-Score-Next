@@ -117,8 +117,8 @@ losing the telemetry identity. Corners are sized by the element's role:
 near-black frame. **Superseded by the Soft pass (2026-12-08, below):** it is now `petrol-300` on paper (2.5:1 against the
 canvas, 2.7:1 against the white card) and `petrol-500` on stage (2.7:1 against the canvas), a deliberate step under the
 old 3:1 so a card rests on the page instead of boxing it in. The 3:1 rule now belongs to controls only. `--color-border` stays soft
-for dividers. Input edges use `--color-border-input` (`petrol-400`, same step as the card edge): 4.0:1 against the paper
-surface (3.4:1 against the canvas) and 4.2:1 against the stage surface (4.5:1 against the canvas); the old
+for dividers. Input edges use `--color-border-input` (`petrol-400`, one step darker than the card edge): 4.3:1 against the paper
+surface (4.0:1 against the canvas) and 4.2:1 against the stage surface (4.5:1 against the canvas); the old
 `--color-border` edge was 2.1:1 (paper canvas), under WCAG 1.4.11.
 
 ### Big primary button: the bevel (P2)
