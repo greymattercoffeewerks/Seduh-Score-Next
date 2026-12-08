@@ -227,10 +227,9 @@
 /* --color-text-secondary, not -muted: this is the value the console has always rendered (btc/shared.css, linked
    after this file's old copy, carried it and won on source order), and it is the higher-contrast of the two. */
 .form-field-label {
-  font-size: var(--text-2xs);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
 }
 
 /* A real, token-colored explanation line — not placeholder text alone
@@ -252,7 +251,7 @@
      what it sits on (WCAG 1.4.11). 4.0:1 on the paper surface, 4.2:1 on the stage surface. */
   border: var(--border-hairline) solid var(--field-edge);
   border-radius: var(--radius-field);
-  background: var(--color-surface);
+  background: var(--field-bg);
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-base);

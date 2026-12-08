@@ -46,36 +46,37 @@ exceptions.
 Every pairing below is checked against WCAG 2.1 contrast minimums (4.5:1 normal text,
 3:1 large/headline text) using relative luminance:
 
-| Pairing                                                     | Ratio  |
-| ----------------------------------------------------------- | ------ |
-| `--color-text` on `--color-canvas` (paper)                  | 15.1:1 |
-| `--color-text-secondary` on canvas (paper)                  | 11.2:1 |
-| `--color-text-muted` on canvas (paper)                      | 7.8:1  |
-| `--color-accent` as text on canvas (paper)                  | 6.3:1  |
-| `--color-accent-contrast` on `--color-accent` fill (paper)  | 8.1:1  |
-| `--color-danger` on canvas (paper)                          | 8.0:1  |
-| `--color-success` on canvas (paper)                         | 5.9:1  |
-| `--color-warning` on canvas (paper)                         | 5.3:1  |
-| `--color-text-secondary` on canvas (stage)                  | 7.2:1  |
-| `--color-text-muted` on canvas (stage)                      | 4.5:1  |
-| `--color-accent` as text on canvas (stage)                  | 10.4:1 |
-| `--color-accent-contrast` on `--color-accent` fill (stage)  | 10.4:1 |
-| `--color-danger` on canvas (stage)                          | 6.9:1  |
-| `--color-success` on canvas (stage)                         | 9.6:1  |
-| `--color-warning` on canvas (stage)                         | 9.1:1  |
-| `--color-gold` on canvas (stage — its one real use context) | 8.4:1  |
-| `--color-border-card` vs canvas (paper), a 1px edge         | 3.4:1  |
-| `--color-border-card` vs canvas (stage), a 1px edge         | 4.5:1  |
-| `--color-accent-tint-text` on `--color-accent-tint` (paper) | 9.0:1  |
-| `--color-text` on `--color-accent-tint` (paper)             | 17.1:1 |
-| `--color-accent` as text on `--color-accent-tint` (paper)   | 7.2:1  |
-| `--color-accent-tint-text` on `--color-accent-tint` (stage) | 7.8:1  |
-| `--color-text` on `--color-accent-tint` (stage)             | 13.4:1 |
-| `--color-gold` as text on `--color-gold-tint` (paper)       | 4.6:1  |
-| `--color-text` on `--color-gold-tint` (paper)               | 17.5:1 |
-| `--color-gold` as text on `--color-gold-tint` (stage)       | 6.8:1  |
-| `--color-text` on `--color-gold-tint` (stage)               | 14.4:1 |
-| `--color-text-secondary` on `--color-gold-tint` (stage)     | 5.8:1  |
+| Pairing                                                     | Ratio         |
+| ----------------------------------------------------------- | ------------- |
+| `--color-text` on `--color-canvas` (paper)                  | 17.8:1        |
+| `--color-text-secondary` on canvas (paper)                  | 13.3:1        |
+| `--color-text-muted` on canvas (paper)                      | 9.2:1         |
+| `--color-accent` as text on canvas (paper)                  | 7.5:1         |
+| `--color-accent-contrast` on `--color-accent` fill (paper)  | 8.1:1         |
+| `--color-danger` on canvas (paper)                          | 9.5:1         |
+| `--color-success` on canvas (paper)                         | 7.0:1         |
+| `--color-warning` on canvas (paper)                         | 6.2:1         |
+| `--color-text-secondary` on canvas (stage)                  | 7.2:1         |
+| `--color-text-muted` on canvas (stage)                      | 4.5:1         |
+| `--color-accent` as text on canvas (stage)                  | 10.4:1        |
+| `--color-accent-contrast` on `--color-accent` fill (stage)  | 10.4:1        |
+| `--color-danger` on canvas (stage)                          | 6.9:1         |
+| `--color-success` on canvas (stage)                         | 9.6:1         |
+| `--color-warning` on canvas (stage)                         | 9.1:1         |
+| `--color-gold` on canvas (stage — its one real use context) | 8.4:1         |
+| `--color-border-card` vs canvas (paper), a 1px edge         | 2.5:1         |
+| `--color-border-card` vs canvas (stage), a 1px edge         | 2.7:1         |
+| `--color-border-input` vs card surface (paper / stage)      | 4.3:1 / 4.2:1 |
+| `--color-accent-tint-text` on `--color-accent-tint` (paper) | 9.0:1         |
+| `--color-text` on `--color-accent-tint` (paper)             | 17.1:1        |
+| `--color-accent` as text on `--color-accent-tint` (paper)   | 7.2:1         |
+| `--color-accent-tint-text` on `--color-accent-tint` (stage) | 7.8:1         |
+| `--color-text` on `--color-accent-tint` (stage)             | 13.4:1        |
+| `--color-gold` as text on `--color-gold-tint` (paper)       | 4.6:1         |
+| `--color-text` on `--color-gold-tint` (paper)               | 17.5:1        |
+| `--color-gold` as text on `--color-gold-tint` (stage)       | 6.8:1         |
+| `--color-text` on `--color-gold-tint` (stage)               | 14.4:1        |
+| `--color-text-secondary` on `--color-gold-tint` (stage)     | 5.8:1         |
 
 `--color-text-muted` on stage sits right at the 4.5:1 floor — same tightness Cherry's own
 table had for a couple of pairings. Don't push it any lighter; if a future accent tweak
@@ -112,10 +113,10 @@ losing the telemetry identity. Corners are sized by the element's role:
 | `--radius-full` | 9999px | true circles only: spinners and avatars (never a pill or a badge)                              |
 | `--bevel-md/lg` | 6/9px  | the soft chamfer on BIG primary buttons (`--bevel-lg` is read by `.btn-bevel`; `-md` reserved) |
 
-`.status-live-dot` uses `--radius-sm`: a machined 3px blip, not a circle. Cards use a 1px `--color-border-card` (`petrol-400` in both modes) instead of the old 2px
-near-black frame: 3.4:1 against the paper canvas (4.0:1 on the card surface) and 4.5:1 on
-stage (4.2:1 on the card surface), so the edge meets WCAG 1.4.11's 3:1 and the 2026-09-05
-"nearly invisible" feedback is answered without the heavy frame. `--color-border` stays soft
+`.status-live-dot` uses `--radius-sm`: a machined 3px blip, not a circle. Cards use a 1px `--color-border-card` instead of the old 2px
+near-black frame. **Superseded by the Soft pass (2026-12-08, below):** it is now `petrol-300` on paper (2.5:1 against the
+canvas, 2.7:1 against the white card) and `petrol-500` on stage (2.7:1 against the canvas), a deliberate step under the
+old 3:1 so a card rests on the page instead of boxing it in. The 3:1 rule now belongs to controls only. `--color-border` stays soft
 for dividers. Input edges use `--color-border-input` (`petrol-400`, same step as the card edge): 4.0:1 against the paper
 surface (3.4:1 against the canvas) and 4.2:1 against the stage surface (4.5:1 against the canvas); the old
 `--color-border` edge was 2.1:1 (paper canvas), under WCAG 1.4.11.
@@ -162,6 +163,30 @@ random selector's board frame). `.cut-sm` and `.cut-md` are removed.
   Planner step `aria-current='step'`, the heats list) adopt them in P3.
 
 **No shadows** — unchanged. Flat borders and surface steps only.
+
+## Soft pass (2026-12-08)
+
+Owner decision (after comparing the design artifact "Competitor registration: proposed design" with the console): the
+console felt harsh, and the cause was not colour or line weight (the palette is the same; the artifact's field edges
+were 1.5px, PDS's are 1px) but four things. Comparison page and numbers: `design/soft-pds/` in the project files.
+
+| Part                           | Before                                            | Now                                                                                    |
+| ------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Paper `--color-canvas`         | `petrol-100` (a mid grey-green page)              | `petrol-50`                                                                            |
+| Paper `--color-surface`        | `petrol-50`                                       | white (`--clr-white`), so cards lift off the page                                      |
+| Paper `--color-surface-sunken` | `petrol-200`                                      | `petrol-100`                                                                           |
+| `--color-border-card`          | `petrol-400` both modes (3.4:1 / 4.5:1 on canvas) | paper `petrol-300` (2.5:1), stage `petrol-500` (2.7:1)                                 |
+| `--color-field-bg` (new)       | the surface                                       | paper white; stage `petrol-950`, a step under the card so a field reads as cut into it |
+| `--btn-outline-edge`           | `--color-border-strong` (near-black / near-white) | `--color-border-input` (`petrol-400`, 4.3:1 paper, 4.2:1 stage)                        |
+| `.form-field-label`            | 12px, uppercase, tracked                          | 14px, semibold, sentence case                                                          |
+| `--color-chrome` (paper)       | `petrol-50`                                       | white (still the surface step, so the frame stays distinct from the page)              |
+
+**Kept on purpose:** the 3:1 floor for form-control edges (`--color-border-input`, `--field-edge`; 1.4.11), all text
+colours, the teal accent, the gold "live" role, the bevel on big primary buttons, fonts, radii, spacing, the night concept,
+and `.tag` (status colour travels on its edge through `--tag-edge`/`--tag-ink`, so softening it is a separate pass).
+A card is not a control and its content carries its own edges; `stageMuted.test.js` holds the card edge to a 2.4:1 floor
+and the input edge to 3:1. `core/brandColor.js` mirrors the paper surfaces (canvas, surface, sunken), so an
+organiser's accent is checked against the new, lighter ones (the engine returns slightly lighter accents on paper).
 
 ## Motion
 

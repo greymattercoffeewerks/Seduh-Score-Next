@@ -116,20 +116,24 @@
   --clr-chart-8: #4a7a5a;
 
   /* Semantic tokens — paper mode (default) */
-  --color-canvas: var(--clr-petrol-100);
-  --color-surface: var(--clr-petrol-50);
-  --color-surface-sunken: var(--clr-petrol-200);
+  --color-canvas: var(--clr-petrol-50);
+  --color-surface: var(--clr-white);
+  --color-surface-sunken: var(--clr-petrol-100);
   --color-border: var(--clr-petrol-300);
   --color-border-strong: var(--clr-petrol-950);
   /* Card edge (Petrol V2): at least 3:1 against the canvas (WCAG 1.4.11),
      unlike --color-border, which stays soft for dividers. */
-  --color-border-card: var(--clr-petrol-400);
-  /* Form-control edges (WCAG 1.4.11, 3:1): same ramp step as the card edge, named for its role. */
+  --color-border-card: var(--clr-petrol-300);
+  /* Form-control edges (WCAG 1.4.11, 3:1): the one edge that stays at 3:1, now its own ramp step (petrol-400), no longer
+     shared with the card edge. */
   --color-border-input: var(--clr-petrol-400);
+  /* The fill inside a field. Paper: white, so a field lifts off the card it sits on. Stage: the canvas step, a
+     shade under the card, so a field reads as cut into it (Soft pass, 2026-12-08). */
+  --color-field-bg: var(--clr-white);
 
   /* The console's chrome: the side menu and top bar that frame a screen. Paper: the surface step. Stage: one step
      under the canvas (--clr-petrol-975), so the frame reads as the outermost layer at night. */
-  --color-chrome: var(--clr-petrol-50);
+  --color-chrome: var(--clr-white); /* the surface step, as before the Soft pass */
 
   --color-text: var(--clr-petrol-950);
   --color-text-secondary: var(--clr-petrol-700);
@@ -171,9 +175,9 @@
   --color-surface-sunken: var(--clr-petrol-800);
   --color-border: var(--clr-petrol-700);
   --color-border-strong: var(--clr-petrol-50);
-  --color-border-card: var(--clr-petrol-400);
-  /* Form-control edges (WCAG 1.4.11, 3:1): same ramp step as the card edge, named for its role. */
+  --color-border-card: var(--clr-petrol-500);
   --color-border-input: var(--clr-petrol-400);
+  --color-field-bg: var(--clr-petrol-950);
 
   --color-chrome: var(--clr-petrol-975);
 
