@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fakeClient, flush, fakeTurnstile } from './registrationTestKit.js';
 import {
   mountRegistrationForm,
@@ -111,6 +111,74 @@ describe('registration form screen', () => {
     await p;
     expect(root.querySelector('form')).toBeNull();
     expect(root.textContent).toMatch(/not available/);
+  });
+  it('a test event with no Turnstile key still shows the Test strip', async () => {
+    const { root, p } = setup({ siteKey: null, form: FORM({ is_test: true }) });
+    await p;
+    expect(root.querySelector('.feedback-test')).not.toBeNull();
+  });
+  it('a transient widget error only clears the token; the form still submits after a new one', async () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    const client = fakeClient({
+      rpc: { public_registration_form: () => ({ data: FORM(), error: null }) },
+      functions: {
+        'registration-submit': () => ({
+          data: {
+            ok: true,
+            registration: {
+              registration_id: 'r1',
+              reference: 'SS-7K4M-2QX9',
+              event_name: 'E',
+              is_test: false,
+              fee: { mode: 'none' },
+            },
+            email: 'sent',
+          },
+          error: null,
+        }),
+      },
+    });
+    let opts;
+    const ts = { render: (_e, o) => ((opts = o), 'w1'), reset: vi.fn(), remove: vi.fn() };
+    await mountRegistrationForm(root, {
+      orgSlug: 'bba',
+      eventId: 'e1',
+      specFor,
+      client,
+      siteKey: 'k',
+      turnstile: ts,
+    });
+    await flush();
+    opts['error-callback']();
+    expect(root.querySelector('.reg-challenge').textContent).not.toMatch(/Refresh the page/);
+    opts.callback('tok2');
+    fillTeam(root);
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    expect(client.functions.invoke).toHaveBeenCalled();
+  });
+  it('a script that never loads times out with the load-failure message', async () => {
+    vi.useFakeTimers();
+    try {
+      delete window.turnstile;
+      const root = document.createElement('div');
+      document.body.replaceChildren(root);
+      const client = fakeClient({
+        rpc: { public_registration_form: () => ({ data: FORM(), error: null }) },
+      });
+      await mountRegistrationForm(root, {
+        orgSlug: 'bba',
+        eventId: 'e1',
+        specFor,
+        client,
+        siteKey: 'k',
+      });
+      await vi.advanceTimersByTimeAsync(13000);
+      expect(root.querySelector('.reg-challenge').textContent).toMatch(/could not load the check/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it('a format without a field list is "not found"', async () => {
     const { root, p } = setup({ form: FORM({ format: 'liga' }) });

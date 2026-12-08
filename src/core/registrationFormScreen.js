@@ -63,6 +63,7 @@ export function buildSubmission(spec, draft, { orgSlug, eventId, website = '', t
   };
 }
 
+const TURNSTILE_LOAD_TIMEOUT_MS = 12000;
 let turnstileLoading = null;
 function loadTurnstileScript() {
   if (window.turnstile) return Promise.resolve(window.turnstile);
@@ -77,6 +78,12 @@ function loadTurnstileScript() {
         reject(new Error('turnstile script failed'));
       };
       document.head.appendChild(s);
+      // A Cloudflare that never answers must not leave an empty box.
+      setTimeout(() => {
+        if (window.turnstile) return;
+        turnstileLoading = null;
+        reject(new Error('turnstile script timed out'));
+      }, TURNSTILE_LOAD_TIMEOUT_MS);
     });
   }
   return turnstileLoading;
@@ -166,6 +173,7 @@ export async function mountRegistrationForm(
   }
   if (!siteKey) {
     frame(
+      testStrip(info.is_test),
       el('p', { className: 'reg-kicker', text: info.org_name }),
       heading(info.event_name),
       el('p', { text: 'Registration is not available right now. Please try again later.' }),
@@ -374,7 +382,8 @@ export async function mountRegistrationForm(
         sitekey: siteKey,
         callback: (t) => (token = t),
         'expired-callback': () => (token = ''),
-        'error-callback': () => failChallenge(),
+        // A transient widget error: Cloudflare retries itself, so only drop the token.
+        'error-callback': () => (token = ''),
       });
     } catch {
       failChallenge();
