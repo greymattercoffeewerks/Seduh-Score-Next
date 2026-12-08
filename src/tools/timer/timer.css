@@ -276,7 +276,7 @@ body {
   text-align: left;
 }
 
-/* Deliberately larger than the console's own --text-2xs/uppercase treatment
+/* Deliberately larger than the console's own --text-sm semibold label
    (components.css) — user feedback asked for these labels a touch bigger,
    not to match that denser, badge-like console style. */
 .form-field-label {

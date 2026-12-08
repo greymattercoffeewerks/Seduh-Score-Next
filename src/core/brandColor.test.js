@@ -235,12 +235,12 @@ describe('deriveBrandColors: known colours', () => {
   });
 
   it('pins the engine output for real colours, so a rounding change shows up', () => {
-    expect(deriveBrandColors('#2dd4c0', 'paper').accent).toBe('#005f55');
+    expect(deriveBrandColors('#2dd4c0', 'paper').accent).toBe('#007267');
     expect(deriveBrandColors('#e91e63', 'stage').accent).toBe('#fa3570');
-    expect(deriveBrandColors('#e91e63', 'paper').accent).toBe('#aa0044');
+    expect(deriveBrandColors('#e91e63', 'paper').accent).toBe('#c90051');
     expect(deriveBrandColors('#000000', 'stage').accent).toBe('#878787');
-    expect(deriveBrandColors('#ffffff', 'paper').accent).toBe('#545454');
-    expect(deriveBrandColors('#767676', 'paper').accent).toBe('#545454');
+    expect(deriveBrandColors('#ffffff', 'paper').accent).toBe('#656565');
+    expect(deriveBrandColors('#767676', 'paper').accent).toBe('#656565');
   });
 });
 
@@ -426,12 +426,15 @@ describe('the surface colours match the design tokens (a module cannot read CSS,
   const stagePart = css.slice(stageStart);
   const ref = (part, token) => {
     const m = part.match(
-      new RegExp(`--color-${token}:\\s*(?:var\\(--clr-petrol-(\\d+)\\)|(#[0-9a-fA-F]{6}))`),
+      new RegExp(
+        `--color-${token}:\\s*(?:var\\(--clr-petrol-(\\d+)\\)|(#[0-9a-fA-F]{6})|var\\(--clr-(white)\\))`,
+      ),
     );
     expect(
       m,
       `--color-${token} in the ${part === stagePart ? 'stage' : 'paper'} block`,
     ).not.toBeNull();
+    if (m[3]) return '#ffffff';
     return m[2] ? m[2].toLowerCase() : ramp[m[1]];
   };
 

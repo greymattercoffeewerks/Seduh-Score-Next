@@ -41,9 +41,14 @@ describe('stage --color-text-muted', () => {
       ratio(colour('--color-text'), canvas),
     );
   });
-  it('leaves the card and input edges on the 3:1 non-text floor', () => {
-    for (const edge of ['--color-border-card', '--color-border-input']) {
-      expect(ratio(colour(edge), colour('--color-canvas')), edge).toBeGreaterThanOrEqual(3);
-    }
+  it('keeps the input edge on the 3:1 non-text floor, and the card edge above a 2.4:1 soft floor', () => {
+    // Soft pass (2026-12-08, owner decision): a card is not a control and its fields carry their own 3:1 edge, so the
+    // card edge may be paler. 2.4:1 is the floor; DESIGN.md "Soft pass" has the numbers.
+    expect(ratio(colour('--color-border-input'), colour('--color-canvas'))).toBeGreaterThanOrEqual(
+      3,
+    );
+    expect(ratio(colour('--color-border-card'), colour('--color-canvas'))).toBeGreaterThanOrEqual(
+      2.4,
+    );
   });
 });
