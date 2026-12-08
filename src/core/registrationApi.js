@@ -18,6 +18,10 @@ const HINT_WORDS = {
   registration_invalid: 'Please check the form.',
   registration_bad_request: 'Please check the form.',
   registration_format: 'This type of event does not take registrations.',
+  registration_on_roster: 'This registration is already on the roster.',
+  registration_not_ready:
+    'Only a registration with its place confirmed (fee received, or no fee due) can go on the roster.',
+  registration_roster_ref: 'That roster entry is not in this event.',
   registration_fee_date: 'That is not a real payment date.',
   turnstile_failed: 'We could not check that you are a person. Please try again.',
   email_limit: 'Too many emails for this registration. Please wait a minute and try again.',
@@ -37,6 +41,8 @@ export function describeRegistrationHint(hint) {
 export function describeRegistrationError(err) {
   // A call that ran out of time may still have gone through: say so (raceTimeout marks it `timedOut`).
   if (err?.timedOut) return NO_ANSWER_ORGANISER;
+  // A phone number the roster refuses (core/registry.js PhoneError): its own words say what to fix.
+  if (err?.name === 'PhoneError') return `Could not add to the roster. ${err.message}`;
   return HINT_WORDS[err?.hint] ?? GENERIC;
 }
 
@@ -138,6 +144,15 @@ export function setRegistrationWithdrawn(client, orgId, registrationId, withdraw
     p_org_id: orgId,
     p_registration_id: registrationId,
     p_withdrawn: withdrawn,
+  });
+}
+
+// Record that a READY registration is now on the roster (an event entry, or a BTC team, in the same event).
+export function markRegistrationOnRoster(client, orgId, registrationId, rosterRef) {
+  return rpc(client, 'mark_registration_on_roster', {
+    p_org_id: orgId,
+    p_registration_id: registrationId,
+    p_roster_ref: rosterRef,
   });
 }
 

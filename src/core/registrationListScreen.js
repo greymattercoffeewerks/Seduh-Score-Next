@@ -10,6 +10,8 @@ import { countryName } from './country.js';
 import { normaliseReference } from './registrationRef.js';
 import { statusMark } from './vocabulary.js';
 import { canSeedToRoster } from './registrationGate.js';
+import { buildCsv, downloadCsv } from './export.js';
+import { buildRegistrationsTable } from './registrationExport.js';
 import {
   loadRegistrationSettings,
   listRegistrations,
@@ -303,18 +305,47 @@ export async function mountRegistrationListScreen(
       setFeedback(feedback, `Copy this link: ${link}`);
     }
   });
+  const exportBtn = el('button', {
+    className: 'btn btn-outline',
+    text: 'Download CSV',
+    attrs: { type: 'button' },
+  });
+  exportBtn.addEventListener('click', () => {
+    if (!spec) return;
+    try {
+      const table = buildRegistrationsTable(rows, settings, spec, now());
+      const slug = String(event.name ?? 'event')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 40);
+      downloadCsv(`registrations-${slug || 'event'}.csv`, buildCsv(table));
+      setFeedback(
+        feedback,
+        `Downloaded ${rows.length} registration${rows.length === 1 ? '' : 's'}.`,
+        'success',
+      );
+    } catch {
+      setFeedback(feedback, 'Could not make the file. Try again.', 'error');
+    }
+  });
   page.replaceChildren(
     heading,
     el('p', { text: event.name }),
     count,
-    el('div', { className: 'reg-toolbar' }, [
-      el('a', {
-        className: 'btn btn-outline',
-        text: settings ? 'Registration setup' : 'Set up registration',
-        attrs: { href: `#/events/${eventId}/registration/setup` },
-      }),
-      copy,
-    ]),
+    el(
+      'div',
+      { className: 'reg-toolbar' },
+      [
+        el('a', {
+          className: 'btn btn-outline',
+          text: settings ? 'Registration setup' : 'Set up registration',
+          attrs: { href: `#/events/${eventId}/registration/setup` },
+        }),
+        copy,
+        spec ? exportBtn : null,
+      ].filter(Boolean),
+    ),
     el('div', { className: 'reg-toolbar' }, [search, statusSel]),
     feedback,
     list,
