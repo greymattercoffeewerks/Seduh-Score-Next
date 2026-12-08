@@ -25,3 +25,11 @@ export function getLegacyAudienceOrgSlug() {
   const slug = import.meta.env.VITE_LEGACY_AUDIENCE_ORG_SLUG;
   return typeof slug === 'string' && slug.trim() ? slug.trim() : null;
 }
+
+// The Cloudflare Turnstile site key for the public registration form (a public value, like the Supabase anon key).
+// Null when unset or blank: the form then says registration is not available, because it cannot prove a person is
+// there (it fails closed, as the registration-submit Edge Function does without its secret).
+export function getTurnstileSiteKey() {
+  const key = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+  return typeof key === 'string' && key.trim() ? key.trim() : null;
+}

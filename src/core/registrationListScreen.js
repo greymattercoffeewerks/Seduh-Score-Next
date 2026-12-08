@@ -1,0 +1,300 @@
+// The organiser's Registrations list (#/events/<id>/registration): who has registered, the fee tick with its date
+// (the organiser's own note: Seduh Score takes no payment), withdraw and restore, send the email again. A row's
+// status is DERIVED (core/registrationGate.js), never stored: ready, awaiting payment, lapsed, on roster, withdrawn.
+// Only a ready registration may be seeded onto the roster; the seeding itself is format-specific, so the composition
+// root passes `seedRegistration(row, event)` and the button shows only when it is given.
+import { el, setFeedback, setBusyDisabled } from './dom.js';
+import { getSupabase } from './supabaseClient.js';
+import { findEvent } from './events.js';
+import { countryName } from './country.js';
+import { normaliseReference } from './registrationRef.js';
+import { statusMark } from './vocabulary.js';
+import { canSeedToRoster } from './registrationGate.js';
+import {
+  loadRegistrationSettings,
+  listRegistrations,
+  setRegistrationFee,
+  setRegistrationWithdrawn,
+  resendRegistrationEmail,
+  describeRegistrationError,
+  registrantName,
+  statusOf,
+  STATUS_LABEL,
+  registrationFormUrl,
+} from './registrationApi.js';
+
+// Pure. Rows matching a search box (reference, name, team, email) and a status filter ('' = all).
+export function filterRows(rows, settings, { query = '', status = '' }, now = Date.now()) {
+  const q = query.trim().toLowerCase();
+  const ref = normaliseReference(query);
+  return rows.filter((r) => {
+    if (status && statusOf(r, settings, now).status !== status) return false;
+    if (!q) return true;
+    if (ref && r.reference === ref) return true;
+    return [
+      r.reference.toLowerCase(),
+      registrantName(r).toLowerCase(),
+      (r.email ?? '').toLowerCase(),
+    ].some((s) => s.includes(q));
+  });
+}
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+// The vocabulary's mark for each derived status (shape and label, never colour alone).
+const MARK = {
+  ready: 'done',
+  on_roster: 'done',
+  awaiting_payment: 'queued',
+  lapsed: 'attention',
+  withdrawn: 'offline',
+};
+
+function statusText(s) {
+  if (s.status === 'awaiting_payment' && s.hoursLeft != null)
+    return `${STATUS_LABEL.awaiting_payment}, ${s.hoursLeft}h left`;
+  return STATUS_LABEL[s.status];
+}
+
+export async function mountRegistrationListScreen(
+  root,
+  {
+    eventId,
+    orgSlug,
+    seedRegistration = null,
+    client = getSupabase(),
+    signal,
+    now = () => Date.now(),
+  } = {},
+) {
+  root.replaceChildren();
+  const page = el('main', { className: 'screen-container reg-list' });
+  root.appendChild(page);
+  page.appendChild(el('p', { text: 'Loading…', attrs: { role: 'status' } }));
+
+  let event;
+  let settings = null;
+  let rows = [];
+  const view = { query: '', status: '' };
+  const feedback = el('p', { className: 'screen-feedback', attrs: { role: 'status' } });
+
+  async function reload() {
+    [settings, rows] = await Promise.all([
+      loadRegistrationSettings(client, eventId),
+      listRegistrations(client, eventId),
+    ]);
+  }
+  try {
+    event = await findEvent(eventId, client);
+    await reload();
+  } catch {
+    page.replaceChildren(
+      el('p', {
+        className: 'screen-feedback',
+        text: 'Could not load registrations. Refresh and try again.',
+        attrs: { role: 'alert' },
+      }),
+    );
+    return () => {};
+  }
+  if (signal?.aborted) return () => {};
+
+  async function act(button, work, done) {
+    if (button.getAttribute('aria-busy') === 'true') return;
+    setBusyDisabled(button, true);
+    setFeedback(feedback, 'Working…');
+    try {
+      await work();
+      await reload();
+      setFeedback(feedback, done, 'success');
+      draw();
+    } catch (err) {
+      setFeedback(feedback, describeRegistrationError(err), 'error');
+      setBusyDisabled(button, false);
+    }
+  }
+
+  function card(row) {
+    const s = statusOf(row, settings, now());
+    const paid = Boolean(row.fee_received_on);
+    const members = Array.isArray(row.members)
+      ? row.members.map((m) => m.name).filter(Boolean)
+      : [];
+    const feeBox = el('input', {
+      attrs: {
+        type: 'checkbox',
+        id: `fee-${row.id}`,
+        'aria-label': `Fee received from ${registrantName(row)}`,
+      },
+    });
+    feeBox.checked = paid;
+    const date = el('input', {
+      className: 'field-input reg-date',
+      attrs: { type: 'date', 'aria-label': 'Date fee received', max: todayIso() },
+    });
+    date.value = row.fee_received_on ?? todayIso();
+    feeBox.addEventListener('change', () =>
+      act(
+        feeBox,
+        () =>
+          setRegistrationFee(
+            client,
+            event.org_id,
+            row.id,
+            feeBox.checked ? date.value || todayIso() : null,
+          ),
+        feeBox.checked ? 'Fee marked received.' : 'Fee tick removed.',
+      ),
+    );
+    date.addEventListener('change', () => {
+      if (feeBox.checked && date.value)
+        act(
+          date,
+          () => setRegistrationFee(client, event.org_id, row.id, date.value),
+          'Date saved.',
+        );
+    });
+    const withdrawn = Boolean(row.withdrawn_at);
+    const withdraw = el('button', {
+      className: 'btn btn-outline',
+      text: withdrawn ? 'Restore' : 'Withdraw',
+      attrs: { type: 'button' },
+    });
+    withdraw.addEventListener('click', () =>
+      act(
+        withdraw,
+        () => setRegistrationWithdrawn(client, event.org_id, row.id, !withdrawn),
+        withdrawn ? 'Restored.' : 'Withdrawn.',
+      ),
+    );
+    const resend = el('button', {
+      className: 'btn btn-outline',
+      text: 'Send email again',
+      attrs: { type: 'button' },
+    });
+    resend.addEventListener('click', async () => {
+      setBusyDisabled(resend, true);
+      const r = await resendRegistrationEmail(client, event.org_id, row.id);
+      setBusyDisabled(resend, false);
+      setFeedback(feedback, r.ok ? 'Email sent again.' : r.message, r.ok ? 'success' : 'error');
+    });
+    const actions = [withdraw, resend];
+    if (seedRegistration && canSeedToRoster(s.status)) {
+      const seed = el('button', {
+        className: 'btn btn-primary',
+        text: 'Seed to roster',
+        attrs: { type: 'button' },
+      });
+      seed.addEventListener('click', () =>
+        act(seed, () => seedRegistration(row, event), 'Added to the roster.'),
+      );
+      actions.unshift(seed);
+    }
+    return el('li', { className: 'card reg-row', attrs: { 'data-status': s.status } }, [
+      el('div', { className: 'reg-row-head' }, [
+        el('strong', { className: 'reg-ref-code', text: row.reference }),
+        statusMark(MARK[s.status], statusText(s), { light: true }),
+      ]),
+      el('p', { className: 'reg-name', text: registrantName(row) }),
+      el('p', {
+        className: 'form-field-hint',
+        text: [
+          countryName(row.contact?.country),
+          row.email,
+          members.length ? members.join(', ') : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      }),
+      el('div', { className: 'reg-fee-row' }, [
+        feeBox,
+        el('label', { text: 'Fee received', attrs: { for: feeBox.id } }),
+        date,
+      ]),
+      el('div', { className: 'reg-actions' }, actions),
+    ]);
+  }
+
+  const list = el('ul', { className: 'reg-cards' });
+  const heading = el('h1', { text: 'Registrations', attrs: { tabindex: '-1' } });
+  const count = el('p');
+  const search = el('input', {
+    className: 'field-input',
+    attrs: {
+      type: 'search',
+      'aria-label': 'Search by reference, name or email',
+      placeholder: 'Search by reference, name or email',
+    },
+  });
+  const statusSel = el(
+    'select',
+    { className: 'field-input', attrs: { 'aria-label': 'Filter by status' } },
+    [
+      el('option', { text: 'All statuses', attrs: { value: '' } }),
+      ...Object.entries(STATUS_LABEL).map(([v, l]) =>
+        el('option', { text: l, attrs: { value: v } }),
+      ),
+    ],
+  );
+  function draw() {
+    const shown = filterRows(rows, settings, view, now());
+    const holding = rows.filter(
+      (r) => !['withdrawn'].includes(statusOf(r, settings, now()).status),
+    ).length;
+    count.textContent = settings?.place_limit
+      ? `${holding} of ${settings.place_limit} places taken`
+      : `${rows.length} registered`;
+    list.replaceChildren(
+      ...(shown.length
+        ? shown.map(card)
+        : [
+            el('li', { text: rows.length ? 'Nobody matches that.' : 'Nobody has registered yet.' }),
+          ]),
+    );
+  }
+  search.addEventListener('input', () => {
+    view.query = search.value;
+    draw();
+  });
+  statusSel.addEventListener('change', () => {
+    view.status = statusSel.value;
+    draw();
+  });
+
+  const copy = el('button', {
+    className: 'btn btn-outline',
+    text: 'Copy form link',
+    attrs: { type: 'button' },
+  });
+  copy.addEventListener('click', async () => {
+    const link = registrationFormUrl(orgSlug, eventId);
+    try {
+      await navigator.clipboard.writeText(link);
+      setFeedback(feedback, 'Link copied.', 'success');
+    } catch {
+      setFeedback(feedback, `Copy this link: ${link}`);
+    }
+  });
+  page.replaceChildren(
+    heading,
+    el('p', { text: event.name }),
+    count,
+    el('div', { className: 'reg-toolbar' }, [
+      el('a', {
+        className: 'btn btn-outline',
+        text: settings ? 'Registration setup' : 'Set up registration',
+        attrs: { href: `#/events/${eventId}/registration/setup` },
+      }),
+      copy,
+    ]),
+    el('div', { className: 'reg-toolbar' }, [search, statusSel]),
+    feedback,
+    list,
+    el('p', {
+      className: 'form-field-hint',
+      text: 'Fee received is your own note: tick it and set the date when your bank or QR shows the payment. Seduh Score never sees or moves the money. A registration is only ready to seed once it has no fee or the fee is ticked.',
+    }),
+  );
+  draw();
+  return () => {};
+}

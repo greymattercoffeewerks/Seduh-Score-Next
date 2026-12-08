@@ -1,0 +1,73 @@
+/* Organiser registration screens (setup and list). Single column from 360px up; cards, not a table. */
+.reg-setup form,
+.reg-list .reg-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.reg-choice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-height: 44px;
+}
+.reg-choice input {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-top: 0.15rem;
+}
+.reg-fee-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border: 1px solid var(--color-border);
+  padding: var(--space-3);
+}
+.reg-linkrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.reg-linkrow code {
+  overflow-wrap: anywhere;
+  flex: 1 1 14rem;
+}
+.reg-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reg-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.reg-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  align-items: center;
+}
+.reg-name {
+  margin: 0;
+  font-weight: 600;
+}
+.reg-fee-row,
+.reg-actions,
+.reg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.reg-fee-row input[type='checkbox'] {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.reg-date {
+  width: auto;
+  min-width: 11rem;
+}

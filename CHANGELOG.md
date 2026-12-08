@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Competitor registration: the screens (phase 4) · unreleased · 2026-12-08
+
+The three screens on top of the 5.1.0 backend. **Public form** `#/register/<org>/<event>` (no sign-in; Turnstile; honeypot; BTC asks for a team name and four competitors, every other format one person; thank-you page with the reference and the fee note; "send the email again"). **Organiser setup** `#/events/<id>/registration/setup` (open or closed, place limit, closing time, fee rule none/deadline/open, auto-release tick, fee note, reference prefix). **Registrations list** `#/events/<id>/registration` (status derived, never stored; fee received tick with its date; withdraw and restore; send the email again; search by reference, name or email). One engine: `core/registration{Api,FormScreen,SetupScreen,ListScreen}.js`; the formats' field lists are wired in `src/registrationFormats.js`. A Registration section was added to every format's event bar.
+
+- **Not in this change:** the "Seed to roster" button (the list takes a `seedRegistration` hook; the formats' own roster writes are the next step, so no button shows yet), CSV export, and an "invited only" access mode (the backend has only open or closed).
+- **Needs:** `VITE_TURNSTILE_SITE_KEY` at build time; without it the form says registration is not available (fails closed).
+- **Reviews:** `code-reviewer`, `ui-accessibility-reviewer` and `module-boundary-checker` not yet run (cloud session); 360px checked by screenshot of the form only. Local e2e owed before merge.
+
+---
+
 ## Competitor registration: the database and the confirmation email (phases 2 and 3) · 5.1.0 · 2026-12-08
 
 **Status: released as 5.1.0 (#644, release PR into `main`). Migration applied to the cloud 2026-12-08 (cloud version 20261208075946) and both Edge Functions (`registration-submit`, `registration-email`) deployed v1 the same day; secrets and `VITE_TURNSTILE_SITE_KEY` set by the owner. No screen yet (the public form and the organiser list are the next phases), so on its own this is groundwork; the 5.1.0 minor is for the soft pass below. Was: both import `supabase/functions/_shared/registrationEmail.js`, the repo's first shared module, so a deploy (CLI, or the MCP `deploy_edge_function` with that file listed) must include it** (both need the owner's go-ahead; the Resend key is the owner's to set). **Patch:** groundwork nobody can use yet; the screens (phase 4) make it usable and take the minor. Spec: [`docs/specs/REGISTRATION-SPEC-DRAFT.md`](docs/specs/REGISTRATION-SPEC-DRAFT.md).
