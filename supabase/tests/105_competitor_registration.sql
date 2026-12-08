@@ -2,7 +2,7 @@
 -- and the confirmation-email counters. The cross-organisation matrices (040 tables, 041 RPCs) and the window lock
 -- (056) cover these tables and functions too; this file is the behaviour.
 begin;
-select plan(94);
+select plan(96);
 
 create schema t105;
 grant usage on schema t105 to anon, authenticated, service_role;
@@ -84,10 +84,18 @@ select is(t105.hint($$ select public.save_registration_settings('00000000-0000-0
 reset role;
 
 set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
+reset role;
+set local role anon; -- the public page
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01') ->> 'closed_reason', 'not_open',
   'the form says it is not open yet');
+reset role;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
+reset role;
+set local role anon; -- the public page
 select is(public.public_registration_form('reg-org-b', '00000000-0000-0000-0105-000000000e01'), null,
   'the form under another organisation''s link name is nothing');
+reset role;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e01',
   t105.person('a@x.bn', '2000-01-01'), '[]', true, '') $$), 'registration_not_open',
   'a registration while it is not open is refused');
@@ -102,8 +110,12 @@ reset role;
 
 -- ============ registering ============
 set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
+reset role;
+set local role anon; -- the public page
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01') ->> 'closed_reason', null,
   'the form is open');
+reset role;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is((public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01') ->> 'places_left')::int, 2,
   'with 2 places left');
 select is(t105.hint($$ select public.submit_registration('reg-org-b', '00000000-0000-0000-0105-000000000e01',
@@ -151,8 +163,12 @@ select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000
   t105.person('second@x.bn', '1990-01-01'), '[]', true, '') $$, 'a second person takes the last place');
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e01',
   t105.person('third@x.bn', '1990-01-01'), '[]', true, '') $$), 'registration_full', 'a third is refused: the event is full');
+reset role;
+set local role anon; -- the public page
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e01') ->> 'closed_reason', 'full',
   'and the form says so');
+reset role;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 reset role;
 
 -- ============ BTC: a team of four ============
@@ -163,8 +179,12 @@ select lives_ok($$ select public.save_registration_settings('00000000-0000-0000-
   'the BTC event opens registration');
 reset role;
 set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
+reset role;
+set local role anon; -- the public page
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e02') ->> 'is_test', 'true',
   'the form of a test event says so');
+reset role;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
   jsonb_build_object('teamName', 'Bean Team', 'email', 'team@x.bn', 'phone', '+6737123456', 'country', 'BN'),
   t105.team(3), true, '') $$), 'registration_invalid members', 'a BTC team of three is refused');
@@ -366,8 +386,12 @@ select lives_ok($$ select public.save_registration_settings('00000000-0000-0000-
   '00000000-0000-0000-0105-000000000e05', true, 1, null, 'deadline', 2, null, null, false) $$, 'one place, a 2-hour deadline, auto-release off');
 reset role;
 set local role service_role; -- the registration-submit Edge Function
+reset role;
+set local role anon; -- the public page
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e05') ->> 'closed_reason', 'full',
   'with auto-release off, the lapsed registration still holds the only place');
+reset role;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 reset role;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
@@ -380,8 +404,12 @@ reset role;
 select is((select auto_release from registration_settings where event_id = '00000000-0000-0000-0105-000000000e01'), false,
   'auto-release is only stored with a deadline fee rule (nothing else can lapse)');
 set local role service_role; -- the registration-submit Edge Function
+reset role;
+set local role anon; -- the public page
 select is(public.public_registration_form('reg-org-a', '00000000-0000-0000-0105-000000000e05') ->> 'closed_reason', null,
   'with it on, the lapsed place is back and the form is open');
+reset role;
+set local role service_role; -- the registration-submit Edge Function (after the Turnstile check)
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e05',
   t105.person('unpaid@x.bn', '1990-01-01'), '[]', true, '') $$), 'ok',
   'and the same person may register again (their lapsed registration no longer counts)');
@@ -390,6 +418,22 @@ select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000
 select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e05',
   t105.person('late@x.bn', '1990-01-01'), '[]', true, '') $$), 'registration_full',
   'and then it is full again: a fresh unpaid registration within its deadline holds its place');
+reset role;
+-- a late fee tick on the released registration would take a place twice (or give one email two live registrations): refused
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select is(t105.hint($$ select public.set_registration_fee('00000000-0000-0000-0105-00000000000a',
+  (select id from public.event_registrations where email = 'unpaid@x.bn'), current_date, null) $$), 'registration_full',
+  'a late tick on a released registration whose place someone else has taken is refused as full');
+reset role;
+delete from event_registrations where email = 'taker@x.bn';
+insert into event_registrations (event_id, reference, contact, email) values
+  ('00000000-0000-0000-0105-000000000e05', 'SS-2345-6785', '{"name": "Unpaid again"}', 'unpaid@x.bn');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select is(t105.hint($$ select public.set_registration_fee('00000000-0000-0000-0105-00000000000a',
+  (select id from public.event_registrations where email = 'unpaid@x.bn' and reference = 'SS-2345-6786'), current_date, null) $$),
+  'registration_already_registered', 'and one whose person has registered again is refused: one live registration per email');
 reset role;
 
 -- restore: the place limit still applies (e01 is full at 2 of 2; withdraw one, a newcomer takes it, restore is refused)
