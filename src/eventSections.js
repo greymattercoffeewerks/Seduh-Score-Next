@@ -5,6 +5,10 @@
 // marked current.
 
 const HOME = { key: 'home', label: 'Event home' };
+const REGISTRATION = { key: 'registration', label: 'Registration', path: '/registration' };
+// The registration list is a section, and its setup is a leaf under it (competitor registration, 2026-12).
+const REGISTRATION_PATTERNS = { '/events/:eventId/registration': 'registration' };
+const REGISTRATION_LEAVES = { '/events/:eventId/registration/setup': 'Registration setup' };
 
 // One entry per format: its sections (path is relative to /events/:eventId) and the leaf screens that are not
 // sections, keyed by the route pattern. `patterns` maps a route pattern to a section key.
@@ -15,18 +19,21 @@ const FORMATS = {
       { key: 'setup', label: 'Setup', path: '/setup' },
       { key: 'roster', label: 'Roster', path: '/roster' },
       { key: 'report', label: 'Report', path: '/report' },
+      REGISTRATION,
     ],
     patterns: {
       '/events/:eventId': 'home',
       '/events/:eventId/setup': 'setup',
       '/events/:eventId/roster': 'roster',
       '/events/:eventId/report': 'report',
+      ...REGISTRATION_PATTERNS,
     },
     leaves: {
       '/events/:eventId/stages/:stageId/heats': 'Heats',
       '/events/:eventId/stages/:stageId/standings': 'Standings',
       '/events/:eventId/heats/:heatId/timing': 'Timing',
       '/events/:eventId/heats/:heatId/scoring': 'Scoring',
+      ...REGISTRATION_LEAVES,
     },
   },
   btc: {
@@ -37,6 +44,7 @@ const FORMATS = {
       { key: 'standings', label: 'Standings', path: '/btc/standings' },
       { key: 'bracket', label: 'Bracket', path: '/btc/bracket' },
       { key: 'sign-off', label: 'Sign-off', path: '/btc/sign-off' },
+      REGISTRATION,
     ],
     patterns: {
       '/events/:eventId': 'home',
@@ -45,9 +53,11 @@ const FORMATS = {
       '/events/:eventId/btc/standings': 'standings',
       '/events/:eventId/btc/bracket': 'bracket',
       '/events/:eventId/btc/sign-off': 'sign-off',
+      ...REGISTRATION_PATTERNS,
     },
     leaves: {
       '/events/:eventId/btc/matches/:matchId/scoring': 'Score match',
+      ...REGISTRATION_LEAVES,
     },
   },
   throwdown: {
@@ -55,15 +65,17 @@ const FORMATS = {
       HOME,
       { key: 'matches', label: 'Matches', path: '/throwdown/matches' },
       { key: 'results', label: 'Results', path: '/throwdown/results' },
+      REGISTRATION,
     ],
     patterns: {
       '/events/:eventId': 'home',
       '/events/:eventId/throwdown/matches': 'matches',
       '/events/:eventId/throwdown/results': 'results',
+      ...REGISTRATION_PATTERNS,
     },
     // The Redemption page opens from the matches page only when a redemption round exists; it is no tab of its own, so an
     // event without the module shows no trace of it in the bar.
-    leaves: { '/events/:eventId/throwdown/redemption': 'Redemption round' },
+    leaves: { '/events/:eventId/throwdown/redemption': 'Redemption round', ...REGISTRATION_LEAVES },
   },
 };
 

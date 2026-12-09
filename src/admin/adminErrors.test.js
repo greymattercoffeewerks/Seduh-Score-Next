@@ -221,6 +221,7 @@ const NOT_FOR_THE_CONSOLE = {
   registration_on_roster: 'competitor registration (public form and organiser screens)',
   registration_not_ready: 'competitor registration (public form and organiser screens)',
   registration_roster_ref: 'competitor registration (public form and organiser screens)',
+  registration_roster_taken: 'competitor registration (public form and organiser screens)',
   registration_withdrawn: 'competitor registration (public form and organiser screens)',
   registration_email_limit: 'competitor registration (public form and organiser screens)',
 };

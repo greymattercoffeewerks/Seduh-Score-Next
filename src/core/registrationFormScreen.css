@@ -1,0 +1,69 @@
+/* Public registration form (competitor registration). Reuses .screen-container / .card / .btn / .field-input /
+   .form-field from the shared token-only styling. One column from 360px up. */
+.reg-form {
+  max-width: 34rem;
+  margin-inline: auto;
+}
+.reg-kicker {
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.reg-form form,
+.reg-form .reg-fee {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.reg-fee {
+  margin-block: var(--space-4);
+  padding: var(--space-3);
+  background: var(--color-gold-tint);
+  color: var(--color-text);
+}
+.reg-member {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.reg-member legend {
+  font-weight: 700;
+  padding-inline: var(--space-2);
+}
+.reg-consent {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-height: 44px;
+}
+.reg-consent input {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-top: 0.15rem;
+}
+.reg-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm, 0.875rem);
+}
+.reg-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.reg-ref {
+  text-align: center;
+}
+.reg-ref-code {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}

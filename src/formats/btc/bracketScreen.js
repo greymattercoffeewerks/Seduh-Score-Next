@@ -27,6 +27,7 @@ import {
   fetchBracketScores,
 } from './bracket.js';
 import { derivePodium } from './podium.js';
+import { teamLabel } from './words.js';
 import {
   TIEBREAK_REASON_MAX,
   tieState,
@@ -585,7 +586,7 @@ export async function mountBracketScreen(
       checkbox.addEventListener('change', () => toggleDraftJudge(judge.id, checkbox.checked));
       return el('label', { className: 'btc-judge-checkbox-label' }, [
         checkbox,
-        el('span', { text: judge.name }),
+        el('span', { text: teamLabel(judge) }),
       ]);
     });
 

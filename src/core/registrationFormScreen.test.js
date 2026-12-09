@@ -1,0 +1,325 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi } from 'vitest';
+import { fakeClient, flush, fakeTurnstile } from './registrationTestKit.js';
+import {
+  mountRegistrationForm,
+  buildSubmission,
+  latestAdultBirthDate,
+} from './registrationFormScreen.js';
+import { PERSON_SPEC } from './registrationEngine.js';
+
+// A team-of-four field list shaped like BTC's (core tests never import a format).
+const TEAM_SPEC = {
+  contact: [
+    { key: 'teamName', label: 'Team name', type: 'text', required: true, max: 200 },
+    { key: 'country', label: 'Team country', type: 'country', required: true },
+    { key: 'email', label: 'Contact email', type: 'email', required: true, max: 254 },
+    { key: 'phone', label: 'Contact phone', type: 'phone', required: true },
+  ],
+  members: {
+    count: 4,
+    label: 'Competitor',
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true, max: 200 },
+      { key: 'dob', label: 'Date of birth', type: 'dob', required: true },
+    ],
+  },
+};
+const FORM = (o = {}) => ({
+  org_name: 'BBA',
+  event_name: 'BTC Brunei 2027',
+  format: 'btc',
+  is_test: false,
+  closed_reason: null,
+  closes_at: null,
+  places_left: 7,
+  fee: { mode: 'deadline', deadline_hours: 48, note: 'BND 120 per team', auto_release: true },
+  ...o,
+});
+const specFor = (f) => (f === 'btc' ? TEAM_SPEC : f === 'cup_taster' ? PERSON_SPEC : null);
+
+function setup({ form = FORM(), submit, siteKey = 'key' } = {}) {
+  const root = document.createElement('div');
+  document.body.replaceChildren(root);
+  const client = fakeClient({
+    rpc: { public_registration_form: () => ({ data: form, error: null }) },
+    functions: {
+      'registration-submit':
+        submit ??
+        (() => ({
+          data: {
+            ok: true,
+            registration: {
+              registration_id: 'r1',
+              reference: 'SS-7K4M-2QX9',
+              event_name: 'BTC Brunei 2027',
+              is_test: false,
+              fee: { mode: 'deadline', due_at: '2027-01-14T01:00:00Z' },
+            },
+            email: 'sent',
+          },
+          error: null,
+        })),
+    },
+  });
+  const turnstile = fakeTurnstile();
+  const p = mountRegistrationForm(root, {
+    orgSlug: 'bba',
+    eventId: 'e1',
+    specFor,
+    client,
+    siteKey,
+    turnstile,
+  });
+  return { root, client, turnstile, p };
+}
+const type = (root, id, value) => {
+  const i = root.querySelector(`#${id}`);
+  i.value = value;
+  i.dispatchEvent(new Event('input', { bubbles: true }));
+};
+function fillTeam(root) {
+  type(root, 'reg-contact-teamName', 'Kopi Kita Crew');
+  type(root, 'reg-contact-email', 'a@example.com');
+  type(root, 'reg-contact-phone', '+673 712 3456');
+  for (let i = 0; i < 4; i++) {
+    type(root, `reg-members-${i}-name`, `Person ${i}`);
+    type(root, `reg-members-${i}-dob`, '1995-05-05');
+  }
+  const c = root.querySelector('#reg-consent');
+  c.checked = true;
+  c.dispatchEvent(new Event('change'));
+}
+
+describe('registration form screen', () => {
+  it('a team event asks for a team name and four competitors', async () => {
+    const { root, p } = setup();
+    await p;
+    expect(root.querySelector('#reg-contact-teamName')).not.toBeNull();
+    expect(root.querySelectorAll('.reg-member')).toHaveLength(4);
+    expect(root.textContent).toMatch(/Seduh Score takes no payment/);
+    expect(root.textContent).toMatch(/48 hours/);
+  });
+  it('shows why it is closed and offers no form', async () => {
+    const { root, p } = setup({ form: FORM({ closed_reason: 'full' }) });
+    await p;
+    expect(root.textContent).toMatch(/Every place is taken/);
+    expect(root.querySelector('form')).toBeNull();
+  });
+  it('fails closed with no Turnstile site key', async () => {
+    const { root, p } = setup({ siteKey: null });
+    await p;
+    expect(root.querySelector('form')).toBeNull();
+    expect(root.textContent).toMatch(/not available/);
+  });
+  it('a test event with no Turnstile key still shows the Test strip', async () => {
+    const { root, p } = setup({ siteKey: null, form: FORM({ is_test: true }) });
+    await p;
+    expect(root.querySelector('.feedback-test')).not.toBeNull();
+  });
+  it('a transient widget error only clears the token; the form still submits after a new one', async () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    const client = fakeClient({
+      rpc: { public_registration_form: () => ({ data: FORM(), error: null }) },
+      functions: {
+        'registration-submit': () => ({
+          data: {
+            ok: true,
+            registration: {
+              registration_id: 'r1',
+              reference: 'SS-7K4M-2QX9',
+              event_name: 'E',
+              is_test: false,
+              fee: { mode: 'none' },
+            },
+            email: 'sent',
+          },
+          error: null,
+        }),
+      },
+    });
+    let opts;
+    const ts = { render: (_e, o) => ((opts = o), 'w1'), reset: vi.fn(), remove: vi.fn() };
+    await mountRegistrationForm(root, {
+      orgSlug: 'bba',
+      eventId: 'e1',
+      specFor,
+      client,
+      siteKey: 'k',
+      turnstile: ts,
+    });
+    await flush();
+    opts['error-callback']();
+    expect(root.querySelector('.reg-challenge').textContent).not.toMatch(/Refresh the page/);
+    opts.callback('tok2');
+    fillTeam(root);
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    expect(client.functions.invoke).toHaveBeenCalled();
+  });
+  it('a script that never loads times out with the load-failure message', async () => {
+    vi.useFakeTimers();
+    try {
+      delete window.turnstile;
+      const root = document.createElement('div');
+      document.body.replaceChildren(root);
+      const client = fakeClient({
+        rpc: { public_registration_form: () => ({ data: FORM(), error: null }) },
+      });
+      await mountRegistrationForm(root, {
+        orgSlug: 'bba',
+        eventId: 'e1',
+        specFor,
+        client,
+        siteKey: 'k',
+      });
+      await vi.advanceTimersByTimeAsync(13000);
+      expect(root.querySelector('.reg-challenge').textContent).toMatch(/could not load the check/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('a format without a field list is "not found"', async () => {
+    const { root, p } = setup({ form: FORM({ format: 'liga' }) });
+    await p;
+    expect(root.textContent).toMatch(/could not be found/);
+  });
+  it('refuses an under-18 team member before anything is sent', async () => {
+    const { root, client, turnstile, p } = setup();
+    await p;
+    fillTeam(root);
+    type(
+      root,
+      'reg-members-2-dob',
+      latestAdultBirthDate().replace(/^(\d{4})/, (y) => String(Number(y) + 1)),
+    );
+    turnstile.solve();
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    expect(client.functions.invoke).not.toHaveBeenCalled();
+    expect(root.querySelector('#reg-members-2-dob-err').textContent).toMatch(/18/);
+  });
+  it('needs the Turnstile check, then sends phones as E.164 and shows the reference', async () => {
+    const { root, client, turnstile, p } = setup();
+    await p;
+    fillTeam(root);
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    expect(client.functions.invoke).not.toHaveBeenCalled();
+    turnstile.solve('tok1');
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    const [name, { body }] = client.functions.invoke.mock.calls[0];
+    expect(name).toBe('registration-submit');
+    expect(body).toMatchObject({
+      org_slug: 'bba',
+      event_id: 'e1',
+      turnstile_token: 'tok1',
+      consent: true,
+      website: '',
+    });
+    expect(body.contact.phone).toBe('+6737123456');
+    expect(body.members).toHaveLength(4);
+    expect(root.querySelector('.reg-ref-code').textContent).toBe('SS-7K4M-2QX9');
+    expect(root.textContent).toMatch(/does not take payments/);
+  });
+  it('a refusal stays on the form, asks for a fresh check and says why', async () => {
+    const closed = () => ({
+      data: null,
+      error: {
+        context: { status: 409, json: async () => ({ hint: 'registration_already_registered' }) },
+      },
+    });
+    const { root, turnstile, p } = setup({ submit: closed });
+    await p;
+    fillTeam(root);
+    turnstile.solve();
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    await flush();
+    expect(root.querySelector('[role="alert"].screen-feedback').textContent).toMatch(
+      /already registered/,
+    );
+    expect(turnstile.reset).toHaveBeenCalled();
+  });
+});
+
+describe('registration form screen: leaving and failing', () => {
+  it('unmount is the shape the router calls, and it removes the Turnstile widget', async () => {
+    const { turnstile, p } = setup();
+    const mounted = await p;
+    expect(typeof mounted.unmount).toBe('function');
+    mounted.unmount();
+    expect(turnstile.remove).toHaveBeenCalledWith('w1');
+  });
+  it('when the check cannot load, the box says so and Register does not ask for a missing check', async () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    const client = fakeClient({
+      rpc: { public_registration_form: () => ({ data: FORM(), error: null }) },
+    });
+    const broken = {
+      render: () => {
+        throw new Error('script blocked');
+      },
+    };
+    await mountRegistrationForm(root, {
+      orgSlug: 'bba',
+      eventId: 'e1',
+      specFor,
+      client,
+      siteKey: 'k',
+      turnstile: broken,
+    });
+    await flush();
+    expect(root.querySelector('.reg-challenge').textContent).toMatch(/could not load the check/);
+    fillTeam(root);
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    const said = root.querySelector('[role="alert"].screen-feedback').textContent;
+    expect(said).toMatch(/Refresh the page/);
+    expect(said).not.toMatch(/complete the check/);
+    expect(client.functions.invoke).not.toHaveBeenCalled();
+  });
+  it('field errors are tied to their boxes, the first invalid box takes focus, and one summary is announced', async () => {
+    const { root, p } = setup();
+    await p;
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    const box = root.querySelector('#reg-contact-teamName');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(box.getAttribute('aria-describedby')).toBe('reg-contact-teamName-err');
+    expect(document.activeElement).toBe(box);
+    expect(root.querySelectorAll('.reg-error[role]')).toHaveLength(0);
+    expect(root.querySelector('[role="alert"].screen-feedback').textContent).toMatch(
+      /fix the boxes/,
+    );
+  });
+});
+
+describe('buildSubmission', () => {
+  it('leaves an empty optional box out and returns null for an unreadable phone', () => {
+    const draft = {
+      contact: {
+        name: 'A',
+        email: 'a@x.com',
+        phone: '+673 712 3456',
+        country: 'BN',
+        dob: '1990-01-01',
+        cafe: '  ',
+      },
+      consent: true,
+    };
+    expect(
+      buildSubmission(PERSON_SPEC, draft, { orgSlug: 's', eventId: 'e' }).contact,
+    ).not.toHaveProperty('cafe');
+    expect(
+      buildSubmission(
+        PERSON_SPEC,
+        { ...draft, contact: { ...draft.contact, phone: 'abc' } },
+        { orgSlug: 's', eventId: 'e' },
+      ),
+    ).toBeNull();
+  });
+});

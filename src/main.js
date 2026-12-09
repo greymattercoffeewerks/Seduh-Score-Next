@@ -66,6 +66,11 @@ import { mountThrowdownEventDashboardScreen } from './formats/throwdown/eventDas
 import { mountThrowdownResultsScreen } from './formats/throwdown/resultsScreen.js';
 import { mountThrowdownRedemptionScreen } from './formats/throwdown/redemptionScreen.js';
 import { trackInputModality } from './core/inputModality.js';
+import { mountRegistrationForm } from './core/registrationFormScreen.js';
+import { mountRegistrationSetupScreen } from './core/registrationSetupScreen.js';
+import { mountRegistrationListScreen } from './core/registrationListScreen.js';
+import { registrationSpecFor, takesRegistrations } from './registrationFormats.js';
+import { createRegistrationSeeder } from './registrationSeed.js';
 
 // Same "unreliable venue wifi" holding-state pattern this project already
 // established for setupScreen.js/rosterScreen.js/eventsScreen.js's own
@@ -836,6 +841,48 @@ export function buildRoutes({
       // in, which is why they are here.
       pattern: '/forgot-password',
       mount: (outlet, { client, signal }) => mountForgotPasswordScreen(outlet, { client, signal }),
+    },
+    {
+      // The public registration form: anyone with the link, nobody signs in (the registration-submit function checks a
+      // Turnstile challenge before anything is written). Not wrapped in requireAuth, like /forgot-password.
+      pattern: '/register/:orgSlug/:eventId',
+      mount: (outlet, { orgSlug, eventId, client, signal }) =>
+        mountRegistrationForm(outlet, {
+          orgSlug,
+          eventId,
+          specFor: registrationSpecFor,
+          client,
+          signal,
+        }),
+    },
+    {
+      pattern: '/events/:eventId/registration',
+      mount: requireAuth(
+        (outlet, { eventId, orgSlug, client, signal }) =>
+          mountRegistrationListScreen(outlet, {
+            eventId,
+            orgSlug,
+            specFor: registrationSpecFor,
+            seedRegistration: createRegistrationSeeder(client),
+            client,
+            signal,
+          }),
+        auth,
+      ),
+    },
+    {
+      pattern: '/events/:eventId/registration/setup',
+      mount: requireAuth(
+        (outlet, { eventId, orgSlug, client, signal }) =>
+          mountRegistrationSetupScreen(outlet, {
+            eventId,
+            orgSlug,
+            takesRegistrations,
+            client,
+            signal,
+          }),
+        auth,
+      ),
     },
     {
       pattern: '/account/password',
