@@ -5,6 +5,7 @@
 import { el, setFeedback, setBusyDisabled } from './dom.js';
 import { getSupabase } from './supabaseClient.js';
 import { findEvent } from './events.js';
+import { renderStatusBand } from './statusBand.js';
 import { feeRuleProblem, MAX_DEADLINE_HOURS } from './registrationGate.js';
 import {
   loadRegistrationSettings,
@@ -301,7 +302,10 @@ export async function mountRegistrationSetupScreen(
     problem,
   ]);
 
+  // is_test must render unmistakably on every screen of a test event (D9).
+  const band = renderStatusBand(event);
   page.replaceChildren(
+    ...(band ? [band] : []),
     el('h1', { text: 'Registration setup', attrs: { tabindex: '-1' } }),
     el('p', { text: event.name }),
     el('div', { className: 'reg-linkrow' }, [el('code', { text: link }), copy]),

@@ -603,8 +603,9 @@ before wider. (3) Text and controls meet contrast in both. (4) Nothing sets a si
 whose dark stripes equal the night canvas loses its shape (frame it); a second `matchMedia` query breaks tests that count the
 layout breakpoint (filter `prefers-color-scheme`).
 
-**Done so far:** shell menu and switch; BTC event dashboard; registration form; test-data bar. Next: remaining BTC screens (setup,
-matches, standings, bracket, sign-off, registrations), sign-in screens, then the rest.
+**More traps (PC night pass, 9 Dec):** a plain `<a>` with no colour is browser-blue, unreadable at night (give it `--color-text`, underlined); native controls (checkbox, radio, date picker, scrollbars) follow `color-scheme`, which `base.css` now sets from the surface, with `accent-color` from the tokens; every organiser screen of a test event must draw the TEST strip (`renderStatusBand(event)`).
+
+**Done so far:** shell menu and switch; BTC event dashboard; registration form; test-data bar. Registration setup and list (links, native controls, TEST strip). Next: public pages and tools, then the rest.
 
 ## Testing
 
