@@ -67,3 +67,31 @@
   letter-spacing: 0.04em;
   word-break: break-all;
 }
+
+/* The public page's own frame: full height, on the canvas colour, so night (data-surface="stage" on the outlet) paints the
+   whole screen and a dark device never flashes light. */
+.reg-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+.reg-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-4) 0;
+}
+.reg-page-brand {
+  font-size: var(--text-lg, 1.125rem);
+}
+
+/* A dark phone's overscroll band and the page behind the form show the night canvas, not a light strip. */
+html:has([data-surface='stage'] > .reg-page),
+html:has([data-surface='stage'] > .reg-page) body {
+  background: var(--clr-petrol-950);
+}

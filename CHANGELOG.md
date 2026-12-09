@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Registration form: stands alone, follows night mode · unreleased · 2026-12-09
+
+Owner feedback after live testing: the public form showed the console's side menu (Events, Events Home) and was light-only. It now mounts in the bare root (`chrome: false`, like the audience routes), so a contestant sees only the form, signed in or not; it has its own full-height canvas, a small brand header and the Night mode switch, and starts in the device's own choice (`seduh.consoleSurface`) else its colour scheme (`resolvePublicSurface` in `consoleSurface.js`). Night mode exists today only on the BTC event dashboard and the admin console; other console screens and public pages have none (not changed here).
+
 ## Competitor registration: seed to roster and CSV export · 5.2.0 · 2026-12-09
 
 **Status: released as 5.2.0 (#648, release PR into `main`). Migration `20261214110000` applied to the cloud 2026-12-09 (cloud version 20261209002020); the cloud had no registrations, so no shared roster links. Local e2e 231/232 (one auth-server MFA collision in Throwdown; passes alone), pgTAP 7,151.**

@@ -160,6 +160,9 @@ test.describe('Competitor registration screens (real app, real local Supabase)',
     await expect(page.getByRole('heading', { name: /^Register for/ })).toBeVisible();
     await expect(page.getByLabel('Team name')).toBeVisible();
     await expect(page.locator('.reg-member')).toHaveCount(4);
+    // a contestant sees only the form: none of the console's header, side menu or Events links
+    await expect(page.locator('.app-shell-root')).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Events', exact: true })).toHaveCount(0);
 
     await page.getByLabel('Team name').fill('E2E Crew');
     await page.getByLabel('Contact email').fill('e2e-crew@example.com');
