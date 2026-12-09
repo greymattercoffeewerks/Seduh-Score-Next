@@ -5,6 +5,8 @@ import {
   applyConsoleSurface,
   buildSurfaceSwitch,
   readSurfacePreference,
+  readStoredSurface,
+  resolvePublicSurface,
   restoreSurface,
   writeSurfacePreference,
 } from './consoleSurface.js';
@@ -63,5 +65,23 @@ describe('console surface', () => {
     expect(node.hasAttribute('data-surface')).toBe(false);
     expect(b2.getAttribute('aria-checked')).toBe('false');
     expect(b2.querySelector('.console-surface-switch-state').textContent).toBe('Off');
+  });
+});
+
+describe('the surface for a public page', () => {
+  const dark = () => ({ matches: true });
+  const light = () => ({ matches: false });
+  it("uses the device's own choice first, then its colour scheme, then day", () => {
+    expect(readStoredSurface(memoryStorage())).toBeNull();
+    expect(resolvePublicSurface(memoryStorage({ [SURFACE_KEY]: 'day' }), dark)).toBe('day');
+    expect(resolvePublicSurface(memoryStorage({ [SURFACE_KEY]: 'night' }), light)).toBe('night');
+    expect(resolvePublicSurface(memoryStorage(), dark)).toBe('night');
+    expect(resolvePublicSurface(memoryStorage(), light)).toBe('day');
+    expect(resolvePublicSurface(blocked, undefined)).toBe('day');
+    expect(
+      resolvePublicSurface(memoryStorage(), () => {
+        throw new Error('no matchMedia');
+      }),
+    ).toBe('day');
   });
 });
