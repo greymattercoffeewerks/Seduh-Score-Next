@@ -2,15 +2,19 @@
 // Same rule as core/consoleSurface.js: this device's saved choice, else the device's colour scheme, else day.
 // Kept as its own file because the site's CSP allows scripts from 'self' only (no inline script).
 (function () {
+  var saved = null;
+  try {
+    saved = localStorage.getItem('seduh.consoleSurface');
+  } catch {
+    saved = null; // storage blocked: follow the device
+  }
   try {
     if (/^#\/live\//.test(location.hash)) return; // audience screens set their own surface
-    var saved = null;
-    try {
-      saved = localStorage.getItem('seduh.consoleSurface');
-    } catch (e) {}
-    var night =
-      saved === 'night' ||
-      (saved !== 'day' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-    if (night) document.documentElement.setAttribute('data-surface', 'stage');
-  } catch (e) {}
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (saved === 'night' || (saved !== 'day' && dark)) {
+      document.documentElement.setAttribute('data-surface', 'stage');
+    }
+  } catch {
+    // no matchMedia: stay in day
+  }
 })();
