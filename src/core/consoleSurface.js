@@ -93,7 +93,9 @@ export function buildSurfaceSwitch({
     ],
   );
   button.addEventListener('click', () => {
-    current = current === 'night' ? 'day' : 'night';
+    // The state is read from the page itself, not from a remembered value: the theme may have changed since this
+    // button was drawn (the registration switch, another tab, a route change), and a stale value needs two taps.
+    current = target?.getAttribute('data-surface') === 'stage' ? 'day' : 'night';
     button.setAttribute('aria-checked', String(current === 'night'));
     writeSurfacePreference(current, storage);
     applyConsoleSurface(target, current);

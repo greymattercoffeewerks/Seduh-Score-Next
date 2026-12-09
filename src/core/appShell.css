@@ -987,12 +987,16 @@
 
 /* The night switch: a compact pill ("Night" and a small track), one per console, in the menu. Roles and tokens only.
    The hit area is 44px tall through an invisible ::after, so the pill itself stays small. */
-button.console-surface-switch {
+button.console-surface-switch,
+.app-shell-nav-panel button.console-surface-switch,
+.reg-page-head button.console-surface-switch {
   position: relative;
   min-width: 0;
   min-height: 0;
   width: auto;
   height: auto;
+  align-self: flex-start; /* never stretched to the menu's full width */
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -1010,8 +1014,9 @@ button.console-surface-switch {
   position: absolute;
   inset: -8px -4px;
 }
-.console-surface-switch-track {
+.console-surface-switch .console-surface-switch-track {
   position: relative;
+  box-sizing: border-box;
   width: 2rem;
   height: 1.25rem;
   flex: none;
@@ -1019,7 +1024,7 @@ button.console-surface-switch {
   border-radius: var(--radius-full);
   background: var(--color-surface-sunken);
 }
-.console-surface-switch-thumb {
+.console-surface-switch .console-surface-switch-thumb {
   position: absolute;
   top: 50%;
   left: 2px;

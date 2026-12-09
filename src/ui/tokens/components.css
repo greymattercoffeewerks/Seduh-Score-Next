@@ -1162,6 +1162,13 @@
 }
 
 /* ---- The sign-off sheet: a paper page in both screen modes, A4 when printed. ---- */
+/* On a phone the sheet scrolls inside itself, so the page never scrolls sideways (it was wider than 360px). */
+@media screen and (max-width: 40rem) {
+  .ok-signoff {
+    overflow-x: auto;
+  }
+}
+
 .ok-signoff {
   --color-text: var(--clr-black);
   --color-text-secondary: var(--clr-petrol-700);

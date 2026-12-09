@@ -67,6 +67,17 @@ describe('console surface', () => {
   });
 });
 
+describe('the switch after the theme changed elsewhere', () => {
+  it('one tap flips what the page shows now, even though the button was drawn before the change', () => {
+    const node = document.createElement('div');
+    const button = buildSurfaceSwitch({ target: node, initial: 'day', storage: memoryStorage() });
+    node.setAttribute('data-surface', 'stage'); // night was switched on elsewhere (another switch, another tab)
+    button.click();
+    expect(node.hasAttribute('data-surface')).toBe(false);
+    expect(button.getAttribute('aria-checked')).toBe('false');
+  });
+});
+
 describe('the surface for a public page', () => {
   const dark = () => ({ matches: true });
   const light = () => ({ matches: false });
