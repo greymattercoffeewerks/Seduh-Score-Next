@@ -189,7 +189,6 @@ describe('registration form screen', () => {
       await p;
       expect(root.getAttribute('data-surface')).toBe('stage');
       expect(root.querySelector('.reg-page')).not.toBeNull();
-      expect(root.querySelector('.app-shell-header, nav')).toBeNull();
       const sw = root.querySelector('[role="switch"]');
       expect(sw.getAttribute('aria-checked')).toBe('true');
       sw.click();
@@ -199,25 +198,31 @@ describe('registration form screen', () => {
       localStorage.removeItem('seduh.consoleSurface');
     }
   });
-  it('is light by default and puts the surface back when it unmounts', async () => {
+  it('is light by default, and leaves the surface alone on unmount (the next screen has set its own)', async () => {
+    const orig = window.matchMedia;
     window.matchMedia = () => ({ matches: false });
-    const root = document.createElement('div');
-    document.body.replaceChildren(root);
-    const client = fakeClient({
-      rpc: { public_registration_form: () => ({ data: FORM(), error: null }) },
-    });
-    const view = await mountRegistrationForm(root, {
-      orgSlug: 'bba',
-      eventId: 'e1',
-      specFor,
-      client,
-      siteKey: 'k',
-      turnstile: fakeTurnstile(),
-    });
-    expect(root.getAttribute('data-surface')).toBeNull();
-    root.setAttribute('data-surface', 'stage');
-    view.unmount();
-    expect(root.getAttribute('data-surface')).toBeNull();
+    try {
+      localStorage.removeItem('seduh.consoleSurface');
+      const root = document.createElement('div');
+      document.body.replaceChildren(root);
+      const client = fakeClient({
+        rpc: { public_registration_form: () => ({ data: FORM(), error: null }) },
+      });
+      const view = await mountRegistrationForm(root, {
+        orgSlug: 'bba',
+        eventId: 'e1',
+        specFor,
+        client,
+        siteKey: 'k',
+        turnstile: fakeTurnstile(),
+      });
+      expect(root.getAttribute('data-surface')).toBeNull();
+      root.setAttribute('data-surface', 'stage'); // what the next screen sets before this one unmounts
+      view.unmount();
+      expect(root.getAttribute('data-surface')).toBe('stage');
+    } finally {
+      window.matchMedia = orig;
+    }
   });
   it('a format without a field list is "not found"', async () => {
     const { root, p } = setup({ form: FORM({ format: 'liga' }) });

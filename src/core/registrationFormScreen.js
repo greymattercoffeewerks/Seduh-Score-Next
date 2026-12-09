@@ -6,12 +6,7 @@
 //
 // Seduh Score takes no payment: a fee, if there is one, is the organiser's, and the page says so.
 import { el, setFeedback, setBusyDisabled, brandLockup } from './dom.js';
-import {
-  applyConsoleSurface,
-  restoreSurface,
-  resolvePublicSurface,
-  buildSurfaceSwitch,
-} from './consoleSurface.js';
+import { applyConsoleSurface, resolvePublicSurface, buildSurfaceSwitch } from './consoleSurface.js';
 import { getSupabase } from './supabaseClient.js';
 import { getTurnstileSiteKey } from './config.js';
 import { countryOptions, HOME_COUNTRY } from './country.js';
@@ -131,8 +126,9 @@ export async function mountRegistrationForm(
 ) {
   root.replaceChildren();
   // A public page: its own full-height background and the visitor's night or day (their device's choice, else its
-  // colour-scheme), so it never flashes light on a dark device. It sits outside the console's shell (main.js).
-  const surfaceBefore = applyConsoleSurface(root, resolvePublicSurface());
+  // colour-scheme), so it never flashes light on a dark device. It sits outside the console's shell (main.js). The surface is
+  // NOT restored on unmount: the next screen's mount has already set its own (the router mounts before it unmounts).
+  applyConsoleSurface(root, resolvePublicSurface());
   const page = el('main', { className: 'screen-container reg-form' });
   const surfaceSwitch = buildSurfaceSwitch({
     target: root,
@@ -551,7 +547,6 @@ export async function mountRegistrationForm(
   return {
     unmount() {
       alive = false;
-      restoreSurface(root, surfaceBefore);
       removeWidget();
     },
   };
