@@ -84,7 +84,7 @@ describe('mountBtcEventDashboardScreen', () => {
 
   it('carries the guided-tour anchors and a Take the tour button', async () => {
     await mount(root, {});
-    for (const key of ['btc-next', 'btc-strip', 'btc-needs', 'btc-standings', 'btc-switch']) {
+    for (const key of ['btc-next', 'btc-strip', 'btc-needs', 'btc-standings']) {
       expect(root.querySelector(`[data-tour="${key}"]`), key).not.toBeNull();
     }
     expect(root.querySelector('[data-tour-help]')?.textContent).toBe('Take the tour');
@@ -96,48 +96,6 @@ describe('mountBtcEventDashboardScreen', () => {
     expect(cells).toHaveLength(6);
     expect(root.querySelectorAll('.runsheet [aria-current="step"]')).toHaveLength(1);
     expect(cells[0].getAttribute('aria-current')).toBe('step');
-  });
-
-  it('night mode flips the whole page (the <html> element), and unmount puts it back', async () => {
-    // Regression: night used to be set on the app shell only, so the canvas behind it and every inherited text
-    // colour stayed light: dark text on dark cards.
-    localStorage.removeItem('seduh.consoleSurface');
-    const page = document.documentElement;
-    const shell = document.createElement('div');
-    shell.className = 'app-shell-root';
-    shell.appendChild(root);
-    document.body.appendChild(shell);
-    const screen = await mount(root, {});
-    expect(page.hasAttribute('data-surface')).toBe(false);
-    const toggle = root.querySelector('.console-surface-switch');
-    expect(toggle.getAttribute('aria-checked')).toBe('false');
-    toggle.click();
-    expect(page.getAttribute('data-surface')).toBe('stage');
-    expect(localStorage.getItem('seduh.consoleSurface')).toBe('night');
-    toggle.click();
-    expect(page.hasAttribute('data-surface')).toBe(false);
-    toggle.click();
-    screen.unmount();
-    expect(page.hasAttribute('data-surface')).toBe(false);
-    localStorage.removeItem('seduh.consoleSurface');
-    shell.remove();
-  });
-
-  it('two dashboards overlapping (new mounted before the old is unmounted) keep night until the last goes', async () => {
-    localStorage.setItem('seduh.consoleSurface', 'night');
-    const page = document.documentElement;
-    const rootB = document.createElement('div');
-    document.body.appendChild(rootB);
-    const a = await mount(root, {});
-    const b = await mount(rootB, {});
-    a.unmount();
-    expect(page.getAttribute('data-surface')).toBe('stage');
-    b.unmount();
-    expect(page.hasAttribute('data-surface')).toBe(false);
-    a.unmount();
-    expect(page.hasAttribute('data-surface')).toBe(false);
-    localStorage.removeItem('seduh.consoleSurface');
-    rootB.remove();
   });
 
   it('lays the page out in the concept order: top strip, head, next step, strip, then two columns', async () => {
@@ -158,9 +116,9 @@ describe('mountBtcEventDashboardScreen', () => {
     expect(root.querySelector('.btc-event-cols .needs-you')).not.toBeNull();
     const headings = [...root.querySelectorAll('.btc-event-cols h2')].map((h) => h.textContent);
     expect(headings).toContain('Standings');
-    // The switch and the freshness line sit in the top strip.
+    // The freshness line sits in the top strip (the night switch lives in the shell menu, not on this screen).
     const strip = root.querySelector('.btc-event-topbar');
-    expect(strip.querySelector('.console-surface-switch')).not.toBeNull();
+    expect(strip.querySelector('.console-surface-switch')).toBeNull();
     expect(strip.querySelector('.btc-event-fresh')).not.toBeNull();
   });
 

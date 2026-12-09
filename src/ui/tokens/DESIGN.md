@@ -603,3 +603,9 @@ several screens need the same value.
 modes, the type scale, spacing/radius, buttons (big bevel, busy, disabled), the selected state, inputs and feedback, the feedback ladder (toast, confirm in place, dialog, field states, empty states, in paper and stage), the role tokens as the browser resolves them in paper and stage, compact density next to normal (with the measured row and button heights), the decorative `.cut-lg`, a mock scoreboard using
 `.font-mono-score`, and the `is_test` banner. Open it via the dev server (`npm run dev`,
 then navigate to `/src/ui/tokens/preview.html`) when changing any token value.
+
+## Night mode is app-wide (9 Dec 2026)
+
+The console's night look (`data-surface="stage"` on `<html>`) now follows one rule on every console screen: this device's saved
+choice, else the device's colour scheme, else day. One compact switch lives in the shell menu. How to roll a screen onto it,
+the checklist and the traps are in `CONVENTIONS.md`, "Night mode: one theme for every console and dashboard".

@@ -1567,6 +1567,7 @@ export function mountApp(
     bareRoot.hidden = showChrome;
     const wasOnConsoleRoute = onConsoleRoute;
     onConsoleRoute = showChrome;
+    shell.setPageNight(showChrome);
     if (!wasOnConsoleRoute) flushIfOwner();
     if (!showChrome) return;
     lastNav = { route, params };

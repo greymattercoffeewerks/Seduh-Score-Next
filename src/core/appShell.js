@@ -37,6 +37,7 @@ import {
 import { computeSyncState } from './syncState.js';
 import { signOutWithTimeout, unsyncedSignOutWarning } from './signOut.js';
 import { goToHash } from './navigation.js';
+import { buildSurfaceSwitch, initConsoleSurface } from './consoleSurface.js';
 import { APP_VERSION, NAMEPLATE } from './version.js';
 
 const APP_NAME = 'Seduh Score';
@@ -171,9 +172,29 @@ export function mountAppShell(
     className: 'app-shell-org-full',
     attrs: { hidden: '', 'aria-hidden': 'true' },
   });
+  // Night mode: the one switch for the whole console, set on <html> (public/theme-init.js did the same before paint).
+  const nightSwitch = buildSurfaceSwitch({
+    target: root.ownerDocument?.documentElement ?? root,
+    initial: initConsoleSurface(root.ownerDocument),
+  });
+  nightSwitch.setAttribute('data-tour', 'console-night');
+  // Night belongs to console pages only. The composition root calls this on every route change: true on a console
+  // page (apply this device's choice and sync the switch), false on an audience page or the public registration
+  // form, which keep their own look (and the form its own switch) and must not inherit the page's night.
+  function setPageNight(active) {
+    const html = root.ownerDocument?.documentElement;
+    if (!html) return;
+    if (!active) {
+      html.removeAttribute('data-surface');
+      return;
+    }
+    const surface = initConsoleSurface(root.ownerDocument);
+    nightSwitch.setAttribute('aria-checked', String(surface === 'night'));
+  }
   const navPanel = el('div', { className: 'app-shell-nav-panel', id: 'app-shell-nav-panel' }, [
     orgFullEl,
     navEl,
+    nightSwitch,
     authEl,
   ]);
   // Mobile hamburger toggle (production UI/UX feedback, 2026-09-05):
@@ -1295,6 +1316,7 @@ export function mountAppShell(
 
   return {
     outlet,
+    setPageNight,
     setNav,
     setOrganisation,
     announceOrganisation,

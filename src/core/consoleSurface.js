@@ -6,17 +6,6 @@
 import { el } from './dom.js';
 
 export const SURFACE_KEY = 'seduh.consoleSurface';
-export const SURFACES = ['day', 'night'];
-
-// 'day' | 'night'. Anything else, or storage that throws, is 'day'.
-export function readSurfacePreference(storage = globalThis.localStorage) {
-  try {
-    const value = storage?.getItem(SURFACE_KEY);
-    return value === 'night' ? 'night' : 'day';
-  } catch {
-    return 'day';
-  }
-}
 
 // 'day' | 'night' when this device has CHOSEN one, null when it never did (or storage throws).
 export function readStoredSurface(storage = globalThis.localStorage) {
@@ -75,40 +64,53 @@ export function restoreSurface(node, previous) {
  */
 export function buildSurfaceSwitch({
   target,
-  initial = readSurfacePreference(),
+  initial = resolvePublicSurface(),
   onChange,
   storage,
 }) {
   let current = initial === 'night' ? 'night' : 'day';
-  const word = el('span', { className: 'console-surface-switch-text', text: 'Night mode' });
-  const state = el('span', {
-    className: 'console-surface-switch-state',
-    text: current === 'night' ? 'On' : 'Off',
-    // the switch's name stays "Night mode"; aria-checked carries the state, so it is not read twice
-    attrs: { 'aria-hidden': 'true' },
-  });
-  // A real toggle switch: a button with role="switch", a track and a thumb, and the state in words as well.
+  // A compact pill: "Night" and a small track. The state is carried by aria-checked, not by extra words.
   const button = el(
     'button',
     {
-      className: 'console-surface-switch tap-target',
-      attrs: { type: 'button', role: 'switch', 'aria-checked': String(current === 'night') },
+      className: 'console-surface-switch',
+      attrs: {
+        type: 'button',
+        role: 'switch',
+        'aria-checked': String(current === 'night'),
+        'aria-label': 'Night mode',
+      },
     },
     [
-      word,
+      el('span', {
+        className: 'console-surface-switch-text',
+        text: 'Night',
+        attrs: { 'aria-hidden': 'true' },
+      }),
       el('span', { className: 'console-surface-switch-track', attrs: { 'aria-hidden': 'true' } }, [
         el('span', { className: 'console-surface-switch-thumb' }),
       ]),
-      state,
     ],
   );
   button.addEventListener('click', () => {
-    current = current === 'night' ? 'day' : 'night';
+    // The state is read from the page itself, not from a remembered value: the theme may have changed since this
+    // button was drawn (the registration switch, another tab, a route change), and a stale value needs two taps.
+    current = target?.getAttribute('data-surface') === 'stage' ? 'day' : 'night';
     button.setAttribute('aria-checked', String(current === 'night'));
-    state.textContent = current === 'night' ? 'On' : 'Off';
     writeSurfacePreference(current, storage);
     applyConsoleSurface(target, current);
     onChange?.(current);
   });
   return button;
+}
+
+/**
+ * The one app-wide rule (see CONVENTIONS.md, "Night mode"): this device's saved choice, else the device's own
+ * colour scheme, else day. Applied to <html>, so the canvas, chrome and inherited text all follow. Returns the
+ * surface it applied ('day' | 'night'). public/theme-init.js does the same before first paint (no light flash).
+ */
+export function initConsoleSurface(doc = globalThis.document) {
+  const surface = resolvePublicSurface();
+  applyConsoleSurface(doc?.documentElement, surface);
+  return surface;
 }
