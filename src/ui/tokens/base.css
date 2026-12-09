@@ -19,6 +19,20 @@
   box-sizing: border-box;
 }
 
+/* Native controls (checkbox, radio, date picker, scrollbars) follow the surface: light by default, dark at night. */
+html {
+  color-scheme: light;
+}
+
+[data-surface='stage'] {
+  color-scheme: dark;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--color-accent);
+}
+
 html,
 body {
   margin: 0;

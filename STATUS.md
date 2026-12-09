@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-12-09, app version 5.3.0, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-09, app version 5.3.1, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are

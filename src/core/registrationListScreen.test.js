@@ -41,13 +41,16 @@ describe('filterRows', () => {
 });
 
 describe('registrations list screen', () => {
-  const make = ({ settingsRow = settings, rpc, ...extra } = {}) => {
+  const make = ({ settingsRow = settings, rpc, isTest = false, ...extra } = {}) => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     const client = fakeClient({
       rpc,
       tables: {
-        events: { data: { id: 'e1', org_id: 'o1', name: 'BTC', format: 'btc' }, error: null },
+        events: {
+          data: { id: 'e1', org_id: 'o1', name: 'BTC', format: 'btc', is_test: isTest },
+          error: null,
+        },
         registration_settings: { data: settingsRow, error: null },
         event_registrations: { data: rows, error: null },
       },
@@ -64,6 +67,14 @@ describe('registrations list screen', () => {
       }),
     };
   };
+  it('shows the TEST strip on a test event and not on a real one (is_test renders unmistakably)', async () => {
+    const test = make({ isTest: true });
+    await test.p;
+    expect(test.root.querySelector('.is-test-banner')).not.toBeNull();
+    const real = make({ isTest: false });
+    await real.p;
+    expect(real.root.querySelector('.is-test-banner')).toBeNull();
+  });
   it('shows each registration with its derived status and the places taken', async () => {
     const { root, p } = make();
     await p;
