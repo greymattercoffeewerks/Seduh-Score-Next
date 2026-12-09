@@ -64,7 +64,7 @@ describe('console surface', () => {
     expect(() => b2.click()).not.toThrow();
     expect(node.hasAttribute('data-surface')).toBe(false);
     expect(b2.getAttribute('aria-checked')).toBe('false');
-    expect(b2.querySelector('.console-surface-switch-state').textContent).toBe('Off');
+    expect(b2.getAttribute('aria-label')).toBe('Night mode');
   });
 });
 

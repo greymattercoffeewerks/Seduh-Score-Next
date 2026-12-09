@@ -480,7 +480,10 @@ describe('mountAppShell', () => {
 
     it('watches the same breakpoint appShell.css uses for the inline row (min-width: 1024px) — if either drifts, this fails', async () => {
       await mountShell();
-      expect(queries).toEqual(['(min-width: 1024px)']);
+      // the night switch also asks for the device's colour scheme; only the layout breakpoint matters here
+      expect(queries.filter((q) => !q.includes('prefers-color-scheme'))).toEqual([
+        '(min-width: 1024px)',
+      ]);
     });
 
     it('going inline with focus still on the toggle closes the menu and moves focus to the first nav link, not <body>', async () => {
@@ -3812,5 +3815,40 @@ describe('mountAppShell — showNotice (T-TEN.C7)', () => {
     shell.clearEventContext();
     expect(root.querySelector('.app-shell-breadcrumb').textContent).toBe('');
     expect(root.querySelector('.app-shell-link')).not.toBeNull();
+  });
+
+  describe('mountAppShell: night mode', () => {
+    afterEach(() => {
+      document.documentElement.removeAttribute('data-surface');
+      localStorage.removeItem('seduh.consoleSurface');
+    });
+
+    it('puts one compact night switch in the menu; it flips <html> and remembers the choice on this device', () => {
+      const root = document.createElement('div');
+      document.body.appendChild(root);
+      mountAppShell(root, { client: { auth: fakeAuth() } });
+      const toggles = root.querySelectorAll('.app-shell-nav-panel .console-surface-switch');
+      expect(toggles).toHaveLength(1);
+      const page = document.documentElement;
+      expect(page.hasAttribute('data-surface')).toBe(false);
+      toggles[0].click();
+      expect(page.getAttribute('data-surface')).toBe('stage');
+      expect(localStorage.getItem('seduh.consoleSurface')).toBe('night');
+      toggles[0].click();
+      expect(page.hasAttribute('data-surface')).toBe(false);
+      root.remove();
+    });
+
+    it('starts in night when this device chose night', () => {
+      localStorage.setItem('seduh.consoleSurface', 'night');
+      const root = document.createElement('div');
+      document.body.appendChild(root);
+      mountAppShell(root, { client: { auth: fakeAuth() } });
+      expect(document.documentElement.getAttribute('data-surface')).toBe('stage');
+      expect(root.querySelector('.console-surface-switch').getAttribute('aria-checked')).toBe(
+        'true',
+      );
+      root.remove();
+    });
   });
 });

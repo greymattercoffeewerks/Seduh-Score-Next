@@ -570,6 +570,38 @@ pattern is in `20261023120000_entitlement_enforcement_hooks.sql`; the spec is `G
     trigger or function that touches the locked tables, and for each one the lock must NOT close (here, the organiser's
     own delete of an event), run it as definer with a guard that refuses any other caller. Test 056 holds the delete case.
 
+## Night mode: one theme for every console and dashboard (9 Dec 2026)
+
+Owner decision: night mode is app-wide and consistent, not per screen. Rollout order: BTC screens first (before the 15 Dec
+presentation), then the other organiser screens, then format screens, then public pages and tools.
+
+**How it works (read this before adding or changing a screen).**
+
+- **One rule:** this device's saved choice (`localStorage` `seduh.consoleSurface`), else the device's own dark setting, else day.
+  Code: `src/core/consoleSurface.js` (`resolvePublicSurface`, `initConsoleSurface`, `buildSurfaceSwitch`).
+- **One place it is set:** `<html data-surface="stage">`, by the app shell (`core/appShell.js`) on mount, and before first
+  paint by `public/theme-init.js` (a blocking `<script src>` in `<head>`; the CSP allows `'self'` scripts only, so it cannot be
+  inline). A new entry page (a console, dashboard or tool) adds that one script line and calls `initConsoleSurface()`.
+- **One switch:** a compact pill ("Night" and a small track), once per console, inside the shell menu. A screen NEVER builds its
+  own switch, never sets `data-surface` on `<html>` itself, and never restores it on unmount. (The BTC dashboard and the
+  registration form each had their own; they now use the shell's.)
+- **Stage on an ELEMENT is the projector;** stage on `<html>` is the console at night. CSS that is for big screens only must
+  say so (`:not(html)[data-surface='stage']`), as the test-data bar's larger text does. This is why the bar was a different
+  size at night (owner screenshots, 9 Dec).
+- The admin console keeps its own session-only choice (spec D-A15). It does not use this module.
+
+**Per-screen checklist.** (1) Colours come from tokens only (`--color-*`), never a hex, `white` or `--clr-*` step, unless the
+thing must be fixed in both modes (a QR code, the test-data bar's violet). (2) Look at the screen at 360px in day AND night
+before wider. (3) Text and controls meet contrast in both. (4) Nothing sets a size or shape per mode except through a token.
+(5) No local switch. (6) Add the screen to the "done so far" list below.
+
+**Traps found.** A shared class styled under `[data-surface='stage']` changes in the console at night unless scoped; a bar
+whose dark stripes equal the night canvas loses its shape (frame it); a second `matchMedia` query breaks tests that count the
+layout breakpoint (filter `prefers-color-scheme`).
+
+**Done so far:** shell menu and switch; BTC event dashboard; registration form; test-data bar. Next: remaining BTC screens (setup,
+matches, standings, bracket, sign-off, registrations), sign-in screens, then the rest.
+
 ## Testing
 
 - **JS**: Vitest, `*.test.js` next to the file it tests. `npm test` runs everything

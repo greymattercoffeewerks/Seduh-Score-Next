@@ -18,12 +18,6 @@ import { buildRunSheet } from '../../core/runSheet.js';
 import { buildNeedsYou } from '../../core/needsYou.js';
 import { buildRunStrip } from '../../core/runStrip.js';
 import { formatClock, renderFreshness } from '../../core/freshness.js';
-import {
-  applyConsoleSurface,
-  buildSurfaceSwitch,
-  readSurfacePreference,
-  restoreSurface,
-} from '../../core/consoleSurface.js';
 import { buildLiveCard } from '../../core/liveCard.js';
 import { buildRecordsCard } from '../../core/recordsCard.js';
 import { renderStatusBand } from '../../core/statusBand.js';
@@ -41,8 +35,6 @@ const NOT_SENT_MESSAGE =
   'Not on the displays yet. It is saved on this device and sends when the connection returns.';
 
 // "Sat 14 Mar 2027 · Venue · City", whatever of it the event has.
-// Who holds the page's night/day attribute right now (see the mount below).
-const surfaceOwner = { token: null, before: null };
 
 function metaLine(event, phaseLabel) {
   const parts = [phaseLabel];
@@ -122,16 +114,6 @@ export async function mountBtcEventDashboardScreen(
   let data = null;
   let isLive = null;
   let updatedAt = null;
-  // Night or day: set on the page itself (the <html> element), so the canvas behind everything, the header and the
-  // inherited text colour all follow, not only the cards. Put back when this screen unmounts.
-  const surfaceTarget = root.ownerDocument?.documentElement ?? root;
-  let surface = readSurfacePreference();
-  // Two dashboards can overlap (the router mounts the next screen before it unmounts the last), and they share the
-  // one <html>: the value from before the FIRST of them is the one to put back, and only the NEWEST one puts it back.
-  const surfaceBefore = applyConsoleSurface(surfaceTarget, surface);
-  const surfaceToken = {};
-  if (surfaceOwner.token === null) surfaceOwner.before = surfaceBefore;
-  surfaceOwner.token = surfaceToken;
   let freshSlot = null;
 
   // Quiet "Updated HH:MM", or the full "Connection lost" bar while the device is offline (results stay on screen).
@@ -266,16 +248,7 @@ export async function mountBtcEventDashboardScreen(
 
     freshSlot = el('div', { className: 'btc-event-fresh' });
     paintFreshness();
-    // The top strip of the page: when it was last loaded (left) and the night switch (right).
-    const surfaceSwitch = buildSurfaceSwitch({
-      target: surfaceTarget,
-      initial: surface,
-      onChange: (next) => {
-        surface = next;
-      },
-    });
-    surfaceSwitch.setAttribute('data-tour', 'btc-switch');
-    container.appendChild(el('div', { className: 'btc-event-topbar' }, [freshSlot, surfaceSwitch]));
+    container.appendChild(el('div', { className: 'btc-event-topbar' }, [freshSlot]));
 
     const sheet = buildRunSheet(phases);
     const [nextCard, runSection] = [...sheet.children];
@@ -367,9 +340,6 @@ export async function mountBtcEventDashboardScreen(
     unmount() {
       globalThis.removeEventListener?.('online', paintFreshness);
       globalThis.removeEventListener?.('offline', paintFreshness);
-      if (surfaceOwner.token !== surfaceToken) return;
-      surfaceOwner.token = null;
-      restoreSurface(surfaceTarget, surfaceOwner.before);
     },
   };
 }

@@ -54,8 +54,8 @@ export const dashboardTourSteps = [
     body: 'A draft of the top 8 and the cut line. If 8th and 9th are level, the shortest cumulative preliminary time goes through. You confirm the real cut on the Standings screen.',
   },
   {
-    target: '[data-tour="btc-switch"]',
+    target: '[data-tour="console-night"]',
     title: 'Day or night',
-    body: 'Switch to the night look for a dim hall. It is remembered on this device.',
+    body: 'Switch to the night look for a dim hall. It is in the menu on every screen and is remembered on this device.',
   },
 ];
