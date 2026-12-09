@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Registration pages in night mode · 5.3.1 · 2026-12-09
+
+Status: live as 5.3.1 (#653, release PR into main). No migration.
+
+A signed-in 360px night pass of the organiser registration pages found three things, all fixed: the "See who has registered" link was the browser's default blue on the night canvas (plain links on the setup and list pages now take the text colour, underlined); the tick box, fee options and date picker drew in day style (the page now sets `color-scheme` to follow the surface, dark at night, and `accent-color` to the brand accent); and the setup and list pages of a test event had no TEST strip (both now render the shared status band, D9). Reviews: measured in a browser at 360px, day and night (link colour, `color-scheme`, strip present, no sideways scroll); Playwright e2e 232/232.
+
 ## Night mode across the organiser console · 5.3.0 · 2026-12-09
 
 Status: live as 5.3.0 (#651, release PR into main). No migration.
