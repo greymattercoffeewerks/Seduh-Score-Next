@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-12-08, app version 5.1.0, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-09, app version 5.2.0, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
@@ -22,7 +22,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
   has published nothing yet.
 - **Organiser home** (`#/events` rebuild): live as 4.17.0; its migration is in the cloud. Owner's real-device check owed.
 - **Country pages** (4.10.2): live, data in the cloud. Board only: `noindex`, unlinked, `COUNTRY_PAGES_PUBLIC` false.
-- **Soft pass** (softer PDS, 5.1.0, #643) and **registration** groundwork (#644, in the cloud; no screen yet). Owed: 360px look.
+- **Registration** live as 5.2.0 (#644, #647, #648; in the cloud); soft pass 5.1.0. Owed: 360px look.
 - **Cloud database:** every migration on `main` is in the cloud (owner-confirmed 2026-11-28, incl. `20261202110000` and `20261202120000`).
 - **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event.
 - **Throwdown joins Seduh ID** (**4.24.0**, #527 to #529). Owed: the owner to confirm that "This isn't
