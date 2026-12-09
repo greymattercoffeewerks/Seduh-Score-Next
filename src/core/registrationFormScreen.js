@@ -5,7 +5,13 @@
 // Edge Function checks a Cloudflare Turnstile challenge first, and with no site key the form fails closed.
 //
 // Seduh Score takes no payment: a fee, if there is one, is the organiser's, and the page says so.
-import { el, setFeedback, setBusyDisabled } from './dom.js';
+import { el, setFeedback, setBusyDisabled, brandLockup } from './dom.js';
+import {
+  applyConsoleSurface,
+  restoreSurface,
+  resolvePublicSurface,
+  buildSurfaceSwitch,
+} from './consoleSurface.js';
 import { getSupabase } from './supabaseClient.js';
 import { getTurnstileSiteKey } from './config.js';
 import { countryOptions, HOME_COUNTRY } from './country.js';
@@ -124,8 +130,23 @@ export async function mountRegistrationForm(
   } = {},
 ) {
   root.replaceChildren();
+  // A public page: its own full-height background and the visitor's night or day (their device's choice, else its
+  // colour-scheme), so it never flashes light on a dark device. It sits outside the console's shell (main.js).
+  const surfaceBefore = applyConsoleSurface(root, resolvePublicSurface());
   const page = el('main', { className: 'screen-container reg-form' });
-  root.appendChild(page);
+  const surfaceSwitch = buildSurfaceSwitch({
+    target: root,
+    initial: root.getAttribute('data-surface') === 'stage' ? 'night' : 'day',
+  });
+  root.appendChild(
+    el('div', { className: 'reg-page' }, [
+      el('header', { className: 'reg-page-head' }, [
+        el('span', { className: 'reg-page-brand' }, [brandLockup()]),
+        surfaceSwitch,
+      ]),
+      page,
+    ]),
+  );
   let token = '';
   let widgetId = null;
   let alive = true;
@@ -530,6 +551,7 @@ export async function mountRegistrationForm(
   return {
     unmount() {
       alive = false;
+      restoreSurface(root, surfaceBefore);
       removeWidget();
     },
   };

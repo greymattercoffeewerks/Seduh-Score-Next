@@ -18,6 +18,31 @@ export function readSurfacePreference(storage = globalThis.localStorage) {
   }
 }
 
+// 'day' | 'night' when this device has CHOSEN one, null when it never did (or storage throws).
+export function readStoredSurface(storage = globalThis.localStorage) {
+  try {
+    const value = storage?.getItem(SURFACE_KEY);
+    return value === 'night' || value === 'day' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+// For a public page whose visitor never met the console's switch: the device's own choice if it made one, else the
+// device's colour-scheme setting, else day.
+export function resolvePublicSurface(
+  storage = globalThis.localStorage,
+  matchMedia = globalThis.matchMedia,
+) {
+  const chosen = readStoredSurface(storage);
+  if (chosen) return chosen;
+  try {
+    return matchMedia?.call(globalThis, '(prefers-color-scheme: dark)')?.matches ? 'night' : 'day';
+  } catch {
+    return 'day';
+  }
+}
+
 // Best effort: a failed write only means the choice is not remembered.
 export function writeSurfacePreference(surface, storage = globalThis.localStorage) {
   try {

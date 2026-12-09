@@ -1357,6 +1357,19 @@ describe('mountApp routing', () => {
     expect(bareRoot.hidden).toBe(false);
   });
 
+  it('the public registration form stands alone: no console shell, in the bare root', async () => {
+    stubScreen(mountEventsScreen, 'EVENTS_SCREEN');
+    const { root } = await startApp();
+    const shellRoot = root.querySelector('.app-shell-root');
+    const bareRoot = root.querySelector('.app-bare-root');
+    location.hash = '#/register/some-org/00000000-0000-0000-0000-000000000001';
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(shellRoot.hidden).toBe(true);
+    expect(bareRoot.hidden).toBe(false);
+    expect(bareRoot.querySelector('.reg-page')).not.toBeNull();
+    expect(root.querySelector('.app-shell-root .reg-page')).toBeNull();
+  });
+
   it("unmount() tears down the app shell itself, not just the currently-mounted screen — regression test for a real gap found in review (router.stop() alone left the shell's header/nav mounted forever)", async () => {
     stubScreen(mountEventsScreen, 'EVENTS_SCREEN');
     const { root, app } = await startApp();
