@@ -2,7 +2,7 @@
 -- and the confirmation-email counters. The cross-organisation matrices (040 tables, 041 RPCs) and the window lock
 -- (056) cover these tables and functions too; this file is the behaviour.
 begin;
-select plan(96);
+select plan(101);
 
 create schema t105;
 grant usage on schema t105 to anon, authenticated, service_role;
@@ -462,6 +462,27 @@ select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-
   t105.person('eighteen@x.bn', '1990-01-01'), '[]', true, '') $$), 'registration_too_busy',
   'when the event is throttled, an already-registered address gets the same answer as any other');
 reset role;
+
+-- one roster entry belongs to ONE registration (20261214110000): two teams with the same name are one team
+insert into event_registrations (id, event_id, reference, contact, email) values
+  ('00000000-0000-0000-0105-0000000000d4', '00000000-0000-0000-0105-000000000e02', 'SS-2345-6786', '{"teamName": "Same"}', 'same1@x.bn'),
+  ('00000000-0000-0000-0105-0000000000d5', '00000000-0000-0000-0105-000000000e02', 'SS-2345-6785', '{"teamName": "Same"}', 'same2@x.bn');
+insert into btc_teams (id, event_id, name) values ('00000000-0000-0000-0105-000000000b04', '00000000-0000-0000-0105-000000000e02', 'Same');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select lives_ok($$ select public.set_registration_fee('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d4', current_date, null) $$, 'the first "Same" has its fee ticked (this event waits for an open fee)');
+select lives_ok($$ select public.set_registration_fee('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d5', current_date, null) $$, 'so does the second');
+select lives_ok($$ select public.mark_registration_on_roster('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d4', '00000000-0000-0000-0105-000000000b04') $$, 'the first "Same" goes on the roster');
+select is(t105.hint($$ select public.mark_registration_on_roster('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d5', '00000000-0000-0000-0105-000000000b04') $$), 'registration_roster_taken',
+  'a second registration cannot join the same team');
+reset role;
+select throws_ok($$ update event_registrations set roster_ref = '00000000-0000-0000-0105-000000000b04', on_roster_at = now()
+  where id = '00000000-0000-0000-0105-0000000000d5' $$, '23505', null,
+  'and the database itself refuses two registrations on one roster entry');
 
 select * from finish();
 rollback;

@@ -111,6 +111,28 @@ describe('registrations list screen', () => {
       expect.objectContaining({ id: 'e1' }),
     );
   });
+  it('offers a CSV download when the format has a field list, and says how many it saved', async () => {
+    const spec = {
+      titleKey: 'teamName',
+      contact: [{ key: 'teamName', label: 'Team name', type: 'text' }],
+      members: null,
+    };
+    const URLmock = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    const none = make();
+    await none.p;
+    expect(
+      [...none.root.querySelectorAll('button')].some((b) => b.textContent === 'Download CSV'),
+    ).toBe(false);
+    const withSpec = make({ specFor: () => spec });
+    await withSpec.p;
+    const btn = [...withSpec.root.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Download CSV',
+    );
+    btn.click();
+    expect(URLmock).toHaveBeenCalled();
+    expect(withSpec.root.textContent).toMatch(/Downloaded 4 registrations/);
+    URLmock.mockRestore();
+  });
   it('says so when nobody has registered', async () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);

@@ -7,6 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Competitor registration: seed to roster and CSV export · unreleased · 2026-12-09
+
+**Seed to roster.** A READY registration (fee ticked, or none due) gets a "Seed to roster" button on the list. A person (Cup Taster, Throwdown) becomes an event entry through `registerEntry` (dedups by phone, then email); a BTC registration becomes a team with its country (`createTeam`, adopts a same-name team); then `mark_registration_on_roster` links the two, and the database refuses anything not ready. It is idempotent, so a retry after a half-finished attempt is safe. Wired in `src/registrationSeed.js` (core never names a format). A phone the roster refuses is explained in words. **CSV export.** "Download CSV" on the list: one row per registration, columns from the format's field list (BTC adds Competitor 1 to 4), status as words. Cells that a spreadsheet would run as a formula (`=`, `+`, `-`, `@`) are prefixed with an apostrophe, except a dialable phone number.
+
+- **Invite-only:** owner decided to keep link-only (9 Dec); nothing built.
+- **Review fixes (PR 648):** two BTC registrations with one team name both linked to one team: migration `20261214110000` refuses a roster entry another registration holds (`registration_roster_taken`) and adds a unique index (check for duplicate `roster_ref` before the cloud push). The CSV formula guard now sees past leading spaces, line breaks and full-width signs (in `registrationExport.js`, not the shared writer). Test events: `TEST-` file name and a TEST first column. Security-reviewer and schema-guardian ran: no security finding; pgTAP not run here.
+- **Not checked here:** e2e and pgTAP (no Docker in the cloud session); the PC runs both before merge. The migration is new (`20261214110000`): push it to the cloud after merge.
+
 ## Competitor registration: the screens (phase 4) · unreleased · 2026-12-08
 
 The three screens on top of the 5.1.0 backend. **Public form** `#/register/<org>/<event>` (no sign-in; Turnstile; honeypot; BTC asks for a team name and four competitors, every other format one person; thank-you page with the reference and the fee note; "send the email again"). **Organiser setup** `#/events/<id>/registration/setup` (open or closed, place limit, closing time, fee rule none/deadline/open, auto-release tick, fee note, reference prefix). **Registrations list** `#/events/<id>/registration` (status derived, never stored; fee received tick with its date; withdraw and restore; send the email again; search by reference, name or email). One engine: `core/registration{Api,FormScreen,SetupScreen,ListScreen}.js`; the formats' field lists are wired in `src/registrationFormats.js`. A Registration section was added to every format's event bar.

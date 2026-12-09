@@ -70,6 +70,7 @@ import { mountRegistrationForm } from './core/registrationFormScreen.js';
 import { mountRegistrationSetupScreen } from './core/registrationSetupScreen.js';
 import { mountRegistrationListScreen } from './core/registrationListScreen.js';
 import { registrationSpecFor, takesRegistrations } from './registrationFormats.js';
+import { createRegistrationSeeder } from './registrationSeed.js';
 
 // Same "unreliable venue wifi" holding-state pattern this project already
 // established for setupScreen.js/rosterScreen.js/eventsScreen.js's own
@@ -862,6 +863,7 @@ export function buildRoutes({
             eventId,
             orgSlug,
             specFor: registrationSpecFor,
+            seedRegistration: createRegistrationSeeder(client),
             client,
             signal,
           }),
