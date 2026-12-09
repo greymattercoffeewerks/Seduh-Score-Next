@@ -1164,8 +1164,13 @@
 /* ---- The sign-off sheet: a paper page in both screen modes, A4 when printed. ---- */
 /* On a phone the sheet scrolls inside itself, so the page never scrolls sideways (it was wider than 360px). */
 @media screen and (max-width: 40rem) {
-  .ok-signoff {
+  .ok-signoff.ok-signoff {
+    min-inline-size: 0;
+    max-inline-size: 100%;
     overflow-x: auto;
+  }
+  .btc-signoff-screen > * {
+    min-inline-size: 0;
   }
 }
 
