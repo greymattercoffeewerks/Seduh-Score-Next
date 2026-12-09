@@ -78,3 +78,10 @@
   width: auto;
   min-width: 11rem;
 }
+
+/* Plain links on these pages take the text colour, underlined: the browser's default blue is unreadable on the night canvas. */
+.reg-setup a:not(.btn),
+.reg-list a:not(.btn) {
+  color: var(--color-text);
+  text-decoration: underline;
+}

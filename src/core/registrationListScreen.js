@@ -6,6 +6,7 @@
 import { el, setFeedback, setBusyDisabled, withFocusPreservation } from './dom.js';
 import { getSupabase } from './supabaseClient.js';
 import { findEvent } from './events.js';
+import { renderStatusBand } from './statusBand.js';
 import { countryName } from './country.js';
 import { normaliseReference } from './registrationRef.js';
 import { statusMark } from './vocabulary.js';
@@ -334,7 +335,9 @@ export async function mountRegistrationListScreen(
       setFeedback(feedback, 'Could not make the file. Try again.', 'error');
     }
   });
+  const band = renderStatusBand(event);
   page.replaceChildren(
+    ...(band ? [band] : []),
     heading,
     el('p', { text: event.name }),
     count,
