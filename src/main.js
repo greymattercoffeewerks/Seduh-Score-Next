@@ -846,14 +846,19 @@ export function buildRoutes({
       // The public registration form: anyone with the link, nobody signs in (the registration-submit function checks a
       // Turnstile challenge before anything is written). Not wrapped in requireAuth, like /forgot-password.
       pattern: '/register/:orgSlug/:eventId',
-      mount: (outlet, { orgSlug, eventId, client, signal }) =>
-        mountRegistrationForm(outlet, {
+      // Outside the console's shell (no side menu, no Events links): a contestant sees only the form.
+      chrome: false,
+      outlet: bareRoot,
+      mount: (outlet, { orgSlug, eventId, client, signal }) => {
+        resetBareSurface(outlet);
+        return mountRegistrationForm(outlet, {
           orgSlug,
           eventId,
           specFor: registrationSpecFor,
           client,
           signal,
-        }),
+        });
+      },
     },
     {
       pattern: '/events/:eventId/registration',
@@ -1562,6 +1567,7 @@ export function mountApp(
     bareRoot.hidden = showChrome;
     const wasOnConsoleRoute = onConsoleRoute;
     onConsoleRoute = showChrome;
+    shell.setPageNight(showChrome);
     if (!wasOnConsoleRoute) flushIfOwner();
     if (!showChrome) return;
     lastNav = { route, params };

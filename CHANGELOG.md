@@ -7,6 +7,20 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Night mode across the organiser console · 5.3.0 · 2026-12-09
+
+Status: live as 5.3.0 (#651, release PR into main). No migration.
+
+Night mode is no longer only on the BTC event dashboard: one switch in the console menu (a compact pill, `buildSurfaceSwitch` in `core/consoleSurface.js`, styled only in `core/consoleSurface.css`) turns every console screen night, and the choice is kept per device (`seduh.consoleSurface`). `public/theme-init.js` applies it before paint so a reload does not flash white; it skips the audience (`#/live/`) and registration (`#/register/`) links, which keep their own look, and `shell.setPageNight` clears it on any route without the console chrome. The switch reads its state from the page at each tap, so one tap always flips it even after the registration form's own switch changed it. The sign-off sheet is held to the screen width on a phone and scrolls inside itself (print unchanged).
+
+Reviews: three code-review rounds. Round 1: two Important (audience phone view inherited night; registration Day switch did nothing), both fixed. Round 2: one Important (switch needed two taps after an outside change), fixed; switch styling partly old, fixed. Round 3: switch dot 4px short in night and sign-off sheet widening the page at 360px, both fixed and measured in a browser at 360px (dot gaps 4/4px, page 360px wide, print not clipped). Playwright e2e 232/232 on the final head.
+
+## Registration form: stands alone, follows night mode · 5.3.0 · 2026-12-09
+
+Status: live as 5.3.0 (#650, released with #651).
+
+Owner feedback after live testing: the public form showed the console's side menu (Events, Events Home) and was light-only. It now mounts in the bare root (`chrome: false`, like the audience routes), so a contestant sees only the form, signed in or not; it has its own full-height canvas, a small brand header and the Night mode switch, and starts in the device's own choice (`seduh.consoleSurface`) else its colour scheme (`resolvePublicSurface` in `consoleSurface.js`). Night mode exists today only on the BTC event dashboard and the admin console; other console screens and public pages have none (not changed here).
+
 ## Competitor registration: seed to roster and CSV export · 5.2.0 · 2026-12-09
 
 **Status: released as 5.2.0 (#648, release PR into `main`). Migration `20261214110000` applied to the cloud 2026-12-09 (cloud version 20261209002020); the cloud had no registrations, so no shared roster links. Local e2e 231/232 (one auth-server MFA collision in Throwdown; passes alone), pgTAP 7,151.**

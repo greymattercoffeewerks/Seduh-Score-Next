@@ -102,6 +102,9 @@ body {
      verified against both stripe colors — see DESIGN.md — so no
      text-shadow/elevation effect is needed to read it; that would also
      break this file's "no shadows" rule for no benefit. */
+  /* A fixed violet frame, same size in day and night: at night the near-black stripes sit on a near-black canvas,
+     and without a frame the bar read as a different, smaller shape (owner screenshots, 9 Dec). */
+  border: 2px solid var(--color-test);
   background: repeating-linear-gradient(
     -45deg,
     var(--color-test),
@@ -124,7 +127,9 @@ body {
    room-legible display — exactly what D9's "unmistakable" bar exists to
    prevent. clamp()-bounded, matching every other stage-mode text rule in
    this codebase. */
-[data-surface='stage'] .is-test-banner {
+/* Only where stage is set on an ELEMENT (projector, audience, splash). The console's night mode puts
+   data-surface on <html>, and the console bar must keep its ordinary size (owner, 9 Dec). */
+:not(html)[data-surface='stage'] .is-test-banner {
   font-size: clamp(var(--text-base), 2.5vw, var(--text-xl));
 }
 

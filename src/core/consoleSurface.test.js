@@ -4,7 +4,8 @@ import {
   SURFACE_KEY,
   applyConsoleSurface,
   buildSurfaceSwitch,
-  readSurfacePreference,
+  readStoredSurface,
+  resolvePublicSurface,
   restoreSurface,
   writeSurfacePreference,
 } from './consoleSurface.js';
@@ -24,13 +25,13 @@ const blocked = {
 
 describe('console surface', () => {
   it('defaults to day, reads night, and treats junk as day', () => {
-    expect(readSurfacePreference(memoryStorage())).toBe('day');
-    expect(readSurfacePreference(memoryStorage({ [SURFACE_KEY]: 'night' }))).toBe('night');
-    expect(readSurfacePreference(memoryStorage({ [SURFACE_KEY]: 'purple' }))).toBe('day');
+    expect(readStoredSurface(memoryStorage())).toBeNull();
+    expect(readStoredSurface(memoryStorage({ [SURFACE_KEY]: 'night' }))).toBe('night');
+    expect(readStoredSurface(memoryStorage({ [SURFACE_KEY]: 'purple' }))).toBeNull();
   });
 
   it('works with storage that throws', () => {
-    expect(readSurfacePreference(blocked)).toBe('day');
+    expect(readStoredSurface(blocked)).toBeNull();
     expect(() => writeSurfacePreference('night', blocked)).not.toThrow();
   });
 
@@ -62,6 +63,35 @@ describe('console surface', () => {
     expect(() => b2.click()).not.toThrow();
     expect(node.hasAttribute('data-surface')).toBe(false);
     expect(b2.getAttribute('aria-checked')).toBe('false');
-    expect(b2.querySelector('.console-surface-switch-state').textContent).toBe('Off');
+    expect(b2.getAttribute('aria-label')).toBe('Night mode');
+  });
+});
+
+describe('the switch after the theme changed elsewhere', () => {
+  it('one tap flips what the page shows now, even though the button was drawn before the change', () => {
+    const node = document.createElement('div');
+    const button = buildSurfaceSwitch({ target: node, initial: 'day', storage: memoryStorage() });
+    node.setAttribute('data-surface', 'stage'); // night was switched on elsewhere (another switch, another tab)
+    button.click();
+    expect(node.hasAttribute('data-surface')).toBe(false);
+    expect(button.getAttribute('aria-checked')).toBe('false');
+  });
+});
+
+describe('the surface for a public page', () => {
+  const dark = () => ({ matches: true });
+  const light = () => ({ matches: false });
+  it("uses the device's own choice first, then its colour scheme, then day", () => {
+    expect(readStoredSurface(memoryStorage())).toBeNull();
+    expect(resolvePublicSurface(memoryStorage({ [SURFACE_KEY]: 'day' }), dark)).toBe('day');
+    expect(resolvePublicSurface(memoryStorage({ [SURFACE_KEY]: 'night' }), light)).toBe('night');
+    expect(resolvePublicSurface(memoryStorage(), dark)).toBe('night');
+    expect(resolvePublicSurface(memoryStorage(), light)).toBe('day');
+    expect(resolvePublicSurface(blocked, undefined)).toBe('day');
+    expect(
+      resolvePublicSurface(memoryStorage(), () => {
+        throw new Error('no matchMedia');
+      }),
+    ).toBe('day');
   });
 });

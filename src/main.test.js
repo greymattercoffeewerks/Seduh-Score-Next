@@ -1357,6 +1357,42 @@ describe('mountApp routing', () => {
     expect(bareRoot.hidden).toBe(false);
   });
 
+  it("the console's night mode stays on console pages: audience pages and the registration form do not inherit it, and it returns", async () => {
+    localStorage.setItem('seduh.consoleSurface', 'night');
+    stubScreen(mountEventsScreen, 'EVENTS_SCREEN');
+    stubScreen(mountProjectorSurface, 'PROJECTOR_SCREEN');
+    const page = document.documentElement;
+    try {
+      await startApp();
+      expect(page.getAttribute('data-surface')).toBe('stage');
+      location.hash = '#/live/projector';
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(page.hasAttribute('data-surface')).toBe(false);
+      location.hash = '#/register/some-org/00000000-0000-0000-0000-000000000001';
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(page.hasAttribute('data-surface')).toBe(false);
+      location.hash = '#/events';
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(page.getAttribute('data-surface')).toBe('stage');
+    } finally {
+      localStorage.removeItem('seduh.consoleSurface');
+      page.removeAttribute('data-surface');
+    }
+  });
+
+  it('the public registration form stands alone: no console shell, in the bare root', async () => {
+    stubScreen(mountEventsScreen, 'EVENTS_SCREEN');
+    const { root } = await startApp();
+    const shellRoot = root.querySelector('.app-shell-root');
+    const bareRoot = root.querySelector('.app-bare-root');
+    location.hash = '#/register/some-org/00000000-0000-0000-0000-000000000001';
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(shellRoot.hidden).toBe(true);
+    expect(bareRoot.hidden).toBe(false);
+    expect(bareRoot.querySelector('.reg-page')).not.toBeNull();
+    expect(root.querySelector('.app-shell-root .reg-page')).toBeNull();
+  });
+
   it("unmount() tears down the app shell itself, not just the currently-mounted screen — regression test for a real gap found in review (router.stop() alone left the shell's header/nav mounted forever)", async () => {
     stubScreen(mountEventsScreen, 'EVENTS_SCREEN');
     const { root, app } = await startApp();
