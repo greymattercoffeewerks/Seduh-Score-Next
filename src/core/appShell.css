@@ -987,8 +987,12 @@
 
 /* The night switch: a compact pill ("Night" and a small track), one per console, in the menu. Roles and tokens only.
    The hit area is 44px tall through an invisible ::after, so the pill itself stays small. */
-.console-surface-switch {
+button.console-surface-switch {
   position: relative;
+  min-width: 0;
+  min-height: 0;
+  width: auto;
+  height: auto;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);

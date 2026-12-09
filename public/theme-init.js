@@ -9,7 +9,7 @@
     saved = null; // storage blocked: follow the device
   }
   try {
-    if (/^#\/live\//.test(location.hash)) return; // audience screens set their own surface
+    if (/^#\/(live|register)\//.test(location.hash)) return; // audience screens and the registration form set their own
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     if (saved === 'night' || (saved !== 'day' && dark)) {
       document.documentElement.setAttribute('data-surface', 'stage');

@@ -588,6 +588,10 @@ presentation), then the other organiser screens, then format screens, then publi
 - **Stage on an ELEMENT is the projector;** stage on `<html>` is the console at night. CSS that is for big screens only must
   say so (`:not(html)[data-surface='stage']`), as the test-data bar's larger text does. This is why the bar was a different
   size at night (owner screenshots, 9 Dec).
+- **Night is for console pages only.** `main.js` calls `shell.setPageNight(showChrome)` on every route change: audience pages
+  (projector, phone, splash) and the public registration form (all `chrome: false`) have `<html>` cleared and keep their own look
+  (the form handles its own day/night on its root). `public/theme-init.js` also skips `#/live/` and `#/register/`. Any new
+  `chrome: false` page gets this for free; a page that wants night itself must set it on its own root.
 - The admin console keeps its own session-only choice (spec D-A15). It does not use this module.
 
 **Per-screen checklist.** (1) Colours come from tokens only (`--color-*`), never a hex, `white` or `--clr-*` step, unless the

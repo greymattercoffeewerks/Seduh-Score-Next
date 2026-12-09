@@ -4,7 +4,6 @@ import {
   SURFACE_KEY,
   applyConsoleSurface,
   buildSurfaceSwitch,
-  readSurfacePreference,
   readStoredSurface,
   resolvePublicSurface,
   restoreSurface,
@@ -26,13 +25,13 @@ const blocked = {
 
 describe('console surface', () => {
   it('defaults to day, reads night, and treats junk as day', () => {
-    expect(readSurfacePreference(memoryStorage())).toBe('day');
-    expect(readSurfacePreference(memoryStorage({ [SURFACE_KEY]: 'night' }))).toBe('night');
-    expect(readSurfacePreference(memoryStorage({ [SURFACE_KEY]: 'purple' }))).toBe('day');
+    expect(readStoredSurface(memoryStorage())).toBeNull();
+    expect(readStoredSurface(memoryStorage({ [SURFACE_KEY]: 'night' }))).toBe('night');
+    expect(readStoredSurface(memoryStorage({ [SURFACE_KEY]: 'purple' }))).toBeNull();
   });
 
   it('works with storage that throws', () => {
-    expect(readSurfacePreference(blocked)).toBe('day');
+    expect(readStoredSurface(blocked)).toBeNull();
     expect(() => writeSurfacePreference('night', blocked)).not.toThrow();
   });
 

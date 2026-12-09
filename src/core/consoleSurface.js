@@ -6,17 +6,6 @@
 import { el } from './dom.js';
 
 export const SURFACE_KEY = 'seduh.consoleSurface';
-export const SURFACES = ['day', 'night'];
-
-// 'day' | 'night'. Anything else, or storage that throws, is 'day'.
-export function readSurfacePreference(storage = globalThis.localStorage) {
-  try {
-    const value = storage?.getItem(SURFACE_KEY);
-    return value === 'night' ? 'night' : 'day';
-  } catch {
-    return 'day';
-  }
-}
 
 // 'day' | 'night' when this device has CHOSEN one, null when it never did (or storage throws).
 export function readStoredSurface(storage = globalThis.localStorage) {
