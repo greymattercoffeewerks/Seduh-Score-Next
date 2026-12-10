@@ -7,6 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Organiser branding: the database door (BR-B1) · 2026-12-10
+
+Status: PR open into `dev`; not released. Migration `20261215100000_audience_branding_door` is NOT yet in the cloud.
+
+Two tenant tables (`org_branding`: display name, accent, logo path, owner writes; `event_branding`: two banner paths, any member writes), four writer functions and the anonymous `public_event_branding` door the audience screens have asked since BR-E1. No screen changes until someone sets a brand, and there is no screen to set one yet (BR-F1). The `audience_branding` key stays unenforced; the owner flips it in the admin console. A grant on one event is enough to set the organisation kit; banners alone do not change the name on screen; clearing never needs the plan; a closed Per-event window refuses banner writes and the door. Logo and banner addresses are relative and the client drops them until BR-B2.
+
+Reviews: security-reviewer pass (one nit, invisible-only name, fixed); schema-guardian pass (two nits: org_id index added, clearing deletes the row now noted for later columns); code-reviewer 0 Important, four nits (three test gaps and banner-only name), all fixed. pgTAP 106 (60 tests) and the 033/034/037/040/041/056 guards; e2e 232/232 locally.
+
 ## Registration pages in night mode · 5.3.1 · 2026-12-09
 
 Status: live as 5.3.1 (#653, release PR into main). No migration.
