@@ -29,7 +29,7 @@ export const TIERS = [
   {
     id: 'per-event',
     name: 'Per-event',
-    price: 'BND $18',
+    price: 'BND $25',
     suffix: 'one-time',
     summary: 'One event, in the format you choose, with reports. Pay once, run your event, done.',
     note: 'You choose whether to publish results to the public archive. If you do not, the event is still named there, with no results.',
@@ -39,10 +39,12 @@ export const TIERS = [
   {
     id: 'annual',
     name: 'Annual',
-    price: 'BND $350',
+    price: 'BND $500',
     suffix: 'per year',
     summary:
-      'For organisers running events all year, with full access to every format and feature.',
+      'For organisers running events all year, with full access to every format and feature, and sponsor branding on your screens as it launches. Built to earn its cost back through your sponsors.',
+    // Owner, 2026-12-10: early adopters get BND 400, locked for their first year.
+    founding: 'Founding rate for early adopters: BND $400, locked for your first year.',
     note: 'You choose whether to publish results to the public archive. If you do not, the event is still named there, with no results.',
     cta: { text: 'Get in touch', href: '/contact/' },
   },
@@ -66,7 +68,7 @@ export const FEATURE_GROUPS = [
       ],
       [
         'BTC',
-        'Team head-to-head: round-robin prelims, a seeded bracket and automatic advancement. Per-event and Annual only, with no competitor limit.',
+        'Team head-to-head: two prelim rounds, a seeded bracket and automatic advancement. Per-event and Annual only, with no competitor limit.',
         [no, yes, yes],
       ],
     ],
@@ -86,11 +88,11 @@ export const FEATURE_GROUPS = [
         [yes, yes, yes],
       ],
       // Owner, 2026-10-17: Per-event and Annual only; Community organisers manage registration
-      // themselves. Not built (it is Seduh ID Layer 2), so Planned.
+      // themselves. Built (live since 5.3.x), so Included on the two paid tiers.
       [
         'Event registration page',
-        'A public page where competitors register for your event and join your roster. On Community, you manage registration yourself.',
-        [no, soon, soon],
+        'A public page where competitors register for your event, and their entries feed your roster. On Community, you manage registration yourself.',
+        [no, yes, yes],
       ],
       [
         'Keeps scoring through wifi drops',
@@ -123,13 +125,13 @@ export const FEATURE_GROUPS = [
         'Live standings for the room, on any screen, from a shared link or QR code.',
         [yes, yes, yes],
       ],
-      // Not built: audience branding exists only as an intended feature. Owner, 2026-10-17: the
-      // offer is Level 2 (logo, accent colour, name, banner images), worded "Branded", with
-      // "Powered by Seduh Score" always kept (GATING-SPEC section 6c, D-G17).
+      // Not built (only groundwork exists). Owner, 2026-12-10: Branding+ is Annual-only, with no
+      // per-event add-on, so Per-event is "Not included". Planned on Annual, and the page says so.
+      // "Powered by Seduh Score" stays on every branded screen (GATING-SPEC section 6c, D-G17).
       [
-        'Your own branding on audience screens',
-        'Your logo, accent colour and name, plus banner images, on the projector, phone and splash screens. "Powered by Seduh Score" stays on every branded screen.',
-        [no, soon, soon],
+        'Sponsor and host branding on audience screens',
+        'Branding+: your federation and host logos, a tiered sponsor strip and sponsor moments on the projector, phone and splash screens, and on print. "Powered by Seduh Score" stays on every branded screen. Annual only, and still being built.',
+        [no, no, soon],
       ],
     ],
   },
@@ -196,6 +198,16 @@ export const FAQ = [
     question: 'Do my results have to be public?',
     answer:
       'On Community, yes: the podium is published to the public archive automatically, about 24 hours after the event ends, and you can publish it sooner. Tell your competitors before the event. On Per-event and Annual, publishing is your choice, and an unlisted event is still named in the archive with no results.',
+  },
+  {
+    question: 'What about my current plan if the price changed?',
+    answer:
+      'Organisers already on BND $18 Per-event or BND $350 Annual keep those terms. The new prices apply to new purchases.',
+  },
+  {
+    question: 'What is the founding rate?',
+    answer:
+      'Early adopters can take Annual at BND $400 instead of BND $500, locked for the first year. Get in touch to claim it.',
   },
   {
     question: 'What does "Planned" mean?',

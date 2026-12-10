@@ -47,6 +47,9 @@ function tierCard(tier) {
       el('h3', { className: 'pricing-tier-name', id: headingId, text: tier.name }),
       el('p', { className: 'pricing-tier-price tabular-nums' }, priceLine),
       el('p', { className: 'pricing-tier-summary', text: tier.summary }),
+      ...(tier.founding
+        ? [el('p', { className: 'pricing-tier-founding', text: tier.founding })]
+        : []),
       el('p', { className: 'pricing-tier-note', text: tier.note }),
       el(
         'a',
