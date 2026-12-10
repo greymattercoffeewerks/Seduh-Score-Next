@@ -7,9 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Organiser branding: image storage (BR-B2) · 2026-12-11
+
+Status: PR open into `dev`; not released. Migration `20261216100000_branding_storage` is NOT yet in the cloud.
+
+Two Storage buckets: `branding-incoming` (private, insert-only for members of an entitled organisation, 10 files waiting at most) and `branding` (public, written only by the service role). `public.branding_orphans` lists what nothing refers to, for the BR-C1 promote function to delete through the Storage API. Owner, 2026-12-11: no SVG, logo limit 500 KB (to be checked by the BR-C1 function; the buckets cap every image at 600 KB for banners), one accent per organisation. Uploads are server-checked before publishing (owner confirmed).
+
 ## Organiser branding: the database door (BR-B1) · 2026-12-10
 
-Status: PR open into `dev`; not released. Migration `20261215100000_audience_branding_door` is NOT yet in the cloud.
+Status: merged into `dev` (#655); not released. Migration `20261215100000_audience_branding_door` is in the cloud (2026-12-10).
 
 Two tenant tables (`org_branding`: display name, accent, logo path, owner writes; `event_branding`: two banner paths, any member writes), four writer functions and the anonymous `public_event_branding` door the audience screens have asked since BR-E1. No screen changes until someone sets a brand, and there is no screen to set one yet (BR-F1). The `audience_branding` key stays unenforced; the owner flips it in the admin console. A grant on one event is enough to set the organisation kit; banners alone do not change the name on screen; clearing never needs the plan; a closed Per-event window refuses banner writes and the door. Logo and banner addresses are relative and the client drops them until BR-B2.
 
