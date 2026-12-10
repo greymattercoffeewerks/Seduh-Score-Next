@@ -224,6 +224,10 @@ const NOT_FOR_THE_CONSOLE = {
   registration_roster_taken: 'competitor registration (public form and organiser screens)',
   registration_withdrawn: 'competitor registration (public form and organiser screens)',
   registration_email_limit: 'competitor registration (public form and organiser screens)',
+  // Organiser branding (BR-B1): the organiser's writer functions; BR-F1's Branding screen maps them to words.
+  branding_not_allowed: 'organiser branding',
+  branding_invalid: 'organiser branding',
+  event_closed: 'organiser branding (a closed Per-event window)',
 };
 
 describe('the hint copy covers every hint the console can meet', () => {
