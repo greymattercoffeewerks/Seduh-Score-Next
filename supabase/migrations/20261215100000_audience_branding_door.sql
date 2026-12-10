@@ -17,7 +17,9 @@
 -- no logo or banner can show before the bucket (and the client's resolving of that address) exists.
 --
 -- The door answers ONE jsonb object (or null), not a table row, so later roles (Branding+: federation, host, sponsors)
--- can be added as new keys without dropping the function that running screens call.
+-- can be added as new keys without dropping the function that running screens call. A later task that adds a column to
+-- either table must also change the two setters and clearers: today an emptied row is DELETED, which would take the new
+-- value with it (and the door answers null when neither row exists).
 --
 -- rollback:
 --   drop function if exists public.public_event_branding(uuid, uuid);
@@ -60,6 +62,8 @@ create table public.event_branding (
   constraint event_branding_event_same_org
     foreign key (event_id, org_id) references public.events (id, org_id) on delete cascade
 );
+
+create index event_branding_org_idx on public.event_branding (org_id);
 
 alter table public.org_branding enable row level security;
 alter table public.event_branding enable row level security;
@@ -111,6 +115,10 @@ declare
   v_logo   text := nullif(btrim(p_logo_path), '');
   v_alt    text := nullif(btrim(p_logo_alt), '');
 begin
+  -- a name made only of characters that draw nothing is no name (the screens would clean it away and show no brand)
+  if btrim(translate(v_name, chr(173) || chr(8203) || chr(8204) || chr(8205) || chr(8206) || chr(8207) || chr(8288) || chr(65279), '')) = '' then
+    v_name := null;
+  end if;
   -- one answer for a stranger, another organisation and a missing one: it says nothing about which
   if not app.is_org_owner(p_org_id) then
     raise exception 'org_set_branding: only an owner of this organisation can change its branding'
@@ -287,7 +295,9 @@ begin
     return null;
   end if;
   return jsonb_build_object(
-    'display_name', coalesce(v_kit.display_name, left(v_org_name, 60)),
+    -- the organisation's name stands in only when there is a KIT without a name: banners alone (set by any member)
+    -- do not change the identity on screen, which is the owner's (D-BR2)
+    'display_name', case when v_kit.org_id is not null then coalesce(v_kit.display_name, left(v_org_name, 60)) end,
     'accent_hex', v_kit.accent_hex,
     'logo_url', v_base || v_kit.logo_path,
     'logo_alt', v_kit.logo_alt,

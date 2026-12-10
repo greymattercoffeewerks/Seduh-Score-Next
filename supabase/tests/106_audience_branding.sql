@@ -2,7 +2,7 @@
 -- accept, the entitlement and the window lock) and what the public door tells an anonymous screen.
 -- Cross-organisation access is in 040 (tables) and 041 (functions).
 begin;
-select plan(48);
+select plan(60);
 
 create schema b106;
 grant usage on schema b106 to anon, authenticated;
@@ -75,6 +75,7 @@ select is(b106.try($$select public.org_set_branding(b106.u(100), null, null, b10
 select is(b106.try($$select public.org_set_branding(b106.u(100), null, null, b106.path(100, 'a', 'svg'), null)$$), 'P0001 branding_invalid', 'an SVG logo');
 select is(b106.try($$select public.org_set_branding(b106.u(100), null, null, 'https://evil.example/x.png', null)$$), 'P0001 branding_invalid', 'a URL instead of a path');
 select is(b106.try($$select public.org_set_branding(b106.u(100), null, null, b106.u(100)::text || '/../' || repeat('a', 64) || '.png', null)$$), 'P0001 branding_invalid', 'a path that climbs');
+select is(b106.try($$select public.org_set_branding(b106.u(100), null, null, b106.path(100, 'a'), repeat('a', 121))$$), 'P0001 branding_invalid', 'a 121-character logo alt');
 select is(b106.try($$select public.org_set_branding(b106.u(100), '  Alpha  ', '#1A237E', b106.path(100, 'a'), 'Alpha logo')$$), 'ok', 'a valid kit');
 select results_eq(
   $$select display_name, accent_hex, logo_alt, updated_at is not null from org_branding$$,
@@ -88,6 +89,8 @@ set local request.jwt.claim.sub = '00000000-0000-0000-b106-000000000003';
 select is(b106.try($$select public.event_set_banner(b106.u(101), null, null, null)$$), '42501', 'a stranger cannot set a banner');
 set local request.jwt.claim.sub = '00000000-0000-0000-b106-000000000002';
 select is(b106.try($$select public.event_set_banner(b106.u(101), b106.path(200, 'b'), null, null)$$), 'P0001 branding_invalid', 'a banner in another organisation''s folder');
+select is(b106.try($$select public.event_set_banner(b106.u(101), null, b106.path(200, 'b'), null)$$), 'P0001 branding_invalid', 'a portrait banner in another organisation''s folder');
+select is(b106.try($$select public.event_set_banner(b106.u(101), b106.path(100, 'b'), null, repeat('a', 121))$$), 'P0001 branding_invalid', 'a 121-character banner alt');
 select is(b106.try($$select public.event_set_banner(b106.u(101), b106.path(100, 'b', 'jpg'), b106.path(100, 'c', 'webp'), 'Poster')$$), 'ok', 'an organiser sets both banners');
 reset role;
 
@@ -98,7 +101,12 @@ select is(b106.door(100),
     'logo_url', '/storage/v1/object/public/branding/' || b106.path(100, 'a'), 'logo_alt', 'Alpha logo',
     'banner_landscape_url', null, 'banner_portrait_url', null, 'banner_alt', null),
   'the organisation''s answer: the kit, no banners');
-select is(b106.door(100, 101) ->> 'banner_landscape_url', '/storage/v1/object/public/branding/' || b106.path(100, 'b', 'jpg'), 'its event adds the banners');
+select is(b106.door(100, 101),
+  b106.door(100) || jsonb_build_object(
+    'banner_landscape_url', '/storage/v1/object/public/branding/' || b106.path(100, 'b', 'jpg'),
+    'banner_portrait_url', '/storage/v1/object/public/branding/' || b106.path(100, 'c', 'webp'),
+    'banner_alt', 'Poster'),
+  'its event adds the banners');
 select is(b106.door(100, 102) ->> 'banner_landscape_url', null, 'another event of the same organisation has none');
 select is(b106.door(200, 101), null, 'naming one organisation with another''s event answers nothing');
 select is(b106.door(200), null, 'and another organisation never sees this brand');
@@ -112,6 +120,22 @@ select results_eq($$select logo_path, logo_alt from org_branding$$, $$values (nu
 reset role;
 select is(b106.door(100) ->> 'display_name', 'Alpha Coffee', 'with no display name the door uses the organisation''s name');
 select is(b106.door(100) ->> 'logo_url', null, 'and no logo address');
+
+-- ============ replacing and removing ============
+set local role authenticated;
+select is(b106.try($$select public.event_set_banner(b106.u(101), b106.path(100, 'e'), null, null)$$), 'ok', 'replacing banners');
+select results_eq($$select banner_landscape_path, banner_portrait_path, banner_alt from event_branding$$,
+  $$values (b106.path(100, 'e'), null::text, null::text)$$, 'the new set replaces the old one');
+select is(b106.try($$select public.org_set_branding(b106.u(100), chr(8203), null, null, null)$$), 'ok', 'a name that draws nothing');
+select is((select count(*)::int from org_branding), 0, 'counts as empty: an all-empty kit removes the row');
+reset role;
+select is(b106.door(100), null, 'and the organisation is unbranded again');
+select is(b106.door(100, 101) ->> 'display_name', null, 'banners alone put no name on screen (the identity is the owner''s)');
+set local role authenticated;
+select is(b106.try($$select public.event_set_banner(b106.u(101), null, null, 'alt only')$$), 'ok', 'no banner at all');
+select is((select count(*)::int from event_branding), 0, 'removes the event''s row');
+select is(b106.try($$select public.org_set_branding(b106.u(100), 'Alpha', null, null, null)$$), 'ok', 'a kit again');
+reset role;
 
 -- ============ the entitlement ============
 update app.entitlement_keys set enforced = true where key = 'audience_branding';
