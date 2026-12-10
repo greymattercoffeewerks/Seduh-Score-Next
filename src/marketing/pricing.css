@@ -93,6 +93,12 @@ body {
   color: var(--color-text-secondary);
   line-height: var(--leading-relaxed);
 }
+.pricing-tier-founding {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
 /* The archive rule, set apart so it is read before the button. */
 .pricing-tier-note {
   margin: 0 0 var(--space-5);

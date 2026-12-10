@@ -494,8 +494,8 @@ function formatsSection() {
       formatRow(
         '04',
         'BTC',
-        'Team head-to-head, cup-by-cup — round-robin prelims seed a full bracket, with ' +
-          'standings and advancement handled automatically.',
+        'Team head-to-head, cup-by-cup — two prelim rounds pick the top 8 for a knockout ' +
+          'bracket, with standings and advancement handled automatically.',
         { live: true, href: '/app/#/events' },
       ),
     ]),
