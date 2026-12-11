@@ -1,4 +1,4 @@
--- Organiser branding BR-C1 (20261218100000): who the promote function may publish for.
+-- Organiser branding BR-C1 (20261219100000): who the promote function may publish for.
 begin;
 select plan(18);
 

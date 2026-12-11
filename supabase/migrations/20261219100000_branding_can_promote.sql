@@ -1,4 +1,4 @@
--- 20261218100000_branding_can_promote.sql
+-- 20261219100000_branding_can_promote.sql
 -- Organiser branding BR-C1: the one question the branding-promote Edge Function asks before it reads an upload. The same
 -- rules as the writers (20261215100000): a logo is the OWNER's, and needs branding in the plan for the organisation or
 -- any one of its events; a banner is any member's, for one of the organisation's own events that is not closed and whose

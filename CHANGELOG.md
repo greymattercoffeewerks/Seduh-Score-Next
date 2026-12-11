@@ -9,7 +9,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## Organiser branding: the publish check (BR-C1) · 2026-12-11
 
-Status: PR open into `dev`; not released. Migration `20261218100000_branding_can_promote` and the `branding-promote` Edge Function are NOT yet in the cloud.
+Status: PR open into `dev`; not released. Migration `20261219100000_branding_can_promote` and the `branding-promote` Edge Function are NOT yet in the cloud.
 
 The function is the only way an upload becomes public: it asks `branding_can_promote`, downloads the file once, and accepts only one still PNG, JPEG or WebP with nothing appended (logo 500 KB and 512 by 512; banners 600 KB, 16:9 or 9:16), then writes the same bytes under their SHA-256. At most 100 stored images per organisation; each publish also removes what `branding_orphans` lists. No screen calls it yet (BR-F1).
 
