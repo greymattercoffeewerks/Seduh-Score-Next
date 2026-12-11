@@ -117,7 +117,9 @@ describe('uploadLogo', () => {
     const refuse = (code) =>
       client({ fn: { error: { context: { status: 422, json: async () => ({ code }) } } } });
     await expect(uploadLogo(ORG, png, refuse('not_an_image'))).rejects.toThrow(/still PNG/);
-    await expect(uploadLogo(ORG, png, refuse('bad_dimensions'))).rejects.toThrow(/512 by 512/);
+    await expect(uploadLogo(ORG, png, refuse('bad_dimensions'))).rejects.toThrow(
+      /wrong size or shape/,
+    );
     await expect(uploadLogo(ORG, png, refuse('too_many'))).rejects.toThrow(/Too many/);
     await expect(uploadLogo(ORG, png, refuse('mystery'))).rejects.toThrow(/Something went wrong/);
     await expect(
@@ -137,5 +139,72 @@ describe('describeBrandingError', () => {
     expect(describeBrandingError(new Error('secret detail'))).toBe(
       'Something went wrong. Try again.',
     );
+  });
+});
+
+describe('event banners', () => {
+  const EVENT = '22222222-2222-4222-8222-222222222222';
+  const bannerClient = (row, rpcError = null) => ({
+    from: () => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: row, error: null }) }) }),
+    }),
+    storage: {
+      from: (b) => ({ getPublicUrl: (p) => ({ data: { publicUrl: `https://x.test/${b}/${p}` } }) }),
+    },
+    rpc: async (name, args) => {
+      bannerClient.last = [name, args];
+      return { error: rpcError };
+    },
+  });
+
+  it('loads none as null and a row with public addresses', async () => {
+    const { loadEventBanners } = await import('./brandingApi.js');
+    expect(await loadEventBanners(EVENT, bannerClient(null))).toBeNull();
+    const row = { banner_landscape_path: 'o/a.webp', banner_portrait_path: null, banner_alt: 'Hi' };
+    expect(await loadEventBanners(EVENT, bannerClient(row))).toEqual({
+      landscapePath: 'o/a.webp',
+      portraitPath: null,
+      alt: 'Hi',
+      landscapeUrl: 'https://x.test/branding/o/a.webp',
+      portraitUrl: null,
+    });
+  });
+
+  it('saves with blanks as null, and words a closed event, a plan without branding and a non-member', async () => {
+    const { saveEventBanners, clearEventBanners } = await import('./brandingApi.js');
+    await saveEventBanners(
+      EVENT,
+      { landscapePath: 'o/a.webp', portraitPath: '', alt: '' },
+      bannerClient(null),
+    );
+    expect(bannerClient.last).toEqual([
+      'event_set_banner',
+      { p_event_id: EVENT, p_landscape_path: 'o/a.webp', p_portrait_path: null, p_alt: null },
+    ]);
+    await expect(
+      saveEventBanners(EVENT, {}, bannerClient(null, { hint: 'event_closed' })),
+    ).rejects.toThrow(/closed/);
+    await expect(
+      saveEventBanners(EVENT, {}, bannerClient(null, { hint: 'branding_not_allowed' })),
+    ).rejects.toBeInstanceOf(BrandingError);
+    await expect(clearEventBanners(EVENT, bannerClient(null, { code: '42501' }))).rejects.toThrow(
+      /cannot change/,
+    );
+  });
+
+  it('uploadImage asks the function for a banner with its event id', async () => {
+    const { uploadImage } = await import('./brandingApi.js');
+    const c = client({ fn: { data: { path: 'o/h.webp' } } });
+    await uploadImage(
+      ORG,
+      new Blob(['x'], { type: 'image/webp' }),
+      { kind: 'banner_landscape', eventId: '22222222-2222-4222-8222-222222222222' },
+      c,
+    );
+    expect(c.calls.invoke[0][1]).toMatchObject({
+      kind: 'banner_landscape',
+      eventId: '22222222-2222-4222-8222-222222222222',
+      orgId: ORG,
+    });
   });
 });

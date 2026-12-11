@@ -65,3 +65,54 @@ describe('reencodeLogo', () => {
     await expect(reencodeLogo(null)).rejects.toBeInstanceOf(BrandingImageError);
   });
 });
+
+describe('banner shapes', () => {
+  it('coverCrop takes the biggest part with the shape, placed by the focus, inside the picture', async () => {
+    const { coverCrop } = await import('./brandingImage.js');
+    // a wide picture cut to 9:16 keeps full height; the focus places it left, middle or right
+    expect(coverCrop(4000, 1000, 9 / 16, 'start')).toEqual({
+      x: 0,
+      y: 0,
+      width: 563,
+      height: 1000,
+    });
+    expect(coverCrop(4000, 1000, 9 / 16, 'center').x).toBe(Math.round((4000 - 563) / 2));
+    expect(coverCrop(4000, 1000, 9 / 16, 'end').x).toBe(4000 - 563);
+    // a tall picture cut to 16:9 keeps full width
+    expect(coverCrop(1000, 4000, 16 / 9, 'end')).toEqual({
+      x: 0,
+      y: 4000 - 563,
+      width: 1000,
+      height: 563,
+    });
+    // already the shape: the whole picture
+    expect(coverCrop(1920, 1080, 16 / 9)).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
+  });
+
+  it('bannerOutputSize never enlarges and never exceeds the banner size', async () => {
+    const { bannerOutputSize, BANNER_SHAPES } = await import('./brandingImage.js');
+    expect(bannerOutputSize({ width: 4000, height: 2250 }, BANNER_SHAPES.landscape)).toEqual({
+      width: 1920,
+      height: 1080,
+    });
+    expect(bannerOutputSize({ width: 960, height: 540 }, BANNER_SHAPES.landscape)).toEqual({
+      width: 960,
+      height: 540,
+    });
+  });
+
+  it('reencodeBanner refuses an unknown shape, a wrong type and a picture too small to crop', async () => {
+    const { reencodeBanner, BrandingImageError } = await import('./brandingImage.js');
+    await expect(
+      reencodeBanner(new File(['x'], 'a.png', { type: 'image/png' }), 'sideways'),
+    ).rejects.toBeInstanceOf(BrandingImageError);
+    await expect(
+      reencodeBanner(new File(['x'], 'a.gif', { type: 'image/gif' }), 'landscape'),
+    ).rejects.toThrow(/PNG, JPEG or WebP/);
+    globalThis.createImageBitmap = vi.fn(async () => ({ width: 200, height: 100, close() {} }));
+    await expect(
+      reencodeBanner(new File(['x'], 'a.png', { type: 'image/png' }), 'landscape'),
+    ).rejects.toThrow(/too small/);
+    delete globalThis.createImageBitmap;
+  });
+});

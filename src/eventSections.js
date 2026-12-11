@@ -6,6 +6,9 @@
 
 const HOME = { key: 'home', label: 'Event home' };
 const REGISTRATION = { key: 'registration', label: 'Registration', path: '/registration' };
+// Every event can have its own banners (organiser branding, BR-F1 part 2); the screen is the same for every format.
+const BANNERS = { key: 'banners', label: 'Banners', path: '/banners' };
+const BANNERS_PATTERNS = { '/events/:eventId/banners': 'banners' };
 // The registration list is a section, and its setup is a leaf under it (competitor registration, 2026-12).
 const REGISTRATION_PATTERNS = { '/events/:eventId/registration': 'registration' };
 const REGISTRATION_LEAVES = { '/events/:eventId/registration/setup': 'Registration setup' };
@@ -20,6 +23,7 @@ const FORMATS = {
       { key: 'roster', label: 'Roster', path: '/roster' },
       { key: 'report', label: 'Report', path: '/report' },
       REGISTRATION,
+      BANNERS,
     ],
     patterns: {
       '/events/:eventId': 'home',
@@ -27,6 +31,7 @@ const FORMATS = {
       '/events/:eventId/roster': 'roster',
       '/events/:eventId/report': 'report',
       ...REGISTRATION_PATTERNS,
+      ...BANNERS_PATTERNS,
     },
     leaves: {
       '/events/:eventId/stages/:stageId/heats': 'Heats',
@@ -45,6 +50,7 @@ const FORMATS = {
       { key: 'bracket', label: 'Bracket', path: '/btc/bracket' },
       { key: 'sign-off', label: 'Sign-off', path: '/btc/sign-off' },
       REGISTRATION,
+      BANNERS,
     ],
     patterns: {
       '/events/:eventId': 'home',
@@ -54,6 +60,7 @@ const FORMATS = {
       '/events/:eventId/btc/bracket': 'bracket',
       '/events/:eventId/btc/sign-off': 'sign-off',
       ...REGISTRATION_PATTERNS,
+      ...BANNERS_PATTERNS,
     },
     leaves: {
       '/events/:eventId/btc/matches/:matchId/scoring': 'Score match',
@@ -66,12 +73,14 @@ const FORMATS = {
       { key: 'matches', label: 'Matches', path: '/throwdown/matches' },
       { key: 'results', label: 'Results', path: '/throwdown/results' },
       REGISTRATION,
+      BANNERS,
     ],
     patterns: {
       '/events/:eventId': 'home',
       '/events/:eventId/throwdown/matches': 'matches',
       '/events/:eventId/throwdown/results': 'results',
       ...REGISTRATION_PATTERNS,
+      ...BANNERS_PATTERNS,
     },
     // The Redemption page opens from the matches page only when a redemption round exists; it is no tab of its own, so an
     // event without the module shows no trace of it in the bar.

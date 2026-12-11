@@ -22,7 +22,7 @@ const BY_CODE = {
   not_allowed: 'You cannot change this branding.',
   too_large: 'That image file is too large.',
   not_an_image: 'That file is not a still PNG, JPEG or WebP image.',
-  bad_dimensions: 'That image is too big. Use one up to 512 by 512.',
+  bad_dimensions: 'That image is the wrong size or shape.',
   too_many: 'Too many images are stored. Try again tomorrow.',
   not_found: 'The upload did not arrive. Try again.',
   sign_in: 'Sign in again, then try again.',
@@ -82,9 +82,57 @@ export async function clearBranding(orgId, client = getSupabase()) {
   }
 }
 
+// The event's banners, or null when none is set.
+export async function loadEventBanners(eventId, client = getSupabase()) {
+  const { data, error } = await client
+    .from('event_branding')
+    .select('banner_landscape_path, banner_portrait_path, banner_alt')
+    .eq('event_id', eventId)
+    .maybeSingle();
+  if (error) throw new BrandingError(GENERIC);
+  if (!data) return null;
+  const url = (path) =>
+    path ? (client.storage.from(PUBLIC).getPublicUrl(path).data?.publicUrl ?? null) : null;
+  return {
+    landscapePath: data.banner_landscape_path ?? null,
+    portraitPath: data.banner_portrait_path ?? null,
+    alt: data.banner_alt ?? '',
+    landscapeUrl: url(data.banner_landscape_path),
+    portraitUrl: url(data.banner_portrait_path),
+  };
+}
+
+function bannerRefusal(error) {
+  if (error.hint === 'event_closed') return 'This event is closed, so its banners cannot change.';
+  if (BY_HINT[error.hint]) return BY_HINT[error.hint];
+  if (error.code === '42501') return 'You cannot change the banners of this event.';
+  return GENERIC;
+}
+
+// Replaces both banners (a blank path clears that one; both blank removes the row).
+export async function saveEventBanners(eventId, banners, client = getSupabase()) {
+  const { error } = await client.rpc('event_set_banner', {
+    p_event_id: eventId,
+    p_landscape_path: banners.landscapePath || null,
+    p_portrait_path: banners.portraitPath || null,
+    p_alt: banners.alt || null,
+  });
+  if (error) throw new BrandingError(bannerRefusal(error));
+}
+
+export async function clearEventBanners(eventId, client = getSupabase()) {
+  const { error } = await client.rpc('event_clear_banner', { p_event_id: eventId });
+  if (error) throw new BrandingError(bannerRefusal(error));
+}
+
 // Uploads the (already small) image to the holding area and asks the function to check and publish it.
 // Resolves the published path, which is what saveBranding takes as `logoPath`.
 export async function uploadLogo(orgId, blob, client = getSupabase()) {
+  return uploadImage(orgId, blob, { kind: 'logo' }, client);
+}
+
+// `kind` is 'logo', 'banner_landscape' or 'banner_portrait'; a banner also names its event.
+export async function uploadImage(orgId, blob, { kind, eventId }, client = getSupabase()) {
   const path = `${orgId}/${crypto.randomUUID()}`;
   const { error: uploadError } = await client.storage
     .from(INCOMING)
@@ -96,8 +144,9 @@ export async function uploadLogo(orgId, blob, client = getSupabase()) {
   }
   const { data, error } = await invokeEdgeFunction(client, PROMOTE_FUNCTION, {
     orgId,
-    kind: 'logo',
+    kind,
     path,
+    ...(eventId ? { eventId } : {}),
   });
   if (error) {
     if (error.offline) throw new BrandingError(OFFLINE);
