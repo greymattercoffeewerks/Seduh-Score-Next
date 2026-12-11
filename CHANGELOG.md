@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Profile photo limit closed at the database · 2026-12-11
+
+Status: PR open into `dev`; not released. Migration `20261217100000_seduh_avatars_limit_trigger` is NOT yet in the cloud.
+
+The 5-objects-per-folder rule of `seduh-avatars` lived only in the INSERT policy, which parallel uploads and the Storage API's superuser writes can skip. Added a `BEFORE INSERT` trigger on `storage.objects` for that bucket with a per-folder advisory lock, the same shape as BR-B2's `branding_incoming_limit`. pgTAP `108`. Impact was storage abuse only.
+
+Reviews: security-reviewer (read only, Docker unavailable): no blocking findings; two nits, both taken (skip the lock for names the policy refuses; INSERT-only noted in the header). pgTAP not run locally, left to CI.
+
+---
+
 ## Organiser branding: image storage (BR-B2) · 2026-12-11
 
 Status: PR open into `dev`; not released. Migration `20261216100000_branding_storage` is NOT yet in the cloud.
