@@ -330,6 +330,7 @@ select is(
       -- ANY uuid (or uuid[]) argument, named or not: an id of something that belongs to an organisation
       and exists (select 1 from unnest(p.proargtypes::oid[]) a where a in ('uuid'::regtype::oid, '_uuid'::regtype::oid))
       and p.proname not in (select name from e1.rpc)
+      -- (branding_can_promote answers true or false and changes nothing; 109 runs its cross-organisation cases)
       -- exempt, each by its own test: the public doors and read helpers (037, 039, 025, 026, 019), the creator-scoped
       -- Guess the Bean functions (010), and the platform-admin console's RPCs (048 reads, 049 writes): their
       -- authorisation is "a platform admin at aal2 with a fresh TOTP" (app.require_platform_admin), not membership
@@ -339,7 +340,7 @@ select is(
         'public_event_summary(uuid)', 'seduh_results_profile_links(uuid)', 'team_can_manage(uuid,uuid)', 'team_can_restore(uuid,uuid)', 'get_scoring_record(uuid)',
         'reset_guess_session_data(uuid)', 'session_bean_count(uuid)', 'session_display_guesses(uuid)',
         'submit_guess(uuid,text,integer,text,text)',
-        'public_registration_form(text,uuid)', 'public_event_branding(uuid,uuid)',
+        'public_registration_form(text,uuid)', 'public_event_branding(uuid,uuid)', 'branding_can_promote(uuid,text,uuid)',
         'admin_org_detail(uuid)', 'admin_list_audit(integer,bigint,uuid,text)',
         'admin_create_org(text,text,uuid,boolean)', 'admin_add_member(uuid,uuid,text,boolean)', 'admin_set_role(uuid,uuid,text)',
         'admin_grant_create(uuid,text,uuid,integer,timestamp with time zone,text,text)', 'admin_grant_extend(uuid,timestamp with time zone,text)',
