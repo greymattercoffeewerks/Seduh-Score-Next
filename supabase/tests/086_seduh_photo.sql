@@ -215,6 +215,10 @@ select is(t086.as_attempt(1, format($$ select public.seduh_set_my_photo(%L) $$, 
 select is(t086.as_attempt(1, $$ select public.seduh_set_my_photo('alpha-t86/me.webp') $$), 'P0001/bad_path', 'a path of the wrong shape is bad_path');
 select is(t086.as_attempt(1, $$ select public.seduh_set_my_photo(null) $$), 'P0001/bad_path', 'a null path is bad_path');
 select is(t086.as_attempt(1, format($$ select public.seduh_set_my_photo(%L) $$, t086.obj('alpha-t86', 'f'))), 'P0001/no_object', 'an object that was never uploaded is no_object');
+-- the folder cap now also holds for the postgres writes below (migration 20261217100000), so make room first
+select set_config('storage.allow_delete_query', 'true', true);
+delete from storage.objects where bucket_id = 'seduh-avatars' and name in (t086.obj('alpha-t86', '4'), t086.obj('alpha-t86', '5'));
+select set_config('storage.allow_delete_query', 'false', true);
 select t086.put(t086.obj('alpha-t86', '7'), 300000);
 select t086.put(t086.obj('alpha-t86', '8'), 1000, 'image/png');
 select is(t086.as_attempt(1, format($$ select public.seduh_set_my_photo(%L) $$, t086.obj('alpha-t86', '7'))), 'P0001/photo_too_big', 'an object over 200 KB is refused');
