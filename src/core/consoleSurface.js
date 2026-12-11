@@ -7,8 +7,17 @@ import { el } from './dom.js';
 
 export const SURFACE_KEY = 'seduh.consoleSurface';
 
+// Reading the `localStorage` property itself can throw (blocked storage), so it is read inside a try.
+function safeLocalStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 // 'day' | 'night' when this device has CHOSEN one, null when it never did (or storage throws).
-export function readStoredSurface(storage = globalThis.localStorage) {
+export function readStoredSurface(storage = safeLocalStorage()) {
   try {
     const value = storage?.getItem(SURFACE_KEY);
     return value === 'night' || value === 'day' ? value : null;
@@ -20,7 +29,7 @@ export function readStoredSurface(storage = globalThis.localStorage) {
 // For a public page whose visitor never met the console's switch: the device's own choice if it made one, else the
 // device's colour-scheme setting, else day.
 export function resolvePublicSurface(
-  storage = globalThis.localStorage,
+  storage = safeLocalStorage(),
   matchMedia = globalThis.matchMedia,
 ) {
   const chosen = readStoredSurface(storage);
@@ -33,7 +42,7 @@ export function resolvePublicSurface(
 }
 
 // Best effort: a failed write only means the choice is not remembered.
-export function writeSurfacePreference(surface, storage = globalThis.localStorage) {
+export function writeSurfacePreference(surface, storage = safeLocalStorage()) {
   try {
     storage?.setItem(SURFACE_KEY, surface === 'night' ? 'night' : 'day');
   } catch {

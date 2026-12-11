@@ -222,3 +222,32 @@ describe('the community tool card', () => {
     expect(() => communityToolCard(tool, { variant: 'x' })).toThrow(/unknown variant/);
   });
 });
+
+describe('night mode in the tool chrome', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-surface');
+    localStorage.removeItem('seduh.consoleSurface');
+  });
+
+  it('has one compact Night switch in the bar; it flips <html> and is hidden while presenting', () => {
+    localStorage.removeItem('seduh.consoleSurface');
+    const chrome = buildCommunityToolChrome({ toolId: 'timer', toolName: 'Timer' });
+    document.body.append(chrome.top);
+    const toggles = chrome.top.querySelectorAll('.ct-bar .console-surface-switch');
+    expect(toggles).toHaveLength(1);
+    expect(document.documentElement.hasAttribute('data-surface')).toBe(false);
+    toggles[0].click();
+    expect(document.documentElement.getAttribute('data-surface')).toBe('stage');
+    expect(localStorage.getItem('seduh.consoleSurface')).toBe('night');
+    chrome.setPresenting(true);
+    expect(chrome.top.querySelector('.ct-night').hidden).toBe(true);
+    chrome.setPresenting(false);
+    expect(chrome.top.querySelector('.ct-night').hidden).toBe(false);
+  });
+
+  it('starts in night when this device chose night', () => {
+    localStorage.setItem('seduh.consoleSurface', 'night');
+    buildCommunityToolChrome({ toolId: 'timer', toolName: 'Timer' });
+    expect(document.documentElement.getAttribute('data-surface')).toBe('stage');
+  });
+});
