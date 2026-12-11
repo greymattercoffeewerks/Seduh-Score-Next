@@ -15,6 +15,7 @@
 // `setPresenting(true)` hides the header, the breadcrumb and the strip for a full-screen view (the footer
 // too) and leaves the `controls` row on screen, because Exit lives in it.
 import { brandLockup, el } from '../core/dom.js';
+import { buildSurfaceSwitch, initConsoleSurface } from '../core/consoleSurface.js';
 import { buildPublicHeader } from '../marketing/publicHeader.js';
 import { COMMUNITY_HUB_HREF, otherCommunityTools } from './communityTools.js';
 import { communityToolCard } from './toolCard.js';
@@ -49,8 +50,16 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
   const presentBrand = el('span', { className: 'ct-present-brand' }, [brandLockup()]);
   presentBrand.hidden = true;
   const controls = el('div', { className: 'ct-controls' });
+  // Night mode (the app-wide rule, CONVENTIONS.md "Night mode"): this device's choice, else its colour scheme. One
+  // compact switch in the bar, set on <html> so the tool's whole page follows. Hidden while presenting.
+  const nightHost = el('div', { className: 'ct-night' }, [
+    buildSurfaceSwitch({
+      target: document.documentElement,
+      initial: initConsoleSurface(document),
+    }),
+  ]);
   const bar = el('div', { className: 'ct-bar' }, [
-    el('div', { className: 'ct-bar-inner' }, [crumbs, presentBrand, controls]),
+    el('div', { className: 'ct-bar-inner' }, [crumbs, presentBrand, controls, nightHost]),
   ]);
   const top = el('div', { className: 'ct-top' }, [header, bar]);
 
@@ -95,6 +104,7 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
     header.hidden = on;
     crumbs.hidden = on;
     presentBrand.hidden = !on || !keepBar;
+    nightHost.hidden = on;
     bar.hidden = on && !keepBar;
     strip.hidden = on;
     footer.hidden = on;

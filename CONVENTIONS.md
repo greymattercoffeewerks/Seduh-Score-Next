@@ -581,7 +581,7 @@ presentation), then the other organiser screens, then format screens, then publi
   Code: `src/core/consoleSurface.js` (`resolvePublicSurface`, `initConsoleSurface`, `buildSurfaceSwitch`).
 - **One place it is set:** `<html data-surface="stage">`, by the app shell (`core/appShell.js`) on mount, and before first
   paint by `public/theme-init.js` (a blocking `<script src>` in `<head>`; the CSP allows `'self'` scripts only, so it cannot be
-  inline). A new entry page (a console, dashboard or tool) adds that one script line and calls `initConsoleSurface()`.
+  inline). A new entry page (a console, dashboard or tool) adds that one script line (and links `core/consoleSurface.css` for the switch) and calls `initConsoleSurface()`.
 - **One switch:** a compact pill ("Night" and a small track), once per console, inside the shell menu. A screen NEVER builds its
   own switch, never sets `data-surface` on `<html>` itself, and never restores it on unmount. (The BTC dashboard and the
   registration form each had their own; they now use the shell's.)
@@ -605,7 +605,7 @@ layout breakpoint (filter `prefers-color-scheme`).
 
 **More traps (PC night pass, 9 Dec):** a plain `<a>` with no colour is browser-blue, unreadable at night (give it `--color-text`, underlined); native controls (checkbox, radio, date picker, scrollbars) follow `color-scheme`, which `base.css` now sets from the surface, with `accent-color` from the tokens; every organiser screen of a test event must draw the TEST strip (`renderStatusBand(event)`).
 
-**Done so far:** shell menu and switch; BTC event dashboard; registration form; test-data bar. Registration setup and list (links, native controls, TEST strip). Next: public pages and tools, then the rest.
+**Done so far:** shell menu and switch; BTC event dashboard; registration form; test-data bar. Registration setup and list (links, native controls, TEST strip). Community tools (Timer, Brew Planner, Random Selector, Throwdown Planner) and the Guess the Bean host page: one Night pill in the shared tool chrome (`community/toolChrome.js`), `theme-init.js` and `core/consoleSurface.css` linked in each entry. Already dark by design (no switch): the landing, Tour, Pricing, About and trust pages, Results, Seduh ID and country pages, projector and audience screens. Audience phone pages (Guess the Bean play) stay as they are.
 
 ## Testing
 
