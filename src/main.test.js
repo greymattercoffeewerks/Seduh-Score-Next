@@ -2291,8 +2291,9 @@ describe('team accounts wiring', () => {
     answer(true);
     await vi.waitFor(() => expect(labels()).toContain('Team logins'));
     expect(changed).toHaveBeenCalled();
-    expect(labels()).toEqual(['People', 'Team logins', 'Published results']);
+    expect(labels()).toEqual(['People', 'Team logins', 'Branding', 'Published results']);
     expect(props.orgLinks().find((link) => link.label === 'Team logins').href).toBe('#/team');
+    expect(props.orgLinks().find((link) => link.label === 'Branding').href).toBe('#/branding');
     unsubscribe();
     canManageTeam.mockResolvedValue(false);
   });
