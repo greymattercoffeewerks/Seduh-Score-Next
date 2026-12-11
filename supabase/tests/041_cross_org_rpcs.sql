@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(144);
+select plan(146);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -166,6 +166,7 @@ insert into e1.rpc (name, sql, org_only) values
   ('save_registration_settings', 'select public.save_registration_settings(e1.u(''@'',100), e1.u(''%'',1), true, null, null, ''none'', null, null, null)', false),
   ('set_registration_fee', 'select public.set_registration_fee(e1.u(''@'',100), e1.u(''%'',80), current_date, null)', false),
   ('set_registration_withdrawn', 'select public.set_registration_withdrawn(e1.u(''@'',100), e1.u(''%'',80), true)', false),
+  ('rename_registration', 'select public.rename_registration(e1.u(''@'',100), e1.u(''%'',80), ''Renamed'')', false),
   ('mark_registration_on_roster', 'select public.mark_registration_on_roster(e1.u(''@'',100), e1.u(''%'',80), e1.u(''%'',2))', false),
   ('registration_email_resend_begin', 'select public.registration_email_resend_begin(e1.u(''@'',100), e1.u(''%'',80))', false),
   ('org_set_branding', 'select public.org_set_branding(e1.u(''@'',100), ''A brand'', null, null, null)', true),
@@ -201,7 +202,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 63, 'the matrix covers 63 RPCs');
+select is((select count(*)::int from e1.rpc), 64, 'the matrix covers 64 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

@@ -23,6 +23,8 @@ const HINT_WORDS = {
     'Only a registration with its place confirmed (fee received, or no fee due) can go on the roster.',
   registration_roster_taken:
     'Another registration is already on the roster under this team or entry (two teams cannot share a name). Resolve that first.',
+  registration_name_taken:
+    'That name is already taken in this event (a team on the roster or another registration). Pick a different one.',
   registration_roster_ref: 'That roster entry is not in this event.',
   registration_fee_date: 'That is not a real payment date.',
   turnstile_failed: 'We could not check that you are a person. Please try again.',
@@ -146,6 +148,16 @@ export function setRegistrationWithdrawn(client, orgId, registrationId, withdraw
     p_org_id: orgId,
     p_registration_id: registrationId,
     p_withdrawn: withdrawn,
+  });
+}
+
+// The organiser fixes the name on a registration (the team name for a team format, else the person's name), e.g. when
+// two teams chose the same one. Refused once it is on the roster, or when the name is taken.
+export function renameRegistration(client, orgId, registrationId, name) {
+  return rpc(client, 'rename_registration', {
+    p_org_id: orgId,
+    p_registration_id: registrationId,
+    p_name: name,
   });
 }
 

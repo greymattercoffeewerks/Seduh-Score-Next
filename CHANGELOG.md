@@ -7,11 +7,22 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Rename a registration (fixes a team-name clash) · 2026-12-11
+
+Status: PR open into `dev`; not released. Migration `20261218100000_registration_rename` is NOT yet in the cloud.
+
+A BTC registration whose team name clashed with a team already on the roster was refused at seeding, with no way to fix it. The Registrations list now has a Rename button on every registration not yet on the roster (inline form, works at 360px). It calls the new organiser-only `rename_registration` (team name for BTC, person's name for other formats); a name already used by a team or another registration in the event is refused (`registration_name_taken`, case-insensitive), as is one already on the roster. Matrix 041 and pgTAP `105` extended.
+
+Reviews: security-reviewer (read only, Docker unavailable): clean. code-reviewer: one nit (typed name lost after a refusal), fixed. pgTAP and e2e not run here; the PC runs them before merge.
+
+---
+
 ## Organiser branding: the publish check (BR-C1) · 2026-12-11
 
 Status: PR open into `dev`; not released. Migration `20261219100000_branding_can_promote` and the `branding-promote` Edge Function are NOT yet in the cloud.
 
 The function is the only way an upload becomes public: it asks `branding_can_promote`, downloads the file once, and accepts only one still PNG, JPEG or WebP with nothing appended (logo 500 KB and 512 by 512; banners 600 KB, 16:9 or 9:16), then writes the same bytes under their SHA-256. At most 100 stored images per organisation; each publish also removes what `branding_orphans` lists. No screen calls it yet (BR-F1).
+---
 
 ## Profile photo limit closed at the database · 2026-12-11
 
