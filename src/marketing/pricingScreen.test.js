@@ -128,20 +128,28 @@ describe('mountPricingScreen', () => {
     expect(TIERS[2].summary).toMatch(/full access to every format and feature/);
   });
 
-  it('describes branding as logo, colour, name and banners, keeps Powered by Seduh Score, and says it is planned', () => {
+  it('offers Branding+ on Annual only, as planned, and keeps Powered by Seduh Score', () => {
     const [, description, cells] = ALL_ROWS.find(
-      ([name]) => name === 'Your own branding on audience screens',
+      ([name]) => name === 'Sponsor and host branding on audience screens',
     );
-    expect(cells.map((cell) => cell.state)).toEqual(['no', 'soon', 'soon']);
-    expect(description).toMatch(/logo, accent colour and name, plus banner images/);
+    expect(cells.map((cell) => cell.state)).toEqual(['no', 'no', 'soon']);
+    expect(description).toMatch(/sponsor strip/);
     expect(description).toMatch(/"Powered by Seduh Score" stays on every branded screen/);
     expect(JSON.stringify({ TIERS, FEATURE_GROUPS, FAQ })).not.toMatch(/fully branded/i);
   });
 
-  it('offers the registration page on Per-event and Annual only, and says it is planned', () => {
+  it('offers the registration page on Per-event and Annual only, as live', () => {
     const [, description, cells] = ALL_ROWS.find(([name]) => name === 'Event registration page');
-    expect(cells.map((cell) => cell.state)).toEqual(['no', 'soon', 'soon']);
+    expect(cells.map((cell) => cell.state)).toEqual(['no', 'yes', 'yes']);
     expect(description).toMatch(/On Community, you manage registration yourself/);
+  });
+
+  it('shows the founding rate on Annual only, and honours existing prices in the FAQ', () => {
+    expect(TIERS.map((tier) => Boolean(tier.founding))).toEqual([false, false, true]);
+    expect(TIERS[2].founding).toMatch(/BND \$400, locked for your first year/);
+    expect(FAQ.some((item) => /BND \$18/.test(item.answer) && /BND \$350/.test(item.answer))).toBe(
+      true,
+    );
   });
 
   it('keeps the 5-day Per-event window off the public page until its start rule is settled', () => {
@@ -299,18 +307,18 @@ describe('the landing page and the pricing page agree on what each tier costs', 
     expect(shown).toEqual(TIERS.map((tier) => [tier.name, tier.price, tier.suffix]));
   });
 
-  it('states the prices the owner set: Free, BND $18 once, BND $350 a year', () => {
+  it('states the prices the owner set: Free, BND $25 once, BND $500 a year', () => {
     expect(TIERS.map((tier) => [tier.name, tier.price, tier.suffix])).toEqual([
       ['Community', 'Free', null],
-      ['Per-event', 'BND $18', 'one-time'],
-      ['Annual', 'BND $350', 'per year'],
+      ['Per-event', 'BND $25', 'one-time'],
+      ['Annual', 'BND $500', 'per year'],
     ]);
   });
 
   it("repeats the same prices in the page's search-result description", () => {
     const html = read('pricing/index.html');
-    expect(html).toContain('BND $18');
-    expect(html).toContain('BND $350');
+    expect(html).toContain('BND $25');
+    expect(html).toContain('BND $500');
   });
 });
 
