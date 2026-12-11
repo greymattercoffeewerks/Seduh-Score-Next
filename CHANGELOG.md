@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Organiser branding: the publish check (BR-C1) · 2026-12-11
+
+Status: PR open into `dev`; not released. Migration `20261219100000_branding_can_promote` and the `branding-promote` Edge Function are NOT yet in the cloud.
+
+The function is the only way an upload becomes public: it asks `branding_can_promote`, downloads the file once, and accepts only one still PNG, JPEG or WebP with nothing appended (logo 500 KB and 512 by 512; banners 600 KB, 16:9 or 9:16), then writes the same bytes under their SHA-256. At most 100 stored images per organisation; each publish also removes what `branding_orphans` lists. No screen calls it yet (BR-F1).
+
 ## Profile photo limit closed at the database · 2026-12-11
 
 Status: PR open into `dev`; not released. Migration `20261217100000_seduh_avatars_limit_trigger` is NOT yet in the cloud.
@@ -19,7 +25,7 @@ Reviews: security-reviewer (read only, Docker unavailable): no blocking findings
 
 ## Organiser branding: image storage (BR-B2) · 2026-12-11
 
-Status: PR open into `dev`; not released. Migration `20261216100000_branding_storage` is NOT yet in the cloud.
+Status: merged into `dev` (#658); not released. Migration `20261216100000_branding_storage` is in the cloud (2026-12-11).
 
 Two Storage buckets: `branding-incoming` (private, insert-only for members of an entitled organisation, 10 files waiting at most) and `branding` (public, written only by the service role). `public.branding_orphans` lists what nothing refers to, for the BR-C1 promote function to delete through the Storage API. Owner, 2026-12-11: no SVG, logo limit 500 KB (to be checked by the BR-C1 function; the buckets cap every image at 600 KB for banners), one accent per organisation. Uploads are server-checked before publishing (owner confirmed).
 
