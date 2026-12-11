@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Rename a registration (fixes a team-name clash) · 2026-12-11
+
+Status: PR open into `dev`; not released. Migration `20261218100000_registration_rename` is NOT yet in the cloud.
+
+A BTC registration whose team name clashed with a team already on the roster was refused at seeding, with no way to fix it. The Registrations list now has a Rename button on every registration not yet on the roster (inline form, works at 360px). It calls the new organiser-only `rename_registration` (team name for BTC, person's name for other formats); a name already used by a team or another registration in the event is refused (`registration_name_taken`, case-insensitive), as is one already on the roster. Matrix 041 and pgTAP `105` extended.
+
+Reviews: security-reviewer (read only, Docker unavailable): clean. code-reviewer: one nit (typed name lost after a refusal), fixed. pgTAP and e2e not run here; the PC runs them before merge.
+
+---
+
 ## Profile photo limit closed at the database · 2026-12-11
 
 Status: PR open into `dev`; not released. Migration `20261217100000_seduh_avatars_limit_trigger` is NOT yet in the cloud.

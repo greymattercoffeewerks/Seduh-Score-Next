@@ -2,7 +2,7 @@
 -- and the confirmation-email counters. The cross-organisation matrices (040 tables, 041 RPCs) and the window lock
 -- (056) cover these tables and functions too; this file is the behaviour.
 begin;
-select plan(101);
+select plan(109);
 
 create schema t105;
 grant usage on schema t105 to anon, authenticated, service_role;
@@ -483,6 +483,33 @@ reset role;
 select throws_ok($$ update event_registrations set roster_ref = '00000000-0000-0000-0105-000000000b04', on_roster_at = now()
   where id = '00000000-0000-0000-0105-0000000000d5' $$, '23505', null,
   'and the database itself refuses two registrations on one roster entry');
+
+-- ============ the organiser renames a registration (20261218100000) ============
+insert into event_registrations (id, event_id, reference, contact, email) values
+  ('00000000-0000-0000-0105-0000000000d6', '00000000-0000-0000-0105-000000000e01', 'SS-2345-6784', '{"name": "Old Name"}', 'rename1@x.bn');
+set local role anon;
+select throws_ok($$ select public.rename_registration('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d5', 'Fresh') $$, '42501', null, 'anon cannot rename a registration');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105b1';
+select is(t105.hint($$ select public.rename_registration('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d5', 'Fresh') $$), '42501', 'another organisation cannot rename it');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select is(t105.hint($$ select public.rename_registration('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d5', 'SAME') $$), 'registration_name_taken',
+  'a team name already on the roster (any letter case) is refused');
+select is(t105.hint($$ select public.rename_registration('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d5', '   ') $$), 'registration_invalid', 'an empty name is refused');
+select is(t105.hint($$ select public.rename_registration('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d4', 'Other') $$), 'registration_on_roster', 'one already on the roster cannot be renamed here');
+select lives_ok($$ select public.rename_registration('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d5', '  Fresh  ') $$, 'a free team name is accepted');
+select lives_ok($$ select public.rename_registration('00000000-0000-0000-0105-00000000000a',
+  '00000000-0000-0000-0105-0000000000d6', 'New Name') $$, 'a person format renames the person');
+reset role;
+select is((select contact ->> 'teamName' from event_registrations where id = '00000000-0000-0000-0105-0000000000d5')
+       || '|' || (select contact ->> 'name' from event_registrations where id = '00000000-0000-0000-0105-0000000000d6'),
+  'Fresh|New Name', 'the team name (BTC) or name (person) is stored trimmed; nothing else changed');
 
 select * from finish();
 rollback;
