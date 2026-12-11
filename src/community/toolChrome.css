@@ -54,6 +54,9 @@
   --brand-lockup-size: 1.05rem;
   color: var(--color-text);
 }
+.ct-night {
+  margin-inline-start: auto;
+}
 .ct-controls {
   display: flex;
   flex-wrap: wrap;

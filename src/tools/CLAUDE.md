@@ -202,8 +202,7 @@ dependency on either. A tool may also import `src/community/toolChrome.js` and `
     keystroke is chatty for a screen reader, and a weight changed on load (`Amir | 0`) cannot be
     cleared from its weight box (typing the same number fires no event); both left as they are.
   - **Open items (not yet done):** the AudioContext set-up is a near-copy of the Timer's (no
-    shared helper in `core/` yet); the paper surface never follows `prefers-color-scheme`
-    (Present is the only dark surface); the flash rate was measured, not run through a flash
+    shared helper in `core/` yet); the tools now follow night mode app-wide (9 Dec: the Night pill in `toolChrome.js`, device choice else `prefers-color-scheme`, CONVENTIONS.md "Night mode"); Present is still its own dark surface; the flash rate was measured, not run through a flash
     analyser; no real screen reader (NVDA, VoiceOver, TalkBack) has been used on it; the caret
     test proves identity in jsdom only, so a Playwright check of the caret in a real browser is
     still owed; a weight of `0` is read as 1 (now said out loud, but "0 means sits out" would be

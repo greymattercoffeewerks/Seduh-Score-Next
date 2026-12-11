@@ -222,6 +222,7 @@ const NOT_FOR_THE_CONSOLE = {
   registration_not_ready: 'competitor registration (public form and organiser screens)',
   registration_roster_ref: 'competitor registration (public form and organiser screens)',
   registration_roster_taken: 'competitor registration (public form and organiser screens)',
+  registration_name_taken: 'competitor registration (public form and organiser screens)',
   registration_withdrawn: 'competitor registration (public form and organiser screens)',
   registration_email_limit: 'competitor registration (public form and organiser screens)',
   // Organiser branding (BR-B1): the organiser's writer functions; BR-F1's Branding screen maps them to words.

@@ -7,9 +7,54 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Behind the Seduh brought up to 5.4.0, README current · no version change · 2026-12-11
+
+Status: PR open into `dev`; rides Release 5.4.0 (it is only live once a release reaches `main`).
+
+`/bts/` stopped at 5.0.0 on the scoreboard and at 4.37.0 in the Kiarong cycle. Two new chapters: Kiarong, "Rehearsal data, a solo round, tours and a fairer cut" (4.38.0 to 4.43.0, seven entries), and Menglait, "Open the doors: registration, a softer look and night mode" (5.1.0 to 5.4.0, six entries). Scoreboard v5.4.0, 91 log entries; the rail says 12 Kiarong and 2 Menglait chapters. Only built features are named: the branding groundwork (BR-B1, BR-B2, BR-C1, no screen yet) and the profile photo limit trigger are left out on purpose. The README's "Current release" line said v4.41.0 "Kiarong"; it now says v5.4.0 "Menglait", and the surfaces table, routes and Edge Function list were refreshed (six functions).
+
+No package version change: a PR into `dev` has no version gate, and the 5.4.0 release PR carries the bump. If 5.4.0 merges first, this needs a patch (5.4.1) and the scoreboard changed to match. The "Rename a registration" entry depends on migration `20261218100000`, which is in the cloud (confirmed 2026-12-11).
+
+Reviews: `btsPage.test.js` (25) and `check:docs`. Copy only; no reviewer run.
+
+---
+
+## Rename a registration (fixes a team-name clash) · 2026-12-11
+
+Status: PR open into `dev`; not released. Migration `20261218100000_registration_rename` is NOT yet in the cloud.
+
+A BTC registration whose team name clashed with a team already on the roster was refused at seeding, with no way to fix it. The Registrations list now has a Rename button on every registration not yet on the roster (inline form, works at 360px). It calls the new organiser-only `rename_registration` (team name for BTC, person's name for other formats); a name already used by a team or another registration in the event is refused (`registration_name_taken`, case-insensitive), as is one already on the roster. Matrix 041 and pgTAP `105` extended.
+
+Reviews: security-reviewer (read only, Docker unavailable): clean. code-reviewer: one nit (typed name lost after a refusal), fixed. pgTAP and e2e not run here; the PC runs them before merge.
+
+---
+
+## Organiser branding: the publish check (BR-C1) · 2026-12-11
+
+Status: PR open into `dev`; not released. Migration `20261219100000_branding_can_promote` and the `branding-promote` Edge Function are NOT yet in the cloud.
+
+The function is the only way an upload becomes public: it asks `branding_can_promote`, downloads the file once, and accepts only one still PNG, JPEG or WebP with nothing appended (logo 500 KB and 512 by 512; banners 600 KB, 16:9 or 9:16), then writes the same bytes under their SHA-256. At most 100 stored images per organisation; each publish also removes what `branding_orphans` lists. No screen calls it yet (BR-F1).
+---
+
+## Profile photo limit closed at the database · 2026-12-11
+
+Status: PR open into `dev`; not released. Migration `20261217100000_seduh_avatars_limit_trigger` is NOT yet in the cloud.
+
+The 5-objects-per-folder rule of `seduh-avatars` lived only in the INSERT policy, which parallel uploads and the Storage API's superuser writes can skip. Added a `BEFORE INSERT` trigger on `storage.objects` for that bucket with a per-folder advisory lock, the same shape as BR-B2's `branding_incoming_limit`. pgTAP `108`. Impact was storage abuse only.
+
+Reviews: security-reviewer (read only, Docker unavailable): no blocking findings; two nits, both taken (skip the lock for names the policy refuses; INSERT-only noted in the header). pgTAP not run locally, left to CI.
+
+---
+
+## Organiser branding: image storage (BR-B2) · 2026-12-11
+
+Status: merged into `dev` (#658); not released. Migration `20261216100000_branding_storage` is in the cloud (2026-12-11).
+
+Two Storage buckets: `branding-incoming` (private, insert-only for members of an entitled organisation, 10 files waiting at most) and `branding` (public, written only by the service role). `public.branding_orphans` lists what nothing refers to, for the BR-C1 promote function to delete through the Storage API. Owner, 2026-12-11: no SVG, logo limit 500 KB (to be checked by the BR-C1 function; the buckets cap every image at 600 KB for banners), one accent per organisation. Uploads are server-checked before publishing (owner confirmed).
+
 ## Organiser branding: the database door (BR-B1) · 2026-12-10
 
-Status: PR open into `dev`; not released. Migration `20261215100000_audience_branding_door` is NOT yet in the cloud.
+Status: merged into `dev` (#655); not released. Migration `20261215100000_audience_branding_door` is in the cloud (2026-12-10).
 
 Two tenant tables (`org_branding`: display name, accent, logo path, owner writes; `event_branding`: two banner paths, any member writes), four writer functions and the anonymous `public_event_branding` door the audience screens have asked since BR-E1. No screen changes until someone sets a brand, and there is no screen to set one yet (BR-F1). The `audience_branding` key stays unenforced; the owner flips it in the admin console. A grant on one event is enough to set the organisation kit; banners alone do not change the name on screen; clearing never needs the plan; a closed Per-event window refuses banner writes and the door. Logo and banner addresses are relative and the client drops them until BR-B2.
 

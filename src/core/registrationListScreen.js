@@ -18,6 +18,7 @@ import {
   listRegistrations,
   setRegistrationFee,
   setRegistrationWithdrawn,
+  renameRegistration,
   resendRegistrationEmail,
   describeRegistrationError,
   registrantName,
@@ -91,6 +92,7 @@ export async function mountRegistrationListScreen(
   let settings = null;
   let rows = [];
   const view = { query: '', status: '' };
+  let renameOpen = null; // the id of the registration whose rename form is open
   const feedback = el('p', { className: 'screen-feedback', attrs: { role: 'status' } });
 
   async function reload() {
@@ -206,6 +208,23 @@ export async function mountRegistrationListScreen(
       setFeedback(feedback, r.ok ? 'Email sent again.' : r.message, r.ok ? 'success' : 'error');
     });
     const actions = [withdraw, resend];
+    if (!row.on_roster_at) {
+      const rename = el('button', {
+        className: 'btn btn-outline',
+        text: 'Rename',
+        attrs: {
+          type: 'button',
+          'aria-label': `Rename ${registrantName(row, titleKey)}`,
+          'data-focus-key': `${row.id}:rename`,
+        },
+      });
+      rename.addEventListener('click', () => {
+        renameOpen = row.id;
+        draw();
+        list.querySelector(`[data-focus-key="${row.id}:rename-input"]`)?.focus();
+      });
+      actions.push(rename);
+    }
     if (seedRegistration && canSeedToRoster(s.status)) {
       const seed = el('button', {
         className: 'btn btn-primary',
@@ -217,6 +236,7 @@ export async function mountRegistrationListScreen(
       );
       actions.unshift(seed);
     }
+    const renameBox = renameOpen === row.id && !row.on_roster_at ? renameForm(row) : null;
     return el('li', { className: 'card reg-row', attrs: { 'data-status': s.status } }, [
       el('div', { className: 'reg-row-head' }, [
         el('strong', { className: 'reg-ref-code', text: row.reference }),
@@ -240,8 +260,64 @@ export async function mountRegistrationListScreen(
         ]),
         date,
       ]),
+      ...(renameBox ? [renameBox] : []),
       el('div', { className: 'reg-actions' }, actions),
     ]);
+  }
+
+  // The inline "Rename" form: the name a registration is known by (the team name for BTC), e.g. to fix a clash.
+  function renameForm(row) {
+    const input = el('input', {
+      className: 'field-input',
+      attrs: {
+        type: 'text',
+        maxlength: '200',
+        'aria-label': `New name for ${registrantName(row, titleKey)}`,
+        'data-focus-key': `${row.id}:rename-input`,
+      },
+    });
+    input.value = registrantName(row, titleKey);
+    const save = el('button', {
+      className: 'btn btn-primary',
+      text: 'Save name',
+      attrs: { type: 'submit', 'data-focus-key': `${row.id}:rename-save` },
+    });
+    const cancel = el('button', {
+      className: 'btn btn-outline',
+      text: 'Cancel',
+      attrs: { type: 'button', 'data-focus-key': `${row.id}:rename-cancel` },
+    });
+    cancel.addEventListener('click', () => {
+      renameOpen = null;
+      draw();
+    });
+    const form = el('form', { className: 'reg-rename', attrs: { 'aria-label': 'Rename' } }, [
+      input,
+      el('div', { className: 'reg-actions' }, [save, cancel]),
+    ]);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name) {
+        setFeedback(feedback, 'Type a name first.', 'error');
+        return;
+      }
+      if (save.getAttribute('aria-busy') === 'true') return;
+      setBusyDisabled(save, true);
+      setFeedback(feedback, 'Working…');
+      try {
+        await renameRegistration(client, event.org_id, row.id, name);
+        renameOpen = null;
+        await reload();
+        setFeedback(feedback, 'Name changed. You can seed it now.', 'success');
+        draw();
+      } catch (err) {
+        // keep the form (and what was typed) on screen so the organiser can edit and try again
+        setBusyDisabled(save, false);
+        setFeedback(feedback, describeRegistrationError(err), 'error');
+      }
+    });
+    return form;
   }
 
   const list = el('ul', { className: 'reg-cards' });

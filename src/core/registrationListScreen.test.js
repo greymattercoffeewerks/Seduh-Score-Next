@@ -104,6 +104,60 @@ describe('registrations list screen', () => {
       }),
     );
   });
+  it('Rename opens a form, saves through rename_registration, and shows a clash in words', async () => {
+    const { root, client, p } = make({
+      specFor: () => ({ titleKey: 'teamName', members: { fields: [] } }),
+      rpc: {
+        rename_registration: (a) =>
+          a.p_name === 'Taken'
+            ? { data: null, error: { hint: 'registration_name_taken' } }
+            : { data: null, error: null },
+      },
+    });
+    await p;
+    const rename = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Rename');
+    rename.click();
+    const input = root.querySelector('.reg-rename input');
+    expect(input.value).toBe('Team a');
+    input.value = 'Taken';
+    root.querySelector('.reg-rename').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    expect(client.rpc).toHaveBeenCalledWith('rename_registration', {
+      p_org_id: 'o1',
+      p_registration_id: 'a',
+      p_name: 'Taken',
+    });
+    expect(root.textContent).toMatch(/already taken/);
+    expect(root.querySelector('.reg-rename')).not.toBeNull();
+    root.querySelector('.reg-rename input').value = 'Fresh';
+    root.querySelector('.reg-rename').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    expect(root.textContent).toMatch(/Name changed/);
+    expect(root.querySelector('.reg-rename')).toBeNull();
+  });
+  it('offers no Rename on a registration already on the roster', async () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    const client = fakeClient({
+      tables: {
+        events: { data: { id: 'e1', org_id: 'o1', name: 'BTC', format: 'btc' }, error: null },
+        registration_settings: { data: settings, error: null },
+        event_registrations: {
+          data: [R('z', 'SS-1', { on_roster_at: '2027-01-13T00:00:00Z' })],
+          error: null,
+        },
+      },
+    });
+    await mountRegistrationListScreen(root, {
+      eventId: 'e1',
+      orgSlug: 'bba',
+      client,
+      now: () => NOW,
+    });
+    expect([...root.querySelectorAll('button')].some((b) => b.textContent === 'Rename')).toBe(
+      false,
+    );
+  });
   it('shows the Seed button only for a ready registration, and only when a seeding hook is given', async () => {
     const without = make();
     await without.p;
