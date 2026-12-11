@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Behind the Seduh brought up to 5.4.0, README current · no version change · 2026-12-11
+
+Status: PR open into `dev`; rides Release 5.4.0 (it is only live once a release reaches `main`).
+
+`/bts/` stopped at 5.0.0 on the scoreboard and at 4.37.0 in the Kiarong cycle. Two new chapters: Kiarong, "Rehearsal data, a solo round, tours and a fairer cut" (4.38.0 to 4.43.0, seven entries), and Menglait, "Open the doors: registration, a softer look and night mode" (5.1.0 to 5.4.0, six entries). Scoreboard v5.4.0, 91 log entries; the rail says 12 Kiarong and 2 Menglait chapters. Only built features are named: the branding groundwork (BR-B1, BR-B2, BR-C1, no screen yet) and the profile photo limit trigger are left out on purpose. The README's "Current release" line said v4.41.0 "Kiarong"; it now says v5.4.0 "Menglait", and the surfaces table, routes and Edge Function list were refreshed (six functions).
+
+No package version change: a PR into `dev` has no version gate, and the 5.4.0 release PR carries the bump. If 5.4.0 merges first, this needs a patch (5.4.1) and the scoreboard changed to match. The "Rename a registration" entry depends on migration `20261218100000`, which is in the cloud (confirmed 2026-12-11).
+
+Reviews: `btsPage.test.js` (25) and `check:docs`. Copy only; no reviewer run.
+
+---
+
 ## Rename a registration (fixes a team-name clash) · 2026-12-11
 
 Status: PR open into `dev`; not released. Migration `20261218100000_registration_rename` is NOT yet in the cloud.
