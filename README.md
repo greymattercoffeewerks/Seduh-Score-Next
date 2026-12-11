@@ -4,27 +4,28 @@ Competition-management tooling for specialty-coffee events, rebuilt from scratch
 than iterated from the legacy Seduh Score app. Live at
 [www.seduhscore.com](https://www.seduhscore.com/).
 
-**Current release:** v4.41.0, "Kiarong" (see [`CHANGELOG.md`](CHANGELOG.md) for what each
+**Current release:** v5.4.0, "Menglait" (see [`CHANGELOG.md`](CHANGELOG.md) for what each
 release shipped, and [`STATUS.md`](STATUS.md) for where things stand today). Cup Taster, BTC and
 Throwdown are live formats and have run real events.
 
 ## What's in it
 
-| Surface                             | Status                | Where                                                                                    |
-| ----------------------------------- | --------------------- | ---------------------------------------------------------------------------------------- |
-| **Cup Taster**                      | Live                  | `src/formats/cup-taster/`: roster to champion, timing, scoring, live surfaces            |
-| **BTC** (Barista Team Championship) | Live (2026-09-23)     | `src/formats/btc/`: setup, matches, standings, bracket                                   |
-| **Throwdown**                       | Live                  | `src/formats/throwdown/`: 1v1 knockout, judges' votes, redemption round, bracket plan    |
-| Liga Seduh                          | Planned, not started  | `src/formats/liga-seduh/`                                                                |
-| **Seduh ID**                        | Live                  | `/id/`: a person's own record, public profile, country pages (behind a switch)           |
-| **Guess the Bean**                  | Live (Community tool) | `src/community/guess-the-bean/`, plus an Android widget in `android/`                    |
-| **Competition Timer**               | Live (Community tool) | `src/tools/timer/`: no auth, no Supabase                                                 |
-| **Brew Planner**                    | Live (Community tool) | `src/tools/brew-planner/`: batch-brew run-sheet, no auth, no Supabase                    |
-| **Random Selector**                 | Live (Community tool) | `src/tools/random-selector/`: split-flap draw tool, no auth, no Supabase                 |
-| **Throwdown Bracket Planner**       | Live (Community tool) | `src/community/throwdown-planner/`: plan a bracket before the event, no auth             |
-| Marketing & trust pages             | Live                  | `src/marketing/`: landing, Tour, Pricing, About, Contact, Privacy, Terms, Neutrality     |
-| Operator console                    | Live, unlinked        | `src/admin/`: MFA-gated, audited organisation provisioning and the Seduh ID review queue |
-| Behind the Seduh                    | Live                  | `/bts/`: the public build log, kept current each release                                 |
+| Surface                             | Status                | Where                                                                                                       |
+| ----------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Cup Taster**                      | Live                  | `src/formats/cup-taster/`: roster to champion, timing, scoring, live surfaces                               |
+| **BTC** (Barista Team Championship) | Live (2026-09-23)     | `src/formats/btc/`: setup, matches, standings, bracket                                                      |
+| **Throwdown**                       | Live                  | `src/formats/throwdown/`: 1v1 knockout, judges' votes, redemption round, bracket plan                       |
+| Liga Seduh                          | Planned, not started  | `src/formats/liga-seduh/`                                                                                   |
+| **Seduh ID**                        | Live                  | `/id/`: a person's own record, public profile, country pages (behind a switch)                              |
+| **Guess the Bean**                  | Live (Community tool) | `src/community/guess-the-bean/`, plus an Android widget in `android/`                                       |
+| **Competition Timer**               | Live (Community tool) | `src/tools/timer/`: no auth, no Supabase                                                                    |
+| **Brew Planner**                    | Live (Community tool) | `src/tools/brew-planner/`: batch-brew run-sheet, no auth, no Supabase                                       |
+| **Random Selector**                 | Live (Community tool) | `src/tools/random-selector/`: split-flap draw tool, no auth, no Supabase                                    |
+| **Throwdown Bracket Planner**       | Live (Community tool) | `src/community/throwdown-planner/`: plan a bracket before the event, no auth                                |
+| Marketing & trust pages             | Live                  | `src/marketing/`: landing, Tour, Pricing, About, Contact, Privacy, Terms, Neutrality                        |
+| **Competitor registration**         | Live                  | `src/core/registration*.js`: a public form, organiser setup and list, seed to roster, CSV                   |
+| Operator console                    | Live, unlinked        | `src/admin/`: the Admin World console, MFA-gated: overview, organisations, plans, audit log, Seduh ID queue |
+| Behind the Seduh                    | Live                  | `/bts/`: the public build log, kept current each release                                                    |
 
 Many organisations share one database, each seeing only its own data (tenancy is enforced in the
 database, not the app). Every format shares the format-agnostic modules in `src/core/`, including ranking,
@@ -35,23 +36,23 @@ append-only scoring record.
 
 ### Public routes
 
-| Path                                                           | Page                                                        |
-| -------------------------------------------------------------- | ----------------------------------------------------------- |
-| `/`                                                            | Marketing landing page                                      |
-| `/app/`                                                        | Organiser console (sign-in required) and `#/live/*` viewers |
-| `/tour/`                                                       | Public format tour                                          |
-| `/results/`                                                    | Public results archive                                      |
-| `/id/`                                                         | Seduh ID: person pages, `/id/me/` and country pages         |
-| `/bts/`                                                        | Behind the Seduh, the build log                             |
-| `/admin/`                                                      | Operator console (not linked; MFA and an access gate)       |
-| `/community/`                                                  | Community hub                                               |
-| `/tools/timer/`                                                | Competition Timer                                           |
-| `/tools/brew-planner/`                                         | Brew Planner (batch-brew run-sheet and Cambro cheat sheet)  |
-| `/tools/random-selector/`                                      | Random Selector (split-flap draw tool)                      |
-| `/tools/throwdown-planner/`                                    | Throwdown Bracket Planner                                   |
-| `/guess-the-bean/`                                             | Guess the Bean (plus `play/` and `display/`)                |
-| `/pricing/`                                                    | Pricing and plans                                           |
-| `/about/`, `/contact/`, `/privacy/`, `/terms/`, `/neutrality/` | Trust pages                                                 |
+| Path                                                           | Page                                                                                            |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/`                                                            | Marketing landing page                                                                          |
+| `/app/`                                                        | Organiser console (sign-in required), `#/live/*` viewers and the `#/register/*` competitor form |
+| `/tour/`                                                       | Public format tour                                                                              |
+| `/results/`                                                    | Public results archive                                                                          |
+| `/id/`                                                         | Seduh ID: person pages, `/id/me/` and country pages                                             |
+| `/bts/`                                                        | Behind the Seduh, the build log                                                                 |
+| `/admin/`                                                      | Operator console (not linked; MFA and an access gate)                                           |
+| `/community/`                                                  | Community hub                                                                                   |
+| `/tools/timer/`                                                | Competition Timer                                                                               |
+| `/tools/brew-planner/`                                         | Brew Planner (batch-brew run-sheet and Cambro cheat sheet)                                      |
+| `/tools/random-selector/`                                      | Random Selector (split-flap draw tool)                                                          |
+| `/tools/throwdown-planner/`                                    | Throwdown Bracket Planner                                                                       |
+| `/guess-the-bean/`                                             | Guess the Bean (plus `play/` and `display/`)                                                    |
+| `/pricing/`                                                    | Pricing and plans                                                                               |
+| `/about/`, `/contact/`, `/privacy/`, `/terms/`, `/neutrality/` | Trust pages                                                                                     |
 
 ## Design system
 
@@ -68,7 +69,8 @@ Vite with vanilla ES modules (no framework), and Supabase for Postgres, Auth, Re
 and Storage. Every table sits behind RLS, and schema changes go through forward-only
 migrations. The project uses ESLint (with four custom rules in `eslint-rules/`) and
 Prettier, Vitest for unit tests, pgTAP for database tests, and Playwright for end-to-end
-tests. Three Supabase Edge Functions (`team-accounts`, `admin-accounts`, `seduh-claim`) live in
+tests. Six Supabase Edge Functions (`team-accounts`, `admin-accounts`, `seduh-claim`, `registration-submit`,
+`registration-email`, `branding-promote`) live in
 `supabase/functions/`. Cloudflare Workers with Static Assets deploys automatically on
 every merge to `main`.
 
