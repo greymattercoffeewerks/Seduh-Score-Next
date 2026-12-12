@@ -383,6 +383,86 @@ describe('the splash', () => {
     }
   }
 
+  describe('with an event banner', () => {
+    const L = 'https://x.supabase.co/l.webp';
+    const P = 'https://x.supabase.co/p.webp';
+    const withBanners = {
+      displayName: 'Brew Lab',
+      banners: { landscapeUrl: L, portraitUrl: P, alt: 'Night' },
+    };
+    const size = (width, height) => {
+      Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: height, configurable: true });
+    };
+    afterEach(() => size(1024, 768));
+
+    it('draws the landscape banner behind a wide screen, over a scrim, and still credits exactly once', async () => {
+      size(1920, 1080);
+      const { root } = await mountSplash(withBanners, EVENTS[1].event);
+      const image = root.querySelector('.splash-banner-host img');
+      expect(image.getAttribute('src')).toBe(L);
+      expect(root.querySelector('.splash-banner-scrim')).not.toBeNull();
+      expect(root.querySelector('.splash-banner-host').getAttribute('aria-hidden')).toBe('true');
+      expect(root.classList.contains('splash-has-banner')).toBe(true);
+      expectCredited(root, 'banner');
+    });
+
+    it('takes the portrait banner on a tall screen, and none when that shape is missing', async () => {
+      size(1080, 1920);
+      const { root } = await mountSplash(withBanners, EVENTS[1].event);
+      expect(root.querySelector('.splash-banner-host img').getAttribute('src')).toBe(P);
+      const alone = await mountSplash(
+        { displayName: 'Brew Lab', banners: { landscapeUrl: L } },
+        EVENTS[1].event,
+      );
+      expect(alone.root.querySelector('.splash-banner-host img')).toBeNull();
+      expect(alone.root.classList.contains('splash-has-banner')).toBe(false);
+    });
+
+    it('a late banner appears and a cleared brand removes it; a picture that fails leaves the plain splash', async () => {
+      size(1920, 1080);
+      const { root, handle } = await mountSplash({ displayName: 'Brew Lab' }, EVENTS[1].event);
+      expect(root.querySelector('.splash-banner-host img')).toBeNull();
+      handle.setBrand(withBanners);
+      const image = root.querySelector('.splash-banner-host img');
+      expect(image).not.toBeNull();
+      image.dispatchEvent(new Event('error'));
+      expect(root.querySelector('.splash-banner-host img')).toBeNull();
+      expect(root.classList.contains('splash-has-banner')).toBe(false);
+      handle.setBrand(withBanners);
+      handle.setBrand(null);
+      expect(root.querySelector('.splash-banner-host img')).toBeNull();
+    });
+
+    it('a screen turned the other way gets the other banner, and a late failure of an older picture keeps the newer one', async () => {
+      size(1920, 1080);
+      const { root, handle } = await mountSplash(withBanners, EVENTS[1].event);
+      const first = root.querySelector('.splash-banner-host img');
+      size(1080, 1920);
+      window.dispatchEvent(new Event('resize'));
+      const second = root.querySelector('.splash-banner-host img');
+      expect(second.getAttribute('src')).toBe(P);
+      first.dispatchEvent(new Event('error'));
+      expect(root.querySelector('.splash-banner-host img')).toBe(second);
+      expect(root.classList.contains('splash-has-banner')).toBe(true);
+      handle.unmount();
+      size(1920, 1080);
+      window.dispatchEvent(new Event('resize'));
+      expect(root.querySelector('.splash-banner-host')).toBeNull();
+    });
+
+    it('hides the glow over a banner (it would sit above the scrim and lower the contrast of the lines)', () => {
+      const css = readFileSync(join(process.cwd(), 'src/core/splashScreen.css'), 'utf8');
+      expect(css).toMatch(/\.splash-has-banner \.splash-glow-drift\s*\{\s*display:\s*none/);
+    });
+
+    it('an unbranded splash never has a banner', async () => {
+      size(1920, 1080);
+      const { root } = await mountSplash(null, EVENTS[1].event);
+      expect(root.querySelector('.splash-banner-host img')).toBeNull();
+    });
+  });
+
   it('keeps the credit visible on a test event, where the pill is hidden and the D9 banner speaks', async () => {
     const { root } = await mountSplash({ displayName: 'Brew Lab' }, EVENTS[2].event);
     expect(root.querySelector('.splash-badge-host').hidden).toBe(true);

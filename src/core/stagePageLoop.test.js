@@ -224,3 +224,81 @@ describe('createStagePageLoop: rank motion', () => {
     loop.destroy();
   });
 });
+
+describe('the event banner page (BRANDING-SPEC D-BR3)', () => {
+  const URL_L = 'https://x.supabase.co/l.webp';
+  function bannerSource(initial = null) {
+    let current = initial;
+    const listeners = new Set();
+    return {
+      current: () => current,
+      subscribe: (cb) => {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      },
+      set(next) {
+        current = next;
+        for (const cb of listeners) cb();
+      },
+      count: () => listeners.size,
+    };
+  }
+
+  it('adds the banner as the last page, with an empty footer and no ring of its own for one page', () => {
+    const source = bannerSource({ url: URL_L, alt: 'Night' });
+    const { frame, loop } = setup({ banner: source });
+    loop.show([page('Up next'), page('Standings')]);
+    vi.advanceTimersByTime(20_000);
+    const image = frame.main.querySelector('img.stage-banner-image');
+    expect(image.getAttribute('src')).toBe(URL_L);
+    expect(image.getAttribute('alt')).toBe('Night');
+    expect(frame.footerStart.textContent).toBe('');
+    vi.advanceTimersByTime(10_000);
+    expect(frame.main.textContent).toBe('body of Up next');
+    loop.destroy();
+  });
+
+  it('adds nothing without a banner, and nothing to a loop that has no pages (the display is not idle)', () => {
+    const none = setup({ banner: bannerSource(null) });
+    none.loop.show([page('A'), page('B')]);
+    vi.advanceTimersByTime(10_000);
+    vi.advanceTimersByTime(10_000);
+    expect(none.frame.main.querySelector('img')).toBeNull();
+    none.loop.destroy();
+    const empty = setup({ banner: bannerSource({ url: URL_L, alt: '' }) });
+    empty.loop.show([]);
+    expect(empty.frame.main.childElementCount).toBe(0);
+    empty.loop.destroy();
+  });
+
+  it('starts again on the same pages, with the banner, when one arrives while the loop runs, and without it when it is cleared', () => {
+    const source = bannerSource(null);
+    const { frame, loop } = setup({ banner: source });
+    loop.show([page('A')]);
+    expect(frame.footerEnd.querySelector('svg')).toBeNull();
+    source.set({ url: URL_L, alt: '' });
+    expect(frame.main.textContent).toBe('body of A');
+    expect(frame.footerEnd.querySelector('svg')).not.toBeNull();
+    vi.advanceTimersByTime(10_000);
+    expect(frame.main.querySelector('img')).not.toBeNull();
+    source.set(null);
+    expect(frame.main.textContent).toBe('body of A');
+    expect(frame.footerEnd.querySelector('svg')).toBeNull();
+    loop.destroy();
+    expect(source.count()).toBe(0);
+  });
+
+  it('a picture that will not load is dropped from the rotation: no blank page, and it is not offered again', () => {
+    const { frame, loop } = setup({ banner: bannerSource({ url: URL_L, alt: '' }) });
+    loop.show([page('A')]);
+    vi.advanceTimersByTime(10_000);
+    frame.main.querySelector('img').dispatchEvent(new Event('error'));
+    expect(frame.main.textContent).toBe('body of A');
+    expect(frame.footerEnd.querySelector('svg')).toBeNull();
+    vi.advanceTimersByTime(60_000);
+    expect(frame.main.querySelector('img')).toBeNull();
+    loop.show([page('A')]);
+    expect(frame.footerEnd.querySelector('svg')).toBeNull();
+    loop.destroy();
+  });
+});

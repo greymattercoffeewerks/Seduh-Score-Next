@@ -150,3 +150,21 @@
   color: var(--color-text-secondary);
   font-size: max(1rem, calc(4.89 * var(--stage-fit)));
 }
+
+/* The organiser's event banner as a page of an idle loop (core/stagePageLoop.js): the picture fills the area. */
+.stage-banner-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.stage-banner-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: var(--border-hairline) solid var(--color-border);
+}
+
+.stage-banner-image[hidden] {
+  display: none;
+}

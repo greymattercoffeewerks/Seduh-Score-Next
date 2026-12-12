@@ -20,7 +20,7 @@ import { getSupabase } from './supabaseClient.js';
 import { el, brandMark } from './dom.js';
 import { findLatestEventForOrg } from './events.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';
-import { applyBrandColors, normaliseBrand, renderBrandIdentity } from './brandSlot.js';
+import { applyBrandColors, normaliseBrand, pickBanner, renderBrandIdentity } from './brandSlot.js';
 import { poweredByText, renderPoweredBy } from './poweredBy.js';
 
 const APP_NAME = 'Seduh Score';
@@ -135,7 +135,14 @@ export function mountSplashScreen(
   // The one list both append and unmount() use, so a node added here can't
   // be forgotten there and leak into the shared root.
   const extraHost = el('div', { className: 'splash-extra-host' });
-  const ownNodes = [glowDrift, content, badgeHost, testBannerHost, extraHost];
+  // The organiser's event banner, full-bleed BEHIND everything (BRANDING-SPEC 3.2): the picture and a scrim, so the text
+  // over it is never set straight on a picture (4.4). Empty, and so absent, unless a branded event has a banner of this
+  // screen's shape.
+  const bannerHost = el('div', {
+    className: 'splash-banner-host',
+    attrs: { 'aria-hidden': 'true' },
+  });
+  const ownNodes = [bannerHost, glowDrift, content, badgeHost, testBannerHost, extraHost];
   root.append(...ownNodes);
 
   // ---- branding (see the comment above mountSplashScreen) ----
@@ -210,9 +217,40 @@ export function mountSplashScreen(
     } else {
       creditHost.remove();
     }
+    paintBanner();
     paintBadge();
   }
+
+  // The banner for this screen's shape (wider than tall: landscape, else portrait), or none. A picture that will not
+  // load removes itself and leaves the splash as it was. Its description is not read out: it is a backdrop, and the
+  // name above it is the screen's heading.
+  function paintBanner() {
+    const banner = brand
+      ? pickBanner(brand, { width: window.innerWidth, height: window.innerHeight })
+      : null;
+    if (!banner) {
+      bannerHost.replaceChildren();
+      root.classList.remove('splash-has-banner');
+      return;
+    }
+    if (bannerHost.firstChild?.getAttribute?.('src') === banner.url) return;
+    const image = el('img', {
+      className: 'splash-banner-image',
+      attrs: { src: banner.url, alt: '', decoding: 'async', referrerpolicy: 'no-referrer' },
+    });
+    image.addEventListener('error', () => {
+      // Only if this is still the picture on show: a late failure of an older one must not take a newer one away.
+      if (bannerHost.firstChild !== image) return;
+      bannerHost.replaceChildren();
+      root.classList.remove('splash-has-banner');
+    });
+    bannerHost.replaceChildren(image, el('div', { className: 'splash-banner-scrim' }));
+    root.classList.add('splash-has-banner');
+  }
   if (brand) paintBrand();
+  // A screen turned the other way gets the other banner. Removed with the screen.
+  const onResize = () => paintBanner();
+  window.addEventListener('resize', onResize);
 
   loadEvent(orgId, client)
     .then((event) => {
@@ -273,6 +311,8 @@ export function mountSplashScreen(
       // audience routes share one root, so `root.innerHTML = ''` here wiped
       // whichever screen had just been mounted into it.
       unmounted = true;
+      window.removeEventListener('resize', onResize);
+      root.classList.remove('splash-has-banner');
       for (const node of ownNodes) node.remove();
       creditHost.remove();
     },

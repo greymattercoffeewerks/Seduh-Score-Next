@@ -10,10 +10,38 @@ import { createPageRotator } from './pageRotator.js';
 import { createProgressRing } from './progressRing.js';
 import { mountFooterRing } from './stageDisplay.js';
 import { withRankMotion } from './rankMotion.js';
+import { el } from './dom.js';
 
-export function createStagePageLoop(frame, { dwellMs }) {
+// The organiser's event banner as one more page of the loop (BRANDING-SPEC 3.2, D-BR3). `banner` is the display's
+// banner source ({ current() -> { url, alt } | null, subscribe(callback) -> unsubscribe }, core/stageDisplay.js): when
+// it has a banner the loop gets a last page showing it, and when the banner arrives or changes the loop restarts on the
+// new set of pages. A loop only exists while the display is idle (between heats or matches), so a banner never covers a
+// live heat; with no banner, or no pages, nothing is added and the loop is exactly what it was.
+export function renderBannerPage(banner, onFailed = () => {}) {
+  const image = el('img', {
+    className: 'stage-banner-image',
+    attrs: {
+      src: banner.url,
+      alt: banner.alt || '',
+      decoding: 'async',
+      referrerpolicy: 'no-referrer',
+    },
+  });
+  // A picture that will not load must not leave a blank page in the rotation: the loop is told, forgets that banner
+  // and starts again without it (the page stays hidden meanwhile).
+  image.addEventListener('error', () => {
+    image.hidden = true;
+    onFailed();
+  });
+  return el('div', { className: 'stage-banner-page' }, [image]);
+}
+
+export function createStagePageLoop(frame, { dwellMs, banner = null }) {
   const ring = createProgressRing();
   let rotator = null;
+  const failedUrls = new Set(); // banners that would not load: never offered again by this loop
+  let last = null; // what was last shown: { pages, options }, to start again when the banner changes
+  let unsubscribe = null;
 
   function clear() {
     ring.stop();
@@ -22,9 +50,28 @@ export function createStagePageLoop(frame, { dwellMs }) {
     frame.footerEnd.replaceChildren();
   }
 
-  return {
+  const loop = {
     // No pages empties the frame (and stops the ring), so an old page is never left on screen.
-    show(pages, { footerFor = (page) => page.label, onPage } = {}) {
+    show(inputPages, options = {}) {
+      const { footerFor = (page) => page.label, onPage } = options;
+      last = { pages: inputPages, options };
+      const offered = inputPages.length > 0 ? (banner?.current?.() ?? null) : null;
+      const shownBanner = offered && !failedUrls.has(offered.url) ? offered : null;
+      const pages = shownBanner
+        ? [
+            ...inputPages,
+            {
+              kind: 'banner',
+              label: '',
+              render: () => [
+                renderBannerPage(shownBanner, () => {
+                  failedUrls.add(shownBanner.url);
+                  if (last) loop.show(last.pages, last.options);
+                }),
+              ],
+            },
+          ]
+        : inputPages;
       rotator?.stop();
       if (pages.length === 0) {
         rotator = null;
@@ -38,7 +85,7 @@ export function createStagePageLoop(frame, { dwellMs }) {
           const page = pages[index];
           onPage?.(page, index);
           withRankMotion(frame.main, () => frame.main.replaceChildren(...page.render()));
-          frame.footerStart.textContent = footerFor(page, index);
+          frame.footerStart.textContent = page.kind === 'banner' ? '' : footerFor(page, index);
           if (pages.length > 1) {
             mountFooterRing(frame, heldMs, { ring, startedAt });
           } else {
@@ -50,8 +97,16 @@ export function createStagePageLoop(frame, { dwellMs }) {
       rotator.start();
     },
     destroy() {
+      unsubscribe?.();
+      unsubscribe = null;
       rotator?.stop();
       ring.destroy();
     },
   };
+  // A banner that arrives or changes while the loop runs: start again on the same pages, with or without it.
+  unsubscribe =
+    banner?.subscribe?.(() => {
+      if (last) loop.show(last.pages, last.options);
+    }) ?? null;
+  return loop;
 }

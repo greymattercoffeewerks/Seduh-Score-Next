@@ -31,10 +31,10 @@ export function createLoopScreen({
     key,
     urgent,
     minDwellMs,
-    mount(host, payload) {
+    mount(host, payload, context) {
       const frame = renderScreenFrame();
       host.append(frame.el);
-      const loop = createStagePageLoop(frame, { dwellMs });
+      const loop = createStagePageLoop(frame, { dwellMs, banner: context?.banner });
       let signature = null;
       function update(next) {
         const nextSignature = signatureOf(next);

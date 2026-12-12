@@ -15,7 +15,7 @@ import { createScreenDirector } from './screenDirector.js';
 import { createMomentPlayer } from './momentPlayer.js';
 import { createProgressRing } from './progressRing.js';
 import { renderStageBand } from './stageBand.js';
-import { applyBrandColors, normaliseBrand } from './brandSlot.js';
+import { applyBrandColors, normaliseBrand, pickBanner } from './brandSlot.js';
 
 // Returns { el, main, footerStart, footerEnd }. Screens mount their own frame into the director's host.
 export function renderScreenFrame() {
@@ -87,8 +87,23 @@ export function createStageDisplay({
       lastBandKey = bandKey;
     }
   }
+  // The banner source a screen's idle loop draws from (core/stagePageLoop.js): the organiser's banner for this screen's
+  // shape, now, and a way to hear when it changes. Looked up from the brand each time, so it is never stale.
+  const bannerListeners = new Set();
+  const currentBanner = () =>
+    pickBanner(brand, { width: window.innerWidth, height: window.innerHeight });
+  const bannerContext = {
+    banner: {
+      current: currentBanner,
+      subscribe(callback) {
+        bannerListeners.add(callback);
+        return () => bannerListeners.delete(callback);
+      },
+    },
+  };
   const director = createScreenDirector({
     ...directorOptions,
+    context: bannerContext,
     host: screenHost,
     // The band follows what is on screen; a caller's own onShown is still told too.
     onShown(payload) {
@@ -117,9 +132,19 @@ export function createStageDisplay({
     // Changes or clears the brand. The band is rebuilt only if something it shows actually changed.
     setBrand(next) {
       if (destroyed) return;
+      const before = JSON.stringify(currentBanner());
       brand = normaliseBrand(next);
       applyBrandColors(root, brand, 'stage');
       if (shownPayload) showBand(shownPayload);
+      if (JSON.stringify(currentBanner()) !== before) {
+        for (const listener of [...bannerListeners]) {
+          try {
+            listener();
+          } catch (err) {
+            console.error('stageDisplay: a banner listener failed', err);
+          }
+        }
+      }
     },
     currentKey: () => director.currentKey(),
     destroy() {

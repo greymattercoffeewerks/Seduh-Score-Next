@@ -4,7 +4,7 @@
 // its own minimum dwell before replacing it, coalesces whatever arrives meanwhile into the latest wish, and
 // lets an `urgent` screen (a running countdown) through at once. Format-agnostic: a screen is any object
 //
-//   { key, minDwellMs?, urgent?, mount(host, payload) -> { update?(payload), destroy() } }
+//   { key, minDwellMs?, urgent?, mount(host, payload, context?) -> { update?(payload), destroy() } }
 //
 // and what makes a payload want which screen is the caller's business (see core/stageDisplay.js).
 // `onShown(payload)` (optional) reports the payload whose screen is actually on show — after a mount or an
@@ -25,6 +25,8 @@ export function createScreenDirector({
   setTimer = setTimeout,
   clearTimer = clearTimeout,
   onShown = () => {},
+  // Handed to every screen as the third argument of mount (the display's own services, e.g. the banner source).
+  context = undefined,
 }) {
   let current = null; // { screen, handle, shownAt }
   let pending = null; // { screen, payload }
@@ -44,7 +46,7 @@ export function createScreenDirector({
     // destroyed one (a later request for its key would otherwise update a dead handle).
     current = null;
     host.replaceChildren();
-    current = { screen, handle: screen.mount(host, payload), shownAt: now() };
+    current = { screen, handle: screen.mount(host, payload, context), shownAt: now() };
     onShown(payload);
   }
 
