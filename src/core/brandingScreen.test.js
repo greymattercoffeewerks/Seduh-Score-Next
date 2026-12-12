@@ -25,7 +25,12 @@ import {
   BrandingError,
 } from './brandingApi.js';
 import { reencodeLogo } from './brandingImage.js';
-import { mountBrandingScreen, validateKit, describeAccent } from './brandingScreen.js';
+import {
+  mountBrandingScreen,
+  validateKit,
+  describeAccent,
+  ACCENT_PRESETS,
+} from './brandingScreen.js';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const KIT = {
@@ -93,6 +98,31 @@ describe('the screen', () => {
     expect(
       root.querySelector('.branding-preview').style.getPropertyValue('--color-accent'),
     ).toBeTruthy();
+  });
+  it('offers the usual brand colours as buttons, which set the colour without the browser picker', async () => {
+    const root = await mount();
+    const swatches = [...root.querySelectorAll('.branding-swatch')];
+    expect(swatches.length).toBe(ACCENT_PRESETS.length);
+    for (const swatch of swatches) {
+      expect(swatch.type).toBe('button');
+      expect(swatch.getAttribute('aria-label')).toMatch(/, #[0-9a-f]{6}$/);
+    }
+    // the saved colour (#e91e63) is not a preset: none is pressed
+    expect(swatches.some((b) => b.getAttribute('aria-pressed') === 'true')).toBe(false);
+    const blue = swatches.find((b) => b.dataset.hex === '#1d4ed8');
+    blue.click();
+    expect(root.querySelector('#branding-hex').value).toBe('#1d4ed8');
+    expect(root.querySelector('#branding-color-picker').value).toBe('#1d4ed8');
+    expect(blue.getAttribute('aria-pressed')).toBe('true');
+    expect(
+      root.querySelector('.branding-preview').style.getPropertyValue('--color-accent'),
+    ).toBeTruthy();
+    // typing another code moves the pressed state off it
+    type(root.querySelector('#branding-hex'), '#dc2626');
+    expect(blue.getAttribute('aria-pressed')).toBe('false');
+    expect(swatches.find((b) => b.dataset.hex === '#dc2626').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
   });
   it('saves the whole kit, and says so', async () => {
     const root = await mount();
