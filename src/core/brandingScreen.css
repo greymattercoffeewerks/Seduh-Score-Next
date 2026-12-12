@@ -20,6 +20,35 @@
   flex: none;
 }
 
+.branding-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+/* 44px touch targets (a swatch is a button); the colour is the organiser's candidate, set from script as --swatch. */
+.branding-swatch {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: var(--swatch);
+  border: var(--border-hairline) solid var(--color-border-input);
+  cursor: pointer;
+  /* The colour IS the content: forced-colors must not replace it with the button face. */
+  forced-color-adjust: none;
+}
+
+.branding-swatch[aria-pressed='true'] {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.branding-swatch:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
 .branding-hex {
   max-width: 9rem;
 }

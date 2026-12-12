@@ -29,6 +29,12 @@ Reviews: security-reviewer (read only, Docker unavailable): clean. code-reviewer
 
 ---
 
+## Branding: one-tap accent colours (BR-F1 follow-up) · 2026-12-12
+
+Status: PR open into `dev`; not released. No migration, nothing to deploy.
+
+The owner pressed the colour square on the Branding screen on live 5.5.0 and nothing happened: it is the browser's own `<input type=color>`, which does not open on every browser or device. Eight suggested colours (teal, blue, violet, pink, red, orange, amber, green) are now buttons beside it (`aria-pressed`, 44px, named in words), and the hex code stays typeable; what the screens actually use is still decided by `brandColor.js`. Reviews: ui-accessibility-reviewer: 2 important (the swatch edge was under 3:1 on the card, so it uses the form-control border token; forced-colors would have turned the eight swatches into identical empty boxes, so they keep their colour with `forced-color-adjust: none`), 2 nits (pressed outline equals the focus ring; the preset hexes live in JS, as data), 1 pre-existing (the visible field label is aria-hidden for every `labeledField`). Not independently re-checked.
+
 ## Organiser branding: banners on the audience screens, and the logo address fix (BR-F1, part 3) · 2026-12-12
 
 Status: PR open into `dev`; not released. No migration, nothing to deploy.
@@ -979,23 +985,3 @@ The three screens on top of the 5.1.0 backend. **Public form** `#/register/<org>
 - **Reviews.** `code-reviewer`, one round: 0 Important, 2 Nits, both fixed. (1) `CONVENTIONS.md` and `schema-guardian` said to check `npx supabase migration list` before editing a migration; in v3 the bare command lists the shared LOCAL database, so it could answer "not pushed" for a migration that is in the cloud. Both now say to use the Supabase MCP's `list_migrations`. (2) `seed.sql`'s header named `db push --include-seed` as the risky form; v3's is `db push --remote --include-seed` / `db reset --remote`. The reviewer confirmed the `enabled` rename against the v3 binary: it is an alias of the old key, feeding the same `GOTRUE_EXTERNAL_EMAIL_ENABLED` / `_PHONE_ENABLED`.
 
 ---
-
-## BTC void cup · 4.18.0 · 2026-11-18
-
-**Status: merged and on `main`.** Code, tests and reviews are done; PR #508 into `dev` from `claude/btc-void-cup-e36afe`, on `main` (checked with `git log origin/main` on 2026-11-19). **The migration `20261125110000_btc_void_cup.sql` is in the cloud** (applied through the MCP on 2026-11-18, before the merge; checked 2026-11-19). It had to be there before the release: an old `confirm_btc_match` ignores the new `voided` key, so a void cup confirmed against the old database would have been stored as 0-3 with no error. The branch was renamed to `20261125110000` after merging `dev`, whose `20261125100000_seduh_discovery` took the earlier number. Owner rule, 2026-11-18.
-
-- **The rule.** One cup where both teams failed to submit, or both submitted the wrong cup, scores 0 tokens for BOTH teams. Per cup; the other cups score as normal. Token totals are still per team, the most-tokens +5, the fastest +2 and the signature +2 are decided as usual, and a level match follows the existing rules (no win bonus in a preliminary, a recorded tie-break in a knockout).
-- **Database.** `btc_cup_votes.voided` (not null, default false) with a check that a void cup holds `team1_tokens = 0`. Team 2's share is `case when voided then 0 else 3 - team1_tokens end` in `btc_cup_totals` (now with a trailing `voided`) and `btc_match_totals`. `btc_match_totals` and `btc_match_scores` gain trailing `cups_scored` and `cups_voided`. `btc_standings` counted a match as complete when tokens = cups x 3, which a void cup breaks; it now tests `cups_scored = cups`. `confirm_btc_match` (same signature and grants) accepts `"voided": true` per cup entry; a missing key means false, so drafts and queued operations from before still flush; a void entry with tokens is refused ("a void cup cannot hold tokens"). `app.log_score_change` logs `voided` (the only change to it); `018` classifies it logged.
-- **Client.** `draft.voids` (cup to true; a void cup's `votes` entry is 0); `team2Share` is the one JS derivation; `computeScores`, `buildConfirmParams`, `loadDraft` (old drafts load with no voids) and `loadConfirmedDraft` handle it. Scoring screen: a fifth full-width "Void (0–0)" button per cup, a "Void" tag, and a note under the totals. Cups CSV: a "Void cup" column after the token columns; a void cup is 0, 0, Yes and won by nobody. `cutData.js` and `matchList.js` read `cups_scored` instead of summing tokens.
-- **Not changed.** `get_scoring_record` (generic), `get_dispute_pack` (whole rows, so `voided` appears), `load_btc_demo` (writes `team1_tokens` only), the live payload, projector and phone (they show view totals, never per-cup tokens).
-- **Rollback.** Block in the migration header. Steps 1, 4, 5, 6, 7 run in `088`; steps 2 and 3 (restore the two functions verbatim) run by `supabase/tests/manual/btc-void-cup-rollback.sh`, run 2026-11-18: `log_has_voided=false`, `confirm_has_voided=false`, `column_gone=true`, grants `authenticated,postgres,service_role` as before. The rollback refuses while a void cup exists (it would silently become 0-3). `cups_scored` and `cups_voided` stay on the two views (views cannot drop columns), unused.
-- **Tests.** pgTAP `088_btc_void_cup.sql` (56): the check, V1-V4 (24/12 and 29/14; all-void level 2/0; final 0/48 and 4/53; semifinal 28/29 and 28/34), the standings, refusals, an old-shape payload, replay, logging, a non-member, and the rollback. The same V1-V4 numbers are pinned in `scoring.test.js`. JS tests for the preview, drafts, screen control, export, `cutData`, `matchList`. Full pgTAP, Vitest, lint, format and `check:docs` pass; 360px checked (no horizontal scroll, 44px button).
-- **Reviews.**
-  - `security-reviewer`: clean. `module-boundary-checker`: clean; Nit (export repeated team 2's rule) fixed with `team2Share`.
-  - `schema-guardian`: 0 Important; Nit (rollback step 5 wording not runnable as written) fixed.
-  - `scoring-auditor`: 0 Important; no reader still assumes 3 tokens per cup; V1-V4 recomputed by hand. Nits: `cutData` has no fallback for a row without `cups_scored` (kept: the view always returns it).
-  - `offline-sync-auditor`: 1 Important, confirmed: frontend before migration scores a void cup 0-3 silently. Not a code defect; handled as the deploy-order rule above (also in the PR). Old drafts and queued operations are unaffected. Nit (export read errors loudly on an old schema) same rule.
-  - `ui-accessibility-reviewer`: 1 Important, fixed: the Void button's accessible name lacked its visible "0–0" (label in name); now "Cup N, Void (0–0): ...". Nit (tag far from "Cup N") fixed.
-  - `test-auditor`: mutation-tested 10 mutations, all caught. 1 Important, fixed: rollback steps 2 and 3 had no run record (now the script above). Nits fixed: a precondition for the logged-insert check, an UPDATE-log assertion, the golden sample's void column asserted empty.
-  - `code-reviewer`: 0 Important; nits: announce text now uses `team2Share`; the token fallback in `hasCupScores` kept on purpose.
-  - Independent fresh-context check of the two Importants: not run; both were fixed or settled by re-reading the cited lines, and the fixes are one-line.
