@@ -139,7 +139,7 @@ export async function mountEventBannersScreen(
     if (event) {
       children.push(
         el('p', {
-          text: `Banners for ${event.name}. They show on this event's audience screens only.`,
+          text: `Banners for ${event.name}. They show on this event's venue screens, between heats or matches and on the splash screen, together with your organisation's Branding (a name or a logo, set by an owner). Without one, no banner shows.`,
         }),
       );
     }

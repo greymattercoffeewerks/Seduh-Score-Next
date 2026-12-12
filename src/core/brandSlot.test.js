@@ -5,6 +5,7 @@ import {
   MAX_DISPLAY_NAME,
   applyBrandColors,
   normaliseBrand,
+  pickBanner,
   renderBrandIdentity,
 } from './brandSlot.js';
 import { POWERED_BY_TEXT, renderPoweredBy, shouldShowPoweredBy } from './poweredBy.js';
@@ -417,5 +418,45 @@ describe('the stylesheet cannot hide, shrink or fade the credit', () => {
     for (const base of ['splashScreen.css', 'viewer-shell.css', 'stageDisplay.css']) {
       expect(at('brandSlot.css'), base).toBeGreaterThan(at(base));
     }
+  });
+});
+
+describe('event banners on a brand', () => {
+  const ID = { displayName: 'Brew Lab', logoUrl: null, accentHex: null };
+  const L = 'https://x.supabase.co/l.webp';
+  const P = 'https://x.supabase.co/p.webp';
+
+  it('keeps clean banner addresses with a cleaned description, and none at all as no key', () => {
+    const brand = normaliseBrand({
+      ...ID,
+      banners: { landscapeUrl: L, portraitUrl: P, alt: '  Night\n brew ' },
+    });
+    expect(brand.banners).toEqual({ landscapeUrl: L, portraitUrl: P, alt: 'Night brew' });
+    expect(
+      'banners' in
+        normaliseBrand({ ...ID, banners: { landscapeUrl: null, portraitUrl: 'javascript:x' } }),
+    ).toBe(false);
+    expect('banners' in normaliseBrand(ID)).toBe(false);
+  });
+
+  it('never makes a brand by itself: banners without a name or a logo are no brand', () => {
+    expect(normaliseBrand({ displayName: '', banners: { landscapeUrl: L } })).toBeNull();
+  });
+
+  it('refuses a banner whose address is an SVG, a GIF or a page', () => {
+    for (const bad of ['https://x.test/a.svg', 'https://x.test/a.gif', 'https://x.test/a.html']) {
+      expect('banners' in normaliseBrand({ ...ID, banners: { landscapeUrl: bad } })).toBe(false);
+    }
+  });
+
+  it('pickBanner takes the landscape banner for a wide screen, the portrait one for a tall one, never the other', () => {
+    const both = normaliseBrand({ ...ID, banners: { landscapeUrl: L, portraitUrl: P, alt: 'A' } });
+    expect(pickBanner(both, { width: 1920, height: 1080 })).toEqual({ url: L, alt: 'A' });
+    expect(pickBanner(both, { width: 1080, height: 1920 })).toEqual({ url: P, alt: 'A' });
+    expect(pickBanner(both, { width: 1000, height: 1000 })).toEqual({ url: L, alt: 'A' });
+    const onlyLandscape = normaliseBrand({ ...ID, banners: { landscapeUrl: L } });
+    expect(pickBanner(onlyLandscape, { width: 1080, height: 1920 })).toBeNull();
+    expect(pickBanner(null, { width: 1, height: 1 })).toBeNull();
+    expect(pickBanner(normaliseBrand(ID), { width: 1920, height: 1080 })).toBeNull();
   });
 });

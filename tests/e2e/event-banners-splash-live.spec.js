@@ -1,0 +1,140 @@
+import { test, expect as baseExpect } from '@playwright/test';
+import { createTenant, localStack } from './support/tenants.js';
+import { rpc, signInPassword } from './support/api.js';
+
+// BR-F1 part 3: a branded event's banner on the real splash screen, through the real public door. The organiser's
+// kit and an event banner are written through the real writer functions (a banner path is a real published object:
+// uploaded and checked by the real `branding-promote` function, as the Banners screen does). A wide screen gets the
+// landscape banner behind a scrim, a tall one the portrait banner; the credit stays; no banner, no change.
+
+const expect = baseExpect.configure({ timeout: 20000 });
+
+async function uploadBanner(tenant, token, eventId, kind) {
+  // a real, small, valid PNG of the right SHAPE: the function checks the shape (to 1%), size and bytes
+  const [width, height] = kind === 'banner_landscape' ? [640, 360] : [360, 640];
+  const { default: zlib } = await import('node:zlib');
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const out = Buffer.alloc(12 + data.length);
+    out.writeUInt32BE(data.length, 0);
+    out.write(type, 4, 'ascii');
+    data.copy(out, 8);
+    out.writeUInt32BE(crc(out.subarray(4, 8 + data.length)), 8 + data.length);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
+  const row = Buffer.alloc(1 + width * 3);
+  for (let x = 0; x < width; x += 1) row.set([230, 120, 60], 1 + x * 3);
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+  const path = `${tenant.orgId}/${crypto.randomUUID()}`;
+  const { api: base, anonKey: anon } = localStack();
+  const up = await fetch(`${base}/storage/v1/object/branding-incoming/${path}`, {
+    method: 'POST',
+    headers: { apikey: anon, authorization: `Bearer ${token}`, 'content-type': 'image/png' },
+    body: png,
+  });
+  if (!up.ok) throw new Error(`upload failed: ${up.status} ${await up.text()}`);
+  const promoted = await fetch(`${base}/functions/v1/branding-promote`, {
+    method: 'POST',
+    headers: {
+      apikey: anon,
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ orgId: tenant.orgId, kind, eventId, path }),
+  });
+  if (!promoted.ok) throw new Error(`promote failed: ${promoted.status} ${await promoted.text()}`);
+  return (await promoted.json()).path;
+}
+
+test.describe('the splash with an event banner (real app, real database, real function)', () => {
+  test('a wide screen shows the landscape banner behind the brand, a tall one the portrait banner', async ({
+    page,
+  }) => {
+    test.setTimeout(150000);
+    const tenant = await createTenant({ label: 'brf1c', live: false });
+    const event = await tenant.createEvent({ format: 'btc', name: 'Splash Night' });
+    const token = (await signInPassword(tenant)).token;
+    const landscape = await uploadBanner(tenant, token, event.id, 'banner_landscape');
+    const portrait = await uploadBanner(tenant, token, event.id, 'banner_portrait');
+    await rpc(
+      'org_set_branding',
+      {
+        p_org_id: tenant.orgId,
+        p_display_name: 'Splash Roasters',
+        p_accent_hex: '#e91e63',
+        p_logo_path: null,
+        p_logo_alt: null,
+      },
+      { token },
+    );
+    await rpc(
+      'event_set_banner',
+      {
+        p_event_id: event.id,
+        p_landscape_path: landscape,
+        p_portrait_path: portrait,
+        p_alt: 'Night',
+      },
+      { token },
+    );
+
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(`/app/#/live/${tenant.slug}/splash`);
+    const wide = page.locator('.splash-banner-host img');
+    await expect(wide).toHaveAttribute('src', new RegExp(`${landscape}$`));
+    await expect(page.locator('.splash-brand')).toContainText('Splash Roasters');
+    await expect(page.locator('.powered-by').first()).toBeVisible();
+    // the picture really loaded (the public bucket serves it)
+    await expect
+      .poll(() => wide.evaluate((img) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+    if (process.env.SPLASH_SHOT) await page.screenshot({ path: process.env.SPLASH_SHOT });
+
+    await page.setViewportSize({ width: 1080, height: 1920 });
+    await page.reload();
+    await expect(page.locator('.splash-banner-host img')).toHaveAttribute(
+      'src',
+      new RegExp(`${portrait}$`),
+    );
+  });
+
+  test('an event with no banner has none on the splash', async ({ page }) => {
+    const tenant = await createTenant({ label: 'brf1d', live: false });
+    await tenant.createEvent({ format: 'btc', name: 'Plain Night' });
+    const token = (await signInPassword(tenant)).token;
+    await rpc(
+      'org_set_branding',
+      {
+        p_org_id: tenant.orgId,
+        p_display_name: 'Plain Roasters',
+        p_accent_hex: null,
+        p_logo_path: null,
+        p_logo_alt: null,
+      },
+      { token },
+    );
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(`/app/#/live/${tenant.slug}/splash`);
+    await expect(page.locator('.splash-brand')).toContainText('Plain Roasters');
+    await expect(page.locator('.splash-banner-host img')).toHaveCount(0);
+  });
+});

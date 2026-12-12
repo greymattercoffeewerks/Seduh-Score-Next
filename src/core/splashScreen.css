@@ -305,3 +305,33 @@
     animation-delay: 0.45s;
   }
 }
+
+/* The organiser's event banner (BRANDING-SPEC 3.2), full-bleed behind the content with a scrim over it, so no text is
+   ever set straight on a picture. The scrim is the stage canvas at 90%: the picture is a backdrop, and the name and
+   the lines keep close to the contrast they have on the plain splash whatever the picture is. */
+.splash-banner-host {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.splash-banner-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.splash-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-canvas);
+  opacity: 0.9;
+}
+
+/* Over a banner the credit keeps its own solid backing, so it reads whatever the picture is (BRANDING-SPEC 4.4). */
+.splash-has-banner .splash-credit-host .powered-by {
+  background: var(--color-canvas);
+  padding: var(--space-2) var(--space-4);
+}
