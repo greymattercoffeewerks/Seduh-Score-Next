@@ -2,7 +2,7 @@
 -- (kept per logo), the Branding+ key, what the public door shows, the closed window, the promote question and the sweep.
 -- Cross-organisation access is in 040 (table) and 041 (functions).
 begin;
-select plan(34);
+select plan(36);
 
 create schema b110;
 grant usage on schema b110 to anon, authenticated;
@@ -76,7 +76,7 @@ select is((select string_agg(name, ',' order by position) from event_sponsors wh
 reset role;
 update event_sponsors set permission_at = now() - interval '3 days', permission_by = b110.u(1) where event_id = b110.u(101);
 set local role authenticated;
-set local request.jwt.claim.sub = '00000000-0000-0000-b110-000000000001';
+set local request.jwt.claim.sub = '00000000-0000-0000-b110-000000000002';
 select is(b110.try($$select public.event_set_sponsors(b110.u(101), jsonb_build_array(
   jsonb_build_object('name', 'Renamed', 'logo_path', b110.path(100, 'a')),
   jsonb_build_object('name', 'New', 'logo_path', b110.path(100, 'e'), 'permission', true)))$$), 'ok',
@@ -84,7 +84,7 @@ select is(b110.try($$select public.event_set_sponsors(b110.u(101), jsonb_build_a
 reset role;
 select results_eq(
   $$select name, permission_by, permission_at < now() - interval '2 days' from event_sponsors where event_id = b110.u(101) order by position$$,
-  $$values ('Renamed', b110.u(1), true), ('New', b110.u(1), false)$$,
+  $$values ('Renamed', b110.u(1), true), ('New', b110.u(2), false)$$,
   'the old logo kept who ticked and when; the new one records the saver');
 select results_eq($$select count(*)::int from event_sponsors where event_id = b110.u(101)$$, $$values (2)$$, 'the list was replaced, not added to');
 
@@ -133,6 +133,19 @@ select ok(not exists (select 1 from public.branding_orphans(1000) o where o.name
 delete from event_sponsors;
 select ok(exists (select 1 from public.branding_orphans(1000) o where o.name = b110.path(100, 'a')),
   'once no sponsor points at it, it is');
+
+-- ============ a closed Per-event window ============
+update app.entitlement_keys set enforced = false where key = 'audience_branding_plus';
+insert into event_sponsors (event_id, org_id, position, name, logo_path)
+  values (b110.u(102), b110.u(100), 1, 'Late', b110.path(100, 'f'));
+insert into entitlement_grants (org_id, event_id, tier, source, valid_from, valid_until)
+  values (b110.u(100), b110.u(102), 'per_event', 'manual', now() - interval '6 days', now() - interval '1 day');
+update app.entitlement_keys set enforced = true where key = 'event_window_lock';
+select is(b110.door(100, 102), null, 'window ended: the door answers nothing for the event');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-b110-000000000002';
+select is(b110.try($$select public.event_set_sponsors(b110.u(102), '[]'::jsonb)$$), 'P0001 event_closed', 'and its sponsors cannot be changed');
+reset role;
 
 select * from finish();
 rollback;

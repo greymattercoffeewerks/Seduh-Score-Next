@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Sponsor logos for events: Branding+ (BR-F2) · no version change yet · 2026-12-12
+
+Status: PR open into `dev`; not released. Migration `20261220100000_event_sponsors` is NOT in the cloud and the `branding-promote` function is NOT redeployed (both wait for the owner's word).
+
+An event can now list up to 12 sponsors, each a name and a logo. A new Sponsors section (every format) lets the organiser add a sponsor (the permission tick is required for every new logo), reorder, remove, remove all, and copy another event's list (a second tick, "these still allow it"). The key `audience_branding_plus` (Annual, unenforced until the owner flips it) gates adding and saving; clearing is always allowed. Every listed sponsor's logo is shown: a sponsors page in the projector's idle loop and a strip on the splash, each logo on a white plate, a logo that fails shows the name; phones show nothing. The anonymous door answers `sponsors` (name and logo address only, never who ticked). Not built: sponsors and the organiser logo on the printed results sheet (the published payload is frozen at publish time, so this needs a change to what publish stamps).
+
+Reviews: security-reviewer clean. schema-guardian: nits, fixed (two saves of one event now take an advisory lock; the rollback note names the grant row). code-reviewer: one Important (a copy landing while a logo uploads could pass 12 on screen), fixed with a re-check and a test, plus a duplicated constant, fixed. ui-accessibility-reviewer: three Important (focus lost when a move reached the end, labels not in the accessible name, inputs under 44px), fixed, plus the missing styles and a remembered file choice; one Nit left (a 12-logo render at 360px is unchecked by eye). test-auditor: one Important (the kept-tick test used the same person twice), fixed with a second member, plus size-rule and closed-window tests. module-boundary-checker clean.
+
+---
+
 ## Behind the Seduh brought up to 5.4.0, README current · no version change · 2026-12-11
 
 Status: PR open into `dev`; rides Release 5.4.0 (it is only live once a release reaches `main`).

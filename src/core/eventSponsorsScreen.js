@@ -14,6 +14,7 @@ import { getSupabase } from './supabaseClient.js';
 import { el, labeledField } from './dom.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';
 import { canAccess } from './entitlements.js';
+import { MAX_SPONSORS } from './brandSlot.js';
 import { findEvent, listEventsForOrg } from './events.js';
 import { reencodeLogo, BrandingImageError, ACCEPTED_TYPES } from './brandingImage.js';
 import {
@@ -24,7 +25,7 @@ import {
   describeBrandingError,
 } from './brandingApi.js';
 
-export const MAX_SPONSORS = 12;
+export { MAX_SPONSORS };
 export const MAX_SPONSOR_NAME = 60;
 const PUBLIC = 'branding';
 
@@ -55,7 +56,7 @@ export async function mountEventSponsorsScreen(
   let unmounted = false;
   let pickToken = 0;
   let adding = false;
-  let draft = { name: '', permission: false };
+  let draft = { name: '', permission: false, file: null };
   let copyFrom = '';
   let copyOk = false;
 
@@ -139,20 +140,26 @@ export async function mountEventSponsorsScreen(
     const note = row.permission
       ? 'Permission ticked. Save to record it.'
       : 'Permission is on record.';
-    const item = el('li', { className: 'sponsor-row', attrs: { id: `sponsor-row-${index}` } }, [
-      ...(logo ? [logo] : []),
-      el('div', { className: 'sponsor-row-text' }, [
-        el('strong', { text: row.name }),
-        el('span', { className: 'form-hint', text: note }),
-      ]),
-      el('div', { className: 'sponsor-row-actions' }, [
-        button('Move up', `sponsor-up-${index}`, () => move(index, -1), { disabled: index === 0 }),
-        button('Move down', `sponsor-down-${index}`, () => move(index, 1), {
-          disabled: index === rows.length - 1,
-        }),
-        button('Remove', `sponsor-remove-${index}`, () => removeRow(index)),
-      ]),
-    ]);
+    const item = el(
+      'li',
+      { className: 'sponsor-row', attrs: { id: `sponsor-row-${index}`, tabindex: '-1' } },
+      [
+        ...(logo ? [logo] : []),
+        el('div', { className: 'sponsor-row-text' }, [
+          el('strong', { text: row.name }),
+          el('span', { className: 'form-hint', text: note }),
+        ]),
+        el('div', { className: 'sponsor-row-actions' }, [
+          button('Move up', `sponsor-up-${index}`, () => move(index, -1), {
+            disabled: index === 0,
+          }),
+          button('Move down', `sponsor-down-${index}`, () => move(index, 1), {
+            disabled: index === rows.length - 1,
+          }),
+          button('Remove', `sponsor-remove-${index}`, () => removeRow(index)),
+        ]),
+      ],
+    );
     for (const control of item.querySelectorAll('button')) {
       control.setAttribute('aria-label', `${control.textContent} ${row.name}`);
     }
@@ -161,13 +168,12 @@ export async function mountEventSponsorsScreen(
 
   function addForm() {
     const nameInput = el('input', {
-      className: 'form-input',
+      className: 'field-input',
       attrs: {
         id: 'sponsor-name',
         type: 'text',
         maxlength: String(MAX_SPONSOR_NAME),
         autocomplete: 'off',
-        'aria-label': 'Sponsor name',
       },
     });
     nameInput.value = draft.name;
@@ -181,10 +187,23 @@ export async function mountEventSponsorsScreen(
         id: 'sponsor-file',
         type: 'file',
         accept: ACCEPTED_TYPES.join(','),
-        'aria-label': 'Sponsor logo',
+        'aria-label': 'Logo (PNG, JPEG or WebP)',
       },
     });
     file.disabled = busy || adding;
+    // A re-render builds a new picker; hand it the logo already chosen so the organiser does not pick it twice.
+    file.addEventListener('change', () => {
+      draft.file = file.files?.[0] ?? null;
+    });
+    if (draft.file) {
+      try {
+        const transfer = new DataTransfer();
+        transfer.items.add(draft.file);
+        file.files = transfer.files;
+      } catch {
+        draft.file = null;
+      }
+    }
     const full = rows.length >= MAX_SPONSORS;
     const addButton = button(
       adding ? 'Adding…' : 'Add sponsor',
@@ -194,6 +213,7 @@ export async function mountEventSponsorsScreen(
         disabled: full || adding,
       },
     );
+    if (full) addButton.setAttribute('aria-describedby', 'sponsor-full-hint');
     return el('fieldset', { className: 'form-fieldset', attrs: { id: 'sponsor-add-form' } }, [
       el('legend', { text: 'Add a sponsor' }),
       labeledField('Sponsor name', nameInput),
@@ -207,7 +227,13 @@ export async function mountEventSponsorsScreen(
         },
       ),
       ...(full
-        ? [el('p', { className: 'form-hint', text: `The most you can list is ${MAX_SPONSORS}.` })]
+        ? [
+            el('p', {
+              className: 'form-hint',
+              text: `The most you can list is ${MAX_SPONSORS}.`,
+              attrs: { id: 'sponsor-full-hint' },
+            }),
+          ]
         : []),
       addButton,
     ]);
@@ -218,8 +244,8 @@ export async function mountEventSponsorsScreen(
     const select = el(
       'select',
       {
-        className: 'form-input',
-        attrs: { id: 'sponsor-copy-from', 'aria-label': 'Copy sponsors from' },
+        className: 'field-input',
+        attrs: { id: 'sponsor-copy-from', 'aria-label': 'Event to copy sponsors from' },
       },
       [
         el('option', { text: 'Choose an event', attrs: { value: '' } }),
@@ -316,6 +342,13 @@ export async function mountEventSponsorsScreen(
     [rows[index], rows[target]] = [rows[target], rows[index]];
     message = null;
     render(`sponsor-${delta < 0 ? 'up' : 'down'}-${target}`);
+    // The control just used may now be dimmed (the row reached an end); keep focus in the row, never on the page.
+    if (root.ownerDocument.activeElement === root.ownerDocument.body) {
+      (
+        root.querySelector(`#sponsor-${delta < 0 ? 'down' : 'up'}-${target}:not(:disabled)`) ??
+        root.querySelector(`#sponsor-row-${target}`)
+      )?.focus();
+    }
   }
 
   function removeRow(index) {
@@ -354,8 +387,18 @@ export async function mountEventSponsorsScreen(
         DEFAULT_LOAD_TIMEOUT_MS,
       );
       if (gone() || token !== pickToken) return;
+      // The limit is checked again here: a copy may have filled the list while the logo was on its way.
+      if (rows.length >= MAX_SPONSORS) {
+        adding = false;
+        message = {
+          text: `The list is full (the most is ${MAX_SPONSORS}). The logo was not added.`,
+          tone: 'error',
+        };
+        render('sponsors-status');
+        return;
+      }
       rows.push({ name: draft.name.trim(), path, url: publicUrl(path), permission: true });
-      draft = { name: '', permission: false };
+      draft = { name: '', permission: false, file: null };
       adding = false;
       message = { text: 'Added to the list. Save to keep it.', tone: 'success' };
       render('sponsors-status');
@@ -376,7 +419,7 @@ export async function mountEventSponsorsScreen(
   }
 
   async function handleCopy() {
-    if (busy) return;
+    if (busy || adding) return;
     if (!copyFrom) {
       message = { text: 'Choose the event to copy from.', tone: 'error' };
       render('sponsors-status');

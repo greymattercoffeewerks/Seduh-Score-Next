@@ -20,6 +20,7 @@
 --   drop function if exists public.event_clear_sponsors(uuid);
 --   drop function if exists public.event_set_sponsors(uuid, jsonb);
 --   drop table if exists public.event_sponsors;
+--   -- first delete any row that references the key (an override or grant of it), or the next line fails on its foreign key
 --   delete from app.entitlement_keys where key = 'audience_branding_plus';
 
 -- ============ the entitlement key ============
@@ -107,6 +108,8 @@ declare
   v_old     jsonb;
   v_pos     integer := 0;
 begin
+  -- two saves of one event run one after the other (both would otherwise delete first and insert the same positions)
+  perform pg_advisory_xact_lock(hashtextextended('event_sponsors/' || p_event_id::text, 0));
   if not app.has_entitlement(v_org, 'audience_branding_plus', p_event_id) then
     raise exception 'event_set_sponsors: this plan does not include sponsor logos'
       using errcode = 'P0001', hint = 'branding_not_allowed';

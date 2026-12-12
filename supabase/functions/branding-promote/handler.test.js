@@ -148,6 +148,18 @@ describe('branding-promote', () => {
     ['a JPEG labelled PNG', logo, { bytes: jpeg(10, 10) }, 'not_an_image'],
     ['a logo over 500 KB', logo, { bytes: png(10, 10, { pad: 500 * 1024 }) }, 'too_large'],
     ['a logo wider than 512', logo, { bytes: png(513, 100) }, 'bad_dimensions'],
+    [
+      'a sponsor logo wider than 512',
+      { orgId: ORG, kind: 'sponsor_logo', eventId: EVENT, path: PATH },
+      { bytes: png(513, 100) },
+      'bad_dimensions',
+    ],
+    [
+      'a sponsor logo over 500 KB',
+      { orgId: ORG, kind: 'sponsor_logo', eventId: EVENT, path: PATH },
+      { bytes: png(10, 10, { pad: 500 * 1024 }) },
+      'too_large',
+    ],
     ['a logo taller than 512', logo, { bytes: png(100, 513) }, 'bad_dimensions'],
     [
       'a banner of the right shape but too big',

@@ -150,6 +150,35 @@ describe('the event sponsors screen', () => {
     expect(reencodeLogo).not.toHaveBeenCalled();
   });
 
+  it('keeps focus in the row when a move reaches the end of the list', async () => {
+    const { root } = await mount();
+    root.querySelector('#sponsor-down-0').focus();
+    click(root, '#sponsor-down-0');
+    const active = document.activeElement;
+    expect(active).not.toBe(document.body);
+    expect(root.querySelector('#sponsor-row-1').contains(active)).toBe(true);
+  });
+
+  it('never ends with more than twelve when a copy lands while a logo is on its way', async () => {
+    loadEventSponsors.mockImplementation(async (id) =>
+      id === 'e1'
+        ? Array.from({ length: 11 }, (_, n) => ({ ...ACME, name: `S${n}`, path: `o1/${n}.png` }))
+        : [{ ...ACME, name: 'Zed', path: 'o1/zed.png' }],
+    );
+    let finishUpload;
+    reencodeLogo.mockResolvedValue(new Blob(['b'], { type: 'image/webp' }));
+    uploadImage.mockImplementation(() => new Promise((resolve) => (finishUpload = resolve)));
+    const { root } = await mount();
+    fill(root);
+    click(root, '#sponsor-add');
+    await flush();
+    click(root, '#sponsor-copy');
+    await flush();
+    finishUpload('o1/new.webp');
+    await flush();
+    expect(root.querySelectorAll('.sponsor-row').length).toBeLessThanOrEqual(12);
+  });
+
   it('stops at twelve sponsors', async () => {
     loadEventSponsors.mockResolvedValue(
       Array.from({ length: 12 }, (_, n) => ({ ...ACME, name: `S${n}`, path: `o1/${n}.png` })),
