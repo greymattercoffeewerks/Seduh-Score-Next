@@ -439,6 +439,84 @@ describe('buildResultsSheet', () => {
   });
 });
 
+describe('the organiser logo and the sponsors on the printed sheet (BR-F3)', () => {
+  const BASE = '/storage/v1/object/public/branding/';
+  const ORG = '00000000-0000-0000-0000-0000000000a0';
+  const hash = (c) => `${c.repeat(64)}.png`;
+  const client = { supabaseUrl: 'https://x.supabase.co' };
+  const stamped = {
+    org_name: 'Alpha Coffee',
+    org_logo_url: `${BASE}${ORG}/${hash('a')}`,
+    org_logo_alt: 'Alpha roasters',
+    org_sponsors: [
+      { name: 'First', logo_url: `${BASE}${ORG}/${hash('b')}` },
+      { name: 'Second', logo_url: `${BASE}${ORG}/${hash('c')}` },
+    ],
+  };
+
+  it('draws the logo above the kicker and every sponsor in the footer, in order, from the bucket', () => {
+    const sheet = buildResultsSheet(payload(stamped), { client });
+    const logo = sheet.querySelector('.results-sheet-org-logo');
+    expect(logo.getAttribute('src')).toBe(`https://x.supabase.co${BASE}${ORG}/${hash('a')}`);
+    expect(logo.getAttribute('alt')).toBe('Alpha roasters');
+    expect(logo.nextElementSibling.className).toBe('results-sheet-kicker');
+    const logos = [...sheet.querySelectorAll('.results-sheet-sponsor-logo')];
+    expect(logos.map((image) => image.getAttribute('alt'))).toEqual(['First', 'Second']);
+    expect(logos[0].getAttribute('src')).toBe(`https://x.supabase.co${BASE}${ORG}/${hash('b')}`);
+    expect(sheet.querySelector('.results-sheet-sponsors h2').textContent).toBe('Our sponsors');
+    // the footer comes after the table and the notes
+    expect(
+      sheet
+        .querySelector('.results-sheet-published')
+        .compareDocumentPosition(sheet.querySelector('.results-sheet-sponsors')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('prints nothing extra for a row published before the stamp existed', () => {
+    const sheet = buildResultsSheet(payload({ org_name: 'Alpha Coffee' }), { client });
+    expect(sheet.querySelector('.results-sheet-org-logo')).toBeNull();
+    expect(sheet.querySelector('.results-sheet-sponsors')).toBeNull();
+  });
+
+  it('refuses an address that is not the bucket’s own, and drops only the bad sponsors', () => {
+    const sheet = buildResultsSheet(
+      payload({
+        ...stamped,
+        org_logo_url: 'https://evil.example/x.png',
+        org_sponsors: [
+          { name: 'Planted', logo_url: 'javascript:alert(1)' },
+          { name: 'Real', logo_url: `${BASE}${ORG}/${hash('b')}` },
+        ],
+      }),
+      { client },
+    );
+    expect(sheet.querySelector('.results-sheet-org-logo')).toBeNull();
+    expect([...sheet.querySelectorAll('.results-sheet-sponsor-logo')].map((i) => i.alt)).toEqual([
+      'Real',
+    ]);
+  });
+
+  it('survives a payload whose stamp is the wrong shape', () => {
+    for (const bad of [null, 'x', 7, {}, [1, 2, 3], [null]]) {
+      expect(() =>
+        buildResultsSheet(payload({ org_name: 'A', org_sponsors: bad, org_logo_url: bad }), {
+          client,
+        }),
+      ).not.toThrow();
+    }
+  });
+
+  it('a logo that fails removes itself, and a sponsor whose logo fails shows its name', () => {
+    const sheet = buildResultsSheet(payload(stamped), { client });
+    sheet.querySelector('.results-sheet-org-logo').dispatchEvent(new Event('error'));
+    expect(sheet.querySelector('.results-sheet-org-logo')).toBeNull();
+    sheet.querySelector('.results-sheet-sponsor-logo').dispatchEvent(new Event('error'));
+    expect(sheet.querySelectorAll('.results-sheet-sponsor')).toHaveLength(2);
+    expect(sheet.querySelector('.results-sheet-sponsor-name').textContent).toBe('First');
+  });
+});
+
 describe('syncScrollHint', () => {
   // jsdom does no layout, so a table's width is stated outright.
   function sized(sheet, { scrollWidth, clientWidth }) {

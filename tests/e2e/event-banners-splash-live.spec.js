@@ -12,7 +12,11 @@ const expect = baseExpect.configure({ timeout: 20000 });
 async function uploadBanner(tenant, token, eventId, kind) {
   // a real, small, valid PNG of the right SHAPE: the function checks the shape (to 1%), size and bytes
   const [width, height] =
-    kind === 'banner_landscape' ? [640, 360] : kind === 'sponsor_logo' ? [300, 150] : [360, 640];
+    kind === 'banner_landscape'
+      ? [640, 360]
+      : kind === 'sponsor_logo' || kind === 'logo'
+        ? [300, 150]
+        : [360, 640];
   const { default: zlib } = await import('node:zlib');
   const crcTable = Array.from({ length: 256 }, (_, n) => {
     let c = n;
@@ -181,5 +185,65 @@ test.describe('the splash with an event banner (real app, real database, real fu
       .poll(() => logos.nth(0).evaluate((img) => img.complete && img.naturalWidth > 0))
       .toBe(true);
     await expect(page.locator('.powered-by').first()).toBeVisible();
+  });
+
+  test('the printed results sheet shows the organiser logo above the title and every sponsor in the footer', async ({
+    page,
+  }) => {
+    test.setTimeout(150000);
+    const tenant = await createTenant({ label: 'brf3a', live: false });
+    const event = await tenant.createEvent({ format: 'btc', name: 'Sheet Night' });
+    const token = (await signInPassword(tenant)).token;
+    const orgLogo = await uploadBanner(tenant, token, event.id, 'logo');
+    const first = await uploadBanner(tenant, token, event.id, 'sponsor_logo');
+    const second = await uploadBanner(tenant, token, event.id, 'sponsor_logo');
+    await rpc(
+      'org_set_branding',
+      {
+        p_org_id: tenant.orgId,
+        p_display_name: 'Sheet Roasters',
+        p_accent_hex: null,
+        p_logo_path: orgLogo,
+        p_logo_alt: 'Sheet Roasters logo',
+      },
+      { token },
+    );
+    await rpc(
+      'event_set_sponsors',
+      {
+        p_event_id: event.id,
+        p_sponsors: [
+          { name: 'Acme Roasters', logo_path: first, permission: true },
+          { name: 'Beta Beans', logo_path: second, permission: true },
+        ],
+      },
+      { token },
+    );
+    await rpc(
+      'publish_event_results',
+      {
+        p_org_id: tenant.orgId,
+        p_event_id: event.id,
+        p_payload: {
+          format: 'cup_taster',
+          eventName: 'Sheet Night',
+          podium: [{ rank: 1, name: 'Champion', correct: 5, total: 6 }],
+        },
+      },
+      { token },
+    );
+    await page.goto(`/results/?sheet=${event.id}`);
+    const logo = page.locator('.results-sheet-org-logo');
+    await expect(logo).toHaveAttribute('src', new RegExp(`${orgLogo}$`));
+    await expect(logo).toHaveAttribute('alt', 'Sheet Roasters logo');
+    const sponsors = page.locator('.results-sheet-sponsor-logo');
+    await expect(sponsors).toHaveCount(2);
+    await expect(sponsors.nth(0)).toHaveAttribute('alt', 'Acme Roasters');
+    await expect(sponsors.nth(1)).toHaveAttribute('alt', 'Beta Beans');
+    for (const image of [logo, sponsors.nth(0), sponsors.nth(1)]) {
+      await expect
+        .poll(() => image.evaluate((img) => img.complete && img.naturalWidth > 0))
+        .toBe(true);
+    }
   });
 });

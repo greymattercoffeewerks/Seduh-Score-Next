@@ -443,6 +443,58 @@ body {
   color: var(--sheet-ink);
   font-family: var(--font-body);
 }
+/* The organiser's logo above the kicker (BR-F3). The sheet stays white ink, so a logo drawn for a light ground sits as it is. */
+.results-sheet-org-logo {
+  display: block;
+  max-width: min(60%, 12rem);
+  max-height: 4rem;
+  margin: 0 0 var(--space-3) 0;
+  object-fit: contain;
+  object-position: left center;
+}
+/* The sponsors, last on the sheet, each logo on its own plate; a row never splits across a printed page. */
+.results-sheet-sponsors {
+  margin-top: var(--space-5);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline) solid var(--sheet-rule);
+  break-inside: avoid;
+}
+.results-sheet-sponsors-title {
+  margin: 0 0 var(--space-2) 0;
+  color: var(--sheet-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+.results-sheet-sponsor-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.results-sheet-sponsor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-hairline) solid var(--sheet-rule);
+  background: var(--clr-white);
+}
+.results-sheet-sponsor-logo {
+  display: block;
+  height: 2.5rem;
+  max-width: min(40vw, 9rem);
+  object-fit: contain;
+}
+.results-sheet-sponsor-name {
+  color: var(--sheet-ink);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
 .results-sheet-kicker {
   margin: 0 0 var(--space-2) 0;
   color: var(--sheet-muted);

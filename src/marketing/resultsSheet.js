@@ -26,6 +26,8 @@ import { buildPublicHeader } from './publicHeader.js';
 import { formatDate, formatLabel, scoreCell } from './resultsScreen.js';
 import { COUNTRY_PAGES_PUBLIC, countryHubUrl } from '../core/countryPages.js';
 import { buildQrBlock } from '../core/qrBlock.js';
+import { resolveBrandAddress } from '../core/brandDoor.js';
+import { normaliseBrand } from '../core/brandSlot.js';
 
 const PUBLISHED_FORMAT = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
@@ -168,11 +170,90 @@ function formatPublished(publishedAt) {
   return Number.isNaN(date.getTime()) ? null : PUBLISHED_FORMAT.format(date);
 }
 
+// The organiser's logo and the event's sponsors, as the database stamped them into the published row (org_logo_url,
+// org_logo_alt, org_sponsors; they are a copy as of publishing, and a row published before they existed has none).
+// Untrusted like the rest of the payload: the addresses are resolved only from the bucket's own relative form and the
+// same cleaning as every other brand is applied, so anything else is simply not drawn (BRANDING-SPEC D-BR11).
+const BUCKET_ADDRESS =
+  /^\/storage\/v1\/object\/public\/branding\/[0-9a-f-]{36}\/[0-9a-f]{64}\.(png|jpg|webp)$/;
+const stampedAddress = (value, client) =>
+  typeof value === 'string' && BUCKET_ADDRESS.test(value)
+    ? resolveBrandAddress(value, client)
+    : null;
+
+export function sheetBrandingFor(event, client) {
+  const sponsors = Array.isArray(event?.org_sponsors)
+    ? event.org_sponsors.map((sponsor) => ({
+        name: sponsor?.name,
+        logoUrl: stampedAddress(sponsor?.logo_url, client),
+      }))
+    : null;
+  const brand = normaliseBrand({
+    displayName: publishedOrgName(event),
+    logoUrl: stampedAddress(event?.org_logo_url, client),
+    logoAlt: event?.org_logo_alt,
+    sponsors,
+  });
+  return {
+    logoUrl: brand?.logoUrl ?? null,
+    logoAlt: brand?.logoAlt ?? null,
+    sponsors: brand?.sponsors ?? [],
+  };
+}
+
+// A logo that will not load takes itself out, so a slow or missing picture never leaves a hole on a printed page.
+function organiserLogo(branding, organiser) {
+  if (!branding.logoUrl) return null;
+  const image = el('img', {
+    className: 'results-sheet-org-logo',
+    attrs: {
+      src: branding.logoUrl,
+      alt: branding.logoAlt || organiser || '',
+      decoding: 'async',
+      referrerpolicy: 'no-referrer',
+    },
+  });
+  image.addEventListener('error', () => image.remove());
+  return image;
+}
+
+// The sponsors, each on its own white plate (a logo is drawn for a light ground; the sheet is white anyway). A logo
+// that fails shows the sponsor's name, so no sponsor goes missing from a sheet people print.
+function sponsorsFooter(branding) {
+  if (branding.sponsors.length === 0) return null;
+  const tiles = branding.sponsors.map((sponsor) => {
+    const image = el('img', {
+      className: 'results-sheet-sponsor-logo',
+      attrs: {
+        src: sponsor.logoUrl,
+        alt: sponsor.name,
+        decoding: 'async',
+        referrerpolicy: 'no-referrer',
+      },
+    });
+    const tile = el('li', { className: 'results-sheet-sponsor' }, [image]);
+    image.addEventListener('error', () => {
+      tile.replaceChildren(
+        el('span', { className: 'results-sheet-sponsor-name', text: sponsor.name }),
+      );
+    });
+    return tile;
+  });
+  return el('section', { className: 'results-sheet-sponsors' }, [
+    el('h2', { className: 'results-sheet-sponsors-title', text: 'Our sponsors' }),
+    el('ul', { className: 'results-sheet-sponsor-list' }, tiles),
+  ]);
+}
+
 // `countryPagesPublic` is for tests; production reads the one switch (core/countryPages.js, spec CP4).
-export function buildResultsSheet(event, { countryPagesPublic = COUNTRY_PAGES_PUBLIC } = {}) {
+export function buildResultsSheet(
+  event,
+  { countryPagesPublic = COUNTRY_PAGES_PUBLIC, client } = {},
+) {
   const content = sheetContentFor(event);
   const title = cleanText(event.eventName) || 'Results';
   const organiser = publishedOrgName(event);
+  const branding = sheetBrandingFor(event, client);
   const meta = [
     formatEventDate(event.eventDate),
     cleanText(event.venue) || null,
@@ -214,6 +295,7 @@ export function buildResultsSheet(event, { countryPagesPublic = COUNTRY_PAGES_PU
     'article',
     { className: 'results-sheet-paper' },
     [
+      organiserLogo(branding, organiser),
       el('p', {
         className: 'results-sheet-kicker',
         text: `Seduh Score · ${formatLabel(event.format)} results`,
@@ -281,6 +363,7 @@ export function buildResultsSheet(event, { countryPagesPublic = COUNTRY_PAGES_PU
           `${published ? `Published ${published} · ` : ''}seduhscore.com/results — how results are ` +
           'recorded and corrected is described on that page.',
       }),
+      sponsorsFooter(branding),
       // BTC only: a QR code to every country's record. Off with the country pages (CP4); nothing is printed then.
       countryPagesPublic && event.format === 'btc'
         ? buildQrBlock({ url: countryHubUrl(), caption: 'Every country’s record' })
@@ -407,7 +490,7 @@ export async function mountResultsSheet(root, { eventId, client } = {}) {
     }
 
     const event = { ...row.payload, publishedAt: row.published_at, eventId: row.event_id };
-    const sheet = buildResultsSheet(event);
+    const sheet = buildResultsSheet(event, { client });
     document.title = `${cleanText(event.eventName) || 'Results'} — Results`;
 
     const printButton = el('button', {
