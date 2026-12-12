@@ -382,3 +382,54 @@ describe('mountFooterRing', () => {
     }
   });
 });
+
+describe("the display's banner source (BRANDING-SPEC D-BR3)", () => {
+  const L = 'https://x.supabase.co/l.webp';
+  function mountWith(brand) {
+    let context = null;
+    const screen = {
+      key: 'idle',
+      mount(host, payload, ctx) {
+        context = ctx;
+        const frame = renderScreenFrame();
+        host.append(frame.el);
+        return { destroy() {} };
+      },
+    };
+    const display = createStageDisplay({ selectScreen: () => screen, bandFor: () => null, brand });
+    document.body.replaceChildren(display.el);
+    display.update({ n: 1 });
+    return { display, context: () => context };
+  }
+
+  it("hands each screen a banner source for this screen's shape, empty without a banner", () => {
+    Object.defineProperty(window, 'innerWidth', { value: 1920, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 1080, configurable: true });
+    const { context } = mountWith({
+      displayName: 'Brew Lab',
+      banners: { landscapeUrl: L, alt: 'A' },
+    });
+    expect(context().banner.current()).toEqual({ url: L, alt: 'A' });
+    const bare = mountWith({ displayName: 'Brew Lab' });
+    expect(bare.context().banner.current()).toBeNull();
+  });
+
+  it('tells a subscribed screen when the banner arrives or goes, not when nothing about it changed', () => {
+    Object.defineProperty(window, 'innerWidth', { value: 1920, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 1080, configurable: true });
+    const { display, context } = mountWith({ displayName: 'Brew Lab' });
+    const heard = vi.fn();
+    const stop = context().banner.subscribe(heard);
+    display.setBrand({ displayName: 'Brew Lab', accentHex: '#e91e63' });
+    expect(heard).not.toHaveBeenCalled();
+    display.setBrand({ displayName: 'Brew Lab', banners: { landscapeUrl: L } });
+    expect(heard).toHaveBeenCalledTimes(1);
+    display.setBrand({ displayName: 'Brew Lab', banners: { landscapeUrl: L } });
+    expect(heard).toHaveBeenCalledTimes(1);
+    display.setBrand(null);
+    expect(heard).toHaveBeenCalledTimes(2);
+    stop();
+    display.setBrand({ displayName: 'Brew Lab', banners: { landscapeUrl: L } });
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+});

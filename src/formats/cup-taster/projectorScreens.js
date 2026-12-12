@@ -234,10 +234,10 @@ const idleScreen = {
   key: 'idle',
   urgent: false,
   minDwellMs: 0,
-  mount(host, payload) {
+  mount(host, payload, context) {
     const frame = renderScreenFrame();
     host.append(frame.el);
-    const loop = createStagePageLoop(frame, { dwellMs: PAGE_DWELL_MS });
+    const loop = createStagePageLoop(frame, { dwellMs: PAGE_DWELL_MS, banner: context?.banner });
     let signature = null;
 
     function build(next) {

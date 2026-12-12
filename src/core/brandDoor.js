@@ -24,6 +24,22 @@ export const LOGO_PRELOAD_TIMEOUT_MS = 5000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// The door answers a stored image as a RELATIVE address inside the public `branding` bucket (migration
+// 20261215100000: it knows no host). This puts the Supabase address in front of it, and ONLY for exactly that shape:
+// our bucket, an organisation folder, a content-hash name with a PNG, JPEG or WebP extension. Anything else (another
+// bucket, a traversal, a query, another host's absolute address) is not an address we made, so it is passed through
+// unchanged and the brand cleaner decides about it (it keeps a plain https address and drops the rest).
+const BUCKET_ADDRESS =
+  /^\/storage\/v1\/object\/public\/branding\/[0-9a-f-]{36}\/[0-9a-f]{64}\.(png|jpg|webp)$/;
+export function resolveBrandAddress(value, client) {
+  if (typeof value !== 'string' || !BUCKET_ADDRESS.test(value)) return value;
+  const base = String(client?.supabaseUrl ?? import.meta.env?.VITE_SUPABASE_URL ?? '').replace(
+    /\/+$/,
+    '',
+  );
+  return base ? `${base}${value}` : null;
+}
+
 // PostgREST says a function it does not have with PGRST202 (and a 404 over HTTP). That is "this database has no
 // door yet" (a front end shipped ahead of its migration): quiet, and tried again on the slow timer, so a screen that
 // was opened before the migration was pushed finds the door once it exists.
@@ -56,9 +72,14 @@ export async function askBrandDoor(client, { orgId, eventId = null, timeoutMs = 
   // The same cleaning every brand gets (core/brandSlot.js): the door's answer is untrusted input.
   const brand = normaliseBrand({
     displayName: row.display_name,
-    logoUrl: row.logo_url,
+    logoUrl: resolveBrandAddress(row.logo_url, client),
     logoAlt: row.logo_alt,
     accentHex: row.accent_hex,
+    banners: {
+      landscapeUrl: resolveBrandAddress(row.banner_landscape_url, client),
+      portraitUrl: resolveBrandAddress(row.banner_portrait_url, client),
+      alt: row.banner_alt,
+    },
   });
   return brand ? { status: 'brand', brand } : { status: 'none' };
 }

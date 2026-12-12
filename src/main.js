@@ -29,6 +29,8 @@ import { mountRecoveryScreen } from './core/recoveryScreen.js';
 import { mountChangePasswordScreen } from './core/changePasswordScreen.js';
 import { createRecoveryFlow, takeRecoveryArrival } from './core/passwordRecovery.js';
 import { mountTeamScreen } from './core/teamScreen.js';
+import { mountBrandingScreen } from './core/brandingScreen.js';
+import { mountEventBannersScreen } from './core/eventBannersScreen.js';
 import { mountPeopleScreen } from './core/peopleScreen.js';
 import { mountNoOrgScreen } from './core/noOrgScreen.js';
 import { loadWindowState, windowWarningText } from './core/eventWindow.js';
@@ -861,6 +863,14 @@ export function buildRoutes({
       },
     },
     {
+      pattern: '/events/:eventId/banners',
+      mount: requireAuth(
+        (outlet, { eventId, client, signal }) =>
+          mountEventBannersScreen(outlet, { eventId, client, signal }),
+        auth,
+      ),
+    },
+    {
       pattern: '/events/:eventId/registration',
       mount: requireAuth(
         (outlet, { eventId, orgSlug, client, signal }) =>
@@ -907,6 +917,7 @@ export function buildRoutes({
             orgLinks: () => [
               { label: 'People', href: '#/people' },
               ...(isTeamOwner() ? [{ label: 'Team logins', href: '#/team' }] : []),
+              ...(isTeamOwner() ? [{ label: 'Branding', href: '#/branding' }] : []),
               { label: 'Published results', href: '/results/' },
             ],
             subscribeOrgLinks: subscribeTeamOwner,
@@ -949,6 +960,14 @@ export function buildRoutes({
             signal,
             onLeaveGuard: (active) => setTeamHoldsSecret(active),
           }),
+        auth,
+      ),
+    },
+    {
+      pattern: '/branding',
+      mount: requireAuth(
+        (outlet, { client, signal, orgId, orgName }) =>
+          mountBrandingScreen(outlet, { orgId, orgName, client, signal }),
         auth,
       ),
     },
@@ -1231,7 +1250,12 @@ function attemptReconnectFlush(client) {
 const PENDING_RETRY_MS = 15000;
 
 // Console routes that are not the Events list (so the Events link is not marked current on them).
-const NON_EVENTS_PATTERNS = new Set(['/team', '/account/password', '/forgot-password']);
+const NON_EVENTS_PATTERNS = new Set([
+  '/team',
+  '/branding',
+  '/account/password',
+  '/forgot-password',
+]);
 
 function unsyncedSwitchMessage(count) {
   const noun = count === 1 ? 'change on this device has' : 'changes on this device have';

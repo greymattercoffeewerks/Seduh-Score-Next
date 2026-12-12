@@ -1,0 +1,127 @@
+/* Branding screen (BR-F1). Reuses .screen-container / .card / .btn / .tap-target / .field-input / .form-field /
+   .screen-feedback; only what this screen needs is here. Single column from 360px up. */
+
+.branding-screen .card {
+  margin-bottom: var(--space-4);
+}
+
+.branding-color-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.branding-color-picker {
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: var(--border-hairline) solid var(--color-border);
+  background: none;
+  flex: none;
+}
+
+.branding-hex {
+  max-width: 9rem;
+}
+
+.branding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.branding-previews {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+@media (min-width: 640px) {
+  .branding-previews {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.branding-preview {
+  border: var(--border-hairline) solid var(--color-border);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.branding-preview-title {
+  margin: 0;
+  font-size: var(--font-size-sm, 0.875rem);
+}
+
+.branding-preview-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+}
+
+.branding-preview-logo {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+}
+
+.branding-preview-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.branding-preview-sample {
+  align-self: flex-start;
+}
+
+.branding-preview-credit {
+  margin: 0;
+  font-size: var(--font-size-sm, 0.875rem);
+}
+
+/* A .btn sets its own display, which beats the browser's [hidden]. */
+.branding-screen [hidden] {
+  display: none;
+}
+
+/* The native file picker, at tap-target size (44px) so it can be hit on a phone at 360px. */
+.branding-screen input[type='file'] {
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+
+.branding-screen input[type='file']::file-selector-button {
+  min-height: 2.75rem;
+  margin-right: var(--space-3);
+  padding: 0 var(--space-4);
+}
+
+/* Event banner previews (BR-F1 part 2): the picture at its real shape, never taller than the screen. */
+.banner-preview {
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  background: var(--color-surface-sunken);
+}
+
+.banner-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.banner-preview-landscape {
+  aspect-ratio: 16 / 9;
+}
+
+.banner-preview-portrait {
+  aspect-ratio: 9 / 16;
+  max-width: 12rem;
+}

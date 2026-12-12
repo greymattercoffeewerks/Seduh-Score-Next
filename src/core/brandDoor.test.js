@@ -6,6 +6,7 @@ import {
   askBrandDoor,
   createBrandSource,
   preloadImage,
+  resolveBrandAddress,
 } from './brandDoor.js';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
@@ -73,6 +74,7 @@ describe('askBrandDoor', () => {
         logoUrl: LOGO,
         logoAlt: 'A steaming cup',
         accentHex: '#e91e63',
+        banners: { landscapeUrl: 'https://x.supabase.co/b.webp', portraitUrl: null, alt: '' },
       },
     });
   });
@@ -86,6 +88,7 @@ describe('askBrandDoor', () => {
         logoUrl: LOGO,
         logoAlt: 'A steaming cup',
         accentHex: '#e91e63',
+        banners: { landscapeUrl: 'https://x.supabase.co/b.webp', portraitUrl: null, alt: '' },
       },
     });
   });
@@ -108,7 +111,43 @@ describe('askBrandDoor', () => {
       logoUrl: null,
       logoAlt: 'A steaming cup',
       accentHex: null,
+      banners: { landscapeUrl: 'https://x.supabase.co/b.webp', portraitUrl: null, alt: '' },
     });
+  });
+
+  it('reads both banners and their description, drops a bad address, and is the same brand without any', async () => {
+    const both = await askBrandDoor(
+      fakeClient(
+        ok([
+          doorRow({
+            banner_portrait_url: 'https://x.supabase.co/p.jpg',
+            banner_alt: 'A night of brewing',
+          }),
+        ]),
+      ),
+      { orgId: ORG },
+    );
+    expect(both.brand.banners).toEqual({
+      landscapeUrl: 'https://x.supabase.co/b.webp',
+      portraitUrl: 'https://x.supabase.co/p.jpg',
+      alt: 'A night of brewing',
+    });
+    const bad = await askBrandDoor(
+      fakeClient(
+        ok([
+          doorRow({
+            banner_landscape_url: 'javascript:alert(1)',
+            banner_portrait_url: 'http://evil.test/x.png',
+          }),
+        ]),
+      ),
+      { orgId: ORG },
+    );
+    expect('banners' in bad.brand).toBe(false);
+    const none = await askBrandDoor(fakeClient(ok([doorRow({ banner_landscape_url: null })])), {
+      orgId: ORG,
+    });
+    expect('banners' in none.brand).toBe(false);
   });
 
   it('says "none" when the door answers and there is nothing usable', async () => {
@@ -252,7 +291,13 @@ describe('createBrandSource', () => {
     await flush();
     expect(client.asked).toHaveLength(1);
     expect(seen).toEqual([
-      { displayName: 'Brew Lab', logoUrl: LOGO, logoAlt: 'A steaming cup', accentHex: '#e91e63' },
+      {
+        displayName: 'Brew Lab',
+        logoUrl: LOGO,
+        logoAlt: 'A steaming cup',
+        accentHex: '#e91e63',
+        banners: { landscapeUrl: 'https://x.supabase.co/b.webp', portraitUrl: null, alt: '' },
+      },
     ]);
     s.stop();
   });
@@ -613,5 +658,57 @@ describe('createBrandSource', () => {
     expect(client.asked.map((q) => q.args.p_event_id)).toEqual([null, EVENT]);
     expect(seen.at(-1).displayName).toBe('Latest');
     s.stop();
+  });
+});
+
+describe('resolveBrandAddress (the door answers a relative address inside the public bucket)', () => {
+  const ORG_FOLDER = '7cfc0396-0a35-4bda-bb52-4b1329ab127f';
+  const HASH = 'a'.repeat(64);
+  const rel = `/storage/v1/object/public/branding/${ORG_FOLDER}/${HASH}.webp`;
+
+  it('puts the Supabase address in front of exactly that shape, from the client or the build setting', () => {
+    expect(resolveBrandAddress(rel, { supabaseUrl: 'https://p.supabase.co/' })).toBe(
+      `https://p.supabase.co${rel}`,
+    );
+    // with no usable base the address is refused, never left half-made
+    vi.stubEnv('VITE_SUPABASE_URL', '');
+    expect(resolveBrandAddress(rel, {})).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
+  it('leaves every other value alone, for the brand cleaner to drop or keep', () => {
+    const client = { supabaseUrl: 'https://p.supabase.co' };
+    for (const other of [
+      null,
+      undefined,
+      42,
+      '',
+      'https://other.test/a.webp',
+      `/storage/v1/object/public/other/${ORG_FOLDER}/${HASH}.webp`,
+      `/storage/v1/object/public/branding/../x/${HASH}.webp`,
+      `/storage/v1/object/public/branding/${ORG_FOLDER}/${HASH}.svg`,
+      `${rel}?x=1`,
+    ]) {
+      expect(resolveBrandAddress(other, client), String(other)).toBe(other);
+    }
+  });
+
+  it('the door turns a relative logo and banner into usable brand addresses', async () => {
+    const client = fakeClient(
+      ok([
+        doorRow({
+          logo_url: rel,
+          banner_landscape_url: rel,
+          banner_portrait_url: `/storage/v1/object/public/branding/${ORG_FOLDER}/${'b'.repeat(64)}.png`,
+        }),
+      ]),
+    );
+    client.supabaseUrl = 'https://p.supabase.co';
+    const outcome = await askBrandDoor(client, { orgId: ORG });
+    expect(outcome.brand.logoUrl).toBe(`https://p.supabase.co${rel}`);
+    expect(outcome.brand.banners.landscapeUrl).toBe(`https://p.supabase.co${rel}`);
+    expect(outcome.brand.banners.portraitUrl).toMatch(
+      /^https:\/\/p\.supabase\.co\/storage\/v1\/object\/public\/branding\/.*b{64}\.png$/,
+    );
   });
 });
