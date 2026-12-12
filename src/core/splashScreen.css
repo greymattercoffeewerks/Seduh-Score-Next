@@ -330,6 +330,12 @@
   opacity: 0.9;
 }
 
+/* The glow is a decoration for the plain splash: over a banner it would paint above the scrim and lower the contrast of
+   the lines of text (a light picture plus the glow takes the subline under 4.5:1). */
+.splash-has-banner .splash-glow-drift {
+  display: none;
+}
+
 /* Over a banner the credit keeps its own solid backing, so it reads whatever the picture is (BRANDING-SPEC 4.4). */
 .splash-has-banner .splash-credit-host .powered-by {
   background: var(--color-canvas);

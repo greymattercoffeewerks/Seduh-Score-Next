@@ -29,6 +29,16 @@ Reviews: security-reviewer (read only, Docker unavailable): clean. code-reviewer
 
 ---
 
+## Organiser branding: banners on the audience screens, and the logo address fix (BR-F1, part 3) · 2026-12-12
+
+Status: PR open into `dev`; not released. No migration, nothing to deploy.
+
+**A gap found and closed.** The public door answers a logo or banner as a RELATIVE address inside the `branding` bucket (it knows no host), and nothing on the audience screens resolved it, so an organiser's logo could not show on any live screen either. `resolveBrandAddress` (core/brandDoor.js) puts the Supabase address in front of exactly that shape (our bucket, an organisation folder, a content-hash name, PNG/JPEG/WebP) and passes anything else through for the brand cleaner to drop; the logo and the banners now arrive as full addresses.
+
+**Banners.** The brand now carries the event's banners (`banners: { landscapeUrl, portraitUrl, alt }`, only when there is one; a banner never makes a brand by itself, so an event whose organisation has no name or logo set shows no banner). Splash: the banner full-bleed behind the content under a 90% canvas scrim (no text straight on a picture), the glow hidden over it, the credit on its own solid backing, a wide screen takes the landscape banner and a tall one the portrait one (re-picked on resize), a picture that fails removes itself. Projector: the banner is one more page of an IDLE loop (`createStagePageLoop` takes `banner`, handed to each screen as `context.banner` by `createStageDisplay`), so it is never over a live heat or match, rotates with the "up next" and standings pages, restarts the loop when a banner arrives or goes, and a picture that fails is dropped from the rotation. The phone shows no banner (D-BR4).
+
+Reviews: ui-accessibility-reviewer: 2 important (the splash glow painted above the scrim and took the subline under 4.5:1 on a light picture; a banner that failed to load left a blank page in the projector rotation), 2 nits (a stale error handler could remove a newer banner; the shape was picked once): all fixed. code-reviewer: no important, 3 nits (the blank page again, the shape picked once, a comment run together): fixed. module-boundary-checker: clean. Left as is: the projector picks the shape at each (re)start of the loop, not on every page turn; the splash scrim is strong (90%) so a banner is a dim backdrop, a design choice to tune by eye. Playwright `event-banners-splash-live.spec.js` (real function, real door).
+
 ## Organiser branding: event banners (BR-F1, part 2) · 2026-12-12
 
 Status: PR open into `dev`; not released. No migration, nothing to deploy (the writers and `branding-promote` were already in the cloud).

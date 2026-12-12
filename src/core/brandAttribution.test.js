@@ -434,6 +434,28 @@ describe('the splash', () => {
       expect(root.querySelector('.splash-banner-host img')).toBeNull();
     });
 
+    it('a screen turned the other way gets the other banner, and a late failure of an older picture keeps the newer one', async () => {
+      size(1920, 1080);
+      const { root, handle } = await mountSplash(withBanners, EVENTS[1].event);
+      const first = root.querySelector('.splash-banner-host img');
+      size(1080, 1920);
+      window.dispatchEvent(new Event('resize'));
+      const second = root.querySelector('.splash-banner-host img');
+      expect(second.getAttribute('src')).toBe(P);
+      first.dispatchEvent(new Event('error'));
+      expect(root.querySelector('.splash-banner-host img')).toBe(second);
+      expect(root.classList.contains('splash-has-banner')).toBe(true);
+      handle.unmount();
+      size(1920, 1080);
+      window.dispatchEvent(new Event('resize'));
+      expect(root.querySelector('.splash-banner-host')).toBeNull();
+    });
+
+    it('hides the glow over a banner (it would sit above the scrim and lower the contrast of the lines)', () => {
+      const css = readFileSync(join(process.cwd(), 'src/core/splashScreen.css'), 'utf8');
+      expect(css).toMatch(/\.splash-has-banner \.splash-glow-drift\s*\{\s*display:\s*none/);
+    });
+
     it('an unbranded splash never has a banner', async () => {
       size(1920, 1080);
       const { root } = await mountSplash(null, EVENTS[1].event);

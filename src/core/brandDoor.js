@@ -24,9 +24,6 @@ export const LOGO_PRELOAD_TIMEOUT_MS = 5000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// PostgREST says a function it does not have with PGRST202 (and a 404 over HTTP). That is "this database has no
-// door yet" (a front end shipped ahead of its migration): quiet, and tried again on the slow timer, so a screen that
-// was opened before the migration was pushed finds the door once it exists.
 // The door answers a stored image as a RELATIVE address inside the public `branding` bucket (migration
 // 20261215100000: it knows no host). This puts the Supabase address in front of it, and ONLY for exactly that shape:
 // our bucket, an organisation folder, a content-hash name with a PNG, JPEG or WebP extension. Anything else (another
@@ -43,6 +40,9 @@ export function resolveBrandAddress(value, client) {
   return base ? `${base}${value}` : null;
 }
 
+// PostgREST says a function it does not have with PGRST202 (and a 404 over HTTP). That is "this database has no
+// door yet" (a front end shipped ahead of its migration): quiet, and tried again on the slow timer, so a screen that
+// was opened before the migration was pushed finds the door once it exists.
 /**
  * Asks the door once. Answers, never throws:
  *   { status: 'brand', brand }   a usable brand (normalised: name, logo address, alt, accent)

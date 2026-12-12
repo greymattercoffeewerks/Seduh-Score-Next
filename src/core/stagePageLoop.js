@@ -17,7 +17,7 @@ import { el } from './dom.js';
 // it has a banner the loop gets a last page showing it, and when the banner arrives or changes the loop restarts on the
 // new set of pages. A loop only exists while the display is idle (between heats or matches), so a banner never covers a
 // live heat; with no banner, or no pages, nothing is added and the loop is exactly what it was.
-export function renderBannerPage(banner) {
+export function renderBannerPage(banner, onFailed = () => {}) {
   const image = el('img', {
     className: 'stage-banner-image',
     attrs: {
@@ -27,9 +27,11 @@ export function renderBannerPage(banner) {
       referrerpolicy: 'no-referrer',
     },
   });
-  // A picture that will not load takes the whole page with it, so the room never watches a broken image.
+  // A picture that will not load must not leave a blank page in the rotation: the loop is told, forgets that banner
+  // and starts again without it (the page stays hidden meanwhile).
   image.addEventListener('error', () => {
     image.hidden = true;
+    onFailed();
   });
   return el('div', { className: 'stage-banner-page' }, [image]);
 }
@@ -37,6 +39,7 @@ export function renderBannerPage(banner) {
 export function createStagePageLoop(frame, { dwellMs, banner = null }) {
   const ring = createProgressRing();
   let rotator = null;
+  const failedUrls = new Set(); // banners that would not load: never offered again by this loop
   let last = null; // what was last shown: { pages, options }, to start again when the banner changes
   let unsubscribe = null;
 
@@ -52,11 +55,21 @@ export function createStagePageLoop(frame, { dwellMs, banner = null }) {
     show(inputPages, options = {}) {
       const { footerFor = (page) => page.label, onPage } = options;
       last = { pages: inputPages, options };
-      const shownBanner = inputPages.length > 0 ? (banner?.current?.() ?? null) : null;
+      const offered = inputPages.length > 0 ? (banner?.current?.() ?? null) : null;
+      const shownBanner = offered && !failedUrls.has(offered.url) ? offered : null;
       const pages = shownBanner
         ? [
             ...inputPages,
-            { kind: 'banner', label: '', render: () => [renderBannerPage(shownBanner)] },
+            {
+              kind: 'banner',
+              label: '',
+              render: () => [
+                renderBannerPage(shownBanner, () => {
+                  failedUrls.add(shownBanner.url);
+                  if (last) loop.show(last.pages, last.options);
+                }),
+              ],
+            },
           ]
         : inputPages;
       rotator?.stop();

@@ -288,13 +288,17 @@ describe('the event banner page (BRANDING-SPEC D-BR3)', () => {
     expect(source.count()).toBe(0);
   });
 
-  it('a picture that will not load hides itself and does not break the page', () => {
+  it('a picture that will not load is dropped from the rotation: no blank page, and it is not offered again', () => {
     const { frame, loop } = setup({ banner: bannerSource({ url: URL_L, alt: '' }) });
     loop.show([page('A')]);
     vi.advanceTimersByTime(10_000);
-    const image = frame.main.querySelector('img');
-    image.dispatchEvent(new Event('error'));
-    expect(image.hidden).toBe(true);
+    frame.main.querySelector('img').dispatchEvent(new Event('error'));
+    expect(frame.main.textContent).toBe('body of A');
+    expect(frame.footerEnd.querySelector('svg')).toBeNull();
+    vi.advanceTimersByTime(60_000);
+    expect(frame.main.querySelector('img')).toBeNull();
+    loop.show([page('A')]);
+    expect(frame.footerEnd.querySelector('svg')).toBeNull();
     loop.destroy();
   });
 });

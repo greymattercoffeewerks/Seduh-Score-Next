@@ -239,6 +239,8 @@ export function mountSplashScreen(
       attrs: { src: banner.url, alt: '', decoding: 'async', referrerpolicy: 'no-referrer' },
     });
     image.addEventListener('error', () => {
+      // Only if this is still the picture on show: a late failure of an older one must not take a newer one away.
+      if (bannerHost.firstChild !== image) return;
       bannerHost.replaceChildren();
       root.classList.remove('splash-has-banner');
     });
@@ -246,6 +248,9 @@ export function mountSplashScreen(
     root.classList.add('splash-has-banner');
   }
   if (brand) paintBrand();
+  // A screen turned the other way gets the other banner. Removed with the screen.
+  const onResize = () => paintBanner();
+  window.addEventListener('resize', onResize);
 
   loadEvent(orgId, client)
     .then((event) => {
@@ -306,6 +311,7 @@ export function mountSplashScreen(
       // audience routes share one root, so `root.innerHTML = ''` here wiped
       // whichever screen had just been mounted into it.
       unmounted = true;
+      window.removeEventListener('resize', onResize);
       root.classList.remove('splash-has-banner');
       for (const node of ownNodes) node.remove();
       creditHost.remove();
