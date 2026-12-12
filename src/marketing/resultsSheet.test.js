@@ -499,11 +499,18 @@ describe('the organiser logo and the sponsors on the printed sheet (BR-F3)', () 
 
   it('survives a payload whose stamp is the wrong shape', () => {
     for (const bad of [null, 'x', 7, {}, [1, 2, 3], [null]]) {
-      expect(() =>
-        buildResultsSheet(payload({ org_name: 'A', org_sponsors: bad, org_logo_url: bad }), {
-          client,
-        }),
-      ).not.toThrow();
+      let sheet;
+      expect(() => {
+        sheet = buildResultsSheet(
+          payload({ org_name: 'A', org_sponsors: bad, org_logo_url: bad }),
+          {
+            client,
+          },
+        );
+      }).not.toThrow();
+      // and nothing wrong is drawn in place of the real thing
+      expect(sheet.querySelector('.results-sheet-org-logo')).toBeNull();
+      expect(sheet.querySelectorAll('.results-sheet-sponsor-logo')).toHaveLength(0);
     }
   });
 

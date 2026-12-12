@@ -234,7 +234,7 @@ test.describe('the splash with an event banner (real app, real database, real fu
     );
     await page.goto(`/results/?sheet=${event.id}`);
     const logo = page.locator('.results-sheet-org-logo');
-    await expect(logo).toHaveAttribute('src', new RegExp(`${orgLogo}$`));
+    await expect(logo).toHaveAttribute('src', new RegExp(`${orgLogo.replace(/\./g, '\\.')}$`));
     await expect(logo).toHaveAttribute('alt', 'Sheet Roasters logo');
     const sponsors = page.locator('.results-sheet-sponsor-logo');
     await expect(sponsors).toHaveCount(2);

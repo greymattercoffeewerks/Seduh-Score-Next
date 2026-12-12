@@ -189,7 +189,7 @@ export function sheetBrandingFor(event, client) {
       }))
     : null;
   const brand = normaliseBrand({
-    displayName: publishedOrgName(event),
+    displayName: publishedOrgName(event) ?? 'Organiser', // the name only lets the brand through; the sheet never prints it from here
     logoUrl: stampedAddress(event?.org_logo_url, client),
     logoAlt: event?.org_logo_alt,
     sponsors,
@@ -202,13 +202,13 @@ export function sheetBrandingFor(event, client) {
 }
 
 // A logo that will not load takes itself out, so a slow or missing picture never leaves a hole on a printed page.
-function organiserLogo(branding, organiser) {
+function organiserLogo(branding) {
   if (!branding.logoUrl) return null;
   const image = el('img', {
     className: 'results-sheet-org-logo',
     attrs: {
       src: branding.logoUrl,
-      alt: branding.logoAlt || organiser || '',
+      alt: branding.logoAlt || '', // the organiser's name is printed beside it ("Organised by"), so a logo with no description stays silent
       decoding: 'async',
       referrerpolicy: 'no-referrer',
     },
@@ -295,7 +295,7 @@ export function buildResultsSheet(
     'article',
     { className: 'results-sheet-paper' },
     [
-      organiserLogo(branding, organiser),
+      organiserLogo(branding),
       el('p', {
         className: 'results-sheet-kicker',
         text: `Seduh Score · ${formatLabel(event.format)} results`,
