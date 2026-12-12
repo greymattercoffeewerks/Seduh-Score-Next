@@ -107,6 +107,20 @@ describe('branding-promote', () => {
     expect(calls.upload[0][1]).toMatch(new RegExp(`^${ORG}/[0-9a-f]{64}\\.jpg$`));
   });
 
+  it('asks about the event for a sponsor logo, with the logo size rules', async () => {
+    const sponsor = { orgId: ORG, kind: 'sponsor_logo', eventId: EVENT, path: PATH };
+    const { status, body, calls } = await run(sponsor);
+    expect([status, body]).toEqual([200, { path: `${ORG}/${hash(LOGO)}.png` }]);
+    expect(calls.rpc[0][1]).toEqual({ p_org_id: ORG, p_kind: 'sponsor_logo', p_event_id: EVENT });
+  });
+
+  it('refuses a sponsor logo with no event, before any file is read', async () => {
+    const sponsor = { orgId: ORG, kind: 'sponsor_logo', path: PATH };
+    const result = await run(sponsor, {}, 'tok');
+    expect(result.status).toBe(400);
+    expect(result.calls.admin).toBe(0);
+  });
+
   it.each([
     ['no token', logo, {}, '', 401],
     ['a bad token', logo, { badToken: true }, 'tok', 401],

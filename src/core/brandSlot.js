@@ -77,6 +77,22 @@ function cleanBanners(value) {
   return { landscapeUrl, portraitUrl, alt: text(own(value, 'alt'), MAX_LOGO_ALT) };
 }
 
+// The event's sponsors (Branding+): a list of { name, logoUrl }, in the order the organiser gave, at most 12. A sponsor
+// without a name or with a logo address that is not a plain https image is dropped; one bad entry never hides the rest.
+export const MAX_SPONSORS = 12;
+function cleanSponsors(value) {
+  if (!Array.isArray(value)) return null;
+  const sponsors = [];
+  for (const entry of value) {
+    if (sponsors.length >= MAX_SPONSORS) break;
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const name = text(own(entry, 'name'), MAX_DISPLAY_NAME);
+    const logoUrl = safeLogoUrl(own(entry, 'logoUrl'));
+    if (name && logoUrl) sponsors.push({ name, logoUrl });
+  }
+  return sponsors.length ? sponsors : null;
+}
+
 /**
  * The banner to draw for a screen of this shape, or null. `brand` must already be normalised. A screen wider than it
  * is tall takes the landscape banner and a taller one the portrait banner; the other shape is never stretched to fit
@@ -90,7 +106,7 @@ export function pickBanner(brand, { width, height }) {
 }
 
 /**
- * The cleaned brand `{ displayName, logoUrl, logoAlt, accentHex }` (plus `banners` when the event has some), or null
+ * The cleaned brand `{ displayName, logoUrl, logoAlt, accentHex }` (plus `banners` and `sponsors` when the event has some), or null
  * when there is no identity to show.
  * Each field is dropped (not repaired) when it is not usable: a name over 60 characters, a logo that is not a plain
  * https address, an accent that is not a strict #rrggbb.
@@ -102,12 +118,14 @@ export function normaliseBrand(input) {
   if (!displayName && !logoUrl) return null;
   const accent = own(input, 'accentHex');
   const banners = cleanBanners(own(input, 'banners'));
+  const sponsors = cleanSponsors(own(input, 'sponsors'));
   return {
     displayName,
     logoUrl,
     logoAlt: text(own(input, 'logoAlt'), MAX_LOGO_ALT),
     accentHex: isBrandHex(accent) ? accent.toLowerCase() : null,
     ...(banners ? { banners } : {}),
+    ...(sponsors ? { sponsors } : {}),
   };
 }
 

@@ -11,6 +11,7 @@ import { createProgressRing } from './progressRing.js';
 import { mountFooterRing } from './stageDisplay.js';
 import { withRankMotion } from './rankMotion.js';
 import { el } from './dom.js';
+import { stageKicker } from './stageVocabulary.js';
 
 // The organiser's event banner as one more page of the loop (BRANDING-SPEC 3.2, D-BR3). `banner` is the display's
 // banner source ({ current() -> { url, alt } | null, subscribe(callback) -> unsubscribe }, core/stageDisplay.js): when
@@ -36,6 +37,32 @@ export function renderBannerPage(banner, onFailed = () => {}) {
   return el('div', { className: 'stage-banner-page' }, [image]);
 }
 
+// The event's sponsors as one more page (Branding+): every listed sponsor's logo on a light plate (a logo is drawn for a
+// light ground), the name as its description. A logo that will not load is replaced by the sponsor's name as text, so a
+// sponsor is never missing from the page. `sponsors` is the cleaned list of { name, logoUrl } (core/brandSlot.js).
+export function renderSponsorsPage(sponsors) {
+  const tiles = sponsors.map((sponsor) => {
+    const image = el('img', {
+      className: 'stage-sponsor-logo',
+      attrs: {
+        src: sponsor.logoUrl,
+        alt: sponsor.name,
+        decoding: 'async',
+        referrerpolicy: 'no-referrer',
+      },
+    });
+    const tile = el('li', { className: 'stage-sponsor' }, [image]);
+    image.addEventListener('error', () => {
+      tile.replaceChildren(el('span', { className: 'stage-sponsor-name', text: sponsor.name }));
+    });
+    return tile;
+  });
+  return el('div', { className: 'stage-sponsors-page' }, [
+    stageKicker('Our sponsors'),
+    el('ul', { className: 'stage-sponsors' }, tiles),
+  ]);
+}
+
 export function createStagePageLoop(frame, { dwellMs, banner = null }) {
   const ring = createProgressRing();
   let rotator = null;
@@ -57,21 +84,27 @@ export function createStagePageLoop(frame, { dwellMs, banner = null }) {
       last = { pages: inputPages, options };
       const offered = inputPages.length > 0 ? (banner?.current?.() ?? null) : null;
       const shownBanner = offered && !failedUrls.has(offered.url) ? offered : null;
-      const pages = shownBanner
-        ? [
-            ...inputPages,
-            {
-              kind: 'banner',
-              label: '',
-              render: () => [
-                renderBannerPage(shownBanner, () => {
-                  failedUrls.add(shownBanner.url);
-                  if (last) loop.show(last.pages, last.options);
-                }),
-              ],
-            },
-          ]
-        : inputPages;
+      const sponsors = inputPages.length > 0 ? (banner?.sponsors?.() ?? []) : [];
+      const pages = [
+        ...inputPages,
+        ...(shownBanner
+          ? [
+              {
+                kind: 'banner',
+                label: '',
+                render: () => [
+                  renderBannerPage(shownBanner, () => {
+                    failedUrls.add(shownBanner.url);
+                    if (last) loop.show(last.pages, last.options);
+                  }),
+                ],
+              },
+            ]
+          : []),
+        ...(sponsors.length
+          ? [{ kind: 'sponsors', label: 'Sponsors', render: () => [renderSponsorsPage(sponsors)] }]
+          : []),
+      ];
       rotator?.stop();
       if (pages.length === 0) {
         rotator = null;
@@ -85,7 +118,12 @@ export function createStagePageLoop(frame, { dwellMs, banner = null }) {
           const page = pages[index];
           onPage?.(page, index);
           withRankMotion(frame.main, () => frame.main.replaceChildren(...page.render()));
-          frame.footerStart.textContent = page.kind === 'banner' ? '' : footerFor(page, index);
+          frame.footerStart.textContent =
+            page.kind === 'banner'
+              ? ''
+              : page.kind === 'sponsors'
+                ? page.label
+                : footerFor(page, index);
           if (pages.length > 1) {
             mountFooterRing(frame, heldMs, { ring, startedAt });
           } else {

@@ -9,6 +9,9 @@ const REGISTRATION = { key: 'registration', label: 'Registration', path: '/regis
 // Every event can have its own banners (organiser branding, BR-F1 part 2); the screen is the same for every format.
 const BANNERS = { key: 'banners', label: 'Banners', path: '/banners' };
 const BANNERS_PATTERNS = { '/events/:eventId/banners': 'banners' };
+// ...and its own sponsors (Branding+, BR-F2): the same screen for every format.
+const SPONSORS = { key: 'sponsors', label: 'Sponsors', path: '/sponsors' };
+const SPONSORS_PATTERNS = { '/events/:eventId/sponsors': 'sponsors' };
 // The registration list is a section, and its setup is a leaf under it (competitor registration, 2026-12).
 const REGISTRATION_PATTERNS = { '/events/:eventId/registration': 'registration' };
 const REGISTRATION_LEAVES = { '/events/:eventId/registration/setup': 'Registration setup' };
@@ -24,6 +27,7 @@ const FORMATS = {
       { key: 'report', label: 'Report', path: '/report' },
       REGISTRATION,
       BANNERS,
+      SPONSORS,
     ],
     patterns: {
       '/events/:eventId': 'home',
@@ -32,6 +36,7 @@ const FORMATS = {
       '/events/:eventId/report': 'report',
       ...REGISTRATION_PATTERNS,
       ...BANNERS_PATTERNS,
+      ...SPONSORS_PATTERNS,
     },
     leaves: {
       '/events/:eventId/stages/:stageId/heats': 'Heats',
@@ -51,6 +56,7 @@ const FORMATS = {
       { key: 'sign-off', label: 'Sign-off', path: '/btc/sign-off' },
       REGISTRATION,
       BANNERS,
+      SPONSORS,
     ],
     patterns: {
       '/events/:eventId': 'home',
@@ -61,6 +67,7 @@ const FORMATS = {
       '/events/:eventId/btc/sign-off': 'sign-off',
       ...REGISTRATION_PATTERNS,
       ...BANNERS_PATTERNS,
+      ...SPONSORS_PATTERNS,
     },
     leaves: {
       '/events/:eventId/btc/matches/:matchId/scoring': 'Score match',
@@ -74,6 +81,7 @@ const FORMATS = {
       { key: 'results', label: 'Results', path: '/throwdown/results' },
       REGISTRATION,
       BANNERS,
+      SPONSORS,
     ],
     patterns: {
       '/events/:eventId': 'home',
@@ -81,6 +89,7 @@ const FORMATS = {
       '/events/:eventId/throwdown/results': 'results',
       ...REGISTRATION_PATTERNS,
       ...BANNERS_PATTERNS,
+      ...SPONSORS_PATTERNS,
     },
     // The Redemption page opens from the matches page only when a redemption round exists; it is no tab of its own, so an
     // event without the module shows no trace of it in the bar.

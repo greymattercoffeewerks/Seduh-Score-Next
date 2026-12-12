@@ -99,7 +99,7 @@ set local role anon;
 select is(b106.door(100),
   jsonb_build_object('display_name', 'Alpha', 'accent_hex', '#1a237e',
     'logo_url', '/storage/v1/object/public/branding/' || b106.path(100, 'a'), 'logo_alt', 'Alpha logo',
-    'banner_landscape_url', null, 'banner_portrait_url', null, 'banner_alt', null),
+    'banner_landscape_url', null, 'banner_portrait_url', null, 'banner_alt', null, 'sponsors', '[]'::jsonb),
   'the organisation''s answer: the kit, no banners');
 select is(b106.door(100, 101),
   b106.door(100) || jsonb_build_object(
