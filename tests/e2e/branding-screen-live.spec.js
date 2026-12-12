@@ -43,6 +43,15 @@ test.describe('the Branding screen (real app, real local Supabase, real function
     await expect(page.getByRole('heading', { name: 'Branding', level: 1 })).toBeVisible();
 
     await page.locator('#branding-name').fill('E2E Roasters');
+    // A suggested colour is one tap (the browser's own picker does not open on every device)
+    await page.getByRole('button', { name: 'Blue, #1d4ed8' }).click();
+    await expect(page.locator('#branding-hex')).toHaveValue('#1d4ed8');
+    await expect(page.getByRole('button', { name: 'Blue, #1d4ed8' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    if (process.env.BRANDING_SHOT_SWATCH)
+      await page.screenshot({ path: process.env.BRANDING_SHOT_SWATCH, fullPage: true });
     await page.locator('#branding-hex').fill('#e91e63');
     await expect(page.locator('.branding-preview-name').first()).toHaveText('E2E Roasters');
     await page.locator('#branding-logo-file').setInputFiles({

@@ -31,6 +31,20 @@ import {
 const MAX_ALT = 120;
 const DEFAULT_ACCENT = '#0f766e';
 
+// One tap, no picker needed. The browser's own colour picker (the square beside the code) does not open on every device
+// and browser, so the colours most brands start from are buttons, and the hex code stays typeable. What the system will
+// actually use is still decided by brandColor.js, whichever way the colour was chosen.
+export const ACCENT_PRESETS = [
+  { name: 'Teal', hex: '#0f766e' },
+  { name: 'Blue', hex: '#1d4ed8' },
+  { name: 'Violet', hex: '#7c3aed' },
+  { name: 'Pink', hex: '#be185d' },
+  { name: 'Red', hex: '#dc2626' },
+  { name: 'Orange', hex: '#ea580c' },
+  { name: 'Amber', hex: '#ca8a04' },
+  { name: 'Green', hex: '#15803d' },
+];
+
 // Pure. The kit the form would save, with what is wrong with it (null when it can be saved).
 export function validateKit({ displayName, accentHex, logoAlt }) {
   if (cleanOrgName(displayName).length > MAX_DISPLAY_NAME) {
@@ -214,6 +228,32 @@ export async function mountBrandingScreen(
       attrs: { 'aria-live': 'polite' },
     });
     hexInput.setAttribute('aria-describedby', 'branding-accent-note');
+    const swatches = ACCENT_PRESETS.map(({ name, hex }) => {
+      const swatch = el('button', {
+        className: 'branding-swatch',
+        attrs: { type: 'button', 'aria-label': `${name}, ${hex}`, 'aria-pressed': 'false' },
+      });
+      swatch.dataset.hex = hex;
+      swatch.style.setProperty('--swatch', hex);
+      return swatch;
+    });
+    const swatchRow = el(
+      'div',
+      {
+        className: 'branding-swatches',
+        attrs: { role: 'group', 'aria-label': 'Suggested colours' },
+      },
+      swatches,
+    );
+    function syncSwatches() {
+      for (const swatch of swatches) {
+        swatch.setAttribute(
+          'aria-pressed',
+          String(swatch.dataset.hex === draft.accentHex.toLowerCase()),
+        );
+      }
+    }
+    syncSwatches();
 
     const fileInput = el('input', {
       id: 'branding-logo-file',
@@ -263,7 +303,7 @@ export async function mountBrandingScreen(
       labeledField(
         'Accent colour',
         el('div', { className: 'branding-color-row' }, [colorInput, hexInput]),
-        [accentNote],
+        [swatchRow, accentNote],
       ),
       labeledField('Logo', fileInput, [logoHelp, removeLogo]),
       labeledField('Logo description (optional)', altInput),
@@ -274,6 +314,7 @@ export async function mountBrandingScreen(
       nameInput,
       colorInput,
       hexInput,
+      ...swatches,
       fileInput,
       removeLogo,
       altInput,
@@ -304,6 +345,7 @@ export async function mountBrandingScreen(
       // Only when it changed: the note is a live region and must not repeat itself on every keystroke.
       if (accentNote.textContent !== accentText) accentNote.textContent = accentText;
       removeLogo.hidden = !logoPreviewUrl;
+      syncSwatches();
     }
     nameInput.addEventListener('input', () => {
       draft.displayName = nameInput.value;
@@ -318,6 +360,14 @@ export async function mountBrandingScreen(
       if (isBrandHex(draft.accentHex)) colorInput.value = draft.accentHex;
       refresh();
     });
+    for (const swatch of swatches) {
+      swatch.addEventListener('click', () => {
+        draft.accentHex = swatch.dataset.hex;
+        hexInput.value = draft.accentHex;
+        colorInput.value = draft.accentHex;
+        refresh();
+      });
+    }
     colorInput.addEventListener('input', () => {
       draft.accentHex = colorInput.value;
       hexInput.value = colorInput.value;
