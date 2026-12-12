@@ -30,6 +30,7 @@ import { mountChangePasswordScreen } from './core/changePasswordScreen.js';
 import { createRecoveryFlow, takeRecoveryArrival } from './core/passwordRecovery.js';
 import { mountTeamScreen } from './core/teamScreen.js';
 import { mountBrandingScreen } from './core/brandingScreen.js';
+import { mountEventBannersScreen } from './core/eventBannersScreen.js';
 import { mountPeopleScreen } from './core/peopleScreen.js';
 import { mountNoOrgScreen } from './core/noOrgScreen.js';
 import { loadWindowState, windowWarningText } from './core/eventWindow.js';
@@ -860,6 +861,14 @@ export function buildRoutes({
           signal,
         });
       },
+    },
+    {
+      pattern: '/events/:eventId/banners',
+      mount: requireAuth(
+        (outlet, { eventId, client, signal }) =>
+          mountEventBannersScreen(outlet, { eventId, client, signal }),
+        auth,
+      ),
     },
     {
       pattern: '/events/:eventId/registration',

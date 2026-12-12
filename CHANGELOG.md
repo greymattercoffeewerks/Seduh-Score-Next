@@ -29,6 +29,14 @@ Reviews: security-reviewer (read only, Docker unavailable): clean. code-reviewer
 
 ---
 
+## Organiser branding: event banners (BR-F1, part 2) · 2026-12-12
+
+Status: PR open into `dev`; not released. No migration, nothing to deploy (the writers and `branding-promote` were already in the cloud).
+
+Every event has a **Banners** section in its event bar (`#/events/:id/banners`, for every format): a wide 16:9 and a tall 9:16 banner, a choice of which part of the picture to keep (left, middle, right, or top, middle, bottom: buttons, not a drag, so it works from the keyboard), a preview at the real shape, an optional description for screen readers, and "Remove both banners" behind a confirm. A picture is cropped and shrunk in the browser (at most 1920 by 1080 or 1080 by 1920, 600 KB, WebP or JPEG), published by `branding-promote` with the event's id, and only then are the paths saved with `event_set_banner`. Any organiser of the event may do it (the logo stays the owner's). A closed event or a plan without branding is refused in words. The banners are not drawn on the audience screens yet (splash and projector idle screen are the next part).
+
+Reviews: ui-accessibility-reviewer: 2 important (a keyboard user thrown to the bottom of the form after every pick or crop; found with the other) and 2 nits (an empty "Keep this part" label, "No file chosen" beside a picked picture: second left as is), code-reviewer: 1 important (one shared pick counter across both banners could refuse Save for good; now one per shape, with a test) and 2 nits (wrong words for a refused upload on a closed event, a stale progress line). Playwright `event-banners-live.spec.js` crops, publishes, serves and removes against the real function. Fixed: 2 important and 1 nit; the rest were judged not to matter.
+
 ## Organiser branding: the Branding screen (BR-F1, part 1) · 2026-12-12
 
 Status: PR open into `dev`; not released. No migration, nothing to deploy. Nothing shows on the audience screens yet beyond what the public door already returns.

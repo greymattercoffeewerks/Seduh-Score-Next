@@ -28,6 +28,7 @@ describe('route patterns', () => {
       '/events/:eventId/throwdown/results',
       '/events/:eventId/registration',
       '/events/:eventId/registration/setup',
+      '/events/:eventId/banners',
       '/register/:orgSlug/:eventId',
     ];
     for (const p of patterns) expect(routes.has(p), p).toBe(true);
@@ -43,6 +44,7 @@ describe('describeEventBar', () => {
       'Roster',
       'Report',
       'Registration',
+      'Banners',
     ]);
     expect(bar.currentKey).toBe('roster');
     expect(bar.currentLabel).toBe('Roster');
@@ -72,6 +74,7 @@ describe('describeEventBar', () => {
       'Bracket',
       'Sign-off',
       'Registration',
+      'Banners',
     ]);
     const leaf = describeEventBar(ev('btc'), '/events/:eventId/btc/matches/:matchId/scoring');
     expect(leaf.currentKey).toBeNull();
@@ -85,6 +88,7 @@ describe('describeEventBar', () => {
       ['Matches', '#/events/e1/throwdown/matches'],
       ['Results', '#/events/e1/throwdown/results'],
       ['Registration', '#/events/e1/registration'],
+      ['Banners', '#/events/e1/banners'],
     ]);
     expect(matches.currentKey).toBe('matches');
     expect(matches.currentLabel).toBe('Matches');
