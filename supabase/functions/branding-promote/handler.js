@@ -7,7 +7,7 @@
 //
 // Contract (POST, JSON, caller's session JWT in Authorization):
 //   { orgId, kind: 'logo', path }                              -> 200 { path }
-//   { orgId, kind: 'banner_landscape'|'banner_portrait', eventId, path } -> 200 { path }
+//   { orgId, kind: 'banner_landscape'|'banner_portrait'|'sponsor_logo', eventId, path } -> 200 { path }
 // `path` in is the incoming object name `{orgId}/{uuid}`. Errors are { error, code } with 400/401/403/404/405/409/422/500.
 // A file that fails the check is deleted from incoming, so it does not hold one of the organisation's waiting places.
 //
@@ -23,6 +23,8 @@ export const FOLDER_LIMIT = 100;
 
 export const LIMITS = {
   logo: { bytes: 500 * 1024, width: 512, height: 512 },
+  // a sponsor's logo: the same file rules as the organisation's logo; the database decides who may (BR-F2, Branding+)
+  sponsor_logo: { bytes: 500 * 1024, width: 512, height: 512 },
   banner_landscape: { bytes: 600 * 1024, width: 1920, height: 1080, ratio: 16 / 9 },
   banner_portrait: { bytes: 600 * 1024, width: 1080, height: 1920, ratio: 9 / 16 },
 };
@@ -94,7 +96,7 @@ async function handle(request, deps) {
   }
   const { orgId, kind, path, eventId } = body ?? {};
   const limit = Object.hasOwn(LIMITS, kind) ? LIMITS[kind] : null;
-  const banner = kind !== 'logo';
+  const banner = kind !== 'logo'; // every kind but the organisation's logo belongs to one event
   if (
     !limit ||
     typeof orgId !== 'string' ||

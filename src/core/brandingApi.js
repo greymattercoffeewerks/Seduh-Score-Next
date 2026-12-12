@@ -125,13 +125,63 @@ export async function clearEventBanners(eventId, client = getSupabase()) {
   if (error) throw new BrandingError(bannerRefusal(error));
 }
 
+// The event's sponsors in show order, each { name, path, url }; an empty list when none are set. Members read the table
+// (the tick's date and who ticked are not asked for here: the screen only says that permission is on record).
+export async function loadEventSponsors(eventId, client = getSupabase()) {
+  const { data, error } = await client
+    .from('event_sponsors')
+    .select('name, logo_path, position')
+    .eq('event_id', eventId)
+    .order('position', { ascending: true });
+  if (error) throw new BrandingError(GENERIC);
+  return (data ?? []).map((row) => ({
+    name: row.name,
+    path: row.logo_path,
+    url: client.storage.from(PUBLIC).getPublicUrl(row.logo_path).data?.publicUrl ?? null,
+  }));
+}
+
+function sponsorRefusal(error) {
+  if (error.hint === 'event_closed') return 'This event is closed, so its sponsors cannot change.';
+  if (error.hint === 'branding_not_allowed') {
+    return 'Sponsor logos are part of the Branding+ plan, which this plan does not include.';
+  }
+  if (error.hint === 'sponsor_permission') {
+    return 'Each new logo needs its permission box ticked.';
+  }
+  if (error.hint === 'branding_invalid') {
+    return 'One of the sponsors is not valid. Check the names, and that there are at most 12.';
+  }
+  if (error.code === '42501') return 'You cannot change the sponsors of this event.';
+  return GENERIC;
+}
+
+// Replaces the whole list. `sponsors` is [{ name, path, permission }] in show order: `permission` is true for a logo whose
+// box was just ticked; a logo that was already saved keeps the tick it has, so it is sent without one.
+export async function saveEventSponsors(eventId, sponsors, client = getSupabase()) {
+  const { error } = await client.rpc('event_set_sponsors', {
+    p_event_id: eventId,
+    p_sponsors: sponsors.map((sponsor) => ({
+      name: sponsor.name,
+      logo_path: sponsor.path,
+      ...(sponsor.permission ? { permission: true } : {}),
+    })),
+  });
+  if (error) throw new BrandingError(sponsorRefusal(error));
+}
+
+export async function clearEventSponsors(eventId, client = getSupabase()) {
+  const { error } = await client.rpc('event_clear_sponsors', { p_event_id: eventId });
+  if (error) throw new BrandingError(sponsorRefusal(error));
+}
+
 // Uploads the (already small) image to the holding area and asks the function to check and publish it.
 // Resolves the published path, which is what saveBranding takes as `logoPath`.
 export async function uploadLogo(orgId, blob, client = getSupabase()) {
   return uploadImage(orgId, blob, { kind: 'logo' }, client);
 }
 
-// `kind` is 'logo', 'banner_landscape' or 'banner_portrait'; a banner also names its event.
+// `kind` is 'logo', 'banner_landscape', 'banner_portrait' or 'sponsor_logo'; all but 'logo' also name their event.
 export async function uploadImage(orgId, blob, { kind, eventId }, client = getSupabase()) {
   const path = `${orgId}/${crypto.randomUUID()}`;
   const { error: uploadError } = await client.storage

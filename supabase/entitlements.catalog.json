@@ -147,6 +147,13 @@
       "min_tier": null,
       "window_bound": true,
       "note": "Throwdown scoresheet rounds module: rounds decided by judges' scoresheets typed in by a scorekeeper. Free."
+    },
+    {
+      "key": "audience_branding_plus",
+      "kind": "flag",
+      "min_tier": "annual",
+      "window_bound": true,
+      "note": "Sponsor logos on audience screens and the printed results sheet (Branding+). Annual only; complimentary grants allowed."
     }
   ]
 }

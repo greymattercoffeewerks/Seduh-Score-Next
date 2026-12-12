@@ -712,3 +712,30 @@ describe('resolveBrandAddress (the door answers a relative address inside the pu
     );
   });
 });
+
+describe('the door answers with sponsors (Branding+)', () => {
+  it('reads the list, makes each relative logo address absolute, drops a bad one, and is the same brand without any', async () => {
+    const withSponsors = await askBrandDoor(
+      fakeClient(
+        ok([
+          doorRow({
+            sponsors: [
+              { name: 'Acme', logo_url: 'https://x.supabase.co/a.png' },
+              { name: 'Bad', logo_url: 'javascript:alert(1)' },
+              { name: 'Beta', logo_url: 'https://x.supabase.co/b.webp' },
+            ],
+          }),
+        ]),
+      ),
+      { orgId: ORG },
+    );
+    expect(withSponsors.brand.sponsors).toEqual([
+      { name: 'Acme', logoUrl: 'https://x.supabase.co/a.png' },
+      { name: 'Beta', logoUrl: 'https://x.supabase.co/b.webp' },
+    ]);
+    const without = await askBrandDoor(fakeClient(ok([doorRow({ sponsors: [] })])), { orgId: ORG });
+    expect('sponsors' in without.brand).toBe(false);
+    const old = await askBrandDoor(fakeClient(ok([doorRow()])), { orgId: ORG });
+    expect('sponsors' in old.brand).toBe(false);
+  });
+});

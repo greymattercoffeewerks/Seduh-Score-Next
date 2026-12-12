@@ -11,7 +11,8 @@ const expect = baseExpect.configure({ timeout: 20000 });
 
 async function uploadBanner(tenant, token, eventId, kind) {
   // a real, small, valid PNG of the right SHAPE: the function checks the shape (to 1%), size and bytes
-  const [width, height] = kind === 'banner_landscape' ? [640, 360] : [360, 640];
+  const [width, height] =
+    kind === 'banner_landscape' ? [640, 360] : kind === 'sponsor_logo' ? [300, 150] : [360, 640];
   const { default: zlib } = await import('node:zlib');
   const crcTable = Array.from({ length: 256 }, (_, n) => {
     let c = n;
@@ -136,5 +137,49 @@ test.describe('the splash with an event banner (real app, real database, real fu
     await page.goto(`/app/#/live/${tenant.slug}/splash`);
     await expect(page.locator('.splash-brand')).toContainText('Plain Roasters');
     await expect(page.locator('.splash-banner-host img')).toHaveCount(0);
+  });
+
+  test('sponsors (Branding+): every listed sponsor logo is on the splash, in order, loaded from the public bucket', async ({
+    page,
+  }) => {
+    test.setTimeout(150000);
+    const tenant = await createTenant({ label: 'brf2a', live: false });
+    const event = await tenant.createEvent({ format: 'btc', name: 'Sponsor Night' });
+    const token = (await signInPassword(tenant)).token;
+    const first = await uploadBanner(tenant, token, event.id, 'sponsor_logo');
+    const second = await uploadBanner(tenant, token, event.id, 'sponsor_logo');
+    await rpc(
+      'org_set_branding',
+      {
+        p_org_id: tenant.orgId,
+        p_display_name: 'Sponsor Roasters',
+        p_accent_hex: null,
+        p_logo_path: null,
+        p_logo_alt: null,
+      },
+      { token },
+    );
+    await rpc(
+      'event_set_sponsors',
+      {
+        p_event_id: event.id,
+        p_sponsors: [
+          { name: 'Acme Roasters', logo_path: first, permission: true },
+          { name: 'Beta Beans', logo_path: second, permission: true },
+        ],
+      },
+      { token },
+    );
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(`/app/#/live/${tenant.slug}/splash`);
+    const logos = page.locator('.splash-sponsors img');
+    await expect(logos).toHaveCount(2);
+    await expect(logos.nth(0)).toHaveAttribute('alt', 'Acme Roasters');
+    await expect(logos.nth(1)).toHaveAttribute('alt', 'Beta Beans');
+    await expect(logos.nth(0)).toHaveAttribute('src', new RegExp(`${first}$`));
+    await expect
+      .poll(() => logos.nth(0).evaluate((img) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+    await expect(page.locator('.powered-by').first()).toBeVisible();
   });
 });

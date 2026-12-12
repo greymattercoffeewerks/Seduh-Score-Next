@@ -432,4 +432,20 @@ describe("the display's banner source (BRANDING-SPEC D-BR3)", () => {
     display.setBrand({ displayName: 'Brew Lab', banners: { landscapeUrl: L } });
     expect(heard).toHaveBeenCalledTimes(2);
   });
+
+  it('hands over the sponsors and tells a subscribed screen when they arrive or go (Branding+)', () => {
+    const sponsor = { name: 'Acme', logoUrl: 'https://x.supabase.co/a.png' };
+    const { display, context } = mountWith({ displayName: 'Brew Lab' });
+    expect(context().banner.sponsors()).toEqual([]);
+    const heard = vi.fn();
+    context().banner.subscribe(heard);
+    display.setBrand({ displayName: 'Brew Lab', sponsors: [sponsor] });
+    expect(context().banner.sponsors()).toEqual([sponsor]);
+    expect(heard).toHaveBeenCalledTimes(1);
+    display.setBrand({ displayName: 'Brew Lab', sponsors: [sponsor] });
+    expect(heard).toHaveBeenCalledTimes(1);
+    display.setBrand({ displayName: 'Brew Lab' });
+    expect(context().banner.sponsors()).toEqual([]);
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
 });
