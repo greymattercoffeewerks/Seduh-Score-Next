@@ -308,3 +308,112 @@ Brunei stays paid. Q5 founding rate by single-use codes. Q6 refunds only in the 
   payment readiness" item on the owner's list has no repo trace, so this spec treats the provider as a blank.
 - Password recovery (D-PW2 to D-PW8) is only partly built; the invite-link flow here needs the set-password screen, so it
   should reuse `recoveryScreen.js` rather than add a second one.
+
+## 11. Build instructions for Codex (the builder)
+
+You are building this spec in the repo `greymattercoffeewerks/Seduh-Score-Next`. A reviewer (Claude, with the owner) checks
+your work afterwards, so make it easy to verify. When this section and the repo's own rules disagree, the repo's rules win;
+stop and ask.
+
+### 11.1 Read first (before any code)
+
+1. `STATUS.md`, then `CLAUDE.md` (root), including its **Non-negotiables** (tenancy, "trio" banned, the module boundary, `is_test`).
+2. The `CLAUDE.md` of every folder you touch (`src/core`, `src/admin`, `src/marketing`, and so on) and `CONVENTIONS.md`
+   ("how to add a tenant table", "Migration workflow", "Platform tables and admin functions").
+3. `docs/runbooks/provisioning-and-deploy.md`, `docs/runbooks/admin-console.md` and `docs/versioning.md`.
+4. This spec, whole. Grep `CHANGELOG.md` and `ROADMAP.md`; do not read them end to end.
+
+### 11.2 Branches and pull requests
+
+- Start every phase from the latest **`dev`** (`git fetch origin dev`, then branch from `origin/dev`). Never branch from `main`, never push to `dev` or `main`.
+- **One branch and one PR per phase**, opened **into `dev`**: `feat/onboarding-p1-request` (phase 1), `feat/onboarding-p2-gating` (phase 2),
+  `feat/billing-p3a-skeleton` (phase 3a), `feat/billing-p3b-provider` (phase 3b). Do not start a phase until the previous one is merged (the owner merges).
+  Keep a PR reviewable: if a phase passes about 1,500 changed lines, split it and say how in the PR.
+- **Do not merge your own PR**, do not enable auto-merge, and do not push empty commits or re-open PRs to restart CI.
+- Do not edit this spec to change a decision. If you find a mistake or a gap, list it under "Open questions" in the PR.
+- Never use `git add -f` on a gitignored path. The folder `Handoffs and Specs/` is local to the owner and is not in git; you will not have it.
+
+### 11.3 Where the work goes
+
+| Concern                                                         | Put it in                                                                                                                                                                              |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public Request-access page and form                             | `src/marketing/` (its own page like the claim page; public, no router; see `src/marketing/CLAUDE.md`) and a new `start/index.html` entry                                               |
+| Admin Requests panel                                            | `src/admin/` panel registry (`panels.js`), its own client; nothing outside `src/admin/` may import it                                                                                  |
+| Organiser first-run checklist, Billing screen                   | `src/core/` organiser screens (format-agnostic; no import from `src/formats/`)                                                                                                         |
+| Pure billing logic (price lookup, status machine, window maths) | `src/core/billing/` as pure functions with unit tests                                                                                                                                  |
+| Provider adapters and the fake adapter                          | `supabase/functions/_shared/payment/` (one file per provider, same interface as 5.2)                                                                                                   |
+| New Edge Functions                                              | `supabase/functions/org-signup`, `billing-checkout`, `billing-webhook`, `billing-reconcile`, `billing-refund`; thin `index.ts` plus a testable `handler.js`, like `registration-email` |
+| Database                                                        | new files in `supabase/migrations/` only                                                                                                                                               |
+| Tests                                                           | beside the code (`*.test.js`), `supabase/tests/` (pgTAP, next free number), `tests/e2e/` (Playwright)                                                                                  |
+
+### 11.4 Migrations
+
+- **New files only**, named `YYYYMMDDHHMMSS_description.sql` after the latest existing one. **Never edit a migration already on `main`/`dev`.**
+- Every migration ends with a tested `-- rollback:` block, applies cleanly from an empty database, and follows the "how to add a tenant
+  table" checklist in `CONVENTIONS.md` (frozen parent trigger, `app.is_org_member`, entries in the `040` table and `041` RPC matrices).
+- **Do not apply any migration to the cloud database** (no Supabase MCP `apply_migration`, no `db push --remote`). The owner pushes after merge.
+- Never point `supabase db reset` or `db push` at `127.0.0.1:54422`. Use the project scripts below.
+
+### 11.5 Tests you must run, and show
+
+- Lint and format: `npm run lint` and `npm run format:check`; `npm run check:docs` if you touch `STATUS.md` or other tracked docs.
+- Unit: `npm test` (the project's Vitest command).
+- pgTAP: **`npm run db:test`** only (never a bare `supabase test db`); `npm run db:test -- <file>` for one file.
+- E2E: `npm run db:lock -- run -- npm run test:e2e` (Docker running). Phase PRs into `dev` skip e2e in CI, so **you run it locally and paste the result**.
+- Re-run only what failed while fixing; run the whole suite once before opening the PR.
+- Negative tests are part of done: a non-member reads zero rows; an organiser of org A cannot act on org B; anon reads nothing from the new tables; replayed webhook is a no-op; a mismatched amount is not granted; double approve is refused.
+
+### 11.6 Stop points (do not merge-ready past these without the reviewer)
+
+- **Any RLS policy, RPC, Storage rule or Edge Function change** needs a security review before merge. Mark the PR "Security review required", list every such object in the PR body, and do not request a merge until a reviewer clears it.
+- **Scoring, ranking or timing code** is out of scope. Do not touch it.
+- **Secrets:** read only from environment or Supabase Edge Function secrets (`PAYMENT_PROVIDER`, `PAYMENT_API_KEY`, `PAYMENT_WEBHOOK_SECRET`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`). Never put a key in code, fixtures, logs, the PR or a chat. Fixtures use obviously fake values.
+- **Payment:** phases 3a and 3b use the **fake provider only** until the owner supplies the real provider's details. The fake adapter must refuse to run when `PAYMENT_ENV=live`. Do not guess a real provider's API; write the adapter only when its documentation and sandbox credentials arrive.
+- **No new dependency** without saying why in the PR; prefer what the repo already uses.
+- **Vocabulary:** the word "trio" is banned in code, strings and comments (an ESLint rule fails it).
+- **Do not enable plan keys** for any organisation. Flipping a key is an owner action (see section 4).
+- Anything this spec leaves unclear: stop and ask in the PR; do not invent a rule.
+
+### 11.7 Docs and versioning
+
+Add a short `CHANGELOG.md` entry per PR (what shipped and why, the tests, any review still owed), update `STATUS.md`'s "Where we are"
+in one line, and add the new owner-facing runbook steps (set-up of secrets, the cloud push order) under `docs/runbooks/`. Bump the version only as
+`docs/versioning.md` says; if unsure, leave it and ask. Do not edit the frozen handoff.
+
+### 11.8 PR description checklist (copy into every PR, tick each honestly)
+
+```
+## Spec
+- [ ] Phase and spec sections implemented: (for example "Phase 1, sections 3.1 to 3.7")
+- [ ] Anything in those sections NOT built, and why:
+
+## Database
+- [ ] New migrations (file names), each with a tested rollback block
+- [ ] No existing migration edited; nothing applied to the cloud
+- [ ] New tables/RPCs added to the 040/041 matrices; frozen-parent triggers present
+- [ ] Objects needing security review (policies, RPCs, Edge Functions) listed:
+
+## Tests (paste the real output, not a claim)
+- [ ] npm run lint / format:
+- [ ] npm test:
+- [ ] npm run db:test (files added):
+- [ ] e2e via db:lock (specs added, 360px first):
+- [ ] Negative cases covered: (list)
+
+## Safety
+- [ ] No secrets in code, fixtures or logs
+- [ ] Fake provider only; refuses PAYMENT_ENV=live
+- [ ] No scoring, ranking or timing code touched
+- [ ] UI checked at 360px first, then wider, day and night mode
+
+## Docs
+- [ ] CHANGELOG entry, STATUS line, runbook steps
+
+## Open questions / spec gaps found
+```
+
+### 11.9 Definition of done for a phase
+
+Acceptance criteria demonstrated (a short screen recording or screenshots at 360px, day and night), tests green with the
+output pasted, the checklist above complete, security review cleared where required, and the owner's merge. The reviewer will
+re-run `npm run db:test` and the e2e suite on your branch, so say anything unusual about your setup.
