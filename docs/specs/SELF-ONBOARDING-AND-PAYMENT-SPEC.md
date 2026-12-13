@@ -39,7 +39,7 @@ last.
 ### 3.1 Journey
 
 1. Visitor opens **Request access** (`/start/`, linked from Pricing, the landing page and Contact). Public, no login, noindex off.
-2. Fills the form; Turnstile checks it; a confirmation page and email say "we will reply within N working days" (**Q1: N**).
+2. Fills the form; Turnstile checks it; a confirmation page and email say "we will reply within N working days" (**decided, owner 13 Dec: 2 working days**).
 3. The request appears in **Admin, Requests** (new queue). The operator reads it and taps **Approve** or **Reject** (with a short reason).
 4. Approve runs `create_org` and creates the owner login in one step, then emails the owner a **set your password** link.
 5. The owner sets their own password, lands on the organiser home with a first-run checklist (3.6), on the Community plan.
@@ -87,7 +87,7 @@ slug, and a reminder that the slug is permanent.
 New panel in the console rail under **Platform**: list (pending first, age shown), detail with every answer, the slug
 availability right now, **Approve** (editable slug, plan prefilled from interest but default Community), **Reject** (reason
 sent in the email, optional). A pending-count chip on the rail and an item on the Overview "Needs your decision". 360px first;
-the admin console's existing night mode and layout rules apply. **Q2:** one operator today, so no second approver.
+the admin console's existing night mode and layout rules apply. **Decided (owner, 13 Dec):** the owner is the only approver; no second approver.
 
 ### 3.6 First-run checklist (organiser side)
 
@@ -118,8 +118,8 @@ The enforcement switches decide what an outside organisation can do on Community
   `admin_gating_preview(key)` first; flips are an owner action in the Plans panel, one key at a time, with the preview shown.
 - **Org-level switch model:** enforcement is global per key today. For outside organisations to join while the Brunei org
   keeps its terms, honoured legacy customers (BND 18 / 350) need grandfathering grants (a `manual` grant at the matching tier
-  with an end date) created **before** each flip. **Q4:** is the Brunei org to be moved onto a paid-tier grant (complimentary)
-  so every org follows one rule?
+  with an end date) created **before** each flip. **Decided (owner, 13 Dec, Q4): no complimentary grant.** The Brunei
+  organisation is still a paid customer and is not given a free plan.
 - **Organiser-side upgrade surface:** the existing `entitlement_required` and `entitlement_cap_reached` messages gain a
   button, **See plans**, which goes to Billing (section 5). Copy is already in `GATING_MESSAGES`.
 
@@ -135,9 +135,8 @@ adapter exists, Billing shows plan cards and the existing manual route ("pay by 
 Community free (up to 8), unchanged. **Per-event: one flat price, BND 25** (an event window; the 5-day lock applies).
 **Annual: BND 500**, with **Branding+ included**; **founding rate BND 400** locked for the first year for early adopters.
 Branding+ is Annual-only (no per-event add-on). Existing BND 18 / BND 350 customers are honoured. Prices live in **one
-config table**, not in code, so the owner can raise them without a release (`billing_prices`, section 5.3). **Q5:** founding
-rate eligibility (a code the operator hands out, a date cut-off, or the first N organisations). Proposed: a **redeem code**
-the operator creates, single use, so the rule is auditable.
+config table**, not in code, so the owner can raise them without a release (`billing_prices`, section 5.3). **Decided (owner, 13 Dec, Q5):** the
+founding rate is given by **single-use codes** the operator creates, so the rule is auditable.
 
 ### 5.2 Provider adapter interface (the plug)
 
@@ -195,8 +194,8 @@ reconciliation read when a webhook is overdue), **never** from the browser retur
   transaction. Replies 200 quickly even for a duplicate; 400 for a bad signature; never a stack trace.
 - `billing-reconcile` (scheduled, service role): every 15 minutes, `fetchStatus` for orders stuck in `awaiting_payment`
   older than 20 minutes; marks old ones `expired`. Also the safety net when a webhook never arrives.
-- `billing-refund` (platform admin, aal2): one refund call, admin console only (**Q6:** refunds in the console, never an
-  organiser button; proposal: yes).
+- `billing-refund` (platform admin, aal2): one refund call, admin console only (**decided, owner 13 Dec, Q6:** refunds in the console
+  only, never an organiser button).
 
 ### 5.6 Payment confirmed → plan granted (the key hook)
 
@@ -216,7 +215,7 @@ changes nothing unless the operator also revokes. **Q7:** refund policy (a windo
 Receipt email on `paid` (Resend): receipt number, plan, period, amount in BND, the organisation and billing name. Printable
 receipt page in Billing. **Q8:** do we need a tax invoice or a company registration number on receipts (Brunei has no VAT/GST
 today; the owner confirms). Emails: payment received, payment failed (with a retry link), renewal reminder 14 and 3 days
-before an annual grant ends. **No auto-renewal in phase 3** (**Q9**): renewal is a button, so there is no stored card and no
+before an annual grant ends. **No auto-renewal in phase 3** (**decided, owner 13 Dec, Q9**): renewal is a button, so there is no stored card and no
 recurring-billing consent to design yet.
 
 ### 5.8 Organiser Billing screen
@@ -262,10 +261,10 @@ in the provider's sandbox end to end, plus a deliberately bad signature.
 
 | Phase                      | Ships                                                                                                              | Needs from the owner                  | Size                                |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ----------------------------------- |
-| **1. Request and approve** | Request form, `org_signup_requests`, Requests admin panel, invite-link welcome, first-run checklist                | Q1, Q2; Resend already set            | 1.5 to 2 weeks                      |
+| **1. Request and approve** | Request form, `org_signup_requests`, Requests admin panel, invite-link welcome, first-run checklist                | Resend already set                    | 1.5 to 2 weeks                      |
 | **2. Plans for outsiders** | Per-key tier decisions, grandfathering grants, gating flips, See plans buttons                                     | Q3, Q4, then the flips (owner action) | 3 to 5 days build + careful rollout |
-| **3a. Billing skeleton**   | Prices table, orders, events, status machine, fake adapter, Billing screen, receipts, reconcile, manual route kept | Q5, Q8, Q9                            | 2 to 3 weeks                        |
-| **3b. Real provider**      | One adapter file, secrets, sandbox test, go-live checklist, refunds in the console                                 | Provider details; Q6, Q7              | 3 to 5 days once details arrive     |
+| **3a. Billing skeleton**   | Prices table, orders, events, status machine, fake adapter, Billing screen, receipts, reconcile, manual route kept | Q8                                    | 2 to 3 weeks                        |
+| **3b. Real provider**      | One adapter file, secrets, sandbox test, go-live checklist, refunds in the console                                 | Provider details; Q7                  | 3 to 5 days once details arrive     |
 
 3a can start before the provider is chosen because the fake adapter stands in; 3b is the only part that waits. A
 `security-reviewer` pass and a `scoring-auditor`-style money review (amounts, rounding, idempotency, grant windows) gate 3a
@@ -274,10 +273,11 @@ standing rule).
 
 ## 9. Open questions for the owner (summary)
 
-Q1 reply-time promise on the request form. Q2 single approver is fine. Q3 which keys sit at which tier. Q4 put the Brunei
-organisation on a complimentary grant so one rule applies to everyone. Q5 how founding-rate eligibility is decided (proposed:
-operator-issued single-use code). Q6 refunds only in the console. Q7 refund window. Q8 receipt and tax wording. Q9 no
-auto-renewal at first.
+**Settled (owner, 13 Dec):** Q1 reply time is 2 working days. Q2 the owner is the only approver. Q4 no complimentary grant;
+Brunei stays paid. Q5 founding rate by single-use codes. Q6 refunds only in the console. Q9 no auto-renewal.
+
+**Still open:** Q3 which keys sit at which tier (owner said to skip it for now). Q7 refund window (owner asked whether 5 or
+7 days is reasonable). Q8 receipt wording (owner asked whether the company name or registration number is enough).
 
 ## 10. Prior work and gaps found in the repo
 
