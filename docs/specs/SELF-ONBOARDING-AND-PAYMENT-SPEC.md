@@ -74,9 +74,16 @@ never emails strangers.
   must not reveal which organisations exist beyond what a slug already does (printed links make slugs public).
 - Admin functions, each opening with `app.require_platform_admin()`: `admin_signup_requests_list(status)`,
   `admin_signup_request_reject(id, note)`, `admin_signup_request_approve(id, slug_override, plan)`. Approve is **one transaction**:
-  re-checks the slug, calls `create_org`, writes the audit row (`org.signup_approve`), and marks the request. The login is
+  re-checks the slug, calls `create_org`, writes the audit row (`signup.approve`), and marks the request. The login is
   created by the Edge Function in the same call chain (3.4), because Auth users cannot be made from SQL here.
-- Audit actions added: `signup.approve`, `signup.reject`. Never the contact email in the audit body (ids only; the admin sees
+- **Approve and Reject are pinned to the owner (decided, owner, 13 Dec).** On top of `app.require_platform_admin()`, both functions
+  also require the caller's `auth.uid()` to be a row in `app.signup_approvers` (a platform table: `auth_user_id`, `created_at`;
+  RLS on, no policy, no API grant). **The only way to add a row is owner SQL**, like adding a platform admin; no API, migration or
+  seed makes one, and a missing row refuses with the stable hint `approver_required`. A second platform admin therefore cannot
+  approve an organisation. The gate order is `require_platform_admin()` first, then the approver check, nothing before either.
+  `signup_approvers` is in `050`'s list and has its own pgTAP (admin without a row is refused; owner row passes; API roles
+  read and write nothing); the runbook step goes in `docs/runbooks/admin-console.md`.
+- Audit actions added: `signup.approve`, `signup.reject` (these two names, pinned in `049`). Never the contact email in the audit body (ids only; the admin sees
   the email on the request screen, the audit log stays free of personal data like today).
 
 ### 3.4 Welcome and set-your-own-password
