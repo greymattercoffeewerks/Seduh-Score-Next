@@ -78,20 +78,20 @@ export async function handleRequest(req, d) {
     }
     if (!validEmail(f.email) || !['code', 'submit'].includes(f.action)) return fail('bad_request');
     const email = f.email.toLowerCase();
-    if (
-      !(await allow(f.action + ':ip:' + ip, 30)) ||
-      !(await allow(f.action + ':email:' + email, f.action === 'code' ? 3 : 6))
-    )
+    // A failed challenge can consume only the source IP's budget. Both actions use
+    // single-use tokens, so a direct submit cannot exhaust another mailbox's attempts.
+    if (!(await allow(f.action + ':ip:' + ip, 30))) return fail('rate_limited', 429);
+    if (typeof f.token !== 'string' || !f.token || f.token.length > 2048)
+      return fail('turnstile_failed');
+    const check = await d.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: new URLSearchParams({ secret: d.turnstileSecret, response: f.token }),
+    });
+    if (!check.ok || (await check.json()).success !== true) return fail('turnstile_failed');
+    if (!(await allow(f.action + ':email:' + email, f.action === 'code' ? 3 : 6)))
       return fail('rate_limited', 429);
     const digest = (code) => fingerprint(d.turnstileSecret, 'code:' + email + ':' + code);
     if (f.action === 'code') {
-      if (typeof f.token !== 'string' || !f.token || f.token.length > 2048)
-        return fail('turnstile_failed');
-      const check = await d.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-        method: 'POST',
-        body: new URLSearchParams({ secret: d.turnstileSecret, response: f.token }),
-      });
-      if (!check.ok || (await check.json()).success !== true) return fail('turnstile_failed');
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
       const { error } = await d.service.rpc('signup_code', {
         p_email: email,
@@ -177,9 +177,8 @@ async function decide(d, f) {
       const text =
         'Your organisation is ready on Community. Your permanent web address is ' +
         result.data.slug +
-        '. It can never be changed. Set your password within 24 hours using this single-use link: ' +
-        data.properties.action_link +
-        '\nIf it expires, choose Forgot password? on the sign-in page.';
+        '. It can never be changed. Set your password within 1 hour, or use Forgot password on the sign-in page.\nSingle-use link: ' +
+        data.properties.action_link;
       return reply({
         ok: true,
         sent: await mail(d, request.email, 'Welcome to Seduh Score', text),

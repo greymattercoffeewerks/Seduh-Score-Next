@@ -43,6 +43,7 @@ it('fails closed on Turnstile or throttling, without sending or persisting a cod
   };
   const send = () => post({ ...form, action: 'code', token: 'fake' }, deps);
   expect(await (await send()).json()).toEqual({ hint: 'turnstile_failed' });
+  expect(rpc.mock.calls.map(([, params]) => params.p_limit)).toEqual([30]);
   rpc.mockResolvedValue({ data: false });
   expect((await send()).status).toBe(429);
   expect(deps.fetch).toHaveBeenCalledTimes(1);
@@ -85,34 +86,76 @@ it('sends only the emailed code digest to the database and binds it to the mailb
   await post({ action: 'code', token: 'fake', email: form.email }, deps);
   const code = messages[0].match(/\d{6}/)[0];
   const digest = rpc.mock.calls.at(-1)[1].p_digest;
-  await post({ ...form, action: 'submit', code }, deps);
+  await post({ ...form, action: 'submit', token: 'fake-submit', code }, deps);
   const args = rpc.mock.calls.at(-1)[1];
   expect(args.p_digest).toEqual(digest);
   expect(args.p_form).not.toHaveProperty('code');
+  expect(args.p_form).not.toHaveProperty('token');
+  expect(
+    rpc.mock.calls.filter(([name]) => name === 'signup_allow').map(([, params]) => params.p_limit),
+  ).toEqual([30, 3, 30, 6]);
   expect(messages[1]).toContain('2 working days');
-  await post({ ...form, email: 'different@example.test', action: 'submit', code }, deps);
+  await post(
+    { ...form, email: 'different@example.test', action: 'submit', token: 'fake-submit', code },
+    deps,
+  );
   expect(rpc.mock.calls.at(-1)[1].p_digest).not.toEqual(digest);
 });
 
-it('reports the committed approval if welcome delivery fails, without disclosing the link', async () => {
-  const rpc = vi
-    .fn()
-    .mockResolvedValueOnce({ data: { email: form.email, exists: true } })
-    .mockResolvedValueOnce({ data: { owner_id: 'fake', slug: 'demo' } });
-  const generateLink = vi.fn().mockResolvedValue({
-    data: { user: { id: 'fake' }, properties: { action_link: 'https://example.test/fake' } },
-  });
-  const result = await post(
-    { action: 'approve', id: 'fake', slug: 'demo' },
-    {
-      caller: { rpc },
-      service: { auth: { admin: { generateLink } } },
+it.each([true, false])(
+  'uses the one-hour welcome link and reports delivery (%s) separately from approval',
+  async (sent) => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: { email: form.email, exists: true } })
+      .mockResolvedValueOnce({ data: { owner_id: 'fake', slug: 'demo' } });
+    const generateLink = vi.fn().mockResolvedValue({
+      data: { user: { id: 'fake' }, properties: { action_link: 'https://example.test/fake' } },
+    });
+    const fetch = vi.fn().mockResolvedValue({ ok: sent });
+    const result = await post(
+      { action: 'approve', id: 'fake', slug: 'demo' },
+      {
+        caller: { rpc },
+        service: { auth: { admin: { generateLink } } },
+        resend: 'fake',
+        fetch,
+      },
+    );
+    expect(await result.json()).toEqual({ ok: true, sent });
+    expect(JSON.parse(fetch.mock.calls[0][1].body).text).toContain(
+      'within 1 hour, or use Forgot password',
+    );
+    expect(generateLink).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'recovery', email: form.email }),
+    );
+  },
+);
+
+it.each(['code', 'submit'])(
+  'charges the email limit only after successful Turnstile on %s',
+  async (action) => {
+    const calls = [];
+    const deps = {
+      turnstileSecret: 'fake',
       resend: 'fake',
-      fetch: vi.fn().mockRejectedValue(new Error()),
-    },
-  );
-  expect(await result.json()).toEqual({ ok: true, sent: false });
-  expect(generateLink).toHaveBeenCalledWith(
-    expect.objectContaining({ type: 'recovery', email: form.email }),
-  );
-});
+      service: {
+        rpc: async (name, args) => {
+          calls.push(args.p_limit);
+          return { data: args.p_limit === 30 };
+        },
+      },
+      fetch: async (_url, init) => {
+        calls.push('check');
+        return Response.json({ success: init.body.get('response') === 'verified' });
+      },
+    };
+    for (const token of [undefined, 'invalid', 'verified']) {
+      const response = await post({ ...form, action, token, code: '123456' }, deps);
+      expect((await response.json()).hint).toBe(
+        token === 'verified' ? 'rate_limited' : 'turnstile_failed',
+      );
+    }
+    expect(calls).toEqual([30, 30, 'check', 30, 'check', action === 'code' ? 3 : 6]);
+  },
+);

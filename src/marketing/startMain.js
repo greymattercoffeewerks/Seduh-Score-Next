@@ -123,6 +123,10 @@ function mount(client) {
     api,
     id,
     busy = false;
+  function updateButtons() {
+    send.disabled = busy || !token;
+    submit.disabled = send.disabled || code.disabled;
+  }
   loadTurnstileScript()
     .then((t) => {
       api = t;
@@ -131,11 +135,11 @@ function mount(client) {
         size: 'compact',
         callback: (value) => {
           token = value;
-          send.disabled = busy;
+          updateButtons();
         },
         'expired-callback': () => {
           token = null;
-          send.disabled = true;
+          updateButtons();
         },
       });
     })
@@ -154,7 +158,7 @@ function mount(client) {
     if (!code.disabled) sendRequest(false);
   };
   async function sendRequest(sending) {
-    if (busy) return;
+    if (busy || !token) return;
     const fields = new FormData(form);
     const selected = fields.getAll('formats');
     if (!sending && !selected.length) {
@@ -171,14 +175,12 @@ function mount(client) {
             formats: selected,
             consent: fields.has('consent'),
             action: 'submit',
+            token,
           },
     );
     busy = false;
-    if (sending) {
-      token = null;
-      api?.reset(id);
-    }
-    send.disabled = !token;
+    token = null;
+    if (sending || error || !data?.ok) api?.reset(id);
     if (error || !data?.ok) {
       status.textContent =
         {
@@ -207,6 +209,6 @@ function mount(client) {
       form.replaceChildren(done);
       done.focus();
     }
-    submit.disabled = code.disabled;
+    updateButtons();
   }
 }

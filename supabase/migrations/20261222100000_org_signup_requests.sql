@@ -147,7 +147,7 @@ end $$;
 
 create function public.admin_signup_request_reject(p_id uuid,p_note text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare addr text;
+declare addr text; orphan uuid;
 begin
   perform app.require_platform_admin();
   perform app.signup_owner_only();
@@ -155,6 +155,17 @@ begin
   update app.org_signup_requests set status='rejected',reviewed_by=auth.uid(),reviewed_at=now(),decision_note=p_note
     where id=p_id and status='pending' and expires_at>clock_timestamp() returning contact_email into addr;
   if not found then raise exception 'Closed' using hint='signup_closed'; end if;
+  -- Approval and rejection lock the same request first. Only a never-used login
+  -- created by the service for this exact request can be an orphan. Lock it
+  -- before checking memberships and sessions, then commit cleanup with the audit.
+  select u.id into orphan from auth.users u
+    where lower(u.email)=addr and u.raw_app_meta_data->>'signup_request'=p_id::text
+      and u.last_sign_in_at is null and u.id<>auth.uid() for update;
+  if orphan is not null and not exists(select from public.org_members where user_id=orphan)
+    and not exists(select from app.platform_admins where user_id=orphan)
+    and not exists(select from auth.sessions where user_id=orphan) then
+    delete from auth.users where id=orphan;
+  end if;
   perform app.admin_audit('signup.reject',null,null,jsonb_build_object('request_id',p_id));
   return addr;
 end $$;

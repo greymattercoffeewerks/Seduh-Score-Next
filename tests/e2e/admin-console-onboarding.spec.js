@@ -18,11 +18,13 @@ test('verified request, owner decision, recovery and checklist', async ({ page }
   try {
     sqlAsOwner(`insert into app.org_signup_owner(user_id) values('${admin.userId}')`);
     await page.addInitScript(() => {
+      let onVerified;
       window.turnstile = {
         render: (_, o) => {
-          o.callback('fake');
+          onVerified = o.callback;
+          onVerified('fake-send');
         },
-        reset: () => {},
+        reset: () => onVerified('fake-submit'),
       };
     });
     // Exercise the real handler against local Auth and PostgREST. Only external delivery and CAPTCHA are fake.

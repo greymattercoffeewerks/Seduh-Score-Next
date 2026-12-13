@@ -9,7 +9,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## 5.8.0 · Organiser access requests · 2026-12-13
 
-Minor for verified requests, owner decisions, password setup and a first-event checklist. Keeps provisioning invite-only and starts each organisation on Community. Added handler tests, pgTAP 112 and Playwright onboarding coverage. CI passed fresh migrations and pgTAP. The local Supabase stack could not start, so end-to-end verification remains open. Reviews pending, including security. See [owner rollout](docs/runbooks/provisioning-and-deploy.md).
+Minor for verified requests, owner decisions, password setup and a first-event checklist. Keeps provisioning invite-only and starts each organisation on Community. The welcome link lasts one hour. The gateway checks JWTs, and only verified Turnstile attempts count against email limits. Reject cleans up unused request logins. Added handler tests, pgTAP 112 and Playwright onboarding coverage. CI passed fresh migrations and pgTAP. The local Supabase stack could not start, so end-to-end verification remains open. Reviews pending, including security. See [owner rollout](docs/runbooks/provisioning-and-deploy.md).
 
 ---
 
