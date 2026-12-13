@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC Score match: sticky strip and unscored highlight · no version change yet · 2026-12-13
+
+Status: PR open into `dev`.
+
+With 15 to 20 cups the event bar scrolled away, so scorers had to scroll up to change match. Score match now has a slim strip that stays under the top bar: "‹ Matches" (back to the match list), "N of M scored", a progress bar and "Next: cup N" (jumps to the first cup without a score; hidden when none are left). Each cup is marked in words and a stripe, "Not scored" (amber tint) or "✓ Scored" (quiet). A focused cup is kept clear of the header and strip (the strip's real height is measured). Screen only; no scoring or database change.
+
+Reviews: ui-accessibility-reviewer: one Important (focus could land under the strip), fixed by measuring the strip; two nits left (no live region for the count, glyph read aloud). code-reviewer clean. Playwright e2e not run (no local database in this cloud session).
+
+---
+
 ## Release 5.6.0: sponsor logos, and the organiser's logo and sponsors on the printed sheet (minor) · 2026-12-13
 
 BR-F2 (#671) and BR-F3 (#673). Cloud, done before the merge on the owner's word: migrations `20261220100000_event_sponsors` and `20261221100000_results_branding_stamp` (function bodies, grants, policies and constraints compared equal to a fresh local database) and `branding-promote` version 2. The new key `audience_branding_plus` is unenforced, so every organisation can add sponsors until the owner switches it on. A result published before this release carries no logo or sponsors until it is republished.
