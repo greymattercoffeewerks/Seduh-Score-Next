@@ -2,6 +2,7 @@
 
 Every section moved out of `ROADMAP.md`'s open-items run, by heading, with the file it lives in. Areas: [`cup-taster.md`](cup-taster.md), [`guess-the-bean.md`](guess-the-bean.md), [`btc.md`](btc.md), [`tenancy.md`](tenancy.md), [`admin-gating-branding.md`](admin-gating-branding.md), [`public-site.md`](public-site.md).
 
+- Cross-format: results publishing pipeline standard in every competition module (owner, 2026-12-13) → [`btc.md`](btc.md)
 - Known open items from T-HARDEN.results-sheet (Cup Taster public results sheet) → [`cup-taster.md`](cup-taster.md)
 - Known open items carried into Phase 4 (Cup Taster) → [`cup-taster.md`](cup-taster.md)
 - Known open items from Phase 5 (T5.gap.automatic-publish) → [`cup-taster.md`](cup-taster.md)
