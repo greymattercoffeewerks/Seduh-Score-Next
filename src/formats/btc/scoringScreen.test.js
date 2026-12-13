@@ -511,6 +511,14 @@ describe('mountScoringScreen', () => {
       expect(strip().querySelector('.btc-strip-count').textContent).toBe('1 of 15 scored');
     });
 
+    it('goes back to the bracket, named so, for a knockout match', async () => {
+      db = baseDb('final');
+      await mount();
+      const link = strip().querySelector('a');
+      expect(link.textContent).toBe('‹ Bracket');
+      expect(link.getAttribute('href')).toMatch(/\/btc\/bracket$/);
+    });
+
     it('marks every unscored cup in words, and a scored one differently', async () => {
       await mount();
       expect(rowOf(1).dataset.state).toBe('todo');

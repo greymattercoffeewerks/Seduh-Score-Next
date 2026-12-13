@@ -11,7 +11,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 Status: PR open into `dev`.
 
-With 15 to 20 cups the event bar scrolled away, so scorers had to scroll up to change match. Score match now has a slim strip that stays under the top bar: "‹ Matches" (back to the match list), "N of M scored", a progress bar and "Next: cup N" (jumps to the first cup without a score; hidden when none are left). Each cup is marked in words and a stripe, "Not scored" (amber tint) or "Scored" (quiet). A focused cup is kept clear of the header and strip (the strip's real height is measured). Screen only; no scoring or database change.
+With 15 to 20 cups the event bar scrolled away, so scorers had to scroll up to change match. Score match now has a slim strip that stays under the top bar: "‹ Matches" (back to the match list; "‹ Bracket" for a knockout match), "N of M scored", a progress bar and "Next: cup N" (jumps to the first cup without a score; hidden when none are left). Each cup is marked in words and a stripe, "Not scored" (amber tint) or "Scored" (quiet). A focused cup is kept clear of the header and strip (the strip's real height is measured). Screen only; no scoring or database change.
 
 Reviews: ui-accessibility-reviewer: one Important (focus could land under the strip), fixed by measuring the strip; two nits left (no live region for the count, glyph read aloud). code-reviewer clean. Playwright e2e not run (no local database in this cloud session).
 

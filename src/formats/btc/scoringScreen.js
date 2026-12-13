@@ -859,8 +859,14 @@ export async function mountScoringScreen(
         [
           el('a', {
             className: 'btc-strip-back',
-            text: '‹ Matches',
-            attrs: { href: btcLinks(match.event_id).matches },
+            // Knockout matches are reached from the bracket, preliminary ones from the match list.
+            text: match.round === 'preliminary' ? '‹ Matches' : '‹ Bracket',
+            attrs: {
+              href:
+                match.round === 'preliminary'
+                  ? btcLinks(match.event_id).matches
+                  : btcLinks(match.event_id).bracket,
+            },
           }),
           ui.stripCount,
           ui.stripNext,
