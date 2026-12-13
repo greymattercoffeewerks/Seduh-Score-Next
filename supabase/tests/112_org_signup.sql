@@ -24,6 +24,8 @@ select ok(public.signup_allow('example',1) and not public.signup_allow('example'
 select public.signup_code('owner@example.test','fake');
 select throws_ok($$select public.submit_org_signup_request('{"email":"owner@example.test"}','wrong')$$,'P0001','Invalid code','cannot skip verification');
 select public.submit_org_signup_request('{"email":"Owner@example.test","org_name":"Demo","display_name":"Demo","slug":"demo-112","contact_name":"Example","country":"BN","formats":["BTC"],"plan":"Annual","size":"10","events":"2"}','fake');
+select public.signup_code('owner@example.test','fake2');
+select throws_ok($$select public.submit_org_signup_request('{"email":"owner@example.test"}','fake2')$$,'P0001','Pending request','one pending per email');
 reset role;
 select set_config('test.signup',(select id::text from app.org_signup_requests where contact_email='owner@example.test'),true);
 insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data) values(gen_random_uuid(),'owner@example.test',now(),jsonb_build_object('signup_request',current_setting('test.signup')));
@@ -31,6 +33,8 @@ set local role anon;
 select throws_ok('select * from app.org_signup_requests','42501',null,'anon cannot read');
 select throws_ok('delete from app.org_signup_requests','42501',null,'anon cannot write');
 set local role authenticated;
+select throws_ok('select * from app.org_signup_requests','42501',null,'signed-in stranger cannot read');
+select throws_ok('delete from app.org_signup_requests','42501',null,'signed-in stranger cannot write');
 select t112.claim(3);
 select throws_ok('select * from app.org_signup_requests','42501',null,'organiser cannot read');
 select throws_ok('update app.org_signup_requests set status=''withdrawn''','42501',null,'organiser cannot write');
@@ -39,7 +43,9 @@ select throws_ok($$select public.admin_signup_request_approve(current_setting('t
 select t112.claim(2);
 select throws_ok($$select public.admin_signup_prepare(current_setting('test.signup')::uuid,'demo-112')$$,'42501','Owner required','other admin cannot create login');
 select throws_ok($$select public.admin_signup_request_reject(current_setting('test.signup')::uuid,null)$$,'42501','Owner required','other admin cannot reject');
+select throws_ok($$select public.admin_signup_request_approve(current_setting('test.signup')::uuid,null,'Community')$$,'42501','Owner required','other admin cannot approve');
 select t112.claim(1);
+select throws_ok($$select public.admin_signup_request_approve(current_setting('test.signup')::uuid,null,'Annual')$$,'P0001','Community only','interest cannot grant a plan');
 select throws_ok($$select public.admin_signup_request_approve(current_setting('test.signup')::uuid,'other-112','Community')$$,'23505',null,'slug race');
 select is(public.admin_signup_requests_list('pending')->0->>'contact_email','owner@example.test','still pending');
 select is(public.admin_signup_request_approve(current_setting('test.signup')::uuid,null,'Community')->>'slug','demo-112','approve');
@@ -47,5 +53,10 @@ select throws_ok($$select public.admin_signup_request_approve(current_setting('t
 reset role;
 select is((select count(*) from app.admin_audit_log where action='signup.approve' and detail=jsonb_build_object('request_id',current_setting('test.signup'))),1::bigint,'one ids-only audit');
 select is((select count(*) from public.org_members m join app.org_signup_requests r on r.org_id=m.org_id where r.id=current_setting('test.signup')::uuid and m.role='owner'),1::bigint,'owner provisioned');
+insert into app.org_signup_requests(org_name,display_name,slug_wanted,contact_email,contact_name,country,format_interest,plan_interest,events_per_year,size_band,expires_at)
+values ('Past','Past','past-112','past@example.test','Demo','BN','{BTC}','Community',2,'10',now()-interval '1 minute');
+set local role authenticated;
+select is(public.admin_signup_requests_list('expired')->0->>'contact_email','past@example.test','expired requests leave the queue');
+reset role;
 select * from finish();
 rollback;

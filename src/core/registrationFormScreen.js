@@ -9,6 +9,7 @@ import { el, setFeedback, setBusyDisabled, brandLockup } from './dom.js';
 import { applyConsoleSurface, resolvePublicSurface, buildSurfaceSwitch } from './consoleSurface.js';
 import { getSupabase } from './supabaseClient.js';
 import { getTurnstileSiteKey } from './config.js';
+import { loadTurnstileScript } from './turnstile.js';
 import { countryOptions, HOME_COUNTRY } from './country.js';
 import { parsePhone } from './phone.js';
 import { validateRegistration, MIN_AGE } from './registrationEngine.js';
@@ -64,7 +65,6 @@ export function buildSubmission(spec, draft, { orgSlug, eventId, website = '', t
   };
 }
 
-import { loadTurnstileScript } from './turnstile.js';
 
 function formatWhen(iso) {
   const d = new Date(iso);

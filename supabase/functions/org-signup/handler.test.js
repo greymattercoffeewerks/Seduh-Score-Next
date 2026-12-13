@@ -99,11 +99,9 @@ it('reports the committed approval if welcome delivery fails, without disclosing
     .fn()
     .mockResolvedValueOnce({ data: { email: form.email, exists: true } })
     .mockResolvedValueOnce({ data: { owner_id: 'fake', slug: 'demo' } });
-  const generateLink = vi
-    .fn()
-    .mockResolvedValue({
-      data: { user: { id: 'fake' }, properties: { action_link: 'https://example.test/fake' } },
-    });
+  const generateLink = vi.fn().mockResolvedValue({
+    data: { user: { id: 'fake' }, properties: { action_link: 'https://example.test/fake' } },
+  });
   const result = await post(
     { action: 'approve', id: 'fake', slug: 'demo' },
     {
