@@ -110,10 +110,13 @@ The enforcement switches decide what an outside organisation can do on Community
   `results_archive_optional`); eight off (`audience_branding`, `btc_format`, `cup_taster_analytics`, `cup_taster_report`,
   `event_window_lock`, `guess_the_bean_create`, `registration_page`, `season_history`), plus `audience_branding_plus` /
   `throwdown_participants` and the sponsor key as they land.
-- **Decision needed (Q3): per key, which tier gets it.** Proposal from the 10 Dec decisions: Community (free, up to 8
-  participants, one open event) keeps Cup Taster, Throwdown and the tools; **BTC, registration page, analytics and report
-  need Per-event or Annual**; **Branding+ is Annual only** (complimentary grant allowed). Branding basics (logo, colour)
-  stay as today until the owner turns the sponsor key on.
+- **Decided (owner, 13 Dec, Q3):** Community (free, up to 8 participants, one open event) keeps Cup Taster, Throwdown and
+  the tools. **BTC, analytics and the report need Per-event or Annual. Branding+ is Annual only** (a complimentary grant, for
+  example the ABTC showcase, is still allowed). Branding basics (logo, colour) stay as today until the owner turns the
+  sponsor key on.
+- **Open option, NOT decided: the registration page as a BND 5 add-on.** Per-event stays BND 25 and does not include the
+  registration page; BND 5 more adds it to that event; Annual includes it. Until the owner decides, the registration page
+  sits at Per-event or Annual with the other keys. See 5.10 for how it would be built and what it costs.
 - **Rollout rule (already in the runbook):** never flip `btc_format` while a BTC event is live; check
   `admin_gating_preview(key)` first; flips are an owner action in the Plans panel, one key at a time, with the preview shown.
 - **Org-level switch model:** enforcement is global per key today. For outside organisations to join while the Brunei org
@@ -230,6 +233,21 @@ via the shared theme pattern. The page never says a plan is active until the gra
 The organiser picks an event (or creates it first), pays once, and the 5-day window starts per the existing window rules.
 Buying for an event that already has a window is refused with a hint (`event_already_covered`).
 
+### 5.10 Option, not decided: registration page as a BND 5 add-on
+
+**Cheapest build.** Add one tier row between Per-event and Annual, for example `per_event_reg` (tiers are seed rows, not an
+enum), and set `min_tier` of the `registration_page` key to it; Annual outranks it, so Annual includes it with no change.
+A new SKU `per_event_reg` (BND 30 as a bundle) and an upgrade SKU `per_event_reg_addon` (BND 5, only for an event that already
+has a Per-event grant). The add-on creates a second grant on the same event at the higher tier; the effective tier is the
+highest, so the plan resolver needs no change. Both SKUs are rows in `billing_prices`, so the 5 can be changed later.
+
+**Extra work, roughly 2 to 3 days** on top of phase 3a: one seed migration (tier row, key change), one more SKU and the
+"add registration page" button on an event's Billing card, the guard `addon_needs_event_grant`, receipts that name the
+add-on, the pricing page row and cards, the gating message for the registration page, and pgTAP and Playwright cases (buy
+the add-on, buy it twice, buy it with no Per-event grant, refund the add-on alone). A refund of the add-on revokes only that
+grant. The risk is complexity for the customer (two prices for one event), not engineering. If not chosen, nothing changes
+and the registration page ships inside Per-event.
+
 ## 6. Security and integrity (hard gates)
 
 - **`security-reviewer` is blocking** on every migration, RPC, Edge Function that touches these tables (Definition of
@@ -259,12 +277,12 @@ in the provider's sandbox end to end, plus a deliberately bad signature.
 
 ## 8. Phasing and rough size
 
-| Phase                      | Ships                                                                                                              | Needs from the owner                  | Size                                |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ----------------------------------- |
-| **1. Request and approve** | Request form, `org_signup_requests`, Requests admin panel, invite-link welcome, first-run checklist                | Resend already set                    | 1.5 to 2 weeks                      |
-| **2. Plans for outsiders** | Per-key tier decisions, grandfathering grants, gating flips, See plans buttons                                     | Q3, Q4, then the flips (owner action) | 3 to 5 days build + careful rollout |
-| **3a. Billing skeleton**   | Prices table, orders, events, status machine, fake adapter, Billing screen, receipts, reconcile, manual route kept | Q8                                    | 2 to 3 weeks                        |
-| **3b. Real provider**      | One adapter file, secrets, sandbox test, go-live checklist, refunds in the console                                 | Provider details; Q7                  | 3 to 5 days once details arrive     |
+| Phase                      | Ships                                                                                                              | Needs from the owner               | Size                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | ----------------------------------- |
+| **1. Request and approve** | Request form, `org_signup_requests`, Requests admin panel, invite-link welcome, first-run checklist                | Resend already set                 | 1.5 to 2 weeks                      |
+| **2. Plans for outsiders** | Grandfathering grants, gating flips, See plans buttons                                                             | Q3b, then the flips (owner action) | 3 to 5 days build + careful rollout |
+| **3a. Billing skeleton**   | Prices table, orders, events, status machine, fake adapter, Billing screen, receipts, reconcile, manual route kept | Q8                                 | 2 to 3 weeks                        |
+| **3b. Real provider**      | One adapter file, secrets, sandbox test, go-live checklist, refunds in the console                                 | Provider details; Q7               | 3 to 5 days once details arrive     |
 
 3a can start before the provider is chosen because the fake adapter stands in; 3b is the only part that waits. A
 `security-reviewer` pass and a `scoring-auditor`-style money review (amounts, rounding, idempotency, grant windows) gate 3a
@@ -273,10 +291,10 @@ standing rule).
 
 ## 9. Open questions for the owner (summary)
 
-**Settled (owner, 13 Dec):** Q1 reply time is 2 working days. Q2 the owner is the only approver. Q4 no complimentary grant;
+**Settled (owner, 13 Dec):** Q3 BTC, analytics and report at Per-event or Annual, Branding+ Annual only. Q1 reply time is 2 working days. Q2 the owner is the only approver. Q4 no complimentary grant;
 Brunei stays paid. Q5 founding rate by single-use codes. Q6 refunds only in the console. Q9 no auto-renewal.
 
-**Still open:** Q3 which keys sit at which tier (owner said to skip it for now). Q7 refund window (owner asked whether 5 or
+**Still open:** Q3b the registration page as a BND 5 add-on (owner is considering it; see 5.10). Q7 refund window (owner asked whether 5 or
 7 days is reasonable). Q8 receipt wording (owner asked whether the company name or registration number is enough).
 
 ## 10. Prior work and gaps found in the repo
