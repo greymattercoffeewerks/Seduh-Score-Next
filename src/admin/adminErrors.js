@@ -4,6 +4,8 @@
 export const GENERIC_ERROR = 'Something went wrong. Nothing was changed. Try again.';
 
 export const ADMIN_ERROR_COPY = Object.freeze({
+  signup_owner_required: 'Only the designated owner can decide requests.',
+  signup_closed: 'This request was decided or expired. Refresh the list.',
   admin_required: 'This account does not have access to the admin console.',
   admin_mfa_required: 'Verify with your authenticator app to continue.',
   admin_session_ended: 'Your session ended. Sign in again.',

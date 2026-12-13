@@ -22,7 +22,7 @@
 -- Wrappers are called as postgres with admin claims (they are definers; the role matrix switches roles itself).
 -- The audit assertions look only at ids above a baseline, so rows left by an earlier run cannot confuse them.
 begin;
-select plan(136);
+select plan(139);
 
 create schema t049;
 grant usage on schema t049 to anon, authenticated, service_role;
@@ -511,6 +511,20 @@ select is(
   'each action carries exactly its pinned detail keys');
 select is((select string_agg(distinct actor_id::text, ',') from app.admin_audit_log where id > (select mid from t049.base) and target_org_id in (select id from orgs where slug like 't049-%')),
   '00000000-0000-0000-0000-0000000d0001', 'and every row about the fixture orgs names the admin, and only the admin, as the actor');
+
+
+-- Signup decisions carry only a request id, including when a rejection has a free-text reason.
+insert into app.org_signup_owner(user_id) values('00000000-0000-0000-0000-0000000d0001');
+insert into app.org_signup_requests(id,org_name,display_name,slug_wanted,contact_name,contact_email,country,format_interest,plan_interest,events_per_year,size_band)
+select ('00000000-0000-0000-0000-0000000d011'||n)::uuid,'Demo','Demo','signup-049-'||n,'Example','request049-'||n||'@example.test','BN','{BTC}','Annual',1,'10'
+from generate_series(1,2)n;
+insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data)
+values(gen_random_uuid(),'request049-1@example.test',now(),'{"signup_request":"00000000-0000-0000-0000-0000000d0111"}');
+select is(t049.run_as('admin_ok',$$select public.admin_signup_request_approve('00000000-0000-0000-0000-0000000d0111',null,'Community')$$),'ok','approve request');
+select is(t049.run_as('admin_ok',$$select public.admin_signup_request_reject('00000000-0000-0000-0000-0000000d0112','Private note')$$),'ok','reject request');
+select is((select jsonb_object_agg(action,detail) from app.admin_audit_log where id>(select mid from t049.base) and action like 'signup.%'),
+  '{"signup.approve":{"request_id":"00000000-0000-0000-0000-0000000d0111"},"signup.reject":{"request_id":"00000000-0000-0000-0000-0000000d0112"}}'::jsonb,
+  'signup audit has only the two request ids');
 
 select * from finish();
 rollback;

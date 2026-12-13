@@ -1,10 +1,11 @@
 # Status — read this first
 
-_As of 2026-12-13, app version 5.6.0, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-13, app version 5.8.0, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
+- **Request access** (5.8.0) awaits security review.
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
 - **Admin World console** (5.0.0, Menglait): W1 to W6 live; migrations `20261212100000` and `20261212110000` in the cloud. W7, W8 and polish paused to next week. Owed: phone, wide screen and screen reader checks.
 - **BTC avoid same-country draws** (4.41.0, #615, #616): migration `20261206100000` is in the cloud.

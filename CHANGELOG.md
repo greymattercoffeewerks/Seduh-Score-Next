@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## 5.8.0 · Organiser access requests · 2026-12-13
+
+Minor for verified requests, owner decisions, password setup and a first-event checklist. Keeps provisioning invite-only and starts each organisation on Community. Added handler tests, pgTAP 112 and Playwright onboarding coverage. The local Supabase stack could not start, so database and end-to-end verification remain open. Reviews pending, including security. See [owner rollout](docs/runbooks/provisioning-and-deploy.md).
+
+---
+
 ## Release 5.7.0: BTC results sheet and public results card (minor) · 2026-12-13
 
 The BTC event dashboard has a "Public results" card: Publish, Update and Unpublish to the archive (podium and full standings, built by `formats/btc/resultsPublishing.js` from the same reads the screens use; the podium is `derivePodium`, the order below it is the database's seed order, nothing is re-ranked), and a link to the printable sheet. The sheet (`marketing/resultsSheet.js`) has BTC columns (team, country, points, combined preliminary time, reached). A test event cannot be published, so its card offers a Preview in a new tab, built from the event's own data and marked TEST DATA (banner and watermark; handed over through localStorage, nothing stored on the server; it carries no organiser logo or sponsors, because the database stamps those at publish). No migration. A BTC publish creates no Seduh ID (the feed matches names against person entries; teams have none). Reviews: not yet run. Owed: 360px and print check, owner's look.

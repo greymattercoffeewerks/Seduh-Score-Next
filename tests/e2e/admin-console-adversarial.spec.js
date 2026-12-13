@@ -41,6 +41,14 @@ import {
 // Supabase CLI 2.115.0 answers (observed 2026-10-16); an upgrade that renames one is a message to read, not a hole.
 
 const ADMIN_FUNCTIONS = {
+  admin_signup_requests_list: () => ({ p_status: 'pending' }),
+  admin_signup_prepare: (w) => ({ p_id: w.a.orgId, p_slug: 'demo' }),
+  admin_signup_request_approve: (w) => ({
+    p_id: w.a.orgId,
+    p_slug_override: 'demo',
+    p_plan: 'Community',
+  }),
+  admin_signup_request_reject: (w) => ({ p_id: w.a.orgId, p_note: null }),
   admin_can_provision: () => ({}),
   admin_list_orgs: () => ({}),
   admin_org_detail: (w) => ({ p_org_id: w.a.orgId }),
@@ -106,6 +114,10 @@ const ADMIN_FUNCTIONS = {
 };
 // Callable by the service role only: nobody holding a user token may run these, an admin at aal2 included.
 const SERVICE_ONLY = {
+  signup_allow: () => ({ p_bucket: 'example', p_limit: 3 }),
+  org_slug_available: () => ({ slug: 'demo' }),
+  signup_code: () => ({ p_email: 'demo@example.test', p_digest: 'fake' }),
+  submit_org_signup_request: () => ({ p_form: {}, p_digest: 'fake' }),
   admin_record_account_create: (w) => ({ p_actor_id: w.admin.userId, p_user_id: w.lone.userId }),
   create_org: (w) => ({
     p_name: 'Inner',

@@ -149,6 +149,14 @@ function needsList(items, nameOf) {
     'ul',
     { className: 'adm-members', attrs: { role: 'list' } },
     items.map((item) => {
+      if (item.kind === 'signup')
+        return el('li', { className: 'adm-member' }, [
+          el('a', {
+            className: 'btn btn-outline tap-target',
+            text: plural(item.count, 'access request'),
+            attrs: { href: '#/requests' },
+          }),
+        ]);
       if (item.kind === 'window_ending') {
         const name = nameOf(item.orgId);
         return el('li', { className: 'adm-member' }, [
@@ -271,12 +279,15 @@ export function mountOverviewPanel(host, ctx) {
     const mine = (seq += 1);
     setFeedback(feedback, '');
     body.replaceChildren(el('p', { className: 'adm-muted', text: 'Loading the overview…' }));
-    const [summaryAnswer, activityAnswer, attentionAnswer, orgsAnswer] = await Promise.all([
-      ask(ctx, 'admin_world_summary'),
-      ask(ctx, 'admin_event_activity', { p_weeks: WEEKS }),
-      ask(ctx, 'admin_attention_list'),
-      ask(ctx, 'admin_list_orgs'),
-    ]);
+    const [summaryAnswer, activityAnswer, attentionAnswer, orgsAnswer, pending] = await Promise.all(
+      [
+        ask(ctx, 'admin_world_summary'),
+        ask(ctx, 'admin_event_activity', { p_weeks: WEEKS }),
+        ask(ctx, 'admin_attention_list'),
+        ask(ctx, 'admin_list_orgs'),
+        ctx.pending?.(),
+      ],
+    );
     if (disposed || mine !== seq) return;
     const failed = [summaryAnswer, activityAnswer, attentionAnswer].find((a) => a.error);
     if (failed) {
@@ -306,6 +317,8 @@ export function mountOverviewPanel(host, ctx) {
       ]),
     );
     const nameOf = (id) => names.get(id) || 'an organisation';
+    if (Number.isInteger(pending) && pending > 0)
+      attention.unshift({ kind: 'signup', count: pending });
     body.replaceChildren(
       figures(summary, attention.length),
       el('section', { className: 'adm-section', attrs: { 'aria-labelledby': 'adm-world-needs' } }, [

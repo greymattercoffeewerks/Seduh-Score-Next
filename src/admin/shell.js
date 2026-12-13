@@ -1,3 +1,4 @@
+import { ask } from './panelRequest.js';
 // The console frame once the gate says `ready`: a left rail (the brand, the navigation drawn from the panel
 // registry, Sign out and Sign out everywhere), a top bar (who, "Verified (AAL2)", the Menu button) and the host the
 // current panel mounts into. From 861px the rail is beside the page; below it the same rail is a drawer from the
@@ -200,7 +201,20 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
     mounted?.unmount?.();
     mountedPanel = panel;
     host.replaceChildren();
-    mounted = panel.mount(host, ctx);
+    const requests = nav.querySelector('[data-route="requests"]');
+    if (requests && ctx?.callAdmin) {
+      const showPending = (count) => {
+        if (Number.isInteger(count))
+          requests.replaceChildren('Requests ', el('span', { className: 'adm-tag', text: count }));
+      };
+      const pending = () =>
+        ask(ctx, 'admin_signup_requests_list', { p_status: 'count' }).then(({ data }) => {
+          if (panel === mountedPanel) showPending(data);
+          return data;
+        });
+      if (!['overview', 'requests'].includes(panel.route)) pending();
+      mounted = panel.mount(host, { ...ctx, showPending, pending });
+    } else mounted = panel.mount(host, ctx);
     for (const link of nav.querySelectorAll('a')) {
       if (link.dataset.route === panel.route) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');

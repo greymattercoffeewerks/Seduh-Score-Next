@@ -1,3 +1,4 @@
+import { firstEvent } from './firstEvent.js';
 // The organiser's home (2026-08-29 app-wiring pass; rebuilt 2026-11-17 as the "Organiser home", the approved design
 // canvas of that date): the organisation's live event (or the one coming up next), its events grouped as coming up
 // and in setup / finished with a format filter, and a right rail of what needs attention across events, the audience
@@ -1003,6 +1004,11 @@ export async function mountEventsScreen(
       main.appendChild(featured);
     }
     if (events.length === 0) {
+      if (currentOrgLinks().some((link) => link.href === '#/team')) {
+        const checklist = el('section', { className: 'ok-card' });
+        main.append(checklist);
+        firstEvent(checklist, orgId, client, newEventHref).catch(() => checklist.remove());
+      }
       main.appendChild(
         el(
           'section',

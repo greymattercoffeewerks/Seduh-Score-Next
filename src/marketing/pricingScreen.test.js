@@ -194,8 +194,8 @@ describe('mountPricingScreen', () => {
     expect(archiveStrings.join(' ')).toMatch(/about 24 hours/);
   });
 
-  it('sends every tier to contact, never to a checkout or a sign-up we do not have', () => {
-    expect(TIERS.map((tier) => tier.cta.href)).toEqual(['/contact/', '/contact/', '/contact/']);
+  it('sends every tier to the access request form', () => {
+    expect(TIERS.map((tier) => tier.cta.href)).toEqual(['/start/', '/start/', '/start/']);
   });
 
   it('names the formats a row supports (Cup Taster, and BTC where it has it) instead of implying every format', () => {

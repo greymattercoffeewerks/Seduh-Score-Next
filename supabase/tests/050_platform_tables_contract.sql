@@ -22,6 +22,8 @@
 -- authenticated and service_role (authenticator, dashboard_user, supabase_auth_admin) are not checked.
 -- If you add an `app` table that is meant to be readable through the API, this file fails on purpose: that is a new
 -- decision, not a new exemption.
+-- org-signup needs the service role for rate counting, slug probing, issuing an email challenge
+-- and consuming its digest on submission. Browsers cannot bypass the Edge checks (112).
 begin;
 select plan(16);
 
@@ -31,7 +33,7 @@ select is(
   (select string_agg(c.relname, ', ' order by c.relname)
      from pg_class c
     where c.relnamespace = 'app'::regnamespace and c.relkind in ('r', 'p', 'f')),
-  'admin_audit_log, archive_events, entitlement_caps, entitlement_keys, entitlement_tiers, historical_results, historical_round_scores, person_link_blocks, platform_admins, seduh_account_photos, seduh_accounts, seduh_claim_audit, seduh_claim_links, seduh_courses, seduh_discovery_switch, seduh_feed_mode, seduh_feed_queue, seduh_handle_blocklist, seduh_identities, seduh_identity_merges, seduh_profile_settings, seduh_reserved_numbers, seduh_result_disputes, seduh_self_reported_entries, seduh_team_memberships',
+  'admin_audit_log, archive_events, entitlement_caps, entitlement_keys, entitlement_tiers, historical_results, historical_round_scores, org_signup_codes, org_signup_limits, org_signup_owner, org_signup_requests, person_link_blocks, platform_admins, seduh_account_photos, seduh_accounts, seduh_claim_audit, seduh_claim_links, seduh_courses, seduh_discovery_switch, seduh_feed_mode, seduh_feed_queue, seduh_handle_blocklist, seduh_identities, seduh_identity_merges, seduh_profile_settings, seduh_reserved_numbers, seduh_result_disputes, seduh_self_reported_entries, seduh_team_memberships',
   'the tables in app are exactly the admin console''s two, the three entitlement tables, the three Seduh ID tables (the identities, their merge ledger and the per-person link block), the archive pipeline''s ledger (T-ARC.1) and the Seduh ID discovery switch (T-ID2.C5) and the two tables of the Seduh ID archive feed (its mode and its review queue, T-ID.D1) and the two historical-results tables behind the country pages (T-CTY.1) and the three claimed-Seduh-ID tables (accounts, claim links, profile settings; T-ID2.A2) and the claim audit and the #0001 reservation (T-ID2.B3a) and the handle watch list (owner-only; its seeds are system and impersonation words, never profanity) and the two tables of a person''s own record (self-reported entries and team memberships; T-ID2.D-a) and the courses table (T-ID2.C6a), so every check below covers each of them (a new table must be added here on purpose)');
 
 select is(
@@ -97,8 +99,9 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname not in ('pg_catalog', 'information_schema', 'app') and p.prokind in ('f', 'p')
       and (lower(p.proname) ~ '(admin|platform)'
+           or p.proname in ('org_slug_available','signup_allow','signup_code','submit_org_signup_request')
            or p.prosrc ~* '(require_platform_admin|is_platform_admin|admin_audit|platform_admins)')),
-  'admin_add_member(uuid,uuid,text,boolean), admin_archive_status(), admin_attention_list(), admin_can_provision(), admin_create_org(text,text,uuid,boolean), admin_event_activity(integer), admin_event_release(uuid,text), admin_event_resnapshot(uuid,text), admin_find_user(text), admin_gating_preview(text), admin_grant_create(uuid,text,uuid,integer,timestamp with time zone,text,text), admin_grant_extend(uuid,timestamp with time zone,text), admin_grant_revoke(uuid,text), admin_list_admins(), admin_list_audit(integer,bigint,uuid,text), admin_list_grants(uuid), admin_list_keys(), admin_list_orgs(), admin_org_activity(), admin_org_detail(uuid), admin_payment_confirm(uuid,text,uuid,integer,timestamp with time zone,text), admin_plan_org(uuid), admin_plan_orgs(), admin_record_account_create(uuid,uuid), admin_seduh_feed_approve(uuid,integer,integer), admin_seduh_feed_preview(uuid), admin_seduh_feed_queue(), admin_seduh_feed_reject(uuid), admin_seduh_id_counts(), admin_set_key_enforced(text,boolean,integer), admin_set_role(uuid,uuid,text), admin_world_summary(), am_i_platform_admin(), claim_seduh_id(text,text,boolean), team_can_manage(uuid,uuid), team_can_restore(uuid,uuid)',
+  'admin_add_member(uuid,uuid,text,boolean), admin_archive_status(), admin_attention_list(), admin_can_provision(), admin_create_org(text,text,uuid,boolean), admin_event_activity(integer), admin_event_release(uuid,text), admin_event_resnapshot(uuid,text), admin_find_user(text), admin_gating_preview(text), admin_grant_create(uuid,text,uuid,integer,timestamp with time zone,text,text), admin_grant_extend(uuid,timestamp with time zone,text), admin_grant_revoke(uuid,text), admin_list_admins(), admin_list_audit(integer,bigint,uuid,text), admin_list_grants(uuid), admin_list_keys(), admin_list_orgs(), admin_org_activity(), admin_org_detail(uuid), admin_payment_confirm(uuid,text,uuid,integer,timestamp with time zone,text), admin_plan_org(uuid), admin_plan_orgs(), admin_record_account_create(uuid,uuid), admin_seduh_feed_approve(uuid,integer,integer), admin_seduh_feed_preview(uuid), admin_seduh_feed_queue(), admin_seduh_feed_reject(uuid), admin_seduh_id_counts(), admin_set_key_enforced(text,boolean,integer), admin_set_role(uuid,uuid,text), admin_signup_prepare(uuid,text), admin_signup_request_approve(uuid,text,text), admin_signup_request_reject(uuid,text), admin_signup_requests_list(text), admin_world_summary(), am_i_platform_admin(), claim_seduh_id(text,text,boolean), org_slug_available(text), signup_allow(text,integer), signup_code(text,text), submit_org_signup_request(jsonb,text), team_can_manage(uuid,uuid), team_can_restore(uuid,uuid)',
   'the functions outside app that are named like admin/platform work, or whose body touches the platform tables, are exactly this list (the thirty-one admin doors, the service-role-only account.create writer, the two Team gates that must refuse a platform admin, and claim_seduh_id, which refuses an admin login); a new one must be added here, with its tests, on purpose');
 
 select is(
@@ -106,6 +109,7 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname not in ('pg_catalog', 'information_schema', 'app') and p.prokind in ('f', 'p')
       and (lower(p.proname) ~ '(admin|platform)'
+           or p.proname in ('org_slug_available','signup_allow','signup_code','submit_org_signup_request')
            or p.prosrc ~* '(require_platform_admin|is_platform_admin|admin_audit|platform_admins)')
       and not coalesce(p.prosecdef and p.proconfig @> array['search_path=""'], false)),
   'none', 'every one is SECURITY DEFINER with search_path pinned to the empty string (an unpinned one has a NULL proconfig and is still reported)');
@@ -115,6 +119,7 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname not in ('pg_catalog', 'information_schema', 'app') and p.prokind in ('f', 'p')
       and (lower(p.proname) ~ '(admin|platform)'
+           or p.proname in ('org_slug_available','signup_allow','signup_code','submit_org_signup_request')
            or p.prosrc ~* '(require_platform_admin|is_platform_admin|admin_audit|platform_admins)')
       and has_function_privilege('anon', p.oid, 'execute')),
   'none', 'none is executable by anon');
@@ -124,20 +129,22 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname not in ('pg_catalog', 'information_schema', 'app') and p.prokind in ('f', 'p')
       and (lower(p.proname) ~ '(admin|platform)'
+           or p.proname in ('org_slug_available','signup_allow','signup_code','submit_org_signup_request')
            or p.prosrc ~* '(require_platform_admin|is_platform_admin|admin_audit|platform_admins)')
       and has_function_privilege('service_role', p.oid, 'execute')),
-  'admin_record_account_create(uuid,uuid)',
-  'the service role may execute exactly one of them: the account.create audit writer the Edge Function calls');
+  'admin_record_account_create(uuid,uuid), org_slug_available(text), signup_allow(text,integer), signup_code(text,text), submit_org_signup_request(jsonb,text)',
+  'only the account audit writer and the four org-signup Edge doors may run as service_role (112)');
 
 select is(
   (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by p.oid::regprocedure::text collate "C"), 'none')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname not in ('pg_catalog', 'information_schema', 'app') and p.prokind in ('f', 'p')
       and (lower(p.proname) ~ '(admin|platform)'
+           or p.proname in ('org_slug_available','signup_allow','signup_code','submit_org_signup_request')
            or p.prosrc ~* '(require_platform_admin|is_platform_admin|admin_audit|platform_admins)')
       and not has_function_privilege('authenticated', p.oid, 'execute')),
-  'admin_record_account_create(uuid,uuid)',
-  'and every one but that service-role-only writer is executable by a signed-in caller (each then decides for itself)');
+  'admin_record_account_create(uuid,uuid), org_slug_available(text), signup_allow(text,integer), signup_code(text,text), submit_org_signup_request(jsonb,text)',
+  'and every one but those service-only functions is executable by a signed-in caller (each then decides for itself)');
 
 select is(
   (select coalesce(string_agg(p.oid::regprocedure::text || '/' || r, ', ' order by p.oid::regprocedure::text collate "C", r), 'none')

@@ -199,8 +199,8 @@ function buildClosing() {
       el('p', { text: 'Tell us about your event and we will point you at the right one.' }),
       el('a', {
         className: 'pricing-cta action action-primary btn-bevel',
-        attrs: { href: '/contact/' },
-        text: 'Get in touch',
+        attrs: { href: '/start/' },
+        text: 'Request access',
       }),
     ],
   );

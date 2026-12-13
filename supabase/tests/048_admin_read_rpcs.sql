@@ -23,7 +23,7 @@
 -- soft-deleted, removed-from-team, pw (in A and B, with a one-time-password flag), a blank-email account, and two
 -- live accounts differing only in case. Claims are set as JSON in request.jwt.claims; the sub is also set.
 begin;
-select plan(104);
+select plan(105);
 
 create schema t048;
 grant usage on schema t048 to anon, authenticated, service_role;
@@ -437,6 +437,17 @@ select throws_ok($$ select * from public.admin_list_audit(50, null, null, 'every
   'an unknown category is refused');
 select is((select count(*)::int from public.admin_list_audit(50, null, '00000000-0000-0000-0000-0000000c00a0', 'plans')), 0,
   'the category filter also holds with an org filter');
+reset role;
+
+
+-- Signup reads have the same gate above. Pin the request fields exposed to operators.
+insert into app.org_signup_requests(org_name,display_name,slug_wanted,contact_name,contact_email,country,format_interest,plan_interest,events_per_year,size_band)
+values('Demo','Demo','demo-048','Demo','demo048@example.test','BN','{BTC}','Annual',1,'10');
+set local role authenticated;
+select t048.claims('00000000-0000-0000-0000-0000000c0001','aal2',10);
+select is((select string_agg(k,',' order by k) from jsonb_object_keys(public.admin_signup_requests_list('pending')->0) k),
+  'contact_email,contact_name,country,created_at,decision_note,display_name,events_per_year,format_interest,id,message,org_name,plan_interest,size_band,slug_wanted,status',
+  'only request answers and queue metadata');
 reset role;
 
 select * from finish();
