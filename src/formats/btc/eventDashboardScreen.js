@@ -26,6 +26,7 @@ import { loadDashboardData } from './dashboardData.js';
 import { buildDashboardStandings } from './dashboardStandings.js';
 import { btcLinks, currentPhaseLabel, deriveBtcPhases, deriveBtcWarnings } from './runSheet.js';
 import { publishBtcLive } from './liveSession.js';
+import { buildPublishCard } from './publishCard.js';
 import { loadScoresTables } from './scoresExportData.js';
 import { scoresFilename } from './scoresExport.js';
 
@@ -313,6 +314,9 @@ export async function mountBtcEventDashboardScreen(
         buildHomepageListingCard(event, { client }),
       ]),
     );
+
+    // The results sheet and the public archive (a test event gets a TEST DATA preview instead of Publish).
+    container.appendChild(buildPublishCard({ event, client, signal }).card);
 
     // The phase cards say each phase a second time, with its own actions and reasons: kept, folded away.
     const allPhases = el('details', { className: 'btc-event-allphases' }, [

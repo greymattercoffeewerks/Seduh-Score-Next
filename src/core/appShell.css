@@ -633,8 +633,22 @@
    printing any organiser screen (the report above all) should give just that screen's own content. */
 @media print {
   .app-shell-header,
-  .app-shell-footer {
+  .app-shell-footer,
+  .app-shell-event-bar {
     display: none;
+  }
+  /* The rail grid starts at 1024px, and a landscape or Letter page is wider than that in CSS pixels, so a printer
+     (unlike Save as PDF at its default scale) could get an empty 15rem rail column and a full-height row. Print is
+     always one plain column. */
+  .app-shell-root:not([hidden]) {
+    display: block;
+    min-height: 0;
+  }
+  html,
+  body {
+    height: auto;
+    min-height: 0;
+    background: var(--clr-white);
   }
 }
 

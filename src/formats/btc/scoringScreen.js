@@ -30,6 +30,8 @@ import { enqueueBtcLive } from './liveSession.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
 import { listTeams } from './teams.js';
 import { listJudges } from './judges.js';
+import { btcLinks } from './runSheet.js';
+import { statusMark } from '../../core/vocabulary.js';
 import { findMatchById, listJudgeIdsForMatch } from './matches.js';
 import {
   JUDGES_PER_MATCH,
@@ -232,6 +234,10 @@ export async function mountScoringScreen(
       button.setAttribute('aria-pressed', String(selected));
     }
     row.team2Value.textContent = tokens ? String(tokens.team2) : '–';
+    // A cup with no score is the thing a scorer is looking for: a stripe and a word, never colour alone.
+    row.root.dataset.state = tokens ? 'done' : 'todo';
+    row.status.textContent = tokens ? 'Scored' : 'Not scored';
+    row.status.dataset.state = tokens ? 'done' : 'attention';
     // The word is the cue; colour only backs it up.
     row.voidTag.hidden = !(tokens?.voided === true);
     if (tokens?.voided) row.root.dataset.void = 'true';
@@ -287,7 +293,23 @@ export async function mountScoringScreen(
     else field.node.removeAttribute('aria-invalid');
   }
 
+  // The sticky strip: how many cups have a score, and a jump to the first one that does not.
+  function updateStrip() {
+    const { match } = state.data;
+    const total = cupsForRound(match.round);
+    const missing = missingCupCount(state.draft, match.round);
+    const next = firstMissingCup(state.draft, match.round);
+    ui.stripCount.textContent = `${total - missing} of ${total} scored`;
+    ui.stripBar.style.width = `${Math.round(((total - missing) / total) * 100)}%`;
+    ui.stripNext.hidden = next == null;
+    if (next != null) {
+      ui.stripNext.textContent = `Next: cup ${next}`;
+      ui.stripNext.dataset.cup = String(next);
+    }
+  }
+
   function updateConfirm() {
+    updateStrip();
     const { match, judgeIds } = state.data;
     const cupsComplete = isMatchComplete(state.draft, judgeIds.length, match.round);
     const missing = cupsComplete ? 0 : missingCupCount(state.draft, match.round);
@@ -605,8 +627,8 @@ export async function mountScoringScreen(
     else focusResult();
   }
 
-  function goToMissingCup() {
-    const { cup } = ui.gotoMissing.dataset;
+  function goToMissingCup(source = ui.gotoMissing) {
+    const { cup } = source.dataset;
     const target = root.querySelector(`[data-focus-key="cup-${cup}"]`);
     if (!target) return;
     target.scrollIntoView?.({ block: 'center' });
@@ -652,6 +674,7 @@ export async function mountScoringScreen(
       text: 'Void',
       attrs: { hidden: '' },
     });
+    const status = statusMark('attention', 'Not scored', { light: true });
     const root = el(
       'div',
       { className: 'btc-cup-row', attrs: { role: 'group', 'aria-label': `Cup ${cup}` } },
@@ -659,6 +682,7 @@ export async function mountScoringScreen(
         el('div', { className: 'btc-cup-head' }, [
           el('span', {}, [
             el('span', { className: 'btc-cup-number', text: `Cup ${cup}` }),
+            status,
             voidTag,
           ]),
           el('span', { className: 'btc-cup-team2', attrs: { 'aria-hidden': 'true' } }, [
@@ -670,7 +694,7 @@ export async function mountScoringScreen(
         voidButton,
       ],
     );
-    ui.cupRows.set(cup, { buttons, team2Value, voidTag, root });
+    ui.cupRows.set(cup, { buttons, team2Value, voidTag, status, root });
     return root;
   }
 
@@ -817,6 +841,51 @@ export async function mountScoringScreen(
       );
     }
 
+    // Stays in view while the cups scroll: the way back to the match list, the count, and the next unscored cup.
+    ui.stripCount = el('span', { className: 'btc-strip-count' });
+    ui.stripBar = el('i');
+    ui.stripNext = el('button', {
+      className: 'btn btn-primary tap-target btc-strip-next',
+      attrs: { type: 'button' },
+    });
+    ui.stripNext.addEventListener('click', () => goToMissingCup(ui.stripNext));
+    container.appendChild(
+      el(
+        'div',
+        {
+          className: 'btc-score-strip',
+          attrs: { 'aria-label': 'Scoring progress', role: 'group' },
+        },
+        [
+          el('a', {
+            className: 'btc-strip-back',
+            // Knockout matches are reached from the bracket, preliminary ones from the match list.
+            text: match.round === 'preliminary' ? '‹ Matches' : '‹ Bracket',
+            attrs: {
+              href:
+                match.round === 'preliminary'
+                  ? btcLinks(match.event_id).matches
+                  : btcLinks(match.event_id).bracket,
+            },
+          }),
+          ui.stripCount,
+          ui.stripNext,
+          el('div', { className: 'btc-strip-bar', attrs: { 'aria-hidden': 'true' } }, [
+            ui.stripBar,
+          ]),
+        ],
+      ),
+    );
+
+    // The strip's real height (it wraps with a long count) keeps a focused cup clear of it: see scroll-margin-top.
+    const stripEl = container.lastElementChild;
+    const syncStripHeight = () => {
+      const h = stripEl.getBoundingClientRect().height;
+      if (h > 0) container.style.setProperty('--btc-strip-height', `${h}px`);
+    };
+    syncStripHeight();
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncStripHeight).observe(stripEl);
+
     ui.heading = el('h1', { text: 'Score match', attrs: { tabindex: '-1' } });
     container.appendChild(ui.heading);
 
@@ -942,7 +1011,7 @@ export async function mountScoringScreen(
       attrs: { type: 'button' },
     });
     ui.gotoMissing.hidden = true;
-    ui.gotoMissing.addEventListener('click', goToMissingCup);
+    ui.gotoMissing.addEventListener('click', () => goToMissingCup(ui.gotoMissing));
     const { liveElsewhere } = state.data;
     container.appendChild(
       el(

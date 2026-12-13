@@ -58,6 +58,10 @@ function cleanStandingsEntry(entry) {
     correct: finiteNumber(entry.correct),
     total: finiteNumber(entry.total),
     timeSecs: finiteNumber(entry.timeSecs),
+    // BTC only (a team's preliminary points and the two rounds that made them); absent for every other format.
+    points: finiteNumber(entry.points),
+    round1: finiteNumber(entry.round1),
+    round2: finiteNumber(entry.round2),
   };
 }
 
@@ -107,7 +111,8 @@ function timeOrDash(row) {
 
 // Score and time come before the round reached: on a phone the table scrolls sideways, and those two
 // are what the sheet is for.
-function buildTable({ kind, rows }, title, { scored = true } = {}) {
+function buildTable({ kind, rows }, title, { scored = true, btc = false } = {}) {
+  if (btc) return buildBtcTable({ kind, rows }, title);
   const standings = kind === 'standings';
   // A knockout format (Throwdown) publishes no score or time, so it prints no such columns; every other format keeps
   // them (a row without a value shows a dash, as it always has).
@@ -154,6 +159,47 @@ function buildTable({ kind, rows }, title, { scored = true } = {}) {
   ]);
 }
 
+// BTC prints teams, not people: a team, its country, its preliminary points and combined time, and how far it got.
+// No score out of a total, and no profile link (a team is not a person).
+function buildBtcTable({ kind, rows }, title) {
+  const standings = kind === 'standings';
+  const columns = ['Place', 'Team', 'Country', ...(standings ? ['Points', 'Time', 'Reached'] : [])];
+  return el('table', { className: 'results-sheet-table' }, [
+    el('caption', {
+      className: 'sr-only',
+      text: `${standings ? 'Full standings' : 'Podium'} — ${title}`,
+    }),
+    el('thead', {}, [
+      el(
+        'tr',
+        {},
+        columns.map((label) => el('th', { attrs: { scope: 'col' }, text: label })),
+      ),
+    ]),
+    el(
+      'tbody',
+      {},
+      rows.map((row) =>
+        el('tr', {}, [
+          el('td', { className: 'results-sheet-place tabular-nums', text: row.place ?? '—' }),
+          el('td', { className: 'results-sheet-name', text: row.name }),
+          textCell(row.cafe),
+          ...(standings
+            ? [
+                el('td', {
+                  className: 'results-sheet-score tabular-nums',
+                  text: row.points ?? '—',
+                }),
+                timeOrDash(row),
+                textCell(row.round),
+              ]
+            : []),
+        ]),
+      ),
+    ),
+  ]);
+}
+
 // The "scroll sideways" cue is shown only while the table really does overflow its region — a long
 // list on a phone, or a long name at any width — and is hidden when it fits (a podium on a phone, a
 // wide screen). Measured, not guessed from the screen width, so it is never wrong in either direction.
@@ -166,6 +212,7 @@ export function syncScrollHint(sheet) {
 }
 
 function formatPublished(publishedAt) {
+  if (typeof publishedAt !== 'string') return null;
   const date = new Date(publishedAt);
   return Number.isNaN(date.getTime()) ? null : PUBLISHED_FORMAT.format(date);
 }
@@ -270,7 +317,7 @@ export function buildResultsSheet(
     facts.push(
       el('li', {}, [
         el('b', { text: String(competitors) }),
-        document.createTextNode(' competitors'),
+        document.createTextNode(event.format === 'btc' ? ' teams' : ' competitors'),
       ]),
     );
   }
@@ -291,10 +338,18 @@ export function buildResultsSheet(
   }
 
   const published = formatPublished(event.publishedAt);
+  const testPreview = event.isTestPreview === true;
   return el(
     'article',
-    { className: 'results-sheet-paper' },
+    { className: `results-sheet-paper${testPreview ? ' results-sheet-test' : ''}` },
     [
+      // A preview of a TEST event (organiser-only, never published): marked so it cannot pass for a real result (D9).
+      testPreview
+        ? el('p', {
+            className: 'results-sheet-test-banner',
+            text: 'Test data — not real results. Do not print or share as a result.',
+          })
+        : null,
       organiserLogo(branding),
       el('p', {
         className: 'results-sheet-kicker',
@@ -316,7 +371,12 @@ export function buildResultsSheet(
                 }, scrollable table`,
               },
             },
-            [buildTable(content, title, { scored: event.format !== 'throwdown' })],
+            [
+              buildTable(content, title, {
+                scored: event.format !== 'throwdown',
+                btc: event.format === 'btc',
+              }),
+            ],
           )
         : el('p', {
             className: 'results-sheet-note',
@@ -348,13 +408,18 @@ export function buildResultsSheet(
         : el('p', {
             className: 'results-sheet-note',
             text:
-              event.format === 'throwdown'
-                ? 'Placings follow the round each competitor reached in the knockout. Competitors knocked ' +
-                  'out in the same round share a place; two semi-final losers share 3rd when there was no ' +
-                  '3rd place match.'
-                : 'Placings follow how far each competitor advanced and their result in the last round they ' +
-                  'reached. Score is correct answers out of the sets scored in that round' +
-                  (content.kind === 'standings' ? '; time is their total time in it.' : '.'),
+              event.format === 'btc'
+                ? 'Placings follow the knockout: the final decides 1st and 2nd, the 3rd place match 3rd and 4th, and ' +
+                  'quarter-final teams share 5th. Teams that did not reach the knockout follow in preliminary order. ' +
+                  'Points and time are from the two preliminary rounds; level teams at the cut are separated by the ' +
+                  'shortest combined time.'
+                : event.format === 'throwdown'
+                  ? 'Placings follow the round each competitor reached in the knockout. Competitors knocked ' +
+                    'out in the same round share a place; two semi-final losers share 3rd when there was no ' +
+                    '3rd place match.'
+                  : 'Placings follow how far each competitor advanced and their result in the last round they ' +
+                    'reached. Score is correct answers out of the sets scored in that round' +
+                    (content.kind === 'standings' ? '; time is their total time in it.' : '.'),
           }),
       note ? el('p', { className: 'results-sheet-note', text: organiserNoteLine(event) }) : null,
       el('p', {
@@ -407,7 +472,10 @@ function statusSection(message, { onRetry = null } = {}) {
   return { nodes: [section], focus: heading };
 }
 
-export async function mountResultsSheet(root, { eventId, client } = {}) {
+export async function mountResultsSheet(
+  root,
+  { eventId, client, previewPayload = null, previewMissing = false } = {},
+) {
   let currentSheet = null;
   // The header, footer and live region are built once and stay put: only the content between them is
   // swapped as the page moves from loading to a sheet or an error. A live region that is itself
@@ -462,12 +530,16 @@ export async function mountResultsSheet(root, { eventId, client } = {}) {
 
     // One event's own row, asked for by its id (the sheet used to download every published payload to
     // show one, which grows with every organisation that publishes).
+    if (previewMissing) {
+      const gone = 'This preview has expired. Open it again from the event dashboard.';
+      show(statusSection(gone), gone);
+      return;
+    }
     let row;
     try {
-      row = await raceTimeout(
-        findPublishedResultForEvent(eventId, client),
-        DEFAULT_LOAD_TIMEOUT_MS,
-      );
+      row = previewPayload
+        ? { payload: previewPayload, published_at: null, event_id: eventId }
+        : await raceTimeout(findPublishedResultForEvent(eventId, client), DEFAULT_LOAD_TIMEOUT_MS);
     } catch (err) {
       // An id that is not even a uuid (a mistyped or truncated link) is "no such sheet", not a fault worth
       // retrying: the database says so with this code when asked for it.
