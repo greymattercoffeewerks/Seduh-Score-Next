@@ -65,7 +65,6 @@ export function buildSubmission(spec, draft, { orgSlug, eventId, website = '', t
   };
 }
 
-
 function formatWhen(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
