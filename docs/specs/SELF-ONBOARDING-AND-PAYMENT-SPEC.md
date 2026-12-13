@@ -55,15 +55,21 @@ never emails strangers.
 
 ### 3.3 Database (one migration, `org_signup_requests`)
 
-- Table `public.org_signup_requests` (in `public`, no API read or write grant; **service role and admin functions only**):
+- Table `app.org_signup_requests` (a **platform table**: `app` schema, never `public`; row-level security on, **no policy, no grant to any API role**, ACL names only the owner; reached only through the gated functions below. Follows `CONVENTIONS.md`, "Platform tables and admin functions", rules 1 to 8):
   `id`, `status` (`pending`, `approved`, `rejected`, `expired`, `withdrawn`), `org_name`, `slug_wanted`, `contact_name`,
   `contact_email` (lowercased), `country`, `format_interest text[]`, `plan_interest`, `message`, `email_verified_at`,
   `reviewed_by`, `reviewed_at`, `decision_note`, `org_id` (set on approval), `created_at`, `expires_at`.
-- It is **not** a tenant table (no org yet), so it is not in the `040` matrix, but it needs its own pgTAP showing anon,
-  authenticated and every organiser read zero rows and write nothing.
+- It is **not** a tenant table (no org yet) and gets **no exemption** in `033`/`040`/`042`; it lives in `app`, so those guards do not
+  see it. It is covered by `050` (platform-table contract: ACLs, owner, `SECURITY DEFINER` with `search_path = ''`) and by its own pgTAP
+  file showing anon, authenticated and every organiser read zero rows and write nothing. Its `org_id` (set on approval) has **no foreign
+  key** to `orgs` (history outlives an org).
 - Public door, service-role only, called by an Edge Function: `submit_org_signup_request(...)`. Refusals carry stable hints:
   `slug_invalid`, `slug_reserved`, `slug_taken`, `email_taken` (an existing login), `request_exists` (one open request per
-  email), `rate_limited`.
+  email), `rate_limited`. **Conformance with `CONVENTIONS.md`:** the service-role-only doors (`submit_org_signup_request`, and later `billing_apply_event`)
+  are the same kind of exception as `admin_record_account_create`, so each is added **deliberately** to `050`'s exact list with a comment
+  saying why the service role may run it; each `admin_signup_*` function opens with `perform app.require_platform_admin();`, is in
+  `048`'s shape check and `041`'s exemption list, has its audit keys pinned in `049`, and keeps stable hints. All of that is reviewed by
+  `security-reviewer` before merge.
 - Slug check door for the form, `public.org_slug_available(slug)`: returns only a yes/no and the reason hint; throttled; it
   must not reveal which organisations exist beyond what a slug already does (printed links make slugs public).
 - Admin functions, each opening with `app.require_platform_admin()`: `admin_signup_requests_list(status)`,
@@ -165,19 +171,32 @@ flow is testable before the real provider arrives. Provider keys and webhook sec
 named `PAYMENT_PROVIDER`, `PAYMENT_API_KEY`, `PAYMENT_WEBHOOK_SECRET`; none in the repo, none in chat (the owner sets them,
 same as RESEND_API_KEY).
 
-### 5.3 Tables (new migration, `app` and `public` as noted)
+### 5.3 Tables (new migration; schema chosen by `CONVENTIONS.md`)
 
-- `public.billing_prices` (admin-written, readable by anon through a narrow door for the pricing page): `sku`
-  (`per_event`, `annual`, `annual_founding`), `amount_minor`, `currency` (`BND`), `active`, `valid_from`.
-- `public.billing_orders` (tenant table, `org_id` frozen, member read of own rows, **no API write**): `id`, `org_id`,
-  `sku`, `tier`, `event_id` (per-event only), `amount_minor`, `currency`, `status`, `provider`, `provider_ref`,
-  `idempotency_key` (unique), `redeem_code_id`, `created_by`, `created_at`, `paid_at`, `grant_id`, `receipt_no`.
-  Added to the `040` matrix.
-- `app.billing_events` (append-only like the admin audit log; no API grant): every verified webhook, keyed by
-  `(provider, provider_event_id)` **unique**, so a replay is a no-op. Stores type, amount, time and the order id, never card
-  data (we never receive any).
-- `public.billing_refunds`: `order_id`, `amount_minor`, `reason`, `status`, `provider_refund_ref`, `requested_by`
-  (platform admin only).
+Rule of thumb: a table with an `org_id` that an organisation's members may read is a **tenant table** (`public`, full tenant
+checklist, in `040`); everything else is a **platform table** (`app`, no policy, no API grant, no exemption anywhere, covered by
+`050`; see "Platform tables and admin functions" in `CONVENTIONS.md`).
+
+- `app.billing_prices` (platform table): `sku` (`per_event`, `annual`, `annual_founding`), `amount_minor`, `currency` (`BND`),
+  `active`, `valid_from`. Written only by an admin function. The pricing page and Billing read it through a narrow public
+  `SECURITY DEFINER` door (`public_billing_prices()`: active rows, SKU, amount and currency only), never a table read.
+- `public.billing_orders` (**tenant table**, `org_id` frozen by `app.forbid_parent_change`, member read of own organisation's rows
+  via `app.is_org_member`, column-level select grant that leaves out provider and operator fields, **no API write**): `id`,
+  `org_id`, `sku`, `tier`, `event_id` (per-event only), `amount_minor`, `currency`, `status`, `provider`, `provider_ref`,
+  `idempotency_key` (unique), `redeem_code_id`, `created_by`, `created_at`, `paid_at`, `grant_id`, `receipt_no`. Added to the `040`
+  matrix and its writers to `041`, per the tenant-table checklist.
+- `app.billing_events` (platform table, append-only for everyone including the owner, like `app.admin_audit_log` and `047`): every
+  verified webhook, keyed by `(provider, provider_event_id)` **unique**, so a replay is a no-op. Stores type, amount, time and the
+  order id as a plain uuid with **no foreign key** (history outlives an org), never card data (we never receive any).
+- `app.billing_refunds` (platform table, no foreign key to the order): `order_id`, `amount_minor`, `reason`, `status`,
+  `provider_refund_ref`, `requested_by` (platform admin only).
+- `app.billing_redeem_codes` (platform table): single-use founding-rate codes, stored **hashed**, with `sku`, `used_at`,
+  `used_by_org` (no foreign key), `created_by`, `expires_at`. Created and revoked only by admin functions; redeemed inside
+  `billing-checkout`'s database call.
+- Every function that touches these `app` tables is `SECURITY DEFINER` with `search_path = ''`, revoked from every API role. The
+  admin ones open with `app.require_platform_admin()` and are listed in `048`, `049`, `050` and `041`'s exemption list. The
+  two service-role-only doors (`billing_apply_event` and the checkout creator) are **explicit entries in `050`'s list** with the
+  reason in a comment, like `admin_record_account_create`.
 
 ### 5.4 Order status machine
 
