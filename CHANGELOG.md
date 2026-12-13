@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC results sheet and public results card (unreleased, minor) · 2026-12-13
+
+The BTC event dashboard has a "Public results" card: Publish, Update and Unpublish to the archive (podium and full standings, built by `formats/btc/resultsPublishing.js` from the same reads the screens use; the podium is `derivePodium`, the order below it is the database's seed order, nothing is re-ranked), and a link to the printable sheet. The sheet (`marketing/resultsSheet.js`) has BTC columns (team, country, points, combined preliminary time, reached). A test event cannot be published, so its card offers a Preview in a new tab, built from the event's own data and marked TEST DATA (banner and watermark; handed over through localStorage, nothing stored on the server; it carries no organiser logo or sponsors, because the database stamps those at publish). No migration. A BTC publish creates no Seduh ID (the feed matches names against person entries; teams have none). Reviews: not yet run. Owed: 360px and print check, owner's look.
+
+---
+
 ## Release 5.6.0: sponsor logos, and the organiser's logo and sponsors on the printed sheet (minor) · 2026-12-13
 
 BR-F2 (#671) and BR-F3 (#673). Cloud, done before the merge on the owner's word: migrations `20261220100000_event_sponsors` and `20261221100000_results_branding_stamp` (function bodies, grants, policies and constraints compared equal to a fresh local database) and `branding-promote` version 2. The new key `audience_branding_plus` is unenforced, so every organisation can add sponsors until the owner switches it on. A result published before this release carries no logo or sponsors until it is republished.

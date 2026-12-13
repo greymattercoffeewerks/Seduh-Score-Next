@@ -814,3 +814,41 @@ describe('buildResultsSheet for a named-only stub (T-ARC.4)', () => {
     expect(sheet.textContent).toContain('No placings were published for this event.');
   });
 });
+
+describe('BTC sheet', () => {
+  const btc = {
+    format: 'btc',
+    eventName: 'BTC Cup',
+    competitors: 2,
+    podium: [{ rank: 1, name: 'Kopi Kings', cafe: 'Brunei' }],
+    standings: [
+      {
+        place: 1,
+        name: 'Kopi Kings',
+        cafe: 'Brunei',
+        round: 'Champion',
+        points: 70,
+        timeSecs: 630,
+      },
+    ],
+  };
+
+  it('prints team columns, with points and time, and no profile link hooks', () => {
+    const sheet = buildResultsSheet(btc, { countryPagesPublic: false });
+    const headers = [...sheet.querySelectorAll('th')].map((th) => th.textContent);
+    expect(headers).toEqual(['Place', 'Team', 'Country', 'Points', 'Time', 'Reached']);
+    expect(sheet.querySelector('[data-profile-name]')).toBeNull();
+    expect(sheet.textContent).toContain('70');
+    expect(sheet.textContent).toContain('teams');
+  });
+
+  it('marks a test preview so it cannot pass for a real result', () => {
+    const sheet = buildResultsSheet({ ...btc, isTestPreview: true }, { countryPagesPublic: false });
+    expect(sheet.querySelector('.results-sheet-test-banner').textContent).toMatch(/Test data/);
+    expect(
+      buildResultsSheet(btc, { countryPagesPublic: false }).querySelector(
+        '.results-sheet-test-banner',
+      ),
+    ).toBeNull();
+  });
+});
