@@ -42,7 +42,7 @@ export const TIERS = [
     price: 'BND $500',
     suffix: 'per year',
     summary:
-      'For organisers running events all year, with full access to every format and feature, and sponsor branding on your screens as it launches. Built to earn its cost back through your sponsors.',
+      'For organisers running events all year, with full access to every format and feature, and Branding+: your brand and your sponsors on your screens and your printed results. Built to earn its cost back through your sponsors.',
     // Owner, 2026-12-10: early adopters get BND 400, locked for their first year.
     founding: 'Founding rate for early adopters: BND $400, locked for your first year.',
     note: 'You choose whether to publish results to the public archive. If you do not, the event is still named there, with no results.',
@@ -125,13 +125,14 @@ export const FEATURE_GROUPS = [
         'Live standings for the room, on any screen, from a shared link or QR code.',
         [yes, yes, yes],
       ],
-      // Not built (only groundwork exists). Owner, 2026-12-10: Branding+ is Annual-only, with no
-      // per-event add-on, so Per-event is "Not included". Planned on Annual, and the page says so.
-      // "Powered by Seduh Score" stays on every branded screen (GATING-SPEC section 6c, D-G17).
+      // Built (5.5.0 to 5.7.0). Owner, 2026-12-10: Branding+ is Annual-only, with no per-event
+      // add-on, so Per-event is "Not included". The plan key that gates it is not switched on yet,
+      // and the page already says limits are being switched on step by step. Sponsors show on the
+      // projector idle loop and the splash, never on phones. "Powered by Seduh Score" stays.
       [
-        'Sponsor and host branding on audience screens',
-        'Branding+: your federation and host logos, a tiered sponsor strip and sponsor moments on the projector, phone and splash screens, and on print. "Powered by Seduh Score" stays on every branded screen. Annual only, and still being built.',
-        [no, no, soon],
+        'Branding+: your brand and sponsors on screens and print',
+        'Your organiser name, accent colour, logo and banner images on the audience screens, up to 12 sponsor logos on the projector and splash screens, and your logo and sponsors on the printed results sheet. "Powered by Seduh Score" stays on every branded screen. Annual only.',
+        [no, no, yes],
       ],
     ],
   },
@@ -141,7 +142,7 @@ export const FEATURE_GROUPS = [
     rows: [
       [
         'Result listing',
-        'Cup Taster: the podium or full standings on a page anyone can open. On Community, the podium is published to the public archive automatically, about 24 hours after the event ends. On Per-event and Annual, listing is your choice, and an event that is not listed is still named in the archive.',
+        'Cup Taster and BTC: the podium or full standings on a page anyone can open. On Community, the podium is published to the public archive automatically, about 24 hours after the event ends. On Per-event and Annual, listing is your choice, and an event that is not listed is still named in the archive.',
         [
           text('Compulsory: podium only, published about 24 hours after the event ends'),
           text('Optional (the event is always named)'),
@@ -151,7 +152,7 @@ export const FEATURE_GROUPS = [
       // The landing page puts PDF reports on Per-event and Annual only.
       [
         'Printable report and CSV export',
-        'Cup Taster: a report you can print or save as PDF, and the data as CSV.',
+        'Cup Taster: a report you can print or save as PDF, and the data as CSV. BTC: a printable results sheet.',
         [no, yes, yes],
       ],
       // Analytics is an Annual feature.
