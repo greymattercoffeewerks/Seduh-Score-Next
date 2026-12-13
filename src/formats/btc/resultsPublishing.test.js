@@ -115,6 +115,19 @@ describe('buildBtcPayload', () => {
     expect(payload.competitors).toBe(10);
   });
 
+  it('says the champion’s final total first even when the champion is team 2', () => {
+    const flipped = bracketScores.map((s) =>
+      s.match_id === 'm7' ? sc('m7', 't2', 't1', 12, 18) : s,
+    );
+    const entries = bracketEntries.map((e) =>
+      e.slot.match_id === 'm7' ? slot('final', 'final', 'm7', 't2', 't1') : e,
+    );
+    expect(build({ bracketScores: flipped, bracketEntries: entries }).finalScore).toEqual([
+      { score: 18 },
+      { score: 12 },
+    ]);
+  });
+
   it('refuses to build until the podium is decided', () => {
     const pending = bracketScores.filter((s) => s.match_id !== 'm8');
     expect(() => build({ bracketScores: pending })).toThrow(/podium_pending/);

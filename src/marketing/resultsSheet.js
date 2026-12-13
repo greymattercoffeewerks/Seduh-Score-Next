@@ -472,7 +472,10 @@ function statusSection(message, { onRetry = null } = {}) {
   return { nodes: [section], focus: heading };
 }
 
-export async function mountResultsSheet(root, { eventId, client, previewPayload = null } = {}) {
+export async function mountResultsSheet(
+  root,
+  { eventId, client, previewPayload = null, previewMissing = false } = {},
+) {
   let currentSheet = null;
   // The header, footer and live region are built once and stay put: only the content between them is
   // swapped as the page moves from loading to a sheet or an error. A live region that is itself
@@ -527,6 +530,11 @@ export async function mountResultsSheet(root, { eventId, client, previewPayload 
 
     // One event's own row, asked for by its id (the sheet used to download every published payload to
     // show one, which grows with every organisation that publishes).
+    if (previewMissing) {
+      const gone = 'This preview has expired. Open it again from the event dashboard.';
+      show(statusSection(gone), gone);
+      return;
+    }
     let row;
     try {
       row = previewPayload

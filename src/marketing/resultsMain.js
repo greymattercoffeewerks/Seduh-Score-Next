@@ -23,6 +23,6 @@ function readPreview(eventId) {
 if (previewEventId) {
   const payload = readPreview(previewEventId);
   if (payload) mountResultsSheet(root, { eventId: previewEventId, previewPayload: payload });
-  else mountResultsSheet(root, { eventId: '00000000-0000-0000-0000-000000000000' });
+  else mountResultsSheet(root, { eventId: previewEventId, previewMissing: true });
 } else if (sheetEventId) mountResultsSheet(root, { eventId: sheetEventId });
 else mountResultsScreen(root);

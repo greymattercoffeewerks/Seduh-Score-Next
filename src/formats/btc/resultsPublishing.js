@@ -140,12 +140,14 @@ export function buildBtcPayload({
     round2: row.round2,
     timeSecs: row.timeSecs,
   });
+  // The champion's total first, as the live surfaces say it (words.js finalScoreLine).
   const finalScore = (() => {
     const finalEntry = bracketEntries.find((e) => e.slot.round === 'final');
     const score = finalEntry?.slot.match_id ? scoreByMatch.get(finalEntry.slot.match_id) : null;
-    return score
-      ? [{ score: Number(score.team1_total) }, { score: Number(score.team2_total) }]
-      : null;
+    if (!score) return null;
+    const totals = [Number(score.team1_total), Number(score.team2_total)];
+    const championIsTeam2 = placeOfKey.champion?.teamId === score.team2_id;
+    return (championIsTeam2 ? totals.reverse() : totals).map((total) => ({ score: total }));
   })();
 
   const payload = {

@@ -77,6 +77,7 @@ export function buildPublishCard({
   let published = null; // null while checking, then true | false
   let busy = null; // null | 'publishing' | 'unpublishing' | 'previewing'
   let checkFailed = false;
+  let pendingFocus = null; // the control to refocus once a busy render is over (a pressed button is rebuilt)
 
   const say = (message, tone) => {
     feedback.textContent = message ?? '';
@@ -112,7 +113,10 @@ export function buildPublishCard({
     );
 
   function render() {
-    const focusKey = busy ? null : (document.activeElement?.dataset?.focusKey ?? null);
+    const focusKey = busy
+      ? null
+      : (pendingFocus ?? document.activeElement?.dataset?.focusKey ?? null);
+    if (!busy) pendingFocus = null;
     const parts = [];
     if (event.is_test) {
       parts.push(
@@ -126,6 +130,7 @@ export function buildPublishCard({
           primary: true,
           key: 'preview',
         }),
+        el('span', { className: 'sr-only', text: ' (opens in a new tab)' }),
       );
     } else if (checkFailed) {
       parts.push(
@@ -167,6 +172,7 @@ export function buildPublishCard({
 
   async function handlePublish() {
     if (busy) return;
+    pendingFocus = 'publish';
     busy = 'publishing';
     render();
     try {
@@ -195,6 +201,7 @@ export function buildPublishCard({
 
   async function handleUnpublish() {
     if (busy) return;
+    pendingFocus = 'unpublish';
     busy = 'unpublishing';
     render();
     try {
@@ -212,22 +219,36 @@ export function buildPublishCard({
 
   async function handlePreview() {
     if (busy) return;
+    pendingFocus = 'preview';
+    // Opened inside the click, before any await: a browser blocks a tab opened after a wait. The address is set once
+    // the sheet's data is stored. No `noopener` feature (it hides the handle); the opener is cut by hand.
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) {
+      say(
+        'Your browser blocked the new tab. Allow pop-ups for this site, then press Preview again.',
+        'error',
+      );
+      return;
+    }
+    tab.opener = null;
     busy = 'previewing';
     render();
     try {
       const { blocker, payload } = await loadBtcPayload(event.id, client);
       if (signal?.aborted) return;
       if (blocker) {
+        tab.close();
         say(BLOCKER_WORDS[blocker], 'error');
       } else {
         storage.setItem(
           `${PREVIEW_KEY_PREFIX}${event.id}`,
           JSON.stringify({ at: Date.now(), payload: { ...payload, isTestPreview: true } }),
         );
-        window.open(`/results/?preview=${encodeURIComponent(event.id)}`, '_blank', 'noopener');
+        tab.location.href = `/results/?preview=${encodeURIComponent(event.id)}`;
         say('Opened the preview in a new tab. It is test data, not a published result.', 'success');
       }
     } catch (err) {
+      tab.close();
       if (signal?.aborted) return;
       say(describePublishError(err), 'error');
     }
