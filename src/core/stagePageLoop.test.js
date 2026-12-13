@@ -302,3 +302,50 @@ describe('the event banner page (BRANDING-SPEC D-BR3)', () => {
     loop.destroy();
   });
 });
+
+describe('the sponsors page (Branding+)', () => {
+  const SPONSORS = [
+    { name: 'Acme Roasters', logoUrl: 'https://x.supabase.co/a.png' },
+    { name: 'Beta', logoUrl: 'https://x.supabase.co/b.webp' },
+  ];
+  const source = (sponsors) => ({
+    current: () => null,
+    sponsors: () => sponsors,
+    subscribe: () => () => {},
+  });
+
+  it('adds one page after the others, with every sponsor, the footer saying Sponsors', () => {
+    const { frame, loop } = setup({ banner: source(SPONSORS) });
+    loop.show([page('A')]);
+    vi.advanceTimersByTime(10_000);
+    const logos = [...frame.main.querySelectorAll('img.stage-sponsor-logo')];
+    expect(logos.map((img) => [img.getAttribute('alt'), img.getAttribute('src')])).toEqual(
+      SPONSORS.map((s) => [s.name, s.logoUrl]),
+    );
+    expect(frame.main.textContent).toContain('Our sponsors');
+    expect(frame.footerStart.textContent).toBe('Sponsors');
+    loop.destroy();
+  });
+
+  it('adds nothing without sponsors, and nothing to a loop that has no pages', () => {
+    const none = setup({ banner: source([]) });
+    none.loop.show([page('A')]);
+    vi.advanceTimersByTime(30_000);
+    expect(none.frame.main.textContent).toBe('body of A');
+    none.loop.destroy();
+    const empty = setup({ banner: source(SPONSORS) });
+    empty.loop.show([]);
+    expect(empty.frame.main.childNodes).toHaveLength(0);
+    empty.loop.destroy();
+  });
+
+  it('shows a sponsor whose logo will not load by its name, so no sponsor goes missing', () => {
+    const { frame, loop } = setup({ banner: source(SPONSORS) });
+    loop.show([page('A')]);
+    vi.advanceTimersByTime(10_000);
+    frame.main.querySelector('img.stage-sponsor-logo').dispatchEvent(new Event('error'));
+    expect(frame.main.querySelectorAll('.stage-sponsor')).toHaveLength(2);
+    expect(frame.main.querySelector('.stage-sponsor-name').textContent).toBe('Acme Roasters');
+    loop.destroy();
+  });
+});

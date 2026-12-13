@@ -168,3 +168,49 @@
 .stage-banner-image[hidden] {
   display: none;
 }
+
+/* The event's sponsors as a page of an idle loop (core/stagePageLoop.js). A logo is drawn for a light ground, so each
+   sits on its own white plate whatever the stage's own colours are; a logo that fails becomes the name as text. */
+.stage-sponsors-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--stage-fit));
+}
+
+.stage-sponsors {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(26 * var(--stage-fit)), 1fr));
+  gap: calc(2 * var(--stage-fit));
+  align-content: center;
+}
+
+.stage-sponsor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(16 * var(--stage-fit));
+  padding: calc(2 * var(--stage-fit));
+  background: var(--clr-white);
+  color: var(--clr-petrol-950);
+  border: var(--border-hairline) solid var(--color-border);
+}
+
+.stage-sponsor-logo {
+  max-width: 100%;
+  max-height: calc(14 * var(--stage-fit));
+  object-fit: contain;
+}
+
+.stage-sponsor-name {
+  font-size: max(1rem, calc(4.89 * var(--stage-fit)));
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

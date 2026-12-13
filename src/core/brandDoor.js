@@ -80,6 +80,12 @@ export async function askBrandDoor(client, { orgId, eventId = null, timeoutMs = 
       portraitUrl: resolveBrandAddress(row.banner_portrait_url, client),
       alt: row.banner_alt,
     },
+    sponsors: Array.isArray(row.sponsors)
+      ? row.sponsors.map((sponsor) => ({
+          name: sponsor?.name,
+          logoUrl: resolveBrandAddress(sponsor?.logo_url, client),
+        }))
+      : null,
   });
   return brand ? { status: 'brand', brand } : { status: 'none' };
 }

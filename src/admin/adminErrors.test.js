@@ -229,6 +229,7 @@ const NOT_FOR_THE_CONSOLE = {
   branding_not_allowed: 'organiser branding',
   branding_invalid: 'organiser branding',
   event_closed: 'organiser branding (a closed Per-event window)',
+  sponsor_permission: 'organiser branding (a sponsor logo added without the permission tick)',
 };
 
 describe('the hint copy covers every hint the console can meet', () => {

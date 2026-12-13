@@ -107,6 +107,20 @@ describe('branding-promote', () => {
     expect(calls.upload[0][1]).toMatch(new RegExp(`^${ORG}/[0-9a-f]{64}\\.jpg$`));
   });
 
+  it('asks about the event for a sponsor logo, with the logo size rules', async () => {
+    const sponsor = { orgId: ORG, kind: 'sponsor_logo', eventId: EVENT, path: PATH };
+    const { status, body, calls } = await run(sponsor);
+    expect([status, body]).toEqual([200, { path: `${ORG}/${hash(LOGO)}.png` }]);
+    expect(calls.rpc[0][1]).toEqual({ p_org_id: ORG, p_kind: 'sponsor_logo', p_event_id: EVENT });
+  });
+
+  it('refuses a sponsor logo with no event, before any file is read', async () => {
+    const sponsor = { orgId: ORG, kind: 'sponsor_logo', path: PATH };
+    const result = await run(sponsor, {}, 'tok');
+    expect(result.status).toBe(400);
+    expect(result.calls.admin).toBe(0);
+  });
+
   it.each([
     ['no token', logo, {}, '', 401],
     ['a bad token', logo, { badToken: true }, 'tok', 401],
@@ -134,6 +148,18 @@ describe('branding-promote', () => {
     ['a JPEG labelled PNG', logo, { bytes: jpeg(10, 10) }, 'not_an_image'],
     ['a logo over 500 KB', logo, { bytes: png(10, 10, { pad: 500 * 1024 }) }, 'too_large'],
     ['a logo wider than 512', logo, { bytes: png(513, 100) }, 'bad_dimensions'],
+    [
+      'a sponsor logo wider than 512',
+      { orgId: ORG, kind: 'sponsor_logo', eventId: EVENT, path: PATH },
+      { bytes: png(513, 100) },
+      'bad_dimensions',
+    ],
+    [
+      'a sponsor logo over 500 KB',
+      { orgId: ORG, kind: 'sponsor_logo', eventId: EVENT, path: PATH },
+      { bytes: png(10, 10, { pad: 500 * 1024 }) },
+      'too_large',
+    ],
     ['a logo taller than 512', logo, { bytes: png(100, 513) }, 'bad_dimensions'],
     [
       'a banner of the right shape but too big',

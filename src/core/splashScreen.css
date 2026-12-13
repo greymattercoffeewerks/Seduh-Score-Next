@@ -341,3 +341,47 @@
   background: var(--color-canvas);
   padding: var(--space-2) var(--space-4);
 }
+
+/* The event's sponsors (Branding+), in the flow under the event line. A logo is drawn for a light ground, so each sits
+   on its own white plate whatever the splash's colours are; a logo that fails becomes the name as text. */
+.splash-sponsors-host {
+  position: relative;
+  z-index: 1;
+  max-width: min(90vw, 1400px);
+  margin-top: var(--space-7);
+  padding: 0 var(--space-4);
+}
+
+.splash-sponsors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.splash-sponsor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+  background: var(--clr-white);
+  color: var(--clr-petrol-950);
+  border: var(--border-hairline) solid var(--color-border);
+}
+
+.splash-sponsor-logo {
+  display: block;
+  height: clamp(2.5rem, 7vh, 5rem);
+  max-width: min(40vw, 14rem);
+  object-fit: contain;
+}
+
+.splash-sponsor-name {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-md);
+  text-align: center;
+  overflow-wrap: anywhere;
+}

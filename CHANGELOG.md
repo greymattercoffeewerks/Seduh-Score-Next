@@ -7,6 +7,32 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.6.0: sponsor logos, and the organiser's logo and sponsors on the printed sheet (minor) · 2026-12-13
+
+BR-F2 (#671) and BR-F3 (#673). Cloud, done before the merge on the owner's word: migrations `20261220100000_event_sponsors` and `20261221100000_results_branding_stamp` (function bodies, grants, policies and constraints compared equal to a fresh local database) and `branding-promote` version 2. The new key `audience_branding_plus` is unenforced, so every organisation can add sponsors until the owner switches it on. A result published before this release carries no logo or sponsors until it is republished.
+
+---
+
+## Organiser logo and sponsors on the printed results sheet (BR-F3) · no version change yet · 2026-12-12
+
+Status: released in 5.6.0 (the release entry above); migration in the cloud.
+
+The printed results sheet now shows the organiser's logo above the title and every sponsor's logo in a footer ("Our sponsors", each on a white plate, a logo that fails shows the sponsor's name). A published result is a frozen copy and the audience door answers nothing once an event's window is over, so the database stamps `org_logo_url`, `org_logo_alt` and `org_sponsors` into the payload at publish time, under the same plan rules as the door (the logo needs `audience_branding`, sponsors `audience_branding_plus`); a publisher cannot plant them (stripped and rebuilt, like `org_name`), a republish refreshes them, and a row published before this has none until it is republished. The sweep now keeps a logo a published result still shows. The sheet draws only addresses in the bucket's own form.
+
+Reviews: security-reviewer clean (the org and event pairing is checked by an earlier trigger, so a stamp never reads another organisation). schema-guardian clean. code-reviewer: two nits, one fixed (sponsors no longer depend on the organiser name length), one left (a logo that loads late can shift the sheet by up to 4rem). ui-accessibility-reviewer: no Important; one nit fixed (the logo is silent when the organiser's name is printed beside it). Test-auditor: see the PR.
+
+---
+
+## Sponsor logos for events: Branding+ (BR-F2) · no version change yet · 2026-12-12
+
+Status: released in 5.6.0 (the release entry above); migration in the cloud.
+
+An event can now list up to 12 sponsors, each a name and a logo. A new Sponsors section (every format) lets the organiser add a sponsor (the permission tick is required for every new logo), reorder, remove, remove all, and copy another event's list (a second tick, "these still allow it"). The key `audience_branding_plus` (Annual, unenforced until the owner flips it) gates adding and saving; clearing is always allowed. Every listed sponsor's logo is shown: a sponsors page in the projector's idle loop and a strip on the splash, each logo on a white plate, a logo that fails shows the name; phones show nothing. The anonymous door answers `sponsors` (name and logo address only, never who ticked). Not built: sponsors and the organiser logo on the printed results sheet (the published payload is frozen at publish time, so this needs a change to what publish stamps).
+
+Reviews: security-reviewer clean. schema-guardian: nits, fixed (two saves of one event now take an advisory lock; the rollback note names the grant row). code-reviewer: one Important (a copy landing while a logo uploads could pass 12 on screen), fixed with a re-check and a test, plus a duplicated constant, fixed. ui-accessibility-reviewer: three Important (focus lost when a move reached the end, labels not in the accessible name, inputs under 44px), fixed, plus the missing styles and a remembered file choice; one Nit left (a 12-logo render at 360px is unchecked by eye). test-auditor: one Important (the kept-tick test used the same person twice), fixed with a second member, plus size-rule and closed-window tests. module-boundary-checker clean.
+
+---
+
 ## Behind the Seduh brought up to 5.4.0, README current · no version change · 2026-12-11
 
 Status: PR open into `dev`; rides Release 5.4.0 (it is only live once a release reaches `main`).
@@ -960,28 +986,5 @@ The three screens on top of the 5.1.0 backend. **Public form** `#/register/<org>
 - **Policy choices for the owner to confirm.** (1) A person may dispute while `vis_recorded_results` is hidden. (2) The cap is 50 disputes per account. (3) A dispute belongs to the account, so after an undo-claim and a fresh claim the results show again. (4) `stands` can be withdrawn by the person; `link_wrong` cannot. (5) Resolving never unlinks automatically; the owner unlinks first, by the existing runbook.
 - **Merged after C6a (courses).** Rebased onto `dev` at 4.19.0. Both migrations redefine `public_seduh_profile` and `app.seduh_my_record_json`, so this one is numbered AFTER courses (`20261126120000`) and is built on the courses bodies (courses keep working; pgTAP `090` and the courses test both pass). Tab order: My record, Courses, Recorded results, My teams, Photo, Privacy.
 - **Reviews.** `security-reviewer`: 0 Important; 2 Nits (a `|` delimiter in the result key could in theory collide two rows of one person in one event: not realistic, left; `link_wrong` is permanent only while the account stays open, documented, the runbook unlinks first). Second pass after the rebase: the two redefined functions diffed against the courses bodies, only the dispute lines differ, nothing dropped. `schema-guardian`: 0 Important; the moved recorded-results query checked rule for rule; Nits: two concurrent first-time disputes of one result would give 23505 instead of `already_disputed` (the data stays right; left), the rollback test does not exercise the restore step (same as 086 and 088). `code-reviewer`: 0 Important; one Nit fixed (the runbook said the "linked by mistake" wording shows after an unlink; it only shows if `link_wrong` is recorded while the link exists), one Nit left (a failed reload after a successful write leaves buttons busy: the same pattern as every other panel). `module-boundary-checker`: clean (one 🟣: `countryFormat.js` duplicates core's ordinal). `ui-accessibility-reviewer`: 0 Important; fixed: Yes/Keep buttons now name their result; left: `.me-danger` only changes the border; 🟣 `.me-section h2:focus` hides the focus ring on programmatic heading focus (pre-existing). `test-auditor`: two runs stalled; a third read-only pass on `090` found 2 Important (organiser and closed-account refusals checked with min/max over both doors; the hide rule proven only for status `pending`), both fixed (per-door `count(distinct)`, `stands` and `link_wrong` now asserted on the C5 helpers) plus relabelled two assertions and added a `has_profile` check; no independent second-agent check was run on them (the fixes are assertions, and the suite passes).
-
----
-
-## Seduh ID courses and certificates (C6a, C6b) · 4.19.0 · 2026-11-19
-
-**Status: merged and on `main`.** Code, tests and reviews done; PR #511 into `dev` from `claude/seduh-id-c6a-courses-b66a4a`, released to `main` in #513 (checked with `git log origin/main` on 2026-11-19). **Migration `20261126110000_seduh_courses.sql` is in the cloud** (checked 2026-11-19). Owner decisions D1 to D3, 2026-11-18 (`SEDUH-ID-COURSES-AND-WORK-PLAN-DRAFT.md`, local).
-
-- **What a person gets.** A "Courses" tab in My Seduh ID (add, edit, delete, up to 60; title, provider, year completed, optional "valid until", level, note), a "Courses and certificates" sub-section inside the Record on `/id/<handle>/` (newest first, expired shown muted as "Expired <year>", every row labelled "Self-reported, not verified by Seduh", its own count, never counted as entries or podiums), a "Courses and certificates" Public/Hidden setting in Privacy (`vis_courses`, public by default), and an optional "Certified: <title>" line under the name on the story card for ONE current certificate the person chooses (off unless chosen). Privacy page has the matching wording.
-- **Database.** `app.seduh_courses` (owner-only, frozen parent, text rules of entries, cap 60, confirmation columns as a SEAM for providers), `seduh_profile_settings.vis_courses`, doors `seduh_add_course`, `seduh_update_course`, `seduh_delete_course`, `seduh_set_card_course`. Redefines `public_seduh_profile` (adds `courses` only while public), `seduh_set_my_settings` and `app.seduh_my_record_json`, carrying photo and discovery changes. Self-service doors were used instead of the plan's "loader script" because self-service editing already exists since D-a.
-- **Overlap.** The sibling "This isn't mine" work (branch `seduh-id-not-mine`) probably redefines the same three functions: whoever merges second must start from the other's body and renumber the migration. Checked against `origin/dev` at PR time (see PR).
-- **Tests.** pgTAP `089_seduh_courses.sql` (hidden when `vis_courses` hidden; never for unknown or closed; caller-only writes; 60 cap; text rules; no effect on entry counts; card rules; rollback block), pins in `050`, `079`, `085`; Vitest for the profile, story, page and My Seduh ID; Playwright `seduh-courses-live` at 360px.
-- **Reviews.** See the PR description.
-
----
-
-## Supabase CLI 2.115 to 3.2 · tooling, no version · 2026-11-18
-
-**Status: merged and on `main`.** PR #510 into `dev` from `chore/supabase-cli-v3`; on `main` (checked with `git log origin/main` on 2026-11-19). Owner request. No version bump: tooling only, nothing a visitor or organiser sees.
-
-- **What changed.** `supabase` devDependency `^3.2.0`, CI's `setup-cli` pin `3.2.0` (both jobs). v3 breaking changes that touched this repo: `[experimental] orioledb_version` is removed (our config set it empty; v3 refuses to load it), so the line is gone; `tools/db-test.mjs` wrote `[inbucket]` into its throwaway base project's config, now `[local_smtp]`; `--local` is a no-op that warns, so `supabase test db --local` became `supabase test db` (CI, `db:test:shared`, the key-flip runbook); `[auth.email]` / `[auth.sms]` `enable_signup` renamed to `enabled` (same meaning: email on, SMS off; the old key already switched the whole provider). The `CLAUDE.md` rule about pointing `db reset` at `127.0.0.1:54422` now names v3's `--remote=<url>` too.
-- **Not affected.** Cloud migrations go through the Supabase MCP, not the CLI, so v3's "local by default" and `--yes` consent rules change nothing there. Config is not pushed with `config push`, so the auth key rename does not reach the cloud project.
-- **Verified.** `supabase status` loads the config with no warnings; `npm run db:test -- --rebuild` with v3 (fresh base from v3's throwaway stack): 90 files, 5,786 tests, PASS. The shared stack was not stopped or restarted. Seen in passing (🟣 pre-existing, not changed): `085_seduh_my_record` prints "planned 192 tests but ran 190" because its rollback-block checks run inside a savepoint that is rolled back before `finish()`, which also rolls back pgTAP's own counter; all 192 lines are `ok`.
-- **Reviews.** `code-reviewer`, one round: 0 Important, 2 Nits, both fixed. (1) `CONVENTIONS.md` and `schema-guardian` said to check `npx supabase migration list` before editing a migration; in v3 the bare command lists the shared LOCAL database, so it could answer "not pushed" for a migration that is in the cloud. Both now say to use the Supabase MCP's `list_migrations`. (2) `seed.sql`'s header named `db push --include-seed` as the risky form; v3's is `db push --remote --include-seed` / `db reset --remote`. The reviewer confirmed the `enabled` rename against the v3 binary: it is an alias of the old key, feeding the same `GOTRUE_EXTERNAL_EMAIL_ENABLED` / `_PHONE_ENABLED`.
 
 ---

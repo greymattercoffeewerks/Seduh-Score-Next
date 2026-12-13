@@ -460,3 +460,40 @@ describe('event banners on a brand', () => {
     expect(pickBanner(normaliseBrand(ID), { width: 1920, height: 1080 })).toBeNull();
   });
 });
+
+describe('event sponsors on a brand (Branding+)', () => {
+  const ID = { displayName: 'Brew Lab', logoUrl: null, accentHex: null };
+  const A = { name: ' Acme\n Roasters ', logoUrl: 'https://x.supabase.co/a.png' };
+  const B = { name: 'Beta', logoUrl: 'https://x.supabase.co/b.webp' };
+
+  it('keeps clean sponsors in the order given, with a cleaned name, and none at all as no key', () => {
+    expect(normaliseBrand({ ...ID, sponsors: [A, B] }).sponsors).toEqual([
+      { name: 'Acme Roasters', logoUrl: A.logoUrl },
+      { name: 'Beta', logoUrl: B.logoUrl },
+    ]);
+    expect('sponsors' in normaliseBrand({ ...ID, sponsors: [] })).toBe(false);
+    expect('sponsors' in normaliseBrand({ ...ID, sponsors: 'nope' })).toBe(false);
+    expect('sponsors' in normaliseBrand(ID)).toBe(false);
+  });
+
+  it('drops only the bad entry: no name, or a logo that is not a plain https image', () => {
+    const brand = normaliseBrand({
+      ...ID,
+      sponsors: [
+        { name: '', logoUrl: A.logoUrl },
+        { name: 'Svg', logoUrl: 'https://x.supabase.co/a.svg' },
+        { name: 'Script', logoUrl: 'javascript:alert(1)' },
+        null,
+        'text',
+        B,
+      ],
+    });
+    expect(brand.sponsors).toEqual([{ name: 'Beta', logoUrl: B.logoUrl }]);
+  });
+
+  it('never shows more than twelve, and never makes a brand by itself', () => {
+    const many = Array.from({ length: 15 }, (_, n) => ({ name: `S${n}`, logoUrl: A.logoUrl }));
+    expect(normaliseBrand({ ...ID, sponsors: many }).sponsors).toHaveLength(12);
+    expect(normaliseBrand({ displayName: '', sponsors: [A] })).toBeNull();
+  });
+});

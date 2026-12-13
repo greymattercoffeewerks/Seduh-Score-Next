@@ -1,10 +1,11 @@
 # Status — read this first
 
-_As of 2026-12-09, app version 5.3.1, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-13, app version 5.6.0, nameplate Menglait. One page on purpose (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
+- **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
 - **Admin World console** (5.0.0, Menglait): W1 to W6 live; migrations `20261212100000` and `20261212110000` in the cloud. W7, W8 and polish paused to next week. Owed: phone, wide screen and screen reader checks.
 - **BTC avoid same-country draws** (4.41.0, #615, #616): migration `20261206100000` is in the cloud.
 - **BTC guided tours** (4.40.0, #611): first-visit tours on BTC setup and dashboard. Owed: 360px.
@@ -29,8 +30,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.
 - **Throwdown competitor Edit** (4.25.0), **projector on the shared kit** (4.26.0), **dashboard B and C** (4.28.0): tablet and TV checks owed.
 - **Throwdown undo and offline vote screen** (4.27.0): undo a confirmed match; the event screen survives a dropped connection. Migration in the cloud. Owed: the owner's tablet check before 27 Nov.
-- **Open, not merged** (check `CHANGELOG.md`): password recovery D-PW2 to D-PW8 not started. Organiser branding
-  BR-E1 merged in #297 (2026-10-22) and is on `main`, but the database door (BR-B1) is KIV, so no brand shows.
+- **Open, not merged** (check `CHANGELOG.md`): password recovery D-PW2 to D-PW8 not started.
 
 ## In flight: the March 2027 Board and a beta run
 

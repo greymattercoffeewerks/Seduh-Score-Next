@@ -92,9 +92,12 @@ export function createStageDisplay({
   const bannerListeners = new Set();
   const currentBanner = () =>
     pickBanner(brand, { width: window.innerWidth, height: window.innerHeight });
+  const currentSponsors = () => brand?.sponsors ?? [];
   const bannerContext = {
     banner: {
       current: currentBanner,
+      // the event's sponsors (Branding+), drawn as their own page of the same idle loop
+      sponsors: currentSponsors,
       subscribe(callback) {
         bannerListeners.add(callback);
         return () => bannerListeners.delete(callback);
@@ -132,11 +135,11 @@ export function createStageDisplay({
     // Changes or clears the brand. The band is rebuilt only if something it shows actually changed.
     setBrand(next) {
       if (destroyed) return;
-      const before = JSON.stringify(currentBanner());
+      const before = JSON.stringify([currentBanner(), currentSponsors()]);
       brand = normaliseBrand(next);
       applyBrandColors(root, brand, 'stage');
       if (shownPayload) showBand(shownPayload);
-      if (JSON.stringify(currentBanner()) !== before) {
+      if (JSON.stringify([currentBanner(), currentSponsors()]) !== before) {
         for (const listener of [...bannerListeners]) {
           try {
             listener();

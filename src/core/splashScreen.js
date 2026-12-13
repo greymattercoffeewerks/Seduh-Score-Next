@@ -142,7 +142,21 @@ export function mountSplashScreen(
     className: 'splash-banner-host',
     attrs: { 'aria-hidden': 'true' },
   });
-  const ownNodes = [bannerHost, glowDrift, content, badgeHost, testBannerHost, extraHost];
+  // The event's sponsors (Branding+): every listed sponsor's logo on a light plate under the event line. Empty, and so
+  // absent, unless the event has some. Static: never announced when it arrives late.
+  const sponsorsHost = el('div', {
+    className: 'splash-sponsors-host',
+    attrs: { 'aria-live': 'off' },
+  });
+  const ownNodes = [
+    bannerHost,
+    glowDrift,
+    content,
+    sponsorsHost,
+    badgeHost,
+    testBannerHost,
+    extraHost,
+  ];
   root.append(...ownNodes);
 
   // ---- branding (see the comment above mountSplashScreen) ----
@@ -217,8 +231,42 @@ export function mountSplashScreen(
     } else {
       creditHost.remove();
     }
+    paintSponsors();
     paintBanner();
     paintBadge();
+  }
+
+  // The sponsors, rebuilt only when the list really changed. A logo that will not load becomes the sponsor's name as text,
+  // so no sponsor goes missing.
+  let sponsorsKey = '';
+  function paintSponsors() {
+    const sponsors = brand?.sponsors ?? [];
+    const key = JSON.stringify(sponsors);
+    if (key === sponsorsKey) return;
+    sponsorsKey = key;
+    if (sponsors.length === 0) {
+      sponsorsHost.replaceChildren();
+      return;
+    }
+    const tiles = sponsors.map((sponsor) => {
+      const image = el('img', {
+        className: 'splash-sponsor-logo',
+        attrs: {
+          src: sponsor.logoUrl,
+          alt: sponsor.name,
+          decoding: 'async',
+          referrerpolicy: 'no-referrer',
+        },
+      });
+      const tile = el('li', { className: 'splash-sponsor' }, [image]);
+      image.addEventListener('error', () => {
+        tile.replaceChildren(el('span', { className: 'splash-sponsor-name', text: sponsor.name }));
+      });
+      return tile;
+    });
+    sponsorsHost.replaceChildren(
+      el('ul', { className: 'splash-sponsors', attrs: { 'aria-label': 'Sponsors' } }, tiles),
+    );
   }
 
   // The banner for this screen's shape (wider than tall: landscape, else portrait), or none. A picture that will not

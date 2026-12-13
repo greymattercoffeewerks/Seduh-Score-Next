@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(146);
+select plan(150);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -172,9 +172,11 @@ insert into e1.rpc (name, sql, org_only) values
   ('org_set_branding', 'select public.org_set_branding(e1.u(''@'',100), ''A brand'', null, null, null)', true),
   ('org_clear_branding', 'select public.org_clear_branding(e1.u(''@'',100))', true),
   ('event_set_banner', 'select public.event_set_banner(e1.u(''%'',1), null, null, null)', false),
-  ('event_clear_banner', 'select public.event_clear_banner(e1.u(''%'',1))', false);
+  ('event_clear_banner', 'select public.event_clear_banner(e1.u(''%'',1))', false),
+  ('event_set_sponsors', 'select public.event_set_sponsors(e1.u(''%'',1), ''[]''::jsonb)', false),
+  ('event_clear_sponsors', 'select public.event_clear_sponsors(e1.u(''%'',1))', false);
 
-update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link', 'event_set_banner', 'event_clear_banner');
+update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link', 'event_set_banner', 'event_clear_banner', 'event_set_sponsors', 'event_clear_sponsors');
 -- Where the organisation's own call is stopped by a LATER rule of the function (the fixture is a pending heat, an
 -- unscored cupper, a bracket that exists, ...), the rule is named here, so the own call is shown to pass the
 -- organisation check and stop at exactly that rule, not for some unrelated reason.
@@ -202,7 +204,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 64, 'the matrix covers 64 RPCs');
+select is((select count(*)::int from e1.rpc), 66, 'the matrix covers 66 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

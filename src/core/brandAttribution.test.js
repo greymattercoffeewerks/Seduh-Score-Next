@@ -383,6 +383,35 @@ describe('the splash', () => {
     }
   }
 
+  describe('with event sponsors (Branding+)', () => {
+    const sponsors = [
+      { name: 'Acme', logoUrl: 'https://x.supabase.co/a.png' },
+      { name: 'Beta', logoUrl: 'https://x.supabase.co/b.png' },
+    ];
+
+    it('lists every sponsor on the splash, credits exactly once, and a logo that fails becomes its name', async () => {
+      const { root } = await mountSplash({ displayName: 'Brew Lab', sponsors }, EVENTS[1].event);
+      const logos = [...root.querySelectorAll('.splash-sponsors img')];
+      expect(logos.map((image) => image.getAttribute('alt'))).toEqual(['Acme', 'Beta']);
+      expect(root.querySelector('.splash-sponsors').getAttribute('aria-label')).toBe('Sponsors');
+      expect(root.querySelectorAll('.splash-credit-host').length).toBe(1);
+      logos[0].dispatchEvent(new Event('error'));
+      expect(root.querySelectorAll('.splash-sponsor')).toHaveLength(2);
+      expect(root.querySelector('.splash-sponsor-name').textContent).toBe('Acme');
+    });
+
+    it('a late list appears, a changed list is redrawn, and a cleared brand removes it', async () => {
+      const { root, handle } = await mountSplash({ displayName: 'Brew Lab' }, EVENTS[1].event);
+      expect(root.querySelector('.splash-sponsors')).toBeNull();
+      handle.setBrand({ displayName: 'Brew Lab', sponsors });
+      expect(root.querySelectorAll('.splash-sponsor')).toHaveLength(2);
+      handle.setBrand({ displayName: 'Brew Lab', sponsors: [sponsors[1]] });
+      expect(root.querySelectorAll('.splash-sponsor')).toHaveLength(1);
+      handle.setBrand(null);
+      expect(root.querySelector('.splash-sponsors')).toBeNull();
+    });
+  });
+
   describe('with an event banner', () => {
     const L = 'https://x.supabase.co/l.webp';
     const P = 'https://x.supabase.co/p.webp';
