@@ -499,6 +499,51 @@ describe('mountScoringScreen', () => {
     expect(document.activeElement).toBe(tokenButtons(2)[0]);
   });
 
+  describe('sticky strip and unscored highlight', () => {
+    const strip = () => root.querySelector('.btc-score-strip');
+    const rowOf = (cup) => root.querySelectorAll('.btc-cup-row')[cup - 1];
+
+    it("links back to this event's matches and counts scored cups", async () => {
+      await mount();
+      expect(strip().querySelector('a').getAttribute('href')).toMatch(/\/btc\/matches$/);
+      expect(strip().querySelector('.btc-strip-count').textContent).toBe('0 of 15 scored');
+      tapCup(1, 2);
+      expect(strip().querySelector('.btc-strip-count').textContent).toBe('1 of 15 scored');
+    });
+
+    it('goes back to the bracket, named so, for a knockout match', async () => {
+      db = baseDb('final');
+      await mount();
+      const link = strip().querySelector('a');
+      expect(link.textContent).toBe('‹ Bracket');
+      expect(link.getAttribute('href')).toMatch(/\/btc\/bracket$/);
+    });
+
+    it('marks every unscored cup in words, and a scored one differently', async () => {
+      await mount();
+      expect(rowOf(1).dataset.state).toBe('todo');
+      expect(rowOf(1).querySelector('.status').textContent).toBe('Not scored');
+      tapCup(1, 2);
+      expect(rowOf(1).dataset.state).toBe('done');
+      expect(rowOf(1).querySelector('.status').textContent).toBe('Scored');
+      expect(rowOf(2).dataset.state).toBe('todo');
+    });
+
+    it('Next jumps to the first unscored cup, skips scored ones, and hides when none are left', async () => {
+      await mount();
+      const next = strip().querySelector('.btc-strip-next');
+      expect(next.textContent).toBe('Next: cup 1');
+      tapCup(1, 2);
+      tapCup(2, 3);
+      expect(next.textContent).toBe('Next: cup 3');
+      next.click();
+      expect(document.activeElement).toBe(tokenButtons(3)[0]);
+      await fillAll();
+      expect(next.hidden).toBe(true);
+      expect(strip().querySelector('.btc-strip-count').textContent).toBe('15 of 15 scored');
+    });
+  });
+
   it('hides the go-to-missing button again once feedback changes', async () => {
     await mount();
     confirmButton().click();
