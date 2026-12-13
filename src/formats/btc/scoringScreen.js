@@ -674,10 +674,7 @@ export async function mountScoringScreen(
       text: 'Void',
       attrs: { hidden: '' },
     });
-    const status = statusMark('attention', 'Not scored', {
-      light: true,
-      className: 'btc-cup-status',
-    });
+    const status = statusMark('attention', 'Not scored', { light: true });
     const root = el(
       'div',
       { className: 'btc-cup-row', attrs: { role: 'group', 'aria-label': `Cup ${cup}` } },

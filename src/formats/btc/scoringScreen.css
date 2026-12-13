@@ -261,3 +261,7 @@
 .btc-cup-row[data-state='done'] {
   background: var(--color-canvas);
 }
+
+.btc-cup-head .status {
+  margin-inline-start: var(--space-2);
+}

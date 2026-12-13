@@ -514,10 +514,10 @@ describe('mountScoringScreen', () => {
     it('marks every unscored cup in words, and a scored one differently', async () => {
       await mount();
       expect(rowOf(1).dataset.state).toBe('todo');
-      expect(rowOf(1).querySelector('.btc-cup-status').textContent).toBe('Not scored');
+      expect(rowOf(1).querySelector('.status').textContent).toBe('Not scored');
       tapCup(1, 2);
       expect(rowOf(1).dataset.state).toBe('done');
-      expect(rowOf(1).querySelector('.btc-cup-status').textContent).toBe('Scored');
+      expect(rowOf(1).querySelector('.status').textContent).toBe('Scored');
       expect(rowOf(2).dataset.state).toBe('todo');
     });
 
