@@ -24,7 +24,7 @@ export const TIERS = [
     summary: 'For getting started. Up to 8 competitors, and one active event at a time.',
     // The tier's archive rule (owner, 2026-10-17), enforced by `results_archive_optional`.
     note: 'The podium is published to the public archive automatically, about 24 hours after the event ends. You can publish sooner.',
-    cta: { text: 'Get in touch', href: '/contact/' },
+    cta: { text: 'Request access', href: '/start/' },
   },
   {
     id: 'per-event',
@@ -33,7 +33,7 @@ export const TIERS = [
     suffix: 'one-time',
     summary: 'One event, in the format you choose, with reports. Pay once, run your event, done.',
     note: 'You choose whether to publish results to the public archive. If you do not, the event is still named there, with no results.',
-    cta: { text: 'Get in touch', href: '/contact/' },
+    cta: { text: 'Request access', href: '/start/' },
     featured: true,
   },
   {
@@ -46,7 +46,7 @@ export const TIERS = [
     // Owner, 2026-12-10: early adopters get BND 400, locked for their first year.
     founding: 'Founding rate for early adopters: BND $400, locked for your first year.',
     note: 'You choose whether to publish results to the public archive. If you do not, the event is still named there, with no results.',
-    cta: { text: 'Get in touch', href: '/contact/' },
+    cta: { text: 'Request access', href: '/start/' },
   },
 ];
 
@@ -193,7 +193,7 @@ export const FAQ = [
   {
     question: 'How do I get an account?',
     answer:
-      'Organiser accounts are set up by us for now. Get in touch and tell us about your event. The free Community tools (Timer, Brew Planner and Random Selector) need no account, and Guess the Bean only asks you to sign in when you create a session.',
+      'Request access and tell us about your event. We will reply within 2 working days. The free Community tools (Timer, Brew Planner and Random Selector) need no account, and Guess the Bean only asks you to sign in when you create a session.',
   },
   {
     question: 'Do my results have to be public?',

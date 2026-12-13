@@ -68,6 +68,10 @@ export const TRUST_PAGES = [
     description: 'How to reach the Seduh Score team.',
     lede: 'Get in touch.',
     blocks: [
+      {
+        type: 'p',
+        text: '[Request access](/start/) for an organiser account. We will reply within 2 working days.',
+      },
       { type: 'h2', text: 'Email us' },
       { type: 'p', text: EMAIL },
       {

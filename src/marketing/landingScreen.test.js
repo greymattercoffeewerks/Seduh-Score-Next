@@ -116,7 +116,10 @@ describe('mountLandingScreen — pricing', () => {
   it('has a Learn more link in the pricing section that goes to the pricing page', () => {
     const root = document.createElement('div');
     mountLandingScreen(root);
-    const link = root.querySelector('#pricing .petrol-pricing-more a');
+    expect(root.querySelector('#pricing a[href="/start/"]').textContent).toContain(
+      'Request access',
+    );
+    const link = root.querySelector('#pricing .petrol-pricing-more a[href="/pricing/"]');
     expect(link).not.toBeNull();
     expect(link.getAttribute('href')).toBe('/pricing/');
     expect(link.textContent).toMatch(/^Learn more/);

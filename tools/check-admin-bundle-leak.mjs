@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 export const ADMIN_ONLY_STRINGS = Object.freeze([
   'admin-accounts',
   'admin_create_org',
+  'admin_signup_requests_list',
   'admin_find_user',
   'admin_list_orgs',
   'admin_can_provision',

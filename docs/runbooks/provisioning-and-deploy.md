@@ -38,3 +38,18 @@ throws. A change to these variables takes effect only on the NEXT production bui
 required" whatever the dashboard says; only a production build tells you anything. Check a production change by
 fetching `/app/`, then its `app-*.js`, and looking for the Supabase project ref and the slug; keep the previous
 deployment (Deployments → Rollback) one click away until you have.
+
+## Request access rollout (5.8.0)
+
+1. After security review and merge, apply `20261222100000_org_signup_requests.sql` in order, check the migration list and advisors, and confirm the API excludes `app`. Check direct grants remain empty. No plan switch changes.
+2. Designate the approver by owner SQL only. Verify the Auth UUID against the intended active platform admin first. The table starts empty and the usual live session, aal2 and fresh TOTP checks still apply. Delete the singleton row to suspend decisions.
+
+   ```sql
+   insert into app.org_signup_owner(user_id) values ('<verified Auth UUID>')
+     on conflict(singleton) do update set user_id=excluded.user_id;
+   ```
+
+3. Check the Turnstile widget allows the public host. Set Edge secrets `TURNSTILE_SECRET_KEY` and `RESEND_API_KEY`, verify the sender on `send.seduhscore.com`, and set the frontend build variable `VITE_TURNSTILE_SITE_KEY`. Keep gateway JWT verification on for `org-signup`. Confirm the gateway appends a trusted client IP to X-Forwarded-For. Each code send and submission checks the IP limit first and counts against the email limit only after a fresh Turnstile check. Check the limits per 10 minutes (120 slug checks per IP, 30 code sends and 30 submissions per IP, 3 sends and 6 attempts per email).
+4. Allow `https://www.seduhscore.com/app/` in Auth redirects and test Forgot password delivery. The single-use welcome link uses the existing one-hour Auth recovery expiry. Leave the Auth expiry unchanged. Request confirmation codes expire separately after 10 minutes.
+5. Deploy `org-signup` before releasing the frontend. Check a disposable request at `/start/`, the pending count, Approve, the single-use link, password save and first event checklist. Check Reject with a second address. Verify one audit entry per decision. Requests expire after 14 days when next read or submitted.
+6. If Auth creation succeeded but approval failed, refresh and retry the same pending request with an available slug. Only a login marked for that request by Auth app metadata can be reused. Reject removes an unused login tied to that request and email in the decision transaction. It preserves signed-in accounts, members and platform admins. If Auth creation finishes after rejection, check for a late orphan manually. If approval succeeded but delivery failed, direct the owner to Forgot password. Never approve again to resend.

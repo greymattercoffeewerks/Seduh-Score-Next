@@ -724,6 +724,7 @@ function pricingSection() {
       text: 'All prices in Brunei dollars · billed through Grey Matter Coffee Werks.',
     }),
     el('div', { className: 'petrol-pricing-more' }, [
+      actionLink('Request access', { href: '/start/' }),
       actionLink('Learn more: compare every tier →', { outline: true, href: '/pricing/' }),
     ]),
   ]);

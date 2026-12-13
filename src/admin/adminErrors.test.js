@@ -229,6 +229,8 @@ const NOT_FOR_THE_CONSOLE = {
   branding_not_allowed: 'organiser branding',
   branding_invalid: 'organiser branding',
   event_closed: 'organiser branding (a closed Per-event window)',
+  request_exists: 'public request form',
+  code_invalid: 'public request form',
   sponsor_permission: 'organiser branding (a sponsor logo added without the permission tick)',
 };
 
