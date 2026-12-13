@@ -438,6 +438,10 @@ verify_jwt = true
 [functions.registration-submit]
 verify_jwt = true
 
+# Public requests use the project JWT. Decisions also require the live owner-admin gate.
+[functions.org-signup]
+verify_jwt = true
+
 # Organiser branding (BR-C1): checks an uploaded image and publishes it. The gateway checks the caller's JWT; the
 # function then asks the database (branding_can_promote) whether they may publish for that organisation or event.
 [functions.branding-promote]

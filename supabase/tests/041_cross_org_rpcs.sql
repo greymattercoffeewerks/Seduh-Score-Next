@@ -343,6 +343,8 @@ select is(
         'reset_guess_session_data(uuid)', 'session_bean_count(uuid)', 'session_display_guesses(uuid)',
         'submit_guess(uuid,text,integer,text,text)',
         'public_registration_form(text,uuid)', 'public_event_branding(uuid,uuid)', 'branding_can_promote(uuid,text,uuid)',
+        -- Platform requests have no tenant parent (112).
+        'admin_signup_requests_list(text)', 'admin_signup_prepare(uuid,text)', 'admin_signup_request_approve(uuid,text,text)', 'admin_signup_request_reject(uuid,text)',
         'admin_org_detail(uuid)', 'admin_list_audit(integer,bigint,uuid,text)',
         'admin_create_org(text,text,uuid,boolean)', 'admin_add_member(uuid,uuid,text,boolean)', 'admin_set_role(uuid,uuid,text)',
         'admin_grant_create(uuid,text,uuid,integer,timestamp with time zone,text,text)', 'admin_grant_extend(uuid,timestamp with time zone,text)',

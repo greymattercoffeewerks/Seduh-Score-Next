@@ -11,6 +11,10 @@ import { roleLabel } from './roles.js';
 export function describeAuditEntry(entry) {
   const detail = entry?.detail ?? {};
   switch (entry?.action) {
+    case 'signup.approve':
+      return 'Access request approved';
+    case 'signup.reject':
+      return 'Access request rejected';
     case 'org.create':
       return 'Organisation created';
     case 'member.add': {

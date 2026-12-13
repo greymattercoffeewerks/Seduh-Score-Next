@@ -84,10 +84,11 @@ afterEach(() => {
 });
 
 describe('U-1 the registry', () => {
-  it('has the panel at route password, labelled Change password, after the existing four', () => {
+  it('has the panel at route password, labelled Change password, at the end of the rail', () => {
     expect(PANELS.map((p) => p.route)).toEqual([
       'overview',
       'orgs',
+      'requests',
       'new-org',
       'plan',
       'seduh-id',

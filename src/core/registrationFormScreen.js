@@ -9,6 +9,7 @@ import { el, setFeedback, setBusyDisabled, brandLockup } from './dom.js';
 import { applyConsoleSurface, resolvePublicSurface, buildSurfaceSwitch } from './consoleSurface.js';
 import { getSupabase } from './supabaseClient.js';
 import { getTurnstileSiteKey } from './config.js';
+import { loadTurnstileScript } from './turnstile.js';
 import { countryOptions, HOME_COUNTRY } from './country.js';
 import { parsePhone } from './phone.js';
 import { validateRegistration, MIN_AGE } from './registrationEngine.js';
@@ -62,32 +63,6 @@ export function buildSubmission(spec, draft, { orgSlug, eventId, website = '', t
     website,
     turnstile_token: token,
   };
-}
-
-const TURNSTILE_LOAD_TIMEOUT_MS = 12000;
-let turnstileLoading = null;
-function loadTurnstileScript() {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  if (!turnstileLoading) {
-    turnstileLoading = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      s.async = true;
-      s.onload = () => resolve(window.turnstile);
-      s.onerror = () => {
-        turnstileLoading = null;
-        reject(new Error('turnstile script failed'));
-      };
-      document.head.appendChild(s);
-      // A Cloudflare that never answers must not leave an empty box.
-      setTimeout(() => {
-        if (window.turnstile) return;
-        turnstileLoading = null;
-        reject(new Error('turnstile script timed out'));
-      }, TURNSTILE_LOAD_TIMEOUT_MS);
-    });
-  }
-  return turnstileLoading;
 }
 
 function formatWhen(iso) {

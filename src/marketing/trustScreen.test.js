@@ -112,6 +112,7 @@ describe('mountTrustScreen', () => {
       '/community/',
       '/bts/',
       '/pricing/',
+      '/start/',
     ]);
     for (const { slug } of TRUST_PAGES) {
       const links = [...mount(slug).querySelectorAll('.trust-article a')];
