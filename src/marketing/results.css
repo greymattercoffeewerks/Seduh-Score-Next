@@ -385,7 +385,9 @@ body {
    is deliberately a white page with its own ink colours, so what is on screen is what comes out of
    the printer — and so a printed copy never depends on background printing (browsers drop it). */
 @page {
-  size: A4;
+  /* No fixed paper size: the printer's own (A4 or Letter) is used, so a physical printer is not asked to scale or
+     clip an A4 page. Layout is fluid, nothing here depends on a width in mm. */
+  size: auto;
   margin: 12mm;
 }
 
