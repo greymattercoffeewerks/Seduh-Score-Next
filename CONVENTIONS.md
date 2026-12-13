@@ -570,6 +570,12 @@ pattern is in `20261023120000_entitlement_enforcement_hooks.sql`; the spec is `G
     trigger or function that touches the locked tables, and for each one the lock must NOT close (here, the organiser's
     own delete of an event), run it as definer with a guard that refuses any other caller. Test 056 holds the delete case.
 
+## Results publishing is standard in every competition module (owner, 13 Dec 2026)
+
+Every format ships the same results pipeline, not its own variant: a **Public results card** on the event dashboard (Publish, Update, Unpublish through `core/publicResults.js`), a payload builder (`formats/<format>/resultsPublishing.js`: pure, from the same reads the screens use, never re-ranking what the server decided), the printable **results sheet** (`src/marketing/resultsSheet.js`, organiser logo header and sponsor footer included), and, for a test event, a **TEST DATA preview** instead of Publish (a test event is never published, D9). Cup Taster, Throwdown and BTC (5.7.0) have it; Liga Seduh and any new format must, before it counts as shipped.
+
+Known follow-up: the knockout placing rule (1st, 2nd, 3rd and 4th, then the round a team lost in, with ties sharing a place) is written twice, in `formats/throwdown/resultsPublishing.js` and `formats/btc/resultsPublishing.js`, and the three `publishCard.js` files repeat the same check, publish, unpublish and focus state machine. Lift both into `core/` (a pure knockout-placing primitive and a shared card helper) with `module-boundary-checker` sign-off; not inside a release PR.
+
 ## Night mode: one theme for every console and dashboard (9 Dec 2026)
 
 Owner decision: night mode is app-wide and consistent, not per screen. Rollout order: BTC screens first (before the 15 Dec

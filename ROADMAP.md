@@ -30,6 +30,8 @@
 
 ---
 
+- **Results publishing is standard in every competition module** (owner, 13 Dec 2026): card, payload, sheet and test preview for each format; BTC joined in 5.7.0. Shared knockout-placing and publish-card helpers are the open follow-up (`CONVENTIONS.md`, "Results publishing is standard").
+
 ## Version cycle plan (nameplate roadmap)
 
 Per [`docs/versioning.md`](docs/versioning.md): patch/minor bumps happen on every closed
