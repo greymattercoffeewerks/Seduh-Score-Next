@@ -128,12 +128,12 @@ describe('mountPricingScreen', () => {
     expect(TIERS[2].summary).toMatch(/full access to every format and feature/);
   });
 
-  it('offers Branding+ on Annual only, as planned, and keeps Powered by Seduh Score', () => {
+  it('offers Branding+ on Annual only, as included, and keeps Powered by Seduh Score', () => {
     const [, description, cells] = ALL_ROWS.find(
-      ([name]) => name === 'Sponsor and host branding on audience screens',
+      ([name]) => name === 'Branding+: your brand and sponsors on screens and print',
     );
-    expect(cells.map((cell) => cell.state)).toEqual(['no', 'no', 'soon']);
-    expect(description).toMatch(/sponsor strip/);
+    expect(cells.map((cell) => cell.state)).toEqual(['no', 'no', 'yes']);
+    expect(description).toMatch(/up to 12 sponsor logos/);
     expect(description).toMatch(/"Powered by Seduh Score" stays on every branded screen/);
     expect(JSON.stringify({ TIERS, FEATURE_GROUPS, FAQ })).not.toMatch(/fully branded/i);
   });
@@ -198,14 +198,14 @@ describe('mountPricingScreen', () => {
     expect(TIERS.map((tier) => tier.cta.href)).toEqual(['/contact/', '/contact/', '/contact/']);
   });
 
-  it('does not name BTC on rows that only Cup Taster supports without saying Cup Taster', () => {
+  it('names the formats a row supports (Cup Taster, and BTC where it has it) instead of implying every format', () => {
     for (const name of [
       'Result listing',
       'Printable report and CSV export',
       'Per-cupper and per-set analytics',
     ]) {
       const [, description] = ALL_ROWS.find(([rowName]) => rowName === name);
-      expect(description, name).toMatch(/^Cup Taster:/);
+      expect(description, name).toMatch(/^Cup Taster( and BTC)?:/);
     }
   });
 

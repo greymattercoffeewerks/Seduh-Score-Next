@@ -234,3 +234,7 @@ Deferred on purpose; the spec is `docs/specs/BTC-NIGHT-DASHBOARD-SPEC.md`.
 - `core/needsYou.js` and `core/eventWarnings.js` draw the same data in two styles (Throwdown and the organiser home still use the older card). Pick one card with a presentation option.
 - **CLOSED (2026-12-06):** the database now applies the committee's tie rule at the cut (`20261211100000`). Left open: when combined times also tie, only the organiser's record settles it.
 - The Night mode switch's CSS (`.console-surface-switch*`) is in `btc/eventDashboardScreen.css`. When a second format's screen takes the switch, move it to `src/ui/tokens` as a Petrol part (with its contrast rows in `consoleChrome.test.js`).
+
+## Cross-format: the results publishing pipeline should be standard (owner, 2026-12-13)
+
+Every competition module should ship with the same results publishing pipeline: a "Public results" card on the event dashboard (Publish, Update, Unpublish to the archive), a printable results sheet, and a preview for test events. Cup Taster and BTC (5.7.0, `formats/btc/resultsPublishing.js`, `marketing/resultsSheet.js`) have it; Throwdown and Liga Seduh must not ship without it. Build each format's payload from the same reads its screens use, keep the card and sheet format-agnostic where they can be, and add it to a new format's definition of done. Not yet a task: needs scoping against Throwdown first.
