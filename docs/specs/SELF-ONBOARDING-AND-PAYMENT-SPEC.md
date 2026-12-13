@@ -211,7 +211,7 @@ writer stays the single path (the existing rule: nothing writes `entitlement_gra
 remains the manual route and uses the same function, so manual and online payments cannot drift.
 
 Refund: full refund of an annual **revokes** the grant (`revoked_at`, the only column allowed to change); a partial refund
-changes nothing unless the operator also revokes. **Q7:** refund policy (a window, such as 14 days with no event run).
+changes nothing unless the operator also revokes. **Decided (owner, 13 Dec, Q7): a 7-day refund window** from the payment, with two limits: **Annual** is refundable only if no live event has been run in that time; **Per-event** is refundable only before the event starts. After 7 days a refund is the operator's call in the console.
 
 ### 5.7 Receipts, tax, and emails
 
@@ -284,7 +284,7 @@ in the provider's sandbox end to end, plus a deliberately bad signature.
 | **1. Request and approve** | Request form, `org_signup_requests`, Requests admin panel, invite-link welcome, first-run checklist                | Resend already set                 | 1.5 to 2 weeks                      |
 | **2. Plans for outsiders** | Grandfathering grants, gating flips, See plans buttons                                                             | Q3b, then the flips (owner action) | 3 to 5 days build + careful rollout |
 | **3a. Billing skeleton**   | Prices table, orders, events, status machine, fake adapter, Billing screen, receipts, reconcile, manual route kept | Q8                                 | 2 to 3 weeks                        |
-| **3b. Real provider**      | One adapter file, secrets, sandbox test, go-live checklist, refunds in the console                                 | Provider details; Q7               | 3 to 5 days once details arrive     |
+| **3b. Real provider**      | One adapter file, secrets, sandbox test, go-live checklist, refunds in the console                                 | Provider details                   | 3 to 5 days once details arrive     |
 
 3a can start before the provider is chosen because the fake adapter stands in; 3b is the only part that waits. A
 `security-reviewer` pass and a `scoring-auditor`-style money review (amounts, rounding, idempotency, grant windows) gate 3a
@@ -293,11 +293,10 @@ standing rule).
 
 ## 9. Open questions for the owner (summary)
 
-**Settled (owner, 13 Dec):** Q3 BTC, analytics and report at Per-event or Annual, Branding+ Annual only; the registration page stays inside Per-event for the March pilot (add-on deferred). Q1 reply time is 2 working days. Q2 the owner is the only approver. Q4 no complimentary grant;
+**Settled (owner, 13 Dec):** Q3 BTC, analytics and report at Per-event or Annual, Branding+ Annual only; the registration page stays inside Per-event for the March pilot (add-on deferred). Q7 refund window is 7 days with the two limits in 5.6. Q1 reply time is 2 working days. Q2 the owner is the only approver. Q4 no complimentary grant;
 Brunei stays paid. Q5 founding rate by single-use codes. Q6 refunds only in the console. Q9 no auto-renewal.
 
-**Still open:** Q7 refund window (owner asked whether 5 or
-7 days is reasonable). Q8 receipt wording (owner asked whether the company name or registration number is enough).
+**Still open:** Q8 receipt wording (owner asked whether the company name or registration number is enough).
 
 ## 10. Prior work and gaps found in the repo
 
