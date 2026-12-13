@@ -1,6 +1,6 @@
 # Self-onboarding and online payment: spec (draft for owner review)
 
-_Status: DRAFT, 2026-12-13. Nothing is built. Requested by the owner: a full self-onboarding spec, with the payment
+_Status: DRAFT for owner review, 2026-12-13; all section 9 questions answered. Nothing is built. Requested by the owner: a full self-onboarding spec, with the payment
 hooks designed in now so a provider can be latched on later without reworking onboarding. Locked inputs: the owner's
 pricing decisions of 10 Dec 2026 (below) and the non-negotiables in `CLAUDE.md`. Anything marked **Q** is an open
 question for the owner._
@@ -216,8 +216,11 @@ changes nothing unless the operator also revokes. **Decided (owner, 13 Dec, Q7):
 ### 5.7 Receipts, tax, and emails
 
 Receipt email on `paid` (Resend): receipt number, plan, period, amount in BND, the organisation and billing name. Printable
-receipt page in Billing. **Q8:** do we need a tax invoice or a company registration number on receipts (Brunei has no VAT/GST
-today; the owner confirms). Emails: payment received, payment failed (with a retry link), renewal reminder 14 and 3 days
+receipt page in Billing. **Decided (owner, 13 Dec, Q8):** the seller line reads **"Grey Matter Coffee Werks"** (spelled WERKS) and the company
+registration number is a **placeholder** the owner supplies near the end of the build. Both live in one config
+(`billing_seller` name, `billing_seller_reg_no`, and an optional address and contact email), never hardcoded in a template;
+until the number is set, the receipt shows no registration line and the go-live checklist blocks on it. Each receipt has its
+own sequential receipt number. No tax invoice (Brunei has no VAT/GST today; the owner confirms before go-live). Emails: payment received, payment failed (with a retry link), renewal reminder 14 and 3 days
 before an annual grant ends. **No auto-renewal in phase 3** (**decided, owner 13 Dec, Q9**): renewal is a button, so there is no stored card and no
 recurring-billing consent to design yet.
 
@@ -296,7 +299,7 @@ standing rule).
 **Settled (owner, 13 Dec):** Q3 BTC, analytics and report at Per-event or Annual, Branding+ Annual only; the registration page stays inside Per-event for the March pilot (add-on deferred). Q7 refund window is 7 days with the two limits in 5.6. Q1 reply time is 2 working days. Q2 the owner is the only approver. Q4 no complimentary grant;
 Brunei stays paid. Q5 founding rate by single-use codes. Q6 refunds only in the console. Q9 no auto-renewal.
 
-**Still open:** Q8 receipt wording (owner asked whether the company name or registration number is enough).
+**Still open:** none. Before go-live the owner supplies the company registration number (config value).
 
 ## 10. Prior work and gaps found in the repo
 
