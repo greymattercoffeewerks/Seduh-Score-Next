@@ -5,7 +5,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 
 ## Where we are
 
-- **Organiser branding** (5.5.0 to 5.6.0): logo, accent colour, event banners, sponsor logos, and both on the printed results sheet; in the cloud. Owed: switching on its two plan keys; a look at a real print.
+- **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
 - **Admin World console** (5.0.0, Menglait): W1 to W6 live; migrations `20261212100000` and `20261212110000` in the cloud. W7, W8 and polish paused to next week. Owed: phone, wide screen and screen reader checks.
 - **BTC avoid same-country draws** (4.41.0, #615, #616): migration `20261206100000` is in the cloud.
 - **BTC guided tours** (4.40.0, #611): first-visit tours on BTC setup and dashboard. Owed: 360px.
