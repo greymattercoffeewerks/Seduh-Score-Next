@@ -364,7 +364,10 @@ select is(
   'btc_format: V, Y and Z (no grant on the organisation) would lose it; X (annual) and W (per_event) would not');
 select is(
   (select e -> 'detail' ->> 'event_grants' from jsonb_array_elements(public.admin_gating_preview('btc_format') -> 'organisations') e where e ->> 'name' = 'T053 Org Z'),
-  '1', 'and Z''s own event grant is reported as a count (not credited)');
+  -- counted against the real clock here too: the fixed-date grants made above are current on some days and not on others
+  (select count(*)::text from entitlement_grants g where g.org_id = t053.u(300) and g.event_id is not null
+      and g.revoked_at is null and g.valid_from <= now() and g.valid_until > now()),
+  'and Z''s own event grant is reported as a count (not credited)');
 select is((public.admin_gating_preview('guess_the_bean_create') ->> 'would_lose')::int, 0, 'a key open to every tier would lose nobody');
 select is(
   (select string_agg(e ->> 'name' || ':' || (e -> 'detail' ->> 'over_limit_events') || ':' || (e -> 'detail' ->> 'limit'), ',' order by e ->> 'name')
