@@ -517,7 +517,7 @@ describe('mountScoringScreen', () => {
       expect(rowOf(1).querySelector('.btc-cup-status').textContent).toBe('Not scored');
       tapCup(1, 2);
       expect(rowOf(1).dataset.state).toBe('done');
-      expect(rowOf(1).querySelector('.btc-cup-status').textContent).toBe('✓ Scored');
+      expect(rowOf(1).querySelector('.btc-cup-status').textContent).toBe('Scored');
       expect(rowOf(2).dataset.state).toBe('todo');
     });
 

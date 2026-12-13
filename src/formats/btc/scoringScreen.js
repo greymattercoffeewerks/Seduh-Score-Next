@@ -31,6 +31,7 @@ import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
 import { listTeams } from './teams.js';
 import { listJudges } from './judges.js';
 import { btcLinks } from './runSheet.js';
+import { statusMark } from '../../core/vocabulary.js';
 import { findMatchById, listJudgeIdsForMatch } from './matches.js';
 import {
   JUDGES_PER_MATCH,
@@ -235,7 +236,8 @@ export async function mountScoringScreen(
     row.team2Value.textContent = tokens ? String(tokens.team2) : '–';
     // A cup with no score is the thing a scorer is looking for: a stripe and a word, never colour alone.
     row.root.dataset.state = tokens ? 'done' : 'todo';
-    row.status.textContent = tokens ? '✓ Scored' : 'Not scored';
+    row.status.textContent = tokens ? 'Scored' : 'Not scored';
+    row.status.dataset.state = tokens ? 'done' : 'attention';
     // The word is the cue; colour only backs it up.
     row.voidTag.hidden = !(tokens?.voided === true);
     if (tokens?.voided) row.root.dataset.void = 'true';
@@ -672,7 +674,10 @@ export async function mountScoringScreen(
       text: 'Void',
       attrs: { hidden: '' },
     });
-    const status = el('span', { className: 'btc-cup-status' });
+    const status = statusMark('attention', 'Not scored', {
+      light: true,
+      className: 'btc-cup-status',
+    });
     const root = el(
       'div',
       { className: 'btc-cup-row', attrs: { role: 'group', 'aria-label': `Cup ${cup}` } },
