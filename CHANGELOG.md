@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Organiser logo and sponsors on the printed results sheet (BR-F3) · no version change yet · 2026-12-12
+
+Status: PR open into `dev`; not released. Migration `20261221100000_results_branding_stamp` is NOT in the cloud (it waits for the owner's word, and must go after `20261220100000_event_sponsors`).
+
+The printed results sheet now shows the organiser's logo above the title and every sponsor's logo in a footer ("Our sponsors", each on a white plate, a logo that fails shows the sponsor's name). A published result is a frozen copy and the audience door answers nothing once an event's window is over, so the database stamps `org_logo_url`, `org_logo_alt` and `org_sponsors` into the payload at publish time, under the same plan rules as the door (the logo needs `audience_branding`, sponsors `audience_branding_plus`); a publisher cannot plant them (stripped and rebuilt, like `org_name`), a republish refreshes them, and a row published before this has none until it is republished. The sweep now keeps a logo a published result still shows. The sheet draws only addresses in the bucket's own form.
+
+Reviews: security-reviewer clean (the org and event pairing is checked by an earlier trigger, so a stamp never reads another organisation). schema-guardian clean. code-reviewer: two nits, one fixed (sponsors no longer depend on the organiser name length), one left (a logo that loads late can shift the sheet by up to 4rem). ui-accessibility-reviewer: no Important; one nit fixed (the logo is silent when the organiser's name is printed beside it). Test-auditor: see the PR.
+
+---
+
 ## Sponsor logos for events: Branding+ (BR-F2) · no version change yet · 2026-12-12
 
 Status: PR open into `dev`; not released. Migration `20261220100000_event_sponsors` is NOT in the cloud and the `branding-promote` function is NOT redeployed (both wait for the owner's word).
