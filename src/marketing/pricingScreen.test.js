@@ -138,6 +138,11 @@ describe('mountPricingScreen', () => {
     expect(JSON.stringify({ TIERS, FEATURE_GROUPS, FAQ })).not.toMatch(/fully branded/i);
   });
 
+  it('includes Cup Taster analytics on Per-event and Annual only', () => {
+    const [, , cells] = ALL_ROWS.find(([name]) => name === 'Per-cupper and per-set analytics');
+    expect(cells.map((cell) => cell.state)).toEqual(['no', 'yes', 'yes']);
+  });
+
   it('offers the registration page on Per-event and Annual only, as live', () => {
     const [, description, cells] = ALL_ROWS.find(([name]) => name === 'Event registration page');
     expect(cells.map((cell) => cell.state)).toEqual(['no', 'yes', 'yes']);

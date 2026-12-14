@@ -2,6 +2,7 @@
 // 20261213100000, Edge Functions registration-submit and registration-email). Format-agnostic: a screen passes the
 // words and the field list; nothing here names a format. Seduh Score takes no payment: "fee received" is the
 // organiser's own note.
+import { describeGatingError } from './errors.js';
 import { invokeEdgeFunction } from './edgeFunction.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';
 import { deriveRegistrationStatus } from './registrationGate.js';
@@ -43,6 +44,8 @@ export function describeRegistrationHint(hint) {
 
 // A thrown organiser-side error, as words.
 export function describeRegistrationError(err) {
+  const gating = describeGatingError(err);
+  if (gating) return gating.message;
   // A call that ran out of time may still have gone through: say so (raceTimeout marks it `timedOut`).
   if (err?.timedOut) return NO_ANSWER_ORGANISER;
   // A phone number the roster refuses (core/registry.js PhoneError): its own words say what to fix.

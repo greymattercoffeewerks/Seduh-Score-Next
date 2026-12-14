@@ -87,3 +87,45 @@ The Approve button is built and stays hidden until every step below is done. Ord
 6. **Switch on**: `update app.seduh_feed_mode set console_actions = true;` (switch off again with `false`: the button disappears and the database refuses Approve).
 
 To rotate the key: new key in the Worker secret, then step 4 again. A call straight to Supabase (no Worker) is refused with "Approve only works through the admin page", whatever login it carries.
+
+## Phase 2 plan switches for outside organisations
+
+Each key is global. Only the owner changes it, one at a time in **Plans**, with fresh MFA. After review and merge,
+the owner applies `20261223100000_onboarding_plan_gates.sql` then `20261224100000_registration_lookup_errors.sql`
+through the normal migration workflow, deploys the
+console and checks that analytics now says Per-event. No new secrets. Record the current switch states first.
+Keep existing switches as found. Do not run a bulk change.
+
+### Before every individual flip
+
+1. Check the precondition in the table. In Plans preview the exact key (`admin_gating_preview(key)`). Review
+   `would_lose` and each affected organisation. The preview uses organisation tiers, only counts event grants
+   and lists up to 200 organisations. Check individual events and their live snapshots separately. Stop if
+   the list is incomplete or a paid event would be refused.
+2. **Grandfather before switching.** Reconcile the paid customer list including Brunei. Verify or issue dated
+   `manual` grants in Plans for every honoured BND 18 purchase (Per-event on the specific event, check its date
+   and five-day Brunei window) and BND 350 purchase (Annual on the organisation through its agreed end date).
+   Record the payment reference and check the grant scope and end date. No complimentary grants. Registration
+   ignores the event window, so review expired grants and revocations too. A grant alone cannot replace a lower
+   live snapshot. Resolve those cases through the audited upward resnapshot process first.
+3. Preview **again** after grants. Stop on unexplained losses or a changed count. Confirm only this key with
+   the fresh count. Check a paid and a Community event, the organiser message, the pricing link and the audit
+   record before considering the next key. Leave a blocked key off.
+
+### Owner rollout order
+
+| Order | Key                      | Preconditions and check                                                                                                                                                                               |
+| ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `throwdown_participants` | Check active rosters and reinstatements against eight. Resolve over-limit paid rosters before the switch. Community retains Throwdown.                                                                |
+| 2     | `btc_format`             | **Never while any BTC event is live.** Check again just before confirming. Creation remains free. Verify first go-live with the event grant.                                                          |
+| 3     | `registration_page`      | Hold for the owner's existing-form decision. Inventory open forms, deadlines and March pilot event grants. Verify that existing submissions still work and only paid organisers can create or reopen. |
+| 4     | `cup_taster_report`      | Hold for a reviewed server check on print and CSV. Verify Community scoring, publishing and archive remain available.                                                                                 |
+| 5     | `cup_taster_analytics`   | Hold for a separate reviewed server check on per-cupper and per-set analysis. Verify Per-event access on the named event only and Annual across the organisation.                                     |
+| 6     | `audience_branding_plus` | Check Annual coverage for sponsor displays and printed sheets, including the underlying branding configuration. Wait for active displays to finish. Leave basic branding as found.                    |
+
+Verify existing `cup_taster_participants` (eight active entries), `events_open` (one open event, resolve forgotten events
+with a reason) and `results_archive_optional` (Community listing) before rollout. Leave tools, season history,
+window lock and other switches alone. See [T-GATE](../backlog/admin-gating-branding.md) for earlier checks.
+
+**Rollback** in Plans by setting the affected key to **unenforced**. Verify the audit entry and retry the
+affected action. Keep paid grants intact. Record the incident and repeat the full preview before any retry.

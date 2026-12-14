@@ -191,3 +191,55 @@ test.describe('Competitor registration screens (real app, real local Supabase)',
     await context.close();
   });
 });
+
+// Exercise the organiser screen without changing a global enforcement switch.
+// pgTAP 113 exercises the real write with both states of registration_page.
+test('registration refusal links to plans without losing the draft', async ({ page }, testInfo) => {
+  for (const width of [360, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/app/');
+    for (const surface of ['paper', 'stage']) {
+      await page.evaluate(async (mode) => {
+        const { mountRegistrationSetupScreen } =
+          await import('/src/core/registrationSetupScreen.js');
+        document.documentElement.dataset.surface = mode;
+        const root = document.createElement('div');
+        document.body.replaceChildren(root);
+        const client = {
+          from: () => ({
+            select: () => ({
+              eq: () => ({
+                single: () => ({
+                  data: { org_id: 'org', name: 'March Cup', format: 'cup_taster' },
+                }),
+                maybeSingle: () => ({ data: null }),
+              }),
+            }),
+          }),
+          rpc: async (name) => {
+            if (name !== 'save_registration_settings') throw new Error(name);
+            return {
+              error: { code: '42501', hint: 'entitlement_required', details: 'registration_page' },
+            };
+          },
+        };
+        await mountRegistrationSetupScreen(root, { eventId: 'event', orgSlug: 'example', client });
+      }, surface);
+      await page.locator('#regs-open').check();
+      await page.getByRole('button', { name: 'Save registration setup' }).click();
+      const alert = page.getByRole('alert');
+      await expect(alert).toContainText('Per-event or Annual');
+      const link = alert.getByRole('link', { name: 'See plans' });
+      await expect(link).toHaveAttribute('href', '/pricing/');
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport();
+      await expect(page.locator('#regs-open')).toBeChecked();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      await page.screenshot({
+        path: testInfo.outputPath('plans-' + width + '-' + surface + '.png'),
+      });
+    }
+  }
+});

@@ -270,6 +270,7 @@ describe('mountNewEventScreen', () => {
     const feedback = root.querySelector('.screen-feedback');
     expect(feedback.dataset.tone).toBe('error');
     expect(feedback.textContent).toBe('Name is required.');
+    expect(feedback.querySelector('a')).toBeNull();
     expect(document.activeElement).toBe(feedback);
   });
 
@@ -292,6 +293,7 @@ describe('mountNewEventScreen', () => {
     const feedback = root.querySelector('.screen-feedback');
     expect(feedback.getAttribute('role')).toBe('status');
     expect(document.activeElement).toBe(feedback);
+    expect(feedback.querySelector('a')?.getAttribute('href')).toBe('/pricing/');
     expect(root.querySelector('[data-field="name"]').value).toBe('November Cup');
     expect(onCreated).not.toHaveBeenCalled();
   });

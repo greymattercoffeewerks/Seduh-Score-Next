@@ -155,11 +155,11 @@ export const FEATURE_GROUPS = [
         'Cup Taster: a report you can print or save as PDF, and the data as CSV. BTC: a printable results sheet.',
         [no, yes, yes],
       ],
-      // Analytics is an Annual feature.
+      // Cup Taster analytics is included on Per-event and Annual.
       [
         'Per-cupper and per-set analytics',
         'Cup Taster: see which sets caught people out, and how each cupper did.',
-        [no, no, yes],
+        [no, yes, yes],
       ],
       // Not built: needs the results archive (infrastructure plan, step 4).
       ['History across seasons', null, [no, no, soon]],

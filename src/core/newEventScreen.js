@@ -12,6 +12,7 @@ import { el, labeledField } from './dom.js';
 import { describeError } from './errors.js';
 import { createEvent } from './events.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';
+import { appendPlansLink } from './plansLink.js';
 import { goToHash } from './navigation.js';
 
 export function blankDraft(defaultFormat) {
@@ -264,7 +265,7 @@ export async function mountNewEventScreen(
       // A create that timed out may still have landed: say so, so nobody makes a second one blindly.
       pendingError = err.timedOut
         ? 'This is taking longer than expected. Check your connection and the events list before trying again.'
-        : describeError(err);
+        : { message: describeError(err), error: err };
     }
     creating = false;
     if (created) {
@@ -300,7 +301,8 @@ export async function mountNewEventScreen(
       attrs: { role: 'status', 'aria-live': 'polite', tabindex: '-1' },
     });
     if (pendingError) {
-      feedback.textContent = pendingError;
+      feedback.textContent = pendingError.message ?? pendingError;
+      appendPlansLink(feedback, pendingError.error);
       feedback.dataset.tone = 'error';
       pendingError = null;
     }
