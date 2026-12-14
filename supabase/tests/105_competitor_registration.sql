@@ -211,6 +211,9 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105c1';
 select is((select count(*)::int from public.event_registrations), 0, 'a signed-in stranger reads none');
 select is((select count(*)::int from public.registration_settings), 0, '...and no settings');
 reset role;
+-- RESET ROLE leaves the stranger's JWT subject set. Clear it before the owner fixture writes.
+set local request.jwt.claim.sub = '';
+
 
 -- ============ the closing time ============
 update registration_settings set closes_at = now() - interval '1 minute' where event_id = '00000000-0000-0000-0105-000000000e02';
