@@ -4,6 +4,8 @@
 // address, so the email carries only the organiser's and the database's words (event, organiser, reference, fee note).
 export const FROM = 'Seduh Score <registrations@send.seduhscore.com>';
 export const RESEND_URL = 'https://api.resend.com/emails';
+// Imported late (emailLayout imports escapeHtml from here): function declarations hoist, so the cycle is safe.
+import { frame, footerText } from './emailLayout.js';
 
 export function escapeHtml(s) {
   return String(s ?? '').replace(
@@ -49,8 +51,9 @@ export function buildEmail(p) {
     `Your reference: ${p.reference}\n\n` +
     (feeLines.length ? feeLines.join('\n') + '\n\n' : '') +
     `Seduh Score takes no payment: the organiser collects any fee directly and confirms it.\n` +
-    `Your details are shared with ${p.org_name} only. If you did not register, you can ignore this email.\n`;
-  const html =
+    `Your details are shared with ${p.org_name} only. If you did not register, you can ignore this email.\n` +
+    footerText('You received this because this address was entered on a registration form.');
+  const bodyHtml =
     (p.is_test
       ? `<p><strong>TEST EVENT:</strong> this is a rehearsal, not a real registration.</p>`
       : '') +
@@ -60,6 +63,12 @@ export function buildEmail(p) {
     feeLines.map((l) => `<p>${escapeHtml(l)}</p>`).join('') +
     `<p>Seduh Score takes no payment: the organiser collects any fee directly and confirms it.<br>` +
     `Your details are shared with ${escapeHtml(p.org_name)} only. If you did not register, you can ignore this email.</p>`;
+  const html = frame({
+    title: subject,
+    preheader: `Your reference is ${p.reference}.`,
+    bodyHtml,
+    why: 'You received this because this address was entered on a registration form.',
+  });
   return { subject, text, html };
 }
 

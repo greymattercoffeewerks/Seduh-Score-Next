@@ -1,4 +1,5 @@
 import { FROM, RESEND_URL } from '../_shared/registrationEmail.js';
+import { codeEmail, receivedEmail, declinedEmail, welcomeEmail } from './emails.js';
 
 const headers = {
   'Access-Control-Allow-Origin': '*',
@@ -41,12 +42,12 @@ export function validForm(f) {
     f.message.length <= 1500
   );
 }
-async function mail(deps, to, subject, text) {
+async function mail(deps, to, { subject, text, html }) {
   try {
     const res = await deps.fetch(RESEND_URL, {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + deps.resend, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM, to: [to], subject, text }),
+      body: JSON.stringify({ from: FROM, to: [to], subject, text, html }),
     });
     return res.ok;
   } catch {
@@ -97,16 +98,7 @@ export async function handleRequest(req, d) {
         p_email: email,
         p_digest: await digest(code),
       });
-      if (
-        error ||
-        !(await mail(
-          d,
-          email,
-          'Confirm your email for Seduh Score',
-          'Your code is ' + code + '. It expires in 10 minutes.',
-        ))
-      )
-        return fail('email_failed', 502);
+      if (error || !(await mail(d, email, codeEmail(code)))) return fail('email_failed', 502);
       return reply({ ok: true });
     }
     if (!validForm(f) || typeof f.code !== 'string' || !/^\d{6}$/.test(f.code))
@@ -121,12 +113,7 @@ export async function handleRequest(req, d) {
     if (error) return fail(error.hint || 'server_error');
     return reply({
       ok: true,
-      sent: await mail(
-        d,
-        email,
-        'Seduh Score request received',
-        'We will reply within 2 working days.',
-      ),
+      sent: await mail(d, email, receivedEmail()),
     });
   } catch {
     return fail('server_error', 500);
@@ -142,12 +129,7 @@ async function decide(d, f) {
     if (error) return refused(error);
     return reply({
       ok: true,
-      sent: await mail(
-        d,
-        data,
-        'Your Seduh Score request',
-        'Your request was declined. ' + (f.note || ''),
-      ),
+      sent: await mail(d, data, declinedEmail(f.note)),
     });
   }
   const { data: request, error } = await rpc('admin_signup_prepare', { p_slug: f.slug });
@@ -174,14 +156,13 @@ async function decide(d, f) {
       options: { redirectTo: 'https://www.seduhscore.com/app/' },
     });
     if (data.user?.id === result.data.owner_id && data.properties?.action_link) {
-      const text =
-        'Your organisation is ready on Community. Your permanent web address is ' +
-        result.data.slug +
-        '. It can never be changed. Set your password within 1 hour, or use Forgot password on the sign-in page.\nSingle-use link: ' +
-        data.properties.action_link;
       return reply({
         ok: true,
-        sent: await mail(d, request.email, 'Welcome to Seduh Score', text),
+        sent: await mail(
+          d,
+          request.email,
+          welcomeEmail(result.data.slug, data.properties.action_link),
+        ),
       });
     }
   } catch {
