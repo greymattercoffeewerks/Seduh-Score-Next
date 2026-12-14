@@ -5,8 +5,6 @@
 -- contact detail; it is deterministic; a test event exports with an unmistakable warning; the log cap
 -- is exact at the boundary; it covers BTC tables too; and it is configured safely.
 begin;
--- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
-set local jit = off;
 select plan(37);
 -- NOTE: membership is enforced twice — by the explicit guard in the function AND by the caller's own RLS
 -- (an event a non-member cannot read makes the function raise the same "not found"). Removing either

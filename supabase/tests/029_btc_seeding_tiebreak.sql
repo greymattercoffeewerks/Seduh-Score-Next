@@ -1,8 +1,6 @@
 -- T-BTC seeding tie rule: record_btc_seeding_tiebreak, btc_seeding_order and the replaced
 -- generate_btc_bracket. See 20261010100000_btc_seeding_tiebreak.sql for the reasoning.
 begin;
--- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
-set local jit = off;
 select plan(107);
 
 insert into auth.users (id, email) values
@@ -108,6 +106,10 @@ end $f$;
 create function pg_temp.t(i int) returns uuid language sql as $f$
   select ('00000000-0000-0000-0000-00000000a' || lpad(i::text, 3, '0'))::uuid
 $f$;
+
+-- Give the planner statistics for this transaction's fixture before reading
+-- the seeding views (as in 102_btc_cut_time_rule.sql).
+analyze btc_matches, btc_teams, btc_cup_votes, btc_match_bonuses, btc_seeding_tiebreaks;
 
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';

@@ -7,8 +7,6 @@
 -- fails one side.
 -- Cases with a redemption setup play the redemption groups too (a group's winner is slot 1, as a walkover).
 begin;
--- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
-set local jit = off;
 select plan(80);
 
 create schema t096;
@@ -3394,6 +3392,12 @@ begin
   select jsonb_agg(jsonb_build_array(
            t096.u(100000 + i * 100 + p), case when p + 1 <= n then t096.u(100000 + i * 100 + p + 1) end) order by p)
     into pairs from generate_series(1, n, 2) p;
+
+  -- All 80 events share one uncommitted transaction. Refresh estimates as
+  -- the bracket tables grow, before switching to the real organiser role.
+  if i in (1, 10, 40) then
+    analyze td_rounds, td_matches, td_slots, event_entries;
+  end if;
 
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'sub', t096.u(1))::text, true);

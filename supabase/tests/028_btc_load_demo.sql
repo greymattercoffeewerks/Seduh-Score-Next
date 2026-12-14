@@ -1,8 +1,6 @@
 -- load_btc_demo: one call loads 8 teams, 5 judges and 28 scored preliminary matches into a TEST
 -- event, and can be run again to start over. See 20261009120000_btc_load_demo.sql.
 begin;
--- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
-set local jit = off;
 select plan(61);
 
 insert into auth.users (id, email) values

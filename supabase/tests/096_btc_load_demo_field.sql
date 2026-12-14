@@ -7,8 +7,6 @@
 -- 9th place, and the bracket generates; reloading starts over (no draws left behind); a real event, the wrong format,
 -- a non-member, a bad stage and anon are refused; another test event is never touched.
 begin;
--- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
-set local jit = off;
 select plan(35);
 
 insert into auth.users (id, email) values
@@ -71,6 +69,11 @@ select is(
 select is(
   (select load_btc_demo_field('00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-0000000000e1', 'round2_done')::text)::jsonb,
   '{"teams": 20, "judges": 8, "matches": 20, "confirmed": 20}'::jsonb, 'round2_done: 20 matches, all confirmed');
+reset role;
+-- Give the planner statistics for this transaction's fixture before reading
+-- the seeding views (as in 102_btc_cut_time_rule.sql).
+analyze btc_matches, btc_teams, btc_cup_votes, btc_match_bonuses, btc_seeding_tiebreaks;
+set local role authenticated;
 select is((select count(*)::int from btc_round_draws where event_id = '00000000-0000-0000-0000-0000000000e1'), 2, 'both rounds have a draw record');
 select is((select count(*)::int from btc_bracket_slots where event_id = '00000000-0000-0000-0000-0000000000e1'), 0, 'no bracket yet: locking the top 8 is the next step');
 select is(
