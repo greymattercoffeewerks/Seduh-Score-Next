@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./core/registry.js', () => ({ registerEntry: vi.fn(async () => ({ id: 'entry-1' })) }));

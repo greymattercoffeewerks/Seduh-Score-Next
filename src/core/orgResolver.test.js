@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { resolveOrgBySlug, _clearOrgResolverForTests } from './orgResolver.js';
 import { DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';

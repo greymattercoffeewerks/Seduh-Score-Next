@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach } from 'vitest';
 import { cupTasterOutboxHandlers, cupTasterOperationLabels } from './outboxHandlers.js';
 import { confirmHandlers, submitConfirmHeat } from './scoring.js';

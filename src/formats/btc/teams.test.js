@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { listTeams, findTeamByName, createTeam, updateTeam, removeTeam } from './teams.js';
 

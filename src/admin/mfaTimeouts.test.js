@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { beginEnrol, verifyCode, describeMfaError, BAD_CODE_MESSAGE } from './mfa.js';
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { handleRequest, generatePassword } from './handler.js';
 import { generatePassword as teamAccountsGeneratePassword } from '../team-accounts/handler.js';

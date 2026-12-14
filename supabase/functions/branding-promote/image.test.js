@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { inspectImage } from './image.js';
 import { png, jpeg, webp, bytesOf } from './testImages.js';

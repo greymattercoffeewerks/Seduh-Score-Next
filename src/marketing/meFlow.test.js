@@ -1,3 +1,4 @@
+// @vitest-environment node
 // My Seduh ID's pure half: the entry form checked the way the database checks it, every hint in words, the settings in
 // plain words, and the record rebuilt from known keys.
 import { describe, expect, it } from 'vitest';

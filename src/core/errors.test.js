@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { describeError, describeGatingError, SEDUH_SCORE_CONTACT } from './errors.js';
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { signInWithPasswordRequest, isInvalidCredentials, isRateLimited } from './signInRequest.js';
 import { DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';

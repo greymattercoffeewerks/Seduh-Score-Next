@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { BRACKET_ROUND_LABELS } from './bracket.js';
 import { BRACKET_COLUMNS } from './projectorScreens.js';

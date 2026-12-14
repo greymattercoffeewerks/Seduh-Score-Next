@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { FORMAT_OPTIONS, describeEventForHome } from './organiserHome.js';
 

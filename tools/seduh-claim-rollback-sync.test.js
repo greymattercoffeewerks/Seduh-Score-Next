@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The pgTAP test 082 runs a COPY of the claim migration's `-- rollback:` block (it cannot read the migration file). This
 // test pins the two together, as seduh-accounts-rollback-sync.test.js does for 20261115120000.
 import { readFileSync } from 'node:fs';
