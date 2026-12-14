@@ -38,6 +38,7 @@ import { computeSyncState } from './syncState.js';
 import { signOutWithTimeout, unsyncedSignOutWarning } from './signOut.js';
 import { goToHash } from './navigation.js';
 import { buildSurfaceSwitch, initConsoleSurface } from './consoleSurface.js';
+import { appendPlansLink } from './plansLink.js';
 import { APP_VERSION, NAMEPLATE } from './version.js';
 
 const APP_NAME = 'Seduh Score';
@@ -703,7 +704,10 @@ export function mountAppShell(
     // pressed in a time or score field must leave that field where it is.
     const { activeElement } = document;
     const refocus =
-      !activeElement || activeElement === document.body || activeElement === syncChipButton;
+      !activeElement ||
+      activeElement === document.body ||
+      activeElement === syncChipButton ||
+      syncEl.contains(activeElement);
     setDetailOpen(false);
     if (refocus) syncChipButton.focus();
   }
@@ -711,7 +715,7 @@ export function mountAppShell(
   // overlaying the page until they find Escape.
   function onChipFocusOut(event) {
     const next = event.relatedTarget;
-    if (next && next !== syncChipButton) setDetailOpen(false);
+    if (next && next !== syncChipButton && !syncEl.contains(next)) setDetailOpen(false);
   }
   function setDetailOpen(open) {
     if (open === detailOpen) return;
@@ -724,6 +728,7 @@ export function mountAppShell(
   }
   syncChipButton.addEventListener('click', () => setDetailOpen(!detailOpen));
   syncChipButton.addEventListener('focusout', onChipFocusOut);
+  syncEl.addEventListener('focusout', onChipFocusOut);
   // The event-name row only exists while it has something in it (a phone shows
   // it under the brand; from 640px up it is dissolved into the header row).
   function updateContextRow() {
@@ -849,6 +854,7 @@ export function mountAppShell(
       syncEl.textContent = state.stuckOperation
         ? `${lost} lost, not retried; ${stuckLabel ? `${stuckLabel} failed` : 'retrying failed'}`
         : `${lost} lost — not saved and not retried`;
+      appendPlansLink(syncEl, state.lastFlushError);
       setChip('stuck', `${lost} lost`);
     } else if (state.stuckOperation) {
       syncEl.classList.add('app-shell-sync-stuck');

@@ -1845,16 +1845,26 @@ describe('mountAppShell — sync panel', () => {
 
   // Enqueues `count` operations that can never succeed, then flushes them
   // the way any screen would — one flushOutbox() call, its result ignored.
-  async function dropOperations(count) {
+  async function dropOperations(count, details = {}) {
     for (let i = 0; i < count; i += 1) {
       await enqueueOperation('doomed_op', { i });
     }
     return flushOutbox({
       doomed_op: async () => {
-        throw permanentError('stale conflict');
+        throw Object.assign(permanentError('stale conflict'), details);
       },
     });
   }
+
+  it('offers plans in the sync details after a refused go-live', async () => {
+    const root = document.createElement('div');
+    const { setNav } = mountTracked(root, { client: fakeClient({}) });
+    await setNav({ eventId: 'ev1', links: [] });
+    await dropOperations(1, { code: '42501', hint: 'entitlement_required', details: 'btc_format' });
+    await flush(() =>
+      expect(root.querySelector('.app-shell-sync a')?.getAttribute('href')).toBe('/pricing/'),
+    );
+  });
 
   it('an operation dropped during a flush the shell did not trigger shows the lost-write notice, instead of falsely reporting "Synced"', async () => {
     const root = document.createElement('div');
@@ -3041,6 +3051,8 @@ describe('mountAppShell — sync panel', () => {
             '.app-shell-sync => height, margin, position, white-space, width',
             '.app-shell-sync-chip => display, flex, min-height, position, white-space',
             '.app-shell-sync-chip[hidden] => display',
+            // Keep the pricing link out of the tab order while the detail is clipped.
+            '.app-shell-sync:not(.app-shell-sync-open) .plans-link => display',
             '.app-shell-sync-chip-pending::after, .app-shell-sync-chip-stuck::after => inset, position',
             '.app-shell-sync.app-shell-sync-open => height, left, margin, right, top, white-space, width',
             '.app-shell-sync.app-shell-sync-open => left, width',

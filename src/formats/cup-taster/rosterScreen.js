@@ -54,6 +54,7 @@ import { describeDemoDataError, DEMO_CLEARED, renderDemoDataCard } from '../../c
 import { loadDemo, clearDemo, describeLoaded, DEMO_INTRO, DEMO_WARNING } from './demo.js';
 import { confirmDialog } from '../../core/feedback.js';
 import { phoneCountrySelect, phoneRow } from '../../core/phoneField.js';
+import { appendPlansLink } from '../../core/plansLink.js';
 import {
   REGISTRATION_LIMITS,
   phoneProblem,
@@ -706,7 +707,8 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
       attrs: { role: 'status', 'aria-live': 'polite', tabindex: '-1' },
     });
     if (pendingError) {
-      setFeedback(feedback, pendingError, 'error');
+      setFeedback(feedback, pendingError.message ?? pendingError, 'error');
+      appendPlansLink(feedback, pendingError.error);
       pendingError = null;
     } else if (pendingSuccess) {
       setFeedback(feedback, pendingSuccess, 'success');
@@ -810,7 +812,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
         draft = blankDraft();
       }
     } catch (err) {
-      pendingError = describeError(err);
+      pendingError = { message: describeError(err), error: err };
     }
 
     busy = false;
@@ -833,7 +835,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
         pendingSuccess = 'Done, but the screen could not refresh — reload to see the roster.';
       }
     } catch (err) {
-      pendingError = describeDemoDataError(err);
+      pendingError = { message: describeDemoDataError(err), error: err };
     }
     busy = false;
     demoAction = null;
@@ -895,7 +897,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
       }
       focusAfterRender = `#roster-toggle-${entry.id}`;
     } catch (err) {
-      pendingError = describeError(err);
+      pendingError = { message: describeError(err), error: err };
       focusAfterRender = `#roster-toggle-${entry.id}`;
     }
 

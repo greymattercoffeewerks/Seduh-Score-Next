@@ -13,6 +13,7 @@ import { statusMark } from './vocabulary.js';
 import { canSeedToRoster } from './registrationGate.js';
 import { buildCsv, downloadCsv } from './export.js';
 import { buildRegistrationsTable } from './registrationExport.js';
+import { appendPlansLink } from './plansLink.js';
 import {
   loadRegistrationSettings,
   listRegistrations,
@@ -131,6 +132,7 @@ export async function mountRegistrationListScreen(
       draw();
     } catch (err) {
       setFeedback(feedback, describeRegistrationError(err), 'error');
+      appendPlansLink(feedback, err);
       // put the screen back to what is stored (a tick that did not save must not stay ticked), keeping focus
       draw();
     }
@@ -315,6 +317,7 @@ export async function mountRegistrationListScreen(
         // keep the form (and what was typed) on screen so the organiser can edit and try again
         setBusyDisabled(save, false);
         setFeedback(feedback, describeRegistrationError(err), 'error');
+        appendPlansLink(feedback, err);
       }
     });
     return form;

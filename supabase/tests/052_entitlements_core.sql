@@ -84,9 +84,9 @@ select is(
     where k.kind = 'cap' and not exists (select 1 from app.entitlement_caps c where c.key = k.key and c.tier = t.tier)),
   'none', 'every cap key has a caps row for every tier (a missing row would read as unlimited)');
 select is(
-  (select string_agg(key || ':' || coalesce(min_tier, 'any'), ',' order by key) from app.entitlement_keys where kind = 'flag'),
-  'audience_branding:per_event,audience_branding_plus:annual,btc_format:per_event,cup_taster_analytics:annual,cup_taster_report:per_event,event_window_lock:any,guess_the_bean_create:any,registration_page:per_event,results_archive_optional:per_event,season_history:annual,throwdown_latte_art:any,throwdown_lucky_loser:any,throwdown_redemption:per_event,throwdown_revival:per_event,throwdown_scoresheet:any',
-  'the flag keys carry the owner''s minimum tiers (btc_format is per_event: BTC is not on Community, 2026-10-23)');
+  (select string_agg(key || ':' || coalesce(min_tier, 'any'), ',' order by key) from app.entitlement_keys),
+  'audience_branding:per_event,audience_branding_plus:annual,btc_format:per_event,cup_taster_analytics:per_event,cup_taster_participants:any,cup_taster_report:per_event,event_window_lock:any,events_open:any,guess_the_bean_create:any,registration_page:per_event,results_archive_optional:per_event,season_history:annual,throwdown_latte_art:any,throwdown_lucky_loser:any,throwdown_participants:any,throwdown_redemption:per_event,throwdown_revival:per_event,throwdown_scoresheet:any',
+  'all keys carry the owner''s minimum tiers (btc_format is per_event: BTC is not on Community, 2026-10-23)');
 select is((select window_bound from app.entitlement_keys where key = 'registration_page'), false, 'registration_page is not bound by the window (D-G16)');
 select is((select count(*)::int from app.entitlement_keys where key in ('audience_enhanced', 'cup_taster_unlimited')), 0,
   'the retired stub keys are gone (D-G28; replaced by cup_taster_participants)');

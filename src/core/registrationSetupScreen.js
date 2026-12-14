@@ -7,6 +7,7 @@ import { getSupabase } from './supabaseClient.js';
 import { findEvent } from './events.js';
 import { renderStatusBand } from './statusBand.js';
 import { feeRuleProblem, MAX_DEADLINE_HOURS } from './registrationGate.js';
+import { appendPlansLink } from './plansLink.js';
 import {
   loadRegistrationSettings,
   saveRegistrationSettings,
@@ -341,6 +342,7 @@ export async function mountRegistrationSetupScreen(
       say('Saved.', 'success');
     } catch (err) {
       say(describeRegistrationError(err), 'error');
+      appendPlansLink(problem, err);
     } finally {
       setBusyDisabled(save, false);
     }

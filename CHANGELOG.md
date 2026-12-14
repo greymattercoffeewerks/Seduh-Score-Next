@@ -7,6 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## 5.8.1 · Outside organisation plan checks · 2026-12-14
+
+Patch because no new paid capability is usable until the owner flips its key. Analytics moves to Per-event.
+Registration checks creation and reopening while existing forms keep taking submissions. Plan refusals link
+to pricing. No switches changed. The report and analytics still need agreed server checks. Security review and
+the existing-form rollout decision are pending. Coverage in pgTAP 052/113, Vitest and the 360px registration
+Playwright test. See the [Plans runbook](docs/runbooks/admin-console.md#phase-2-plan-switches-for-outside-organisations).
+
 ## 5.8.0 · Organiser access requests · 2026-12-13
 
 Minor for verified requests, owner decisions, password setup and a first-event checklist. Keeps provisioning invite-only and starts each organisation on Community. The welcome link lasts one hour. The gateway checks JWTs, and only verified Turnstile attempts count against email limits. Reject cleans up unused request logins. Added handler tests, pgTAP 112 and Playwright onboarding coverage. CI passed fresh migrations and pgTAP. The local Supabase stack could not start, so end-to-end verification remains open. Reviews pending, including security. See [owner rollout](docs/runbooks/provisioning-and-deploy.md).
