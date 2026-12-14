@@ -7,6 +7,8 @@
 -- fails one side.
 -- Cases with a redemption setup play the redemption groups too (a group's winner is slot 1, as a walkover).
 begin;
+-- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
+set local jit = off;
 select plan(80);
 
 create schema t096;

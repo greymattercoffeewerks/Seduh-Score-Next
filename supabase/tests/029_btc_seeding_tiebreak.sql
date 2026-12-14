@@ -1,6 +1,8 @@
 -- T-BTC seeding tie rule: record_btc_seeding_tiebreak, btc_seeding_order and the replaced
 -- generate_btc_bracket. See 20261010100000_btc_seeding_tiebreak.sql for the reasoning.
 begin;
+-- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
+set local jit = off;
 select plan(107);
 
 insert into auth.users (id, email) values

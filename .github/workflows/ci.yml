@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Release gate (tools/check-version-bump.mjs, CONVENTIONS.md "Versioning"): a PR into `main` that ships code must
   # raise package.json's version, and package-lock.json must agree with it. Skipped for every other PR. Add the
@@ -65,8 +69,34 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
 
+  # Keep this required check red if either parallel path fails or is skipped.
   app:
     name: Lint, test, build
+    needs: [checks, unit]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every app check
+        run: test "${{ needs.checks.result }}" = success && test "${{ needs.unit.result }}" = success
+
+  unit:
+    name: Vitest ${{ matrix.shard }}/2
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --shard=${{ matrix.shard }}/2
+
+  checks:
+    name: Format, lint and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +109,6 @@ jobs:
       # Orientation docs stay short and the archive stays complete (tools/check-doc-budgets.mjs, STATUS.md).
       - run: npm run check:docs
       - run: npm run lint
-      - run: npm test
       - run: npm run build
         env:
           # Supabase's published, non-secret local-dev demo credentials. Without
@@ -134,11 +163,11 @@ jobs:
       - run: bash .github/scripts/supabase-start.sh studio,postgres-meta,imgproxy,logflare,vector
       - run: npm run build
         env:
-          # Same non-secret local-dev demo credentials as the `app` job's own
+          # Same non-secret local-dev demo credentials as the `checks` job's own
           # build step, and for the same reason — see that step's comment.
           VITE_SUPABASE_URL: http://127.0.0.1:54421
           VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
-          # VITE_DEFAULT_ORG_ID is deliberately NOT set for this build. Unlike the `app` job's plain
+          # VITE_DEFAULT_ORG_ID is deliberately NOT set for this build. Unlike the `checks` job's plain
           # `npm run build`, THIS job boots the bundle in a real browser (smoke.spec.js), so leaving the
           # variable out proves the app still boots without it (an earlier outage came from clearing the
           # dashboard variables; the organiser console now takes its organisation from the signed-in
@@ -168,7 +197,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.2.0
-      # Retries after a failed start; see the script's header. pgTAP needs the database plus the
-      # services whose schemas it reads (auth, storage), so the same unused set is left out.
-      - run: bash .github/scripts/supabase-start.sh studio,postgres-meta,imgproxy,logflare,vector
+      # SQL tests need the Auth and Storage schemas. Keep their services and
+      # gateway, but omit the HTTP and realtime clients the tests never call.
+      - run: bash .github/scripts/supabase-start.sh studio,postgres-meta,imgproxy,logflare,vector,edge-runtime,mailpit,realtime,postgrest
       - run: supabase test db supabase/tests

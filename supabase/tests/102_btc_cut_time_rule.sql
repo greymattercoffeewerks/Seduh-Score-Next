@@ -12,6 +12,8 @@
 --   * the migration's rollback restores the previous view (run here, inside the transaction)
 -- Fixture ids are 102-specific (prefix 0e10 .. 0e60) so a parallel reviewer's database work cannot collide.
 begin;
+-- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
+set local jit = off;
 select plan(36);
 
 insert into auth.users (id, email) values

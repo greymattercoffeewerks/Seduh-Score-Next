@@ -7,6 +7,8 @@
 -- 9th place, and the bracket generates; reloading starts over (no draws left behind); a real event, the wrong format,
 -- a non-member, a bad stage and anon are refused; another test event is never touched.
 begin;
+-- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
+set local jit = off;
 select plan(35);
 
 insert into auth.users (id, email) values

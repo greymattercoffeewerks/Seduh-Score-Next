@@ -7,6 +7,8 @@
 --   * the migration's own rollback block restores the (points, wins) behaviour (it is run here, inside the transaction)
 -- Fixture ids are 077-specific (prefix 0e10 / 0e40) so a parallel reviewer's database work cannot collide.
 begin;
+-- These small fixtures repeatedly plan complex views. Avoid compiling each short query.
+set local jit = off;
 select plan(52);
 
 insert into auth.users (id, email) values
