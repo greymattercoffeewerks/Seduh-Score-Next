@@ -91,7 +91,8 @@ To rotate the key: new key in the Worker secret, then step 4 again. A call strai
 ## Phase 2 plan switches for outside organisations
 
 Each key is global. Only the owner changes it, one at a time in **Plans**, with fresh MFA. After review and merge,
-the owner applies `20261223100000_onboarding_plan_gates.sql` through the normal migration workflow, deploys the
+the owner applies `20261223100000_onboarding_plan_gates.sql` then `20261224100000_registration_lookup_errors.sql`
+through the normal migration workflow, deploys the
 console and checks that analytics now says Per-event. No new secrets. Record the current switch states first.
 Keep existing switches as found. Do not run a bulk change.
 

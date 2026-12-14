@@ -9,7 +9,8 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## 5.8.1 · Outside organisation plan checks · 2026-12-14
 
-Patch because no new paid capability is usable until the owner flips its key. Analytics moves to Per-event.
+Patch because no new paid capability is usable until the owner flips its key. Analytics moves to Per-event on the pricing page and in the catalogue.
+Only a missing catalogue entry lets registration proceed after a lookup failure.
 Registration checks creation and reopening while existing forms keep taking submissions. Plan refusals link
 to pricing. No switches changed. The report and analytics still need agreed server checks. Security review and
 the existing-form rollout decision are pending. Coverage in pgTAP 052/113, Vitest and the 360px registration

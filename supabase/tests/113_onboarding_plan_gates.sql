@@ -1,7 +1,7 @@
 -- Only transaction-local fixtures. No admin switch RPC. 040/041 cover
 -- registration_settings and save_registration_settings (unchanged signatures).
 begin;
-select plan(24);
+select plan(27);
 create schema t113;
 grant usage on schema t113 to authenticated;
 create function t113.id(n integer) returns uuid language sql immutable as $$
@@ -23,7 +23,7 @@ insert into auth.users(id, email) values (t113.id(10),'a@p113.test'),(t113.id(20
 insert into orgs(id, name, slug) values (t113.id(1),'March Cup','march-cup'),(t113.id(2),'Other Cup','other-cup');
 insert into org_members(org_id, user_id, role) values (t113.id(1),t113.id(10),'owner'),(t113.id(2),t113.id(20),'owner');
 insert into events(id,org_id,format,name,is_test)
-  select t113.id(n), t113.id(1), 'cup_taster', 'Cup ' || n, false from generate_series(101,105) n;
+  select t113.id(n), t113.id(1), 'cup_taster', 'Cup ' || n, false from generate_series(101,106) n;
 
 select ok(app.has_entitlement(t113.id(1),'cup_taster_report',t113.id(101))
       and app.has_entitlement(t113.id(1),'cup_taster_analytics',t113.id(101)), 'report and analytics resolve true while dark');
@@ -75,14 +75,33 @@ insert into entitlement_grants(org_id,tier,valid_from,valid_until,source)
 select ok(app.has_entitlement(t113.id(1),'cup_taster_report',t113.id(101))
       and app.has_entitlement(t113.id(1),'cup_taster_analytics',t113.id(101)), 'Annual covers both across the organisation');
 set local role authenticated;
-select is(t113.save(104,true),'saved','Annual can create open');
+select is(t113.save(106,true),'saved','Annual can create open');
 reset role;
 
 delete from entitlement_grants where org_id=t113.id(1) and tier='annual';
+-- Force failures below the real has_entitlement lookup while the key exists.
+-- This replacement is local to the test transaction.
+create or replace function app.resolved_tier(
+  p_org uuid, p_event uuid default null, p_at timestamptz default now(), p_ignore_window boolean default false
+) returns text language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_event = '00000000-0000-0113-0000-000000000104' then
+    raise exception 'bad tier input' using errcode = '22023', hint = 'invalid_tier';
+  end if;
+  return null;
+end;
+$$;
+set local role authenticated;
+select throws_ok($$select t113.save(104,true)$$,'22023','bad tier input','another 22023 error propagates');
+select is(t113.save(105,true),'42501:entitlement_required:registration_page','an indeterminate grant cannot authorise a save');
+select is((select count(*) from registration_settings where event_id in (t113.id(104),t113.id(105))),
+  0::bigint,'lookup failures leave no settings behind');
+reset role;
+
 -- Simulate a missing catalogue entry without weakening the membership guard.
 delete from app.entitlement_keys where key = 'registration_page';
 set local role authenticated;
-select is(t113.save(104,true),'saved','unavailable plan lookup fails open');
+select is(t113.save(104,true),'saved','missing registration_page entry fails open');
 select set_config('request.jwt.claim.sub',t113.id(20)::text,true);
 select is(t113.save(105,true),'42501::','missing catalogue does not weaken membership');
 reset role;
