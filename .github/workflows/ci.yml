@@ -145,7 +145,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # All projects use the default headless Chromium shell. A headed run
+      # or an explicit Chrome channel would need the full browser too.
+      - run: npx playwright install --with-deps --only-shell chromium
       # organiser-flow.spec.js (2026-08-29 app-wiring pass) drives the real
       # app (not a demo harness) against a real local Supabase stack —
       # unlike cross-surface-countdown.spec.js's fake in-memory client, this
@@ -198,6 +200,6 @@ jobs:
         with:
           version: 3.2.0
       # SQL tests need the Auth and Storage schemas. Keep their services and
-      # gateway, but omit the HTTP and realtime clients the tests never call.
+      # gateway, but omit the extra services the SQL suite never calls.
       - run: bash .github/scripts/supabase-start.sh studio,postgres-meta,imgproxy,logflare,vector,edge-runtime,mailpit,realtime,postgrest
       - run: supabase test db supabase/tests
