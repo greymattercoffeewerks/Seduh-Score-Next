@@ -94,6 +94,18 @@ describe('mountLandingScreen — pricing', () => {
     expect(text).not.toMatch(/fully branded/i);
   });
 
+  it('points both big buttons at /start/ and no longer promises "no account"', () => {
+    const root = document.createElement('div');
+    mountLandingScreen(root);
+    const hero = root.querySelector('.petrol-hero .action-primary');
+    const band = root.querySelector('.petrol-cta .action-primary');
+    for (const link of [hero, band]) {
+      expect(link.textContent).toBe('Request access');
+      expect(link.getAttribute('href')).toBe('/start/');
+    }
+    expect(root.textContent).not.toMatch(/no account/i);
+  });
+
   it('states each tier as the owner confirmed it, and drops the claims that were not true', () => {
     const root = document.createElement('div');
     mountLandingScreen(root);

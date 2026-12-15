@@ -3,6 +3,7 @@
 import { el, svgEl } from '../core/dom.js';
 import { APP_VERSION } from '../core/version.js';
 import { TRUST_LINKS } from './trustContent.js';
+import { REQUEST_ACCESS_HREF, REQUEST_ACCESS_TEXT } from './publicHeader.js';
 
 // Inline SVG rather than the 🇧🇳 regional-indicator emoji — confirmed live
 // that Chrome on Windows has no color-flag-emoji font and falls back to
@@ -56,6 +57,11 @@ export function buildPublicFooter({ companionHref, companionText, currentSlug })
           className: 'public-footer-link',
           text: companionText,
           attrs: { href: companionHref },
+        }),
+        el('a', {
+          className: 'public-footer-link',
+          text: REQUEST_ACCESS_TEXT,
+          attrs: { href: REQUEST_ACCESS_HREF },
         }),
         el('a', {
           className: 'public-footer-version tag',

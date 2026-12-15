@@ -41,7 +41,7 @@ import { revealOnScroll } from '../core/scrollReveal.js';
 import { cleanOrgName } from '../core/orgLabel.js';
 import { TIERS } from './pricingContent.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { publicNavItems, START_FREE_HREF } from './publicHeader.js';
+import { publicNavItems, REQUEST_ACCESS_HREF, REQUEST_ACCESS_TEXT } from './publicHeader.js';
 
 function icon(children, { className = 'petrol-icon' } = {}) {
   const svg = svgEl('svg', {
@@ -109,13 +109,13 @@ function liveDot() {
 
 // The nav's targets come from publicHeader.js's publicNavItems(), the same list every other public page's header
 // uses: "Formats"/"Pricing" go to the full /tour/ and /pricing/ pages (not this page's #formats/#pricing preview
-// sections), "Org login" to the console root, "Start free" to its events list (no separate sign-up flow exists —
-// loginScreen.js is sign-in only, D14's real access control is still a stub).
+// sections), "Org login" to the console root, "Request access" to /start/ (organisations are invite-only; the console's
+// loginScreen.js is sign-in only).
 function navLink(text, href) {
   return el('a', { className: 'petrol-nav-link', text, attrs: { href } });
 }
 
-function actionLink(text, { primary = false, outline = false, href = START_FREE_HREF } = {}) {
+function actionLink(text, { primary = false, outline = false, href = REQUEST_ACCESS_HREF } = {}) {
   const classes = ['petrol-action', 'action'];
   if (primary) classes.push('action-primary', 'btn-bevel');
   if (outline) classes.push('action-outline');
@@ -147,12 +147,12 @@ function buildNav() {
     { className: 'petrol-nav-links' },
     publicNavItems().map((item) => navLink(item.text, item.href)),
   );
-  const desktopCta = actionLink('Start free', { primary: true });
+  const desktopCta = actionLink(REQUEST_ACCESS_TEXT, { primary: true });
   const desktopGroup = el('div', { className: 'petrol-nav-desktop' }, [links, desktopCta]);
 
   const mobileLinks = el('div', { className: 'petrol-nav-mobile-links' }, [
     ...publicNavItems().map((item) => navLink(item.text, item.href)),
-    actionLink('Start free', { primary: true }),
+    actionLink(REQUEST_ACCESS_TEXT, { primary: true }),
   ]);
   const mobilePanel = el('div', { className: 'petrol-nav-mobile-panel', id: 'petrol-nav-panel' }, [
     mobileLinks,
@@ -310,7 +310,7 @@ function buildHero() {
         'actually run events.',
     }),
     el('div', { className: 'petrol-hero-actions' }, [
-      actionLink('Start free — no account', { primary: true }),
+      actionLink(REQUEST_ACCESS_TEXT, { primary: true }),
       actionLink('Take the tour', { outline: true, href: '/tour/' }),
     ]),
     el('div', { className: 'petrol-stat-strip' }, [
@@ -748,7 +748,7 @@ function ctaBand() {
       text: 'The next champion is about to be written down.',
     }),
     el('div', { className: 'petrol-hero-actions' }, [
-      actionLink('Start free — no account', { primary: true }),
+      actionLink(REQUEST_ACCESS_TEXT, { primary: true }),
       actionLink('Take the tour', { outline: true, href: '/tour/' }),
     ]),
   ]);
