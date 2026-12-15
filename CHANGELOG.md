@@ -7,9 +7,9 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Homepage and footer point to /start/ · no version change yet · 2026-12-15
+## Release 5.8.2: homepage and footer point to /start/ (patch) · 2026-12-15
 
-Status: PR open into `dev`; rides the next release (a visible change, so a patch). No migration.
+Status: released as 5.8.2 (#691, release PR into `main`). No migration.
 
 "Start free — no account" (hero and closing band) and the top-right "Start free" went to `/app/#/events`, which only signs people in, while organisations are invite-only. Now all of them say "Request access" and go to `/start/`, and every public footer has the same link. The per-format rows still open the console for people who already have a login. The free Community tier is still described on the pricing page. Also fixed the 5.8.0 entry below (it still said end-to-end checks and reviews were open).
 
