@@ -226,7 +226,8 @@ a {
 .petrol-nav-mobile-links .petrol-nav-link {
   font-size: var(--text-sm);
 }
-.petrol-nav-mobile-links .petrol-action {
+.petrol-nav-mobile-links .petrol-action,
+.petrol-nav-mobile-links .public-header-action {
   align-self: flex-start;
 }
 /* Five links + the CTA need ~840px beside the wordmark; below that the menu button takes over. */

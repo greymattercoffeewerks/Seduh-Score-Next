@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## One Request access button in every header · no version change yet · 2026-12-15
+
+Status: PR open into `dev`; rides the next release (a patch). No migration.
+
+The homepage header's button was the chamfered big-button shape in sentence case, while every other public page's header used the small shared button (3px radius, small caps). By the Hybrid rule in `tokens/base.css` the chamfer is for BIG primary buttons only (the hero and closing band), so the homepage nav (desktop and mobile menu) now uses the shared `.public-header-action` button. Computed style is identical on the homepage and the Tour at 360px and 1280px.
+
+Reviews: unit tests pin both nav buttons as not bevelled and the hero button as bevelled.
+
+---
+
 ## Release 5.8.2: homepage and footer point to /start/ (patch) · 2026-12-15
 
 Status: released as 5.8.2 (#691, release PR into `main`). No migration.
