@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { buildBtcPayload, publishBlocker, describePublishError } from './resultsPublishing.js';
 import { derivePodium } from './podium.js';

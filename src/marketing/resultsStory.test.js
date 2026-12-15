@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The results story card's content: only what the published payload says, and no card without a named winner.
 // Fictional data.
 import { describe, expect, it } from 'vitest';

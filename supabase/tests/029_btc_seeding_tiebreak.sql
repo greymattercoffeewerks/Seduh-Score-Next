@@ -107,6 +107,10 @@ create function pg_temp.t(i int) returns uuid language sql as $f$
   select ('00000000-0000-0000-0000-00000000a' || lpad(i::text, 3, '0'))::uuid
 $f$;
 
+-- Give the planner statistics for this transaction's fixture before reading
+-- the seeding views (as in 102_btc_cut_time_rule.sql).
+analyze btc_matches, btc_teams, btc_cup_votes, btc_match_bonuses, btc_seeding_tiebreaks;
+
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 

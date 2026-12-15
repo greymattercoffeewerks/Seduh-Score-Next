@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { tallyVotes, leadOf, canConfirm, voteState } from './votes.js';
 

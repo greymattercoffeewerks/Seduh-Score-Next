@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach } from 'vitest';
 import { btcOutboxHandlers, btcOperationLabels } from './outboxHandlers.js';
 import { enqueueOperation, flushOutbox, listPendingOperations } from '../../core/outbox.js';

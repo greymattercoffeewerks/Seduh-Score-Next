@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { deriveBracket } from './bracket.js';
 import { assembleThrowdownPayload, publishThrowdownLive } from './liveSession.js';

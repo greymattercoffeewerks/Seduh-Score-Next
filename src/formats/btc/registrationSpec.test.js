@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { validateRegistration, ageOn } from '../../core/registrationEngine.js';
 import { BTC_REGISTRATION_SPEC } from './registrationSpec.js';

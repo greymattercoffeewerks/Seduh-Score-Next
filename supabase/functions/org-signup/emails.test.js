@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { it, expect } from 'vitest';
 import { codeEmail, receivedEmail, declinedEmail, welcomeEmail } from './emails.js';
 

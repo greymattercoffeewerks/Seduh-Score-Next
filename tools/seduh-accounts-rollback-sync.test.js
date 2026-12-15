@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The pgTAP test 079 runs a COPY of the migration's `-- rollback:` block (it cannot read the migration file). This test
 // pins the two together: the statements in the migration's rollback comment must equal the ones in the test's
 // "rollback block" section, so editing one without the other fails CI.

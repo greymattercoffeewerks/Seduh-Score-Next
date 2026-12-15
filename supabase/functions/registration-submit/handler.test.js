@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { handleRequest, SITEVERIFY_URL } from './handler.js';
 

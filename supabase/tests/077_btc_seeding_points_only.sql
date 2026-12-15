@@ -106,6 +106,10 @@ exception when others then
   return coalesce(h, '(no hint)');
 end $f$;
 
+-- Give the planner statistics for this transaction's fixture before reading
+-- the seeding views (as in 102_btc_cut_time_rule.sql).
+analyze btc_matches, btc_teams, btc_cup_votes, btc_match_bonuses, btc_seeding_tiebreaks;
+
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000771';
 

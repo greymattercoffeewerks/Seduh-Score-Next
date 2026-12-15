@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The person story card's content: highlights only, honest provenance words, hidden name = no card. Fictional data.
 import { describe, expect, it } from 'vitest';
 import { normaliseProfile } from '../core/seduhProfile.js';

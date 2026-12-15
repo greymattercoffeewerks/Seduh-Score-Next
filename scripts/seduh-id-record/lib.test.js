@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Unit tests for the person's own record loader. FICTIONAL data only: the real record is never committed.
 import { describe, it, expect } from 'vitest';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';

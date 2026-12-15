@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { loadDemo, describeDemoError, describeDemoLoaded, DEMO_STAGES } from './demo.js';
 

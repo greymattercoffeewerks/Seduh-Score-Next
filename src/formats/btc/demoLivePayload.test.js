@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { rank, chainComparators } from '../../core/ranking.js';
 import { computeScores } from './scoring.js';

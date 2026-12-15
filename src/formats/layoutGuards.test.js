@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Stylesheet guards for the 2026-11-17 owner-reported layout bugs (jsdom has no layout, so these pin the rules).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

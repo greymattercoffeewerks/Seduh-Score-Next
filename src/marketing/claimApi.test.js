@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { createClaimApi } from './claimApi.js';
 import { COMPETITOR_STORAGE_KEY, createCompetitorClient } from './claimClient.js';
