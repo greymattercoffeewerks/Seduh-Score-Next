@@ -62,8 +62,9 @@ describe('public pages use the shared primitives', () => {
     expect(root.querySelector('.petrol-tag')).toBeNull();
     expect(cls(root.querySelector('.petrol-nav-toggle'), 'menu-toggle')).toBe(true);
     expect(cls(root.querySelector('.petrol-plate'), 'panel')).toBe(true);
-    const primary = root.querySelector('.action-primary');
-    expect(cls(primary, 'btn-bevel')).toBe(true);
+    // The BIG primary button (hero) is bevelled; the small nav one is not (Hybrid rule, tokens/base.css).
+    expect(cls(root.querySelector('.petrol-hero .action-primary'), 'btn-bevel')).toBe(true);
+    expect(cls(root.querySelector('.petrol-nav-desktop .action-primary'), 'btn-bevel')).toBe(false);
     expect(cls(root.querySelector('.action-outline'), 'action')).toBe(true);
   });
 
