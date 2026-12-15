@@ -35,6 +35,18 @@ describe('public pages use the shared primitives', () => {
     }
   });
 
+  it('the footer links to /start/ on every public page', () => {
+    const footer = buildPublicFooter({
+      companionHref: '/',
+      companionText: 'Home',
+      currentSlug: '',
+    });
+    const link = [...footer.querySelectorAll('.public-footer-link')].find(
+      (a) => a.textContent === 'Request access',
+    );
+    expect(link.getAttribute('href')).toBe('/start/');
+  });
+
   it('the footer version chip is a tag', () => {
     const footer = buildPublicFooter({
       companionHref: '/',

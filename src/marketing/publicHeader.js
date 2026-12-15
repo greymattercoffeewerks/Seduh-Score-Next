@@ -35,11 +35,14 @@ function navLink(text, href, active = false) {
   });
 }
 
-export const START_FREE_HREF = '/app/#/events';
+// The one organiser call to action: ask for access. Organisations are invite-only, so "Start free" into the console
+// (which only signs people in) was misleading; /start/ is where a new organiser begins (5.8.0).
+export const REQUEST_ACCESS_HREF = '/start/';
+export const REQUEST_ACCESS_TEXT = 'Request access';
 const ORG_LOGIN_HREF = '/app/';
 
 // The one list of public-site nav targets. This header and the landing page's own nav both read it, so Formats,
-// Pricing, Org login and Start free go to the same place from every public page (Formats and Pricing are the full
+// Pricing, Org login and Request access go to the same place from every public page (Formats and Pricing are the full
 // /tour/ and /pricing/ pages, never the landing page's #formats/#pricing preview sections). `key` is the `active`
 // value that marks the link as the current page; Org login has none.
 export function publicNavItems({ countryPagesPublic = COUNTRY_PAGES_PUBLIC } = {}) {
@@ -71,8 +74,8 @@ export function buildPublicHeader({
       ...mobileLinks,
       el('a', {
         className: 'public-header-action action action-primary',
-        text: 'Start free',
-        attrs: { href: START_FREE_HREF },
+        text: REQUEST_ACCESS_TEXT,
+        attrs: { href: REQUEST_ACCESS_HREF },
       }),
     ]),
   ]);
@@ -134,8 +137,8 @@ export function buildPublicHeader({
         el('div', { className: 'public-header-links' }, links),
         el('a', {
           className: 'public-header-action action action-primary',
-          text: 'Start free',
-          attrs: { href: START_FREE_HREF },
+          text: REQUEST_ACCESS_TEXT,
+          attrs: { href: REQUEST_ACCESS_HREF },
         }),
       ]),
       toggle,

@@ -52,7 +52,7 @@ describe('buildPublicHeader — active link', () => {
 
 // Every public page's header sends each link to the same place, including the landing page's own nav, which is
 // built separately (landingScreen.js). Formats and Pricing are the full pages, never the landing page's #formats /
-// #pricing preview sections, and Org login / Start free go into the console, not back to the landing page.
+// #pricing preview sections, and Org login goes into the console and Request access to /start/, not back to the landing page.
 const EXPECTED_NAV = [
   ['Formats', '/tour/'],
   ['Pricing', '/pricing/'],
@@ -73,7 +73,7 @@ describe('buildPublicHeader — nav targets', () => {
       const startFree = [...header.querySelectorAll('.public-header-action')].map((a) =>
         a.getAttribute('href'),
       );
-      expect(startFree).toEqual(['/app/#/events', '/app/#/events']);
+      expect(startFree).toEqual(['/start/', '/start/']);
     },
   );
 
@@ -94,8 +94,8 @@ describe('buildPublicHeader — nav targets', () => {
       ),
     ].map((a) => [a.textContent, a.getAttribute('href')]);
     expect(startFree).toEqual([
-      ['Start free', '/app/#/events'],
-      ['Start free', '/app/#/events'],
+      ['Request access', '/start/'],
+      ['Request access', '/start/'],
     ]);
   });
 

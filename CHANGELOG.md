@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Homepage and footer point to /start/ · no version change yet · 2026-12-15
+
+Status: PR open into `dev`; rides the next release (a visible change, so a patch). No migration.
+
+"Start free — no account" (hero and closing band) and the top-right "Start free" went to `/app/#/events`, which only signs people in, while organisations are invite-only. Now all of them say "Request access" and go to `/start/`, and every public footer has the same link. The per-format rows still open the console for people who already have a login. The free Community tier is still described on the pricing page. Also fixed the 5.8.0 entry below (it still said end-to-end checks and reviews were open).
+
+Reviews: unit tests for the hero, band, both nav buttons and the footer.
+
+---
+
 ## 5.8.1 · Outside organisation plan checks · 2026-12-14
 
 Patch because no new paid capability is usable until the owner flips its key. Analytics moves to Per-event on the pricing page and in the catalogue.
@@ -18,7 +28,7 @@ Playwright test. See the [Plans runbook](docs/runbooks/admin-console.md#phase-2-
 
 ## 5.8.0 · Organiser access requests · 2026-12-13
 
-Minor for verified requests, owner decisions, password setup and a first-event checklist. Keeps provisioning invite-only and starts each organisation on Community. The welcome link lasts one hour. The gateway checks JWTs, and only verified Turnstile attempts count against email limits. Reject cleans up unused request logins. Added handler tests, pgTAP 112 and Playwright onboarding coverage. CI passed fresh migrations and pgTAP. The local Supabase stack could not start, so end-to-end verification remains open. Reviews pending, including security. See [owner rollout](docs/runbooks/provisioning-and-deploy.md).
+Minor for verified requests, owner decisions, password setup and a first-event checklist. Keeps provisioning invite-only and starts each organisation on Community. The welcome link lasts one hour. The gateway checks JWTs, and only verified Turnstile attempts count against email limits. Reject cleans up unused request logins. Added handler tests, pgTAP 112 and Playwright onboarding coverage. CI passed fresh migrations and pgTAP. Verification: Playwright e2e 239/239 on the PC; security-reviewer ran two passes (no blocking findings; the nits were fixed); the live `/start/` end-to-end test passed on 14 Dec (request, approve, new organisation, test removed afterwards). See [owner rollout](docs/runbooks/provisioning-and-deploy.md).
 
 ---
 
