@@ -2,7 +2,7 @@
 // The solo round module on the organiser screen: its setup (three bye styles, the event's own reasons), the card of a
 // solo match (no vote buttons, "went through", and with elimination a reason and a second tap), and that an event without
 // the module draws none of it.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
 import { _clearAllForTests } from '../../core/db.js';
 import { _resetOutboxOwnerForTests, listAllOperations } from '../../core/outbox.js';
@@ -29,14 +29,18 @@ function clientWith(tables, event = EVENT) {
   };
 }
 
+let cleanup;
+afterEach(() => cleanup?.());
+
 async function mount(tables) {
   const root = document.createElement('div');
   document.body.append(root);
-  await mountThrowdownEventScreen(root, {
+  const screen = await mountThrowdownEventScreen(root, {
     eventId: 'ev',
     client: clientWith({ events: [EVENT], ...tables }),
     handlers: {},
   });
+  cleanup = screen.unmount;
   return root;
 }
 
@@ -45,6 +49,14 @@ beforeEach(async () => {
   _resetOutboxOwnerForTests();
   document.body.innerHTML = '';
 });
+
+// The decision also queues a live publish. The refreshed card appears after
+// both writes, so the second cannot land in the next test's empty outbox.
+async function waitForSoloSync(root) {
+  await vi.waitFor(() =>
+    expect(root.querySelector('.td-solo')?.textContent).toContain('Waiting to sync.'),
+  );
+}
 
 const names = ['Ana', 'Bima', 'Citra'];
 const entries = names.map((n) => ({ id: `e${n}`, display_name: n, withdrawn: false }));
@@ -172,7 +184,7 @@ describe('a solo round on the console', () => {
   it('"went through" queues one td_confirm_solo with the outcome and no reason', async () => {
     const root = await mount(soloTables());
     byText(root, 'Citra went through').click();
-    await new Promise((r) => setTimeout(r, 20));
+    await waitForSoloSync(root);
     const ops = (await listAllOperations()).filter((o) => o.type === 'td_confirm_solo');
     expect(ops).toHaveLength(1);
     expect(ops[0].payload).toMatchObject({
@@ -199,7 +211,7 @@ describe('a solo round on the console', () => {
     expect(await listAllOperations()).toHaveLength(0);
     expect(root.textContent).toContain('Citra is out of the event (Wrong recipe)?');
     byText(root, 'Yes, mark out').click();
-    await new Promise((r) => setTimeout(r, 20));
+    await waitForSoloSync(root);
     const ops = (await listAllOperations()).filter((o) => o.type === 'td_confirm_solo');
     expect(ops).toHaveLength(1);
     expect(ops[0].payload).toMatchObject({ p_outcome: 'failed', p_reason: 'Wrong recipe' });

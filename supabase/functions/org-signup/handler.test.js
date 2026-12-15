@@ -123,9 +123,7 @@ it.each([true, false])(
       },
     );
     expect(await result.json()).toEqual({ ok: true, sent });
-    expect(JSON.parse(fetch.mock.calls[0][1].body).text).toContain(
-      'within 1 hour, or use Forgot password',
-    );
+    expect(JSON.parse(fetch.mock.calls[0][1].body).text).toContain('works for 1 hour');
     expect(generateLink).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'recovery', email: form.email }),
     );

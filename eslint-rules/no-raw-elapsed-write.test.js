@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { Linter } from 'eslint';
 import { describe, it, expect } from 'vitest';
 import rule from './no-raw-elapsed-write.js';

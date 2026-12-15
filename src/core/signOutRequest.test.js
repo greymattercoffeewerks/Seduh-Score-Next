@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { signOutRequest } from './signOutRequest.js';
 import { DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';

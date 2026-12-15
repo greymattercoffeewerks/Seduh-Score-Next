@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The pgTAP test 083 runs a COPY of the re-claim migration's `-- rollback:` statements (inside a probe it then undoes). This
 // pins the two together, as seduh-claim-rollback-sync.test.js does for 20261118100000.
 import { readFileSync } from 'node:fs';

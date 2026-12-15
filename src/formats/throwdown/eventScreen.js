@@ -83,6 +83,7 @@ import { createScoreEntry } from './scoreEntry.js';
 import { createBracketPreviewCard } from './bracketPreviewCard.js';
 import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
 import { SETUP_TOUR_ID, setupTourSteps } from './tours.js';
+import { appendPlansLink } from '../../core/plansLink.js';
 import {
   blankCompetitorDraft,
   validateCompetitorDraft,
@@ -187,7 +188,7 @@ export async function mountThrowdownEventScreen(
         if (isConnectionFailure(err)) {
           if (!state.feedback?.tone) state.feedback = staleFeedback;
         } else {
-          state.feedback = { tone: 'error', text: describeThrowdownError(err) };
+          state.feedback = { tone: 'error', text: describeThrowdownError(err), error: err };
         }
       } else {
         state.loadError = err.timedOut
@@ -242,10 +243,10 @@ export async function mountThrowdownEventScreen(
       const outcome = await work();
       const dropped = droppedErrorFor(outcome.result, outcome.operationId);
       state.feedback = dropped
-        ? { tone: 'error', text: describeThrowdownError(dropped) }
+        ? { tone: 'error', text: describeThrowdownError(dropped), error: dropped }
         : { tone: null, text: announce ?? '' };
     } catch (err) {
-      state.feedback = { tone: 'error', text: describeThrowdownError(err) };
+      state.feedback = { tone: 'error', text: describeThrowdownError(err), error: err };
     }
     await refreshSoon();
   }
@@ -260,11 +261,12 @@ export async function mountThrowdownEventScreen(
     try {
       const outcome = await work();
       const dropped = outcome ? droppedErrorFor(outcome.result, outcome.operationId) : null;
-      if (dropped) state.feedback = { tone: 'error', text: describeThrowdownError(dropped) };
+      if (dropped)
+        state.feedback = { tone: 'error', text: describeThrowdownError(dropped), error: dropped };
       else if (publish)
         await publishThrowdownLive({ event: state.event, takeOver: true }, handlers);
     } catch (err) {
-      state.feedback = { tone: 'error', text: describeThrowdownError(err) };
+      state.feedback = { tone: 'error', text: describeThrowdownError(err), error: err };
     }
     state.busy = false;
     state.demoAction = null;
@@ -326,6 +328,7 @@ export async function mountThrowdownEventScreen(
   });
   function feedbackNode() {
     feedbackEl.textContent = state.feedback?.text ?? '';
+    appendPlansLink(feedbackEl, state.feedback?.error);
     if (state.feedback?.tone) feedbackEl.dataset.tone = state.feedback.tone;
     else delete feedbackEl.dataset.tone;
     return feedbackEl;

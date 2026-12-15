@@ -1,3 +1,4 @@
+// @vitest-environment node
 // My Seduh ID's calls: the sign-in never reveals whether an email has a Seduh ID, every door call reduces a failure to a
 // hint and never throws, no door is sent an id of a person, and the page can only ever use the competitor's own client.
 import { readFileSync } from 'node:fs';

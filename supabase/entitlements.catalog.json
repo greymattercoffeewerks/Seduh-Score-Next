@@ -43,7 +43,7 @@
     {
       "key": "cup_taster_analytics",
       "kind": "flag",
-      "min_tier": "annual",
+      "min_tier": "per_event",
       "window_bound": true,
       "note": "Per-cupper and per-set analytics (Cup Taster)."
     },

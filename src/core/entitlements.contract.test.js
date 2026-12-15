@@ -23,27 +23,32 @@ function seededCatalogs() {
 }
 
 // Keys added after the first seed sit in later migrations, each in a $catalog_add$ block ({ "keys": [...] }).
-function seededAdditions() {
-  const found = [];
+function applyChanges(keys) {
   for (const f of readdirSync(MIGRATIONS)
     .filter((n) => n.endsWith('.sql'))
     .sort()) {
-    const sql = readFileSync(join(MIGRATIONS, f), 'utf8');
+    const sql = readFileSync(join(MIGRATIONS, f), 'utf8').replace(/^\s*--.*$/gm, '');
     for (const m of sql.matchAll(/\$catalog_add\$([\s\S]*?)\$catalog_add\$/g)) {
-      found.push({ file: f, keys: JSON.parse(m[1]).keys });
+      keys.push(...JSON.parse(m[1]).keys);
+    }
+    // Replay minimum changes without rewriting historical seeds or reading rollback comments.
+    for (const [, tier, name] of sql.matchAll(
+      /update app\.entitlement_keys set min_tier = '([a-z_]+)' where key = '([a-z_]+)'/gi,
+    )) {
+      keys.find((k) => k.key === name).min_tier = tier;
     }
   }
-  return found;
+  return keys;
 }
 
 describe('the entitlement catalog', () => {
-  it('is seeded by exactly one migration, and that seed equals the catalog file', () => {
+  it('is seeded by exactly one migration, and matches the catalog file after later migrations', () => {
     const seeds = seededCatalogs();
     expect(seeds.map((s) => s.file)).toEqual(['20261023100000_entitlements_core.sql']);
     // the catalog file is the base seed plus every later addition, in migration order
     const merged = {
       ...seeds[0].catalog,
-      keys: [...seeds[0].catalog.keys, ...seededAdditions().flatMap((a) => a.keys)],
+      keys: applyChanges(seeds[0].catalog.keys),
     };
     expect(merged).toEqual(catalog);
   });

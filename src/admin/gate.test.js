@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { checkAccess, signOut, isGateRefusal, GATE_STATE, SESSION_ENDED_NOTICE } from './gate.js';
 

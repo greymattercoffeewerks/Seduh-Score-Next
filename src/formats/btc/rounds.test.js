@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { assignJudges, drawRound1 } from './draw.js';
 import {

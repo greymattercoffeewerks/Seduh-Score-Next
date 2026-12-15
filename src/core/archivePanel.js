@@ -18,6 +18,7 @@ import {
   LISTING_LABEL,
   UNPUBLISH_CONFIRM_TEXT,
 } from './archiveStatus.js';
+import { appendPlansLink } from './plansLink.js';
 import {
   ARCHIVE_STATUS_MAX,
   getArchiveEventStatus,
@@ -150,7 +151,7 @@ export function createArchiveController({
       await refreshStatus(event, { listingChoice: list ? 'list' : 'named_only' });
     } catch (error) {
       if (before) statuses.set(event.id, before);
-      errors.set(event.id, describeListingError(error));
+      errors.set(event.id, { message: describeListingError(error), error });
     }
     saving.delete(event.id);
     onChange(`#archive-listing-${event.id}`);
@@ -165,8 +166,8 @@ export function createArchiveController({
       await unpublishEventResults(orgId, event.id, client);
       results.delete(event.id);
       await refreshStatus(event, { removed: true, published: false });
-    } catch {
-      errors.set(event.id, "Couldn't take it down. Please try again.");
+    } catch (error) {
+      errors.set(event.id, { message: "Couldn't take it down. Please try again.", error });
     }
     unpublishing.delete(event.id);
     confirming.delete(event.id);
@@ -269,13 +270,14 @@ export function createArchiveController({
     if (actions.length > 0) children.push(el('div', { className: 'archive-actions' }, actions));
     if (canTakeDown && confirming.has(event.id)) children.push(confirmUnpublish(event));
     if (errors.has(event.id)) {
-      children.push(
-        el('p', {
-          className: 'archive-error',
-          text: errors.get(event.id),
-          attrs: { role: 'alert' },
-        }),
-      );
+      const { message, error } = errors.get(event.id);
+      const problem = el('p', {
+        className: 'archive-error',
+        text: message,
+        attrs: { role: 'alert' },
+      });
+      appendPlansLink(problem, error);
+      children.push(problem);
     }
     return el(
       'div',

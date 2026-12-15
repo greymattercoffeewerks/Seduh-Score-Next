@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Every owner alias in worker/idRoute.js (HANDLE_ALIASES) must also be a `system` row of the handle watch list in the database, or
 // a stranger could claim the alias and the Worker's redirect would hide their page. The system rows are read from the migrations
 // (the seeding insert of app.seduh_handle_blocklist, plus any later `values ('word', 'system', ...)` row), the way the

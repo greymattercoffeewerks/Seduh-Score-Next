@@ -998,3 +998,16 @@
     width: min(28rem, calc(100vw - var(--app-shell-rail-width) - 2 * var(--space-4)));
   }
 }
+
+.plans-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.app-shell-sync:not(.app-shell-sync-open) .plans-link {
+  display: none;
+}

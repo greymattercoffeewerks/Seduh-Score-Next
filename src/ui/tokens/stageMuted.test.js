@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { TOKEN_FILES, contextMap, readText, resolve } from './tokenResolver.testkit.js';
 

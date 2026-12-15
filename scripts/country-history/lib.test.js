@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Unit tests for the country-history import. FICTIONAL data only (the real results are never committed): countries XA,
 // XB and XC are user-assigned ISO codes that no real country uses, accepted through the `extraCodes` option.
 import { describe, it, expect } from 'vitest';

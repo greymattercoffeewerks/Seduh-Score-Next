@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach } from 'vitest';
 import { recordManualTime, parseElapsedInput, secsToParts } from './timingManual.js';
 import { _clearAllForTests } from '../../core/db.js';

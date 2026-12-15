@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { describeError, describeGatingError, SEDUH_SCORE_CONTACT } from './errors.js';
 
@@ -31,6 +32,21 @@ describe('describeGatingError', () => {
       'entitlement_cap_reached',
       'events_open',
       'You already have an open event, and your plan allows one at a time. If it is a test event, delete it to make room.',
+    ],
+    [
+      'entitlement_required',
+      'registration_page',
+      'Creating or opening registration needs Per-event or Annual.',
+    ],
+    [
+      'entitlement_required',
+      'cup_taster_report',
+      'The Cup Taster report and CSV export need Per-event or Annual.',
+    ],
+    [
+      'entitlement_required',
+      'cup_taster_analytics',
+      'Cup Taster analytics need Per-event or Annual.',
     ],
     ['entitlement_required', 'btc_format', 'This format needs a plan that includes it.'],
   ])('describes %s for %s without exposing database vocabulary', (hint, key, expected) => {

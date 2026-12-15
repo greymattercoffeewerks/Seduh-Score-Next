@@ -9,6 +9,9 @@ export const SEDUH_SCORE_CONTACT = `Contact the Seduh Score team on ${SEDUH_SCOR
 const GATING_HINTS = new Set(['entitlement_required', 'entitlement_cap_reached']);
 
 const GATING_MESSAGES = {
+  cup_taster_analytics: `Cup Taster analytics need Per-event or Annual. Nothing already saved has been lost. ${SEDUH_SCORE_CONTACT}`,
+  cup_taster_report: `The Cup Taster report and CSV export need Per-event or Annual. Nothing already saved has been lost. ${SEDUH_SCORE_CONTACT}`,
+  registration_page: `Creating or opening registration needs Per-event or Annual. Nothing already saved has been lost. ${SEDUH_SCORE_CONTACT}`,
   cup_taster_participants: `This event has reached its entry limit. Nothing already saved has been lost. ${SEDUH_SCORE_CONTACT}`,
   throwdown_participants: `This event has reached its competitor limit. Nothing already saved has been lost. ${SEDUH_SCORE_CONTACT}`,
   events_open: `You already have an open event, and your plan allows one at a time. If it is a test event, delete it to make room. Nothing already saved has been lost. ${SEDUH_SCORE_CONTACT}`,

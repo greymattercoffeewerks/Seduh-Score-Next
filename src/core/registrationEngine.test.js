@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { validateRegistration, ageOn, PERSON_SPEC } from './registrationEngine.js';
 

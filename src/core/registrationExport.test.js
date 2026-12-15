@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { buildRegistrationsTable, safeCell } from './registrationExport.js';
 import { buildCsv } from './export.js';
