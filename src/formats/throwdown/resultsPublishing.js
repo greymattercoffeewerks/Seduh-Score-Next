@@ -27,6 +27,8 @@
 // A podium finisher who withdrew is still listed (the podium and the standings must never disagree); another
 // withdrawn competitor is left out of the standings and counted in `notListed`, as Cup Taster does.
 
+import { placeTiers } from '../../core/knockoutPlacing.js';
+
 export const PUBLISH_SCOPES = Object.freeze(['podium', 'full']);
 export const DEFAULT_PUBLISH_SCOPE = 'full';
 
@@ -146,22 +148,18 @@ export function buildThrowdownPayload({ event, bracket, entries, scope = 'podium
     }
   }
 
-  const placed = [];
-  let above = 0;
-  for (const tier of tiersOf(bracket)) {
-    for (const id of tier) {
-      const entry = entryById.get(id);
-      placed.push({
-        id,
-        place: above + 1,
-        name: entry?.display_name ?? sideName.get(id) ?? null,
-        cafe: entry?.cafe ?? null,
-        withdrawn: entry?.withdrawn === true,
-        round: reached.get(id) ?? null,
-      });
-    }
-    above += tier.length;
-  }
+  // The shared placing rule (core/knockoutPlacing.js) numbers the tiers; this file only decides who is in which tier.
+  const placed = placeTiers(tiersOf(bracket)).map(({ id, place }) => {
+    const entry = entryById.get(id);
+    return {
+      id,
+      place,
+      name: entry?.display_name ?? sideName.get(id) ?? null,
+      cafe: entry?.cafe ?? null,
+      withdrawn: entry?.withdrawn === true,
+      round: reached.get(id) ?? null,
+    };
+  });
 
   // `rank` is the place read back off the bracket for the public payload, display of an already-decided result and not
   // a second ranking computation, so it is named and set as its own step (the no-derived-storage rule's own reading).

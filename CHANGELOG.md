@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Standard results pipeline: shared placing rule and card kit · no version change yet · 2026-12-15
+
+Status: PR open into `dev`; rides the next release (a minor). No migration, no database change.
+
+The knockout placing rule was written twice (Throwdown and BTC `resultsPublishing.js`) and the three Public results cards repeated the same feedback region, sheet link and preview code. Both are now in `core/`: `knockoutPlacing.js` (`placeTiers`: tiers best first, a tie shares a place and leaves a gap) and `publishCardKit.js` (the live status region, the sheet link, and the TEST DATA preview of the printable sheet). Who sits in which tier stays with each format's own bracket code; the server stays the only authority on results. Published numbers are unchanged for both formats. BTC keeps its fixed places (1 to 4, quarter-final losers share 5th) even when there is no 3rd place match.
+
+New for organisers: a Throwdown or Cup Taster TEST event now offers "Preview the results sheet" (marked TEST DATA, nothing stored on the server), as BTC already did, and a published Throwdown event links its printable sheet. The publish and unpublish state machine itself is still per format (each has its own scope choice and note); lifting it is left for Liga Seduh's card. **Not changed:** Throwdown's Final still does not set the event's end date, so auto-publish never fires (owner decision pending; separate thread).
+
+Reviews: `module-boundary-checker` clean (nit: `placeTiers` could reuse `positionsInOrder`, left as is). `code-reviewer` found one real bug, BTC's places were numbered by position, so with no 3rd place match the quarter-final losers published as 3rd; fixed with a pinned test. `test-auditor` found no test pressed Cup Taster's preview button; added. Local e2e still owed before the PR is merged.
+
+---
+
 ## One Request access button in every header · no version change yet · 2026-12-15
 
 Status: PR open into `dev`; rides the next release (a patch). No migration.

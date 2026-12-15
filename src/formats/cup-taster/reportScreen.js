@@ -28,6 +28,11 @@ import {
   withFocusPreservation,
 } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
+import {
+  TEST_EVENT_PREVIEW_WORDS,
+  createCardFeedback,
+  openSheetPreview,
+} from '../../core/publishCardKit.js';
 import { getSupabase } from '../../core/supabaseClient.js';
 import { formatDuration, formatDurationLong } from '../../core/duration.js';
 import { buildCsvForTables, downloadCsv, downloadJson } from '../../core/export.js';
@@ -1137,8 +1142,73 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
   // a capability that server-side (the migration's own trigger) and the RPC
   // both refuse anyway) — matches renderDeleteAction's own "only offered
   // where it could actually succeed" precedent (eventsScreen.js).
+  // Entries come from event_entries rather than analytics.js's pipeline (resultsPublishing.js's own
+  // comment has the full reasoning): their café, and whether they withdrew. Only the podium's three
+  // are looked up for a podium-only publish; a full-standings publish needs every competitor's,
+  // fetched in chunks so a large field never makes one request URL unreasonably long.
+  async function listEntriesInChunks(entryIds) {
+    const entries = [];
+    for (let start = 0; start < entryIds.length; start += 50) {
+      entries.push(...(await listEntriesByIds(entryIds.slice(start, start + 50), client)));
+    }
+    return entries;
+  }
+
+  async function buildPayloadFor(data, chosenScope) {
+    const summary = computeEventSummary(data.stageReports);
+    const publishedRows = chosenScope === 'full' ? summary : podiumRowsOf(summary);
+    const entries = await listEntriesInChunks(publishedRows.map((row) => row.entryId));
+    return buildResultsPayload({
+      event: data.event,
+      stageReports: data.stageReports,
+      summary,
+      cafeByEntryId: new Map(entries.map((entry) => [entry.id, entry.cafe ?? null])),
+      scope: chosenScope,
+      roundLabelByOrdinal: stageRoundLabels(data.stageReports),
+      // A competitor who withdrew is not named in the full standings (the podium is never filtered).
+      omitEntryIds: new Set(entries.filter((entry) => entry.withdrawn === true).map((e) => e.id)),
+    });
+  }
+
+  function renderTestPreviewCard(data) {
+    const previewStorage = globalThis.localStorage;
+    // A test event is never published (D9; the trigger and the RPC refuse it). The card offers the TEST DATA preview of the
+    // printable sheet instead (core/publishCardKit.js), built from the event's own data; nothing is stored on the server.
+    const container = el('div', { className: 'card report-public-results no-print' });
+    const { element: feedback, say } = createCardFeedback();
+    const button = el('button', {
+      className: 'btn btn-primary tap-target',
+      text: 'Preview the results sheet',
+      attrs: { type: 'button' },
+    });
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      return openSheetPreview({
+        event: data.event,
+        loadPayload: async () => ({ blocker: null, payload: await buildPayloadFor(data, 'full') }),
+        blockerWords: {},
+        describeError,
+        say,
+        signal,
+        storage: previewStorage,
+        onBusy: (on) => {
+          button.setAttribute('aria-disabled', on ? 'true' : 'false');
+          button.textContent = on ? 'Opening…' : 'Preview the results sheet';
+        },
+      });
+    });
+    container.append(
+      el('h2', { text: 'Public results' }),
+      el('p', { text: TEST_EVENT_PREVIEW_WORDS }),
+      button,
+      el('span', { className: 'sr-only', text: ' (opens in a new tab)' }),
+      feedback,
+    );
+    return container;
+  }
+
   function renderPublicResultsCard(data) {
-    if (data.event.is_test) return null;
+    if (data.event.is_test) return renderTestPreviewCard(data);
 
     // `heading`/`feedback` are static children, appended ONCE — never part of
     // the `bodyHost` rebuild below. Found in review (ui-accessibility-reviewer,
@@ -1374,33 +1444,7 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
       });
     }
 
-    // Entries come from event_entries rather than analytics.js's pipeline (resultsPublishing.js's own
-    // comment has the full reasoning): their café, and whether they withdrew. Only the podium's three
-    // are looked up for a podium-only publish; a full-standings publish needs every competitor's,
-    // fetched in chunks so a large field never makes one request URL unreasonably long.
-    async function listEntriesInChunks(entryIds) {
-      const entries = [];
-      for (let start = 0; start < entryIds.length; start += 50) {
-        entries.push(...(await listEntriesByIds(entryIds.slice(start, start + 50), client)));
-      }
-      return entries;
-    }
-
-    async function buildPayload(chosenScope) {
-      const summary = computeEventSummary(data.stageReports);
-      const publishedRows = chosenScope === 'full' ? summary : podiumRowsOf(summary);
-      const entries = await listEntriesInChunks(publishedRows.map((row) => row.entryId));
-      return buildResultsPayload({
-        event: data.event,
-        stageReports: data.stageReports,
-        summary,
-        cafeByEntryId: new Map(entries.map((entry) => [entry.id, entry.cafe ?? null])),
-        scope: chosenScope,
-        roundLabelByOrdinal: stageRoundLabels(data.stageReports),
-        // A competitor who withdrew is not named in the full standings (the podium is never filtered).
-        omitEntryIds: new Set(entries.filter((entry) => entry.withdrawn === true).map((e) => e.id)),
-      });
-    }
+    const buildPayload = (chosenScope) => buildPayloadFor(data, chosenScope);
 
     async function handlePublish() {
       if (busy) return;

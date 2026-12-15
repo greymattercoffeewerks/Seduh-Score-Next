@@ -94,6 +94,15 @@ describe('buildBtcPayload', () => {
     expect(by['Team 10']).toMatchObject({ place: 10, round: 'Preliminary' });
   });
 
+  it('keeps quarter-final losers on 5th when there is no 3rd place match', () => {
+    const { standings } = build({
+      bracketEntries: bracketEntries.filter((e) => e.slot.round !== 'third_place'),
+      bracketScores: bracketScores.filter((s) => s.match_id !== 'm8'),
+    });
+    const by = Object.fromEntries(standings.map((r) => [r.name, r]));
+    expect(['Team 5', 'Team 6', 'Team 7', 'Team 8'].map((n) => by[n].place)).toEqual([5, 5, 5, 5]);
+  });
+
   it('carries points, the combined preliminary time and the country, and no ids or per-cup data', () => {
     const { standings } = build();
     expect(standings[0]).toEqual({
