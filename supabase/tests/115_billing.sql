@@ -72,5 +72,15 @@ update public.billing_orders set paid_at=now()-interval '8 days' where id=t115.o
 select throws_ok($$select public.admin_billing_refund(t115.oid(),false,50000,current_date,'late',null)$$,'P0001','Override reason required','7-day limit');
 select public.admin_billing_refund(t115.oid(),false,50000,(now() at time zone 'Asia/Brunei')::date,'late','Approved exception');
 select is((select reason from app.billing_refunds where order_id=t115.oid()),'Approved exception','override retained');
+select throws_ok($$truncate app.billing_events$$,'42501',null,'event history cannot be truncated');
+select throws_ok($$delete from app.billing_events$$,'42501',null,'event history cannot be deleted');
+select set_config('test.order',t115.buy(1,'annual')::text,true);
+select public.billing_apply_event(t115.oid(),'paid',50000,'BND');
+insert into app.billing_live(org_id,event_id) values(t115.u(1),t115.u(3));
+select throws_ok($$select public.admin_billing_refund(t115.oid(),true,null,null,null,null)$$,'P0001','Override reason required','live event blocks annual void');
+select set_config('test.order',t115.buy(1,'per_event')::text,true);
+select public.billing_apply_event(t115.oid(),'paid',2500,'BND');
+select throws_ok($$select public.admin_billing_refund(t115.oid(),true,null,null,null,null)$$,'P0001','Override reason required','started event blocks void');
+select is((select count(*)::int from app.billing_voids where order_id=t115.oid()),0,'refusal leaves no pending void');
 select * from finish();
 rollback;

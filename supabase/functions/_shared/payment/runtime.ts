@@ -1,10 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { fakeAdapter } from './fake.js';
-const env = Deno.env.get;
+const env = (name: string) => Deno.env.get(name);
 const url = env('SUPABASE_URL')!;
 const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')!;
 const auth = { persistSession: false, autoRefreshToken: false };
-export function serve(handler) {
+export function serve(handler: (req: Request, deps: Record<string, unknown>) => Promise<Response>) {
   Deno.serve((req: Request) => {
     const token = req.headers.get('Authorization') ?? '';
     const mode = env('PAYMENT_FAKE_MODE') || 'success';

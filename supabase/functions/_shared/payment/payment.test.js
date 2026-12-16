@@ -129,3 +129,17 @@ it('marks test receipts, omits unset registration and keeps USD off mail', () =>
   expect(text).toContain('BND 25.00');
   expect(text).not.toMatch(/USD|undefined|registration/);
 });
+it('closes the fake void window at Brunei midnight', async () => {
+  let ms = Date.parse('2026-12-16T15:59:59Z');
+  const fake = fakeAdapter({ env: 'test', now: () => ms });
+  const { providerRef } = await fake.createCheckout({
+    orderId: 'order',
+    amountMinor: 2500,
+    currency: 'BND',
+    returnUrl: billing,
+    idempotencyKey: 'order',
+  });
+  expect((await fake.void({ providerRef })).status).toBe('voided');
+  ms += 1000;
+  await expect(fake.void({ providerRef })).rejects.toThrow('void_window_closed');
+});

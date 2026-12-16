@@ -57,7 +57,10 @@ export function fakeAdapter({ env, mode = 'success', now = Date.now }) {
       return { status, amountMinor: Number(minor), currency };
     },
     async void({ providerRef }) {
-      if (providerRef.split(':')[1] === 'refuse-void') throw Error('void_window_closed');
+      const [, scenario, start] = providerRef.split(':');
+      const day = (ms) => Math.floor((ms + 8 * 3600000) / 86400000);
+      const paid = Number(start) + (scenario === 'late' ? 1200000 : 0);
+      if (scenario === 'refuse-void' || day(now()) !== day(paid)) throw Error('void_window_closed');
       return { status: 'voided' };
     },
   };
