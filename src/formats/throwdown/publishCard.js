@@ -7,6 +7,12 @@
 // says so instead of offering a button the database would refuse.
 import { getSupabase } from '../../core/supabaseClient.js';
 import { el } from '../../core/dom.js';
+import {
+  TEST_EVENT_PREVIEW_WORDS,
+  buildSheetLink,
+  createCardFeedback,
+  openSheetPreview,
+} from '../../core/publishCardKit.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
 import {
   findPublishedResultForEvent,
@@ -31,17 +37,20 @@ import {
 const LEVEL_WORDS = { podium: 'the podium only', full: 'the full standings' };
 
 // event: the events row (id, org_id, is_test); bracket: what the screen already shows, used for the not-ready words.
-export function buildPublishCard({ event, bracket, client = getSupabase(), signal }) {
+export function buildPublishCard({
+  event,
+  bracket,
+  client = getSupabase(),
+  signal,
+  storage = globalThis.localStorage,
+}) {
   const card = el('section', {
     className: 'card td-card td-no-print td-publish',
     attrs: { 'aria-labelledby': 'td-publish-h' },
   });
   const heading = el('h2', { id: 'td-publish-h', text: 'Public results' });
   // Appended once and never rebuilt, so a live region is not swapped out in the same tick as its new text.
-  const feedback = el('div', {
-    className: 'screen-feedback',
-    attrs: { role: 'status', 'aria-live': 'polite', tabindex: '-1' },
-  });
+  const { element: feedback, say: setFeedback } = createCardFeedback();
   const body = el('div', {});
   card.append(heading, body, feedback);
   // The organiser's note (core/resultsNoteSection.js): the node is built once and moved into each rebuilt body, so a draft
@@ -54,17 +63,6 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
     idPrefix: 'td-results-note',
   });
 
-  // A test event is never published (D9): say so and offer nothing.
-  if (event.is_test) {
-    body.append(
-      el('p', {
-        className: 'td-note',
-        text: 'This is a test event, so its results cannot be published. Test events are never added to the public archive.',
-      }),
-    );
-    return { card, ready: Promise.resolve() };
-  }
-
   let published = null; // null while checking, then true | false
   let publishedScope = null;
   let scope = DEFAULT_PUBLISH_SCOPE;
@@ -72,16 +70,6 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
   let pendingFocus = null; // the control to refocus once a busy render is over (a disabled button cannot hold focus)
   let checkFailed = false;
   let confirmingUnpublish = false; // asked "this also deletes the note" before an Unpublish that would delete one
-
-  function setFeedback(message, tone) {
-    feedback.textContent = message ?? '';
-    if (tone) feedback.dataset.tone = tone;
-    else delete feedback.dataset.tone;
-    if (tone === 'error') {
-      feedback.scrollIntoView?.({ block: 'nearest' });
-      feedback.focus();
-    }
-  }
 
   function button(text, onClick, { primary = false, key = null } = {}) {
     const b = el('button', {
@@ -145,7 +133,17 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
     if (!busy) pendingFocus = null;
     const blocker = publishBlocker(bracket);
     const parts = [];
-    if (published == null && !checkFailed) {
+    if (event.is_test) {
+      // A test event is never published (D9): the card says so and offers the TEST DATA preview of the sheet instead.
+      parts.push(
+        el('p', { className: 'td-note', text: TEST_EVENT_PREVIEW_WORDS }),
+        button(busy === 'previewing' ? 'Opening…' : 'Preview the results sheet', handlePreview, {
+          primary: true,
+          key: 'preview',
+        }),
+        el('span', { className: 'sr-only', text: ' (opens in a new tab)' }),
+      );
+    } else if (published == null && !checkFailed) {
       parts.push(el('p', { className: 'td-note', text: 'Checking whether this is published…' }));
     } else if (checkFailed) {
       // Publishing is not offered until the state is known: a blind publish could widen or replace what is public.
@@ -195,6 +193,7 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
             primary: true,
             key: 'publish',
           }),
+          buildSheetLink(event.id),
         ]),
       );
     } else {
@@ -208,14 +207,15 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
         }),
       );
     }
-    parts.push(
-      el('p', {
-        className: 'td-note',
-        text:
-          'Phone numbers and emails are never published. Publishing also lets Seduh ID learn the competitors’ names: ' +
-          'nobody’s Seduh ID is created until the platform owner has reviewed it.',
-      }),
-    );
+    if (!event.is_test)
+      parts.push(
+        el('p', {
+          className: 'td-note',
+          text:
+            'Phone numbers and emails are never published. Publishing also lets Seduh ID learn the competitors’ names: ' +
+            'nobody’s Seduh ID is created until the platform owner has reviewed it.',
+        }),
+      );
     body.replaceChildren(...parts);
     if (focusKey) body.querySelector(`[data-focus-key="${focusKey}"]`)?.focus();
   }
@@ -263,6 +263,37 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
     render();
   }
 
+  async function handlePreview() {
+    if (busy) return;
+    pendingFocus = 'preview';
+    await openSheetPreview({
+      event,
+      loadPayload: async () => {
+        const fresh = await loadThrowdown(event.id, client);
+        const blocker = publishBlocker(fresh.bracket);
+        if (blocker) return { blocker, payload: null };
+        return {
+          blocker: null,
+          payload: buildThrowdownPayload({
+            event,
+            bracket: fresh.bracket,
+            entries: fresh.entries,
+            scope: 'full',
+          }),
+        };
+      },
+      blockerWords: BLOCKER_WORDS,
+      describeError: describePublishError,
+      say: setFeedback,
+      signal,
+      storage,
+      onBusy: (on) => {
+        busy = on ? 'previewing' : null;
+        render();
+      },
+    });
+  }
+
   // Unpublishing deletes the note with the row, so a note makes it a two-step action (nothing is asked when there is none).
   function askUnpublish() {
     if (busy) return;
@@ -298,6 +329,10 @@ export function buildPublishCard({ event, bracket, client = getSupabase(), signa
   }
 
   function check() {
+    if (event.is_test) {
+      render();
+      return Promise.resolve();
+    }
     checkFailed = false;
     published = null;
     render();
