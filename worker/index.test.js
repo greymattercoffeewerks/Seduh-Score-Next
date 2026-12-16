@@ -172,6 +172,7 @@ describe('wrangler.jsonc', () => {
       '!/id/country',
       '!/id/country/*',
       '/admin/api/*',
+      '/api/fx',
     ]);
     expect(config.assets.not_found_handling).toBeUndefined();
   });
