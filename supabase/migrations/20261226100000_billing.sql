@@ -78,7 +78,11 @@ create trigger billing_state before insert or update on public.billing_orders fo
 
 -- One grant writer. Preserve the existing eight-argument API for manual callers.
 alter table public.entitlement_grants add column is_test boolean not null default false;
-create trigger grant_test_frozen before update on public.entitlement_grants for each row execute function app.forbid_parent_change('is_test');
+create or replace trigger trg_entitlement_grants_parent_immutable
+  before update on public.entitlement_grants
+  for each row execute function app.forbid_parent_change(
+    'id', 'org_id', 'event_id', 'tier', 'valid_from', 'valid_until', 'source', 'granted_by', 'note',
+    'extends_grant_id', 'created_at', 'is_test');
 grant select(is_test) on public.entitlement_grants to authenticated;
 create or replace function app.grant_insert(
   p_org_id uuid,
@@ -556,6 +560,10 @@ grant execute on function public.billing_mail(uuid,text) to service_role;
 -- drop function public.public_billing_prices();
 -- drop function app.grant_insert(uuid,text,uuid,integer,timestamptz,text,text,boolean,timestamptz,boolean);
 -- drop function app.billing_transition();
--- drop trigger grant_test_frozen on public.entitlement_grants;
+-- create or replace trigger trg_entitlement_grants_parent_immutable
+--   before update on public.entitlement_grants
+--   for each row execute function app.forbid_parent_change(
+--     'id', 'org_id', 'event_id', 'tier', 'valid_from', 'valid_until', 'source', 'granted_by', 'note',
+--     'extends_grant_id', 'created_at');
 -- alter table public.entitlement_grants drop column is_test;
 -- drop table app.billing_prices,app.billing_config,app.billing_redeem_codes,app.billing_order_secrets,app.billing_events,app.billing_refunds,app.billing_mail,app.billing_live,app.billing_voids;

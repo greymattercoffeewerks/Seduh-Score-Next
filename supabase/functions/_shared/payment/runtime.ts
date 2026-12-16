@@ -1,28 +1,36 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { fakeAdapter } from './fake.js';
+
 const env = (name: string) => Deno.env.get(name);
 const url = env('SUPABASE_URL')!;
 const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY')!;
 const auth = { persistSession: false, autoRefreshToken: false };
-export function serve(handler: (req: Request, deps: Record<string, unknown>) => Promise<Response>) {
+
+function dependencies(req: Request, billing: string) {
+  const token = req.headers.get('Authorization') ?? '';
+  const mode = env('PAYMENT_FAKE_MODE') || 'success';
+  return {
+    billing,
+    mode,
+    adapter: fakeAdapter({ env: env('PAYMENT_ENV'), mode }),
+    scheduled: !!serviceKey && token === 'Bearer ' + serviceKey,
+    service: createClient(url, serviceKey, { auth }),
+    caller: createClient(url, env('SUPABASE_ANON_KEY')!, {
+      auth,
+      global: { headers: { Authorization: token } },
+    }),
+    resend: env('RESEND_API_KEY'),
+    fetch,
+  };
+}
+
+export function serve(
+  handler: (req: Request, deps: ReturnType<typeof dependencies>) => Promise<Response>,
+) {
   Deno.serve((req: Request) => {
-    const token = req.headers.get('Authorization') ?? '';
-    const mode = env('PAYMENT_FAKE_MODE') || 'success';
     const billing = env('BILLING_SCREEN_URL');
     if (!billing || env('PAYMENT_PROVIDER') !== 'fake' || env('PAYMENT_ENV') !== 'test')
       return new Response(null, { status: 503 });
-    return handler(req, {
-      billing,
-      mode,
-      adapter: fakeAdapter({ env: 'test', mode }),
-      scheduled: !!serviceKey && token === 'Bearer ' + serviceKey,
-      service: createClient(url, serviceKey, { auth }),
-      caller: createClient(url, env('SUPABASE_ANON_KEY')!, {
-        auth,
-        global: { headers: { Authorization: token } },
-      }),
-      resend: env('RESEND_API_KEY'),
-      fetch,
-    });
+    return handler(req, dependencies(req, billing));
   });
 }

@@ -16,7 +16,7 @@
 --     anon are all refused the same way (no oracle on other tenants); while dark every key is allowed and no cap shows.
 -- The functions are run as the owner with an explicit clock (p_at); the API surface is exercised as the real roles.
 begin;
-select plan(101);
+select plan(102);
 
 create schema t052;
 grant usage on schema t052 to anon, authenticated;
@@ -240,6 +240,7 @@ select is(t052.refusal($$ update entitlement_grants set valid_from = t052.t(-5) 
 select is(t052.refusal($$ update entitlement_grants set source = 'payment' where id = t052.u(1001) $$), '23001|', 'source is frozen');
 select is(t052.refusal($$ update entitlement_grants set granted_by = t052.u(1) where id = t052.u(1001) $$), '23001|', 'granted_by is frozen');
 select is(t052.refusal($$ update entitlement_grants set extends_grant_id = t052.u(1002) where id = t052.u(1001) $$), '23001|', 'extends_grant_id is frozen');
+select is(t052.refusal($$ update entitlement_grants set is_test = true where id = t052.u(1001) $$), '23001|', 'is_test is frozen');
 select is(t052.refusal($$ update entitlement_grants set created_at = now() - interval '1 day' where id = t052.u(1001) $$), '23001|', 'created_at is frozen');
 select is(t052.refusal($$ update entitlement_grants set revoked_at = t052.t(4) where id = t052.u(1002) $$), 'ok', 'but revoked_at can be set');
 select is(t052.refusal($$ delete from entitlement_grants where id = t052.u(1003) $$), 'ok', 'the owner can delete (the table is not append-only; the admin functions never do)');

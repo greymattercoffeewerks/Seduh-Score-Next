@@ -7,12 +7,13 @@ insert into auth.sessions(id,user_id,aal) select user_id,user_id,'aal2' from app
 create schema t115;
 create function t115.u(n int) returns uuid language sql as $$select ('00000000-0000-0000-0000-00000000115'||n)::uuid$$;
 grant usage on schema t115 to authenticated;
-select set_config('request.jwt.claim.sub',t115.u(0)::text,true);
-select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',t115.u(0),'session_id',t115.u(0),'aal','aal2',
- 'amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',extract(epoch from now())::bigint)))::text,true);
 insert into auth.users(id,email) select t115.u(n),'billing'||n||'@example.test' from generate_series(1,2)n;
 insert into public.orgs(id,name,slug) select t115.u(n),'Billing','billing-'||n from generate_series(1,2)n;
 insert into public.org_members(org_id,user_id,role) select t115.u(n),t115.u(n),'owner' from generate_series(1,2)n;
+insert into public.events(id,org_id,format,name,event_date,is_test) values(t115.u(3),t115.u(1),'cup_taster','Test',current_date+2,true);
+select set_config('request.jwt.claim.sub',t115.u(0)::text,true);
+select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',t115.u(0),'session_id',t115.u(0),'aal','aal2',
+ 'amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',extract(epoch from now())::bigint)))::text,true);
 select ok(not has_table_privilege(r,'app.billing_order_secrets','select'),r||' cannot read indicators')
  from unnest(array['anon','authenticated','service_role'])r;
 select ok(not has_column_privilege('authenticated','public.billing_orders','provider_ref','select'),'no provider reference');
@@ -58,7 +59,6 @@ select is((select count(*)::int from public.entitlement_grants where org_id=t115
 select public.billing_apply_event(t115.buy(1,'annual'),'paid',1,'BND');
 select public.billing_apply_event(t115.buy(1,'annual'),'paid',50000,'USD');
 select is((select count(*)::int from public.billing_orders where org_id=t115.u(1) and status='disputed' and grant_id is null),2,'both mismatches disputed');
-insert into public.events(id,org_id,format,name,event_date,is_test) values(t115.u(3),t115.u(1),'cup_taster','Test',current_date+2,true);
 select set_config('test.order',t115.buy(1,'per_event')::text,true);
 select public.billing_apply_event(t115.oid(),'paid',2500,'BND');
 select is((select valid_until-valid_from from public.entitlement_grants where event_id=t115.u(3)),interval '5 days','event window');
@@ -82,5 +82,10 @@ select set_config('test.order',t115.buy(1,'per_event')::text,true);
 select public.billing_apply_event(t115.oid(),'paid',2500,'BND');
 select throws_ok($$select public.admin_billing_refund(t115.oid(),true,null,null,null,null)$$,'P0001','Override reason required','started event blocks void');
 select is((select count(*)::int from app.billing_voids where order_id=t115.oid()),0,'refusal leaves no pending void');
+select set_config('test.founding',public.admin_billing_code(null,null)->>'code',true);
+select public.billing_apply_event(t115.buy(1,'annual_founding',current_setting('test.founding')),'failed',null,null);
+select public.billing_apply_event(t115.buy(2,'annual_founding',current_setting('test.founding')),'cancelled',null,null);
+select ok((select reserved_order is null and used_at is null from app.billing_redeem_codes
+ where digest=sha256(convert_to(current_setting('test.founding'),'UTF8'))),'failure and cancellation release a founding code');
 select * from finish();
 rollback;
