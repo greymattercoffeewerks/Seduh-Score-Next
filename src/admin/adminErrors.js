@@ -42,6 +42,7 @@ export const ADMIN_ERROR_COPY = Object.freeze({
     'This event has no date, so a five-day plan cannot be placed around it. Set its date first.',
   grant_exists: 'That event already has a plan that is still running.',
   reason_required: 'Give a reason. It is logged.',
+  seduh_number_unknown: 'No Seduh ID has that number.',
   reason_too_long: 'The reason is too long (500 characters at most).',
   grant_not_found: 'That plan no longer exists.',
   grant_revoked: 'That plan was revoked, so it cannot be extended.',
@@ -90,6 +91,8 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   person_not_found: 'That link is no longer there. Refresh the page.',
   not_linked: 'That person is not linked to a Seduh ID any more.',
   dispute_not_found: 'That dispute no longer exists. Refresh the list.',
+  dispute_link_open:
+    'This person is still linked to someone entered in that event. Open them, unlink that organisation, then decide again.',
   dispute_closed: 'That dispute was already decided. Refresh the list.',
   outcome_invalid: 'Choose one of the two decisions.',
   kind_invalid: 'Choose the kind of request.',

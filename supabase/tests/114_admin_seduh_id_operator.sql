@@ -3,7 +3,7 @@
 -- in an OPEN ITEM are ever named or writable; no answer carries a phone or an event name; each write is refused with its
 -- hint and writes nothing, or changes the data and writes exactly one audit row with pinned keys.
 begin;
-select plan(44);
+select plan(46);
 
 create schema t114;
 grant usage on schema t114 to anon, authenticated, service_role;
@@ -163,7 +163,7 @@ select is(t114.run_as('admin_ok', format('select public.admin_identity_merge(%L,
 select is(t114.run_as('admin_ok', format('select public.admin_identity_unlink(%L, ''other'')', t114.u(203))), '22023|person_not_found', 'no unlink outside the open items');
 select is(t114.run_as('admin_ok', 'select public.admin_dispute_decide(0, ''stands'', ''x'')'), '22023|dispute_not_found', 'unknown dispute');
 select is(t114.run_as('admin_ok', 'select public.admin_dispute_decide(0, ''maybe'', ''x'')'), '22023|outcome_invalid', 'unknown outcome');
-select is(t114.run_as('admin_ok', 'select public.admin_privacy_request_record(''erasure'', -5, current_date - 1, null)'), '22023|identity_not_found', 'unknown number');
+select is(t114.run_as('admin_ok', 'select public.admin_privacy_request_record(''erasure'', -5, current_date - 1, null)'), '22023|seduh_number_unknown', 'unknown number');
 select is(t114.run_as('admin_ok', 'select public.admin_privacy_request_record(''erasure'', 1, current_date + 3, null)'), '22023|received_in_future', 'no future date');
 select is((select count(*)::int from app.admin_audit_log where id > (select mid from t114.base)), 0, 'no refusal wrote an audit row');
 
@@ -185,6 +185,17 @@ select is(t114.run_as('admin_ok', format('select public.admin_privacy_request_st
   'P0001|reason_required', 'closing needs a reason');
 select is(t114.run_as('admin_ok', format('select public.admin_privacy_request_step(%s, ''acknowledge'', null)', (select request_id from req where identity_id = t114.u(104)))), 'ok', 'acknowledged');
 
+-- (fixture edits only: the person/organisation trigger refuses a writer with no membership)
+set local session_replication_role = replica;
+-- the roster entry was renamed after publishing: nothing matches the disputed result, but the link is still there
+update public.event_entries set display_name = 'Renamed Since'
+ where event_id = t114.u(30) and display_name = 'Claimed Holder Vw';
+set local session_replication_role = origin;
+select is(t114.run_as('admin_ok', format('select public.admin_dispute_decide(%s, ''link_wrong'', ''checked'')', (select dispute_id from disp where identity_id = t114.u(104)))), 'P0001|dispute_link_open', 'link_wrong is not recorded while the link remains');
+set local session_replication_role = replica;
+update public.event_entries set display_name = 'Claimed Holder Vw'
+ where event_id = t114.u(30) and display_name = 'Renamed Since';
+set local session_replication_role = origin;
 select is(t114.run_as('admin_ok', format('select public.admin_dispute_decide(%s, ''link_wrong'', ''checked'')', (select dispute_id from disp where identity_id = t114.u(104)))), 'ok', 'the dispute is decided');
 select is((select global_person_id from people where id = t114.u(204)), null, 'link_wrong unlinked the roster person');
 select is((select count(*)::int from app.person_link_blocks where person_id = t114.u(204)), 1, 'durably');
@@ -200,6 +211,8 @@ select is(
 select lives_ok(format('select app.seduh_identity_opt_out(%L)', t114.u(101)), 'the opt-out helper runs for owner SQL');
 select is((select count(*)::int from app.seduh_identities where id in (t114.u(101), t114.u(102)) and display_name is null and phone_e164 is not null), 2,
   'the name is blanked on the identity and its tombstone');
+
+select throws_ok('select app.seduh_identity_opt_out(gen_random_uuid())', '22023', 'no such identity', 'an opt-out of an unknown id is not a silent success');
 
 select * from finish();
 rollback;

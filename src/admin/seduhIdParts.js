@@ -1,6 +1,7 @@
-// The small pieces the Seduh ID operator screens share: pills, a panel with its head, a labelled control, the
+// The small pieces the Seduh ID operator screens share: status marks, a panel with its head, a labelled control, the
 // "how a person connects" drawing, and the one way a change is sent. Text only (`el()`), never innerHTML.
 import { el, setBusyDisabled } from '../core/dom.js';
+import { statusMark } from '../core/vocabulary.js';
 import { describeAdminError } from './adminErrors.js';
 import { isGateRefusal } from './gate.js';
 import { ask } from './panelRequest.js';
@@ -8,8 +9,9 @@ import { ask } from './panelRequest.js';
 export const MAYBE_DONE =
   'No answer came back, so it may or may not have gone through. Refresh before trying again.';
 
-export const pill = (text, tone = 'mute') =>
-  el('span', { className: 'adm-pill', text, attrs: { 'data-tone': tone } });
+// A state is the shared mark (a shape and words, never colour alone): core/vocabulary.js.
+const MARKS = { ok: 'done', warn: 'attention', mute: 'queued' };
+export const mark = (text, tone = 'mute') => statusMark(MARKS[tone], text, { light: true });
 
 export function panel(title, meta, children, { id }) {
   const heading = el('h2', { text: title, attrs: { id, tabindex: '-1' } });
@@ -45,26 +47,40 @@ export function button(text, onPress, { primary = false, name } = {}) {
     text,
     attrs: { type: 'button', ...(name ? { 'aria-label': name } : {}) },
   });
-  node.addEventListener('click', () => onPress(node));
+  // aria-disabled is advisory (core/dom.js): a press on a busy or switched-off button does nothing
+  node.addEventListener('click', () => {
+    if (node.getAttribute('aria-disabled') !== 'true') onPress(node);
+  });
   return node;
 }
 
-// One change at a time for a whole screen. Resolves 'ok', 'gate' (the console is checking access again), 'busy' or
-// 'failed' (already said). An error with no hint may have been carried out: it is never reported as "nothing changed",
-// and the button stays off until the screen is read again.
+export const STILL_WORKING = 'Wait for the change in progress to finish, then try again.';
+
+// One change at a time for a whole screen, the re-read after it included (`after`). Resolves 'ok', 'gate' (the console
+// is checking access again), 'busy' or 'failed' (both already said). An error with no hint may have been carried out: it
+// is never reported as "nothing changed", and the button stays off until the screen is read again.
 export function createWriter(ctx, say) {
   let busy = false;
-  return async function write(node, name, args) {
-    if (busy) return 'busy';
+  return async function write(node, name, args, after) {
+    if (busy) {
+      say(STILL_WORKING, 'error');
+      return 'busy';
+    }
     busy = true;
     setBusyDisabled(node, true);
-    const answer = await ask(ctx, name, args);
-    busy = false;
-    if (!answer.error) return 'ok';
-    if (isGateRefusal(answer.error)) return 'gate';
-    if (answer.error.hint) setBusyDisabled(node, false);
-    say(answer.error.hint ? describeAdminError(answer.error) : MAYBE_DONE, 'error');
-    return 'failed';
+    try {
+      const answer = await ask(ctx, name, args);
+      if (!answer.error) {
+        await after?.();
+        return 'ok';
+      }
+      if (isGateRefusal(answer.error)) return 'gate';
+      if (answer.error.hint) setBusyDisabled(node, false);
+      say(answer.error.hint ? describeAdminError(answer.error) : MAYBE_DONE, 'error');
+      return 'failed';
+    } finally {
+      busy = false;
+    }
   };
 }
 

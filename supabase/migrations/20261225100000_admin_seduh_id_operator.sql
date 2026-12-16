@@ -101,6 +101,7 @@ as $$
            lower(regexp_replace(btrim(i.display_name), '\s+', ' ', 'g')) as nm,
            coalesce(i.country_code, upper(nullif(btrim(i.country), ''))) as country,
            exists (select 1 from app.seduh_accounts a where a.identity_id = i.id and a.closed_at is null) as claimed,
+           exists (select 1 from app.seduh_accounts a where a.identity_id = i.id) as has_account,
            (select array_agg(distinct lower(btrim(en.cafe)))
               from public.people p join public.event_entries en on en.person_id = p.id
              where p.global_person_id = i.id and nullif(btrim(en.cafe), '') is not null) as cafes
@@ -110,18 +111,19 @@ as $$
   pairs as (
     select x.id as x_id, y.id as y_id, x.created_at as x_at, y.created_at as y_at, x.claimed as x_claimed,
            y.claimed as y_claimed,
+           x.has_account as x_has, y.has_account as y_has,
            extensions.similarity(x.nm, y.nm) as sim, x.nm = y.nm as same_name,
            x.cafes && y.cafes as cafe_match,
            case when x.country is null or y.country is null then null else x.country = y.country end as country_match
-      from ident x join ident y on x.id < y.id
+      from ident x join ident y on x.id < y.id and (x.country = y.country or x.cafes && y.cafes)
      where not exists (select 1 from app.seduh_not_duplicate_pairs d where d.a_id = x.id and d.b_id = y.id)
   ),
   scored as (
     select p.*, least(100, round(p.sim::numeric * 60)::integer
                     + case when p.cafe_match then 20 else 0 end
                     + case when p.country_match then 10 else 0 end) as score,
-           -- x is kept when it alone is claimed, or (both or neither) when it is the older
-           case when p.x_claimed <> p.y_claimed then p.x_claimed else (p.x_at, p.x_id) <= (p.y_at, p.y_id) end as keep_x
+           -- x is kept when it alone has an account (a merged side may hold none), or else when it is the older
+           case when p.x_has <> p.y_has then p.x_has else (p.x_at, p.x_id) <= (p.y_at, p.y_id) end as keep_x
       from pairs p
   )
   select case when s.keep_x then s.x_id else s.y_id end,
@@ -144,14 +146,15 @@ stable
 security definer
 set search_path = ''
 as $$
-  select kept_id from app.seduh_candidate_pairs()
+  with pairs as materialized (select kept_id, merged_id from app.seduh_candidate_pairs())
+  select kept_id from pairs
   union
-  select merged_id from app.seduh_candidate_pairs()
+  select merged_id from pairs
   union
   select r.identity_id from app.seduh_privacy_requests r where r.completed_at is null and r.closed_at is null
   union
   select a.identity_id from app.seduh_result_disputes d join app.seduh_accounts a on a.id = d.account_id
-   where d.status = 'pending'
+   where d.status = 'pending' and a.closed_at is null
 $$;
 revoke all on function app.seduh_open_identities() from public, anon, authenticated, service_role;
 
@@ -286,8 +289,12 @@ security definer
 set search_path = ''
 as $$
 begin
+  if not exists (select 1 from app.seduh_identities i where i.id = p_id) then
+    raise exception 'no such identity' using errcode = '22023', hint = 'identity_not_found';
+  end if;
   update app.seduh_identities set status = 'opted_out', display_name = null
    where id = p_id and status in ('active', 'opted_out');
+  update app.seduh_identities set display_name = null where id = p_id and status = 'merged';
   update app.seduh_claim_links set revoked_at = now() where identity_id = p_id and used_at is null and revoked_at is null;
   with recursive t as (
     select i.id from app.seduh_identities i where i.merged_into = p_id
@@ -313,12 +320,14 @@ as $$
 begin
   perform app.require_platform_admin();
   return query
-  select (select count(*)::integer from app.seduh_candidate_pairs()),
-         (select count(*)::integer from app.seduh_candidate_pairs() c where c.score >= 90),
+  with pairs as materialized (select p.score from app.seduh_candidate_pairs() p)
+  select (select count(*)::integer from pairs),
+         (select count(*)::integer from pairs c where c.score >= 90),
          (select count(*)::integer from app.seduh_privacy_requests r where r.completed_at is null and r.closed_at is null),
          (select min(r.received_on + 30 - (now() at time zone 'Asia/Brunei')::date)::integer
             from app.seduh_privacy_requests r where r.completed_at is null and r.closed_at is null),
-         (select count(*)::integer from app.seduh_result_disputes d where d.status = 'pending'),
+         (select count(*)::integer from app.seduh_result_disputes d join app.seduh_accounts a on a.id = d.account_id
+           where d.status = 'pending' and a.closed_at is null),
          -- identities linked from people in two or more organisations (a count; nobody is named)
          (select count(*)::integer from (select p.global_person_id from public.people p
             where p.global_person_id is not null group by p.global_person_id having count(distinct p.org_id) > 1) m);
@@ -418,7 +427,7 @@ begin
     join app.seduh_identities i on i.id = a.identity_id
     join public.events e on e.id = d.event_id
     join public.orgs o on o.id = e.org_id
-   where d.status = 'pending'
+   where d.status = 'pending' and a.closed_at is null
    order by d.created_at, d.id
    limit 100;
 end;
@@ -562,6 +571,15 @@ begin
     loop
       perform app.seduh_person_unlink(v_person);
     end loop;
+    -- the result may no longer match the roster (renamed since publishing): refuse while the identity is still linked
+    -- to someone entered in that event, so the person is unlinked first (the person page does it)
+    if exists (select 1 from app.seduh_accounts a
+                 join public.people pe on pe.global_person_id = a.identity_id
+                 join public.event_entries en on en.person_id = pe.id and en.event_id = d.event_id
+                where a.id = d.account_id) then
+      raise exception 'admin_dispute_decide: the link is still there'
+        using errcode = 'P0001', hint = 'dispute_link_open';
+    end if;
   end if;
   perform app.seduh_dispute_resolve(p_id, p_outcome, v_note);
   -- the note goes to the person's claim audit (above), never into the admin log
@@ -594,7 +612,7 @@ begin
   select a.identity_id into v_identity from app.seduh_accounts a where a.founding_number = p_number;
   if v_identity is null then
     raise exception 'admin_privacy_request_record: no such Seduh number'
-      using errcode = '22023', hint = 'identity_not_found';
+      using errcode = '22023', hint = 'seduh_number_unknown';
   end if;
   insert into app.seduh_privacy_requests (identity_id, kind, received_on, note, created_by)
   values (v_identity, p_kind, p_received, v_note, auth.uid())
@@ -638,6 +656,8 @@ begin
   else
     if r.kind in ('erasure', 'objection') then
       -- a claimed person also has a login, entries and perhaps a photo: that is undone by owner SQL first
+      -- (the identity is locked first, as a claim does, so one cannot slip in between)
+      perform 1 from app.seduh_identities i where i.id = r.identity_id for update;
       if exists (select 1 from app.seduh_accounts a where a.identity_id = r.identity_id and a.closed_at is null) then
         raise exception 'admin_privacy_request_step: the account is still open'
           using errcode = 'P0001', hint = 'identity_account_open';

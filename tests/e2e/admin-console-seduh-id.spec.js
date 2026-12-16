@@ -16,10 +16,13 @@ test.describe('the Seduh ID screen (real page, real local Supabase)', () => {
   // a number that no other spec uses: +673 9 then seven digits derived from the clock
   const PHONE = `+6739${String(Date.now()).slice(-7)}`;
   let admin;
+  // a second login: an authenticator is enrolled once, so each test signs in with its own
+  let second;
 
   test.beforeAll(async () => {
     test.setTimeout(90000);
     admin = await createPlatformAdmin('seduh-id-admin');
+    second = await createPlatformAdmin('seduh-id-items');
   });
 
   const TWIN = `Twin Candidate ${uniq}`;
@@ -36,6 +39,7 @@ test.describe('the Seduh ID screen (real page, real local Supabase)', () => {
     sqlAsOwner(`delete from app.seduh_identities where ${twins}`);
     sqlAsOwner(`delete from app.seduh_identities where phone_e164 = '${PHONE}'`);
     if (admin) removePlatformAdmin(admin);
+    if (second) removePlatformAdmin(second);
   });
 
   test('the numbers are drawn at 360px, Refresh picks up a new identity, and no phone, and no name of an unqueued identity, is ever on the page', async ({
@@ -94,7 +98,7 @@ test.describe('the Seduh ID screen (real page, real local Supabase)', () => {
     page.on('response', (response) => {
       if (response.url().includes('/rest/v1/rpc/admin_')) responses.push(response.text());
     });
-    await signIn(page, admin);
+    await signIn(page, second);
     await enrol(page);
     await page.setViewportSize({ width: 360, height: 800 });
     await openRail(page);

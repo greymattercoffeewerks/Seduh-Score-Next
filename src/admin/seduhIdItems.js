@@ -9,7 +9,7 @@ import { isGateRefusal, SLOW_MESSAGE } from './gate.js';
 import { formatDateTime } from './format.js';
 import { ask } from './panelRequest.js';
 import { feedbackRegion, setFeedback } from './screenParts.js';
-import { button, connections, createWriter, field, panel, pill, select } from './seduhIdParts.js';
+import { button, connections, createWriter, field, mark, panel, select } from './seduhIdParts.js';
 import {
   KINDS,
   REASONS,
@@ -81,10 +81,10 @@ function figures(queue, counts) {
   ]);
 }
 
-const mark = (name, match) =>
+const matchMark = (name, match) =>
   match === null
-    ? pill(`${name} · not held`)
-    : pill(`${name} ${match ? '✓' : '✗'}`, match ? 'ok' : 'mute');
+    ? mark(`${name} not held`)
+    : mark(`${name} ${match ? 'matches' : 'differs'}`, match ? 'ok' : 'mute');
 
 const personHref = (id) => `#/seduh-id/person/${id}`;
 
@@ -107,15 +107,15 @@ function side(person) {
   ]);
 }
 
-export function profilePill(person) {
-  if (person.requestDaysLeft !== null) return pill(`Request · ${person.requestDaysLeft} d`, 'gold');
-  if (person.profile === 'opted_out') return pill('Opted out');
-  if (person.profile === 'public') return pill('Public', 'ok');
-  if (person.profile === 'hidden') return pill('Hidden');
-  return pill('Unclaimed');
+export function profileMark(person) {
+  if (person.requestDaysLeft !== null) return mark(`Request, ${person.requestDaysLeft} d`, 'warn');
+  if (person.profile === 'opted_out') return mark('Opted out');
+  if (person.profile === 'public') return mark('Public', 'ok');
+  if (person.profile === 'hidden') return mark('Hidden');
+  return mark('Unclaimed');
 }
 
-export function mountOpenItems(ctx) {
+export function mountOpenItems(ctx, reload) {
   let disposed = false;
   let skipped = 0;
   let data = null;
@@ -128,11 +128,17 @@ export function mountOpenItems(ctx) {
   const focusHeading = (id) => (element.querySelector(`#${id}`) ?? feedback).focus();
 
   async function change(node, name, args, done, headingId) {
-    if ((await write(node, name, args)) !== 'ok' || disposed) return;
-    if ((await load()) !== 'ok') return;
-    setFeedback(feedback, done, 'success', { focus: false });
-    // the control that had focus is gone: keep keyboard focus at the section it was in
-    focusHeading(headingId);
+    await write(node, name, args, async () => {
+      if (disposed) return;
+      if ((await reload()) !== 'ok') {
+        if (!disposed)
+          setFeedback(feedback, `${done} The screen could not be read again.`, 'success');
+        return;
+      }
+      setFeedback(feedback, done, 'success', { focus: false });
+      // the control that had focus is gone: keep keyboard focus at the section it was in
+      focusHeading(headingId);
+    });
   }
 
   function candidatePanels() {
@@ -181,11 +187,9 @@ export function mountOpenItems(ctx) {
       );
     }
     const name =
-      c.nameMatch === 'same'
-        ? pill('Name ✓', 'ok')
-        : c.nameMatch === 'similar'
-          ? pill('Name ≈', 'ok')
-          : pill('Name ✗');
+      c.nameMatch === 'different'
+        ? mark('Different name')
+        : mark(c.nameMatch === 'same' ? 'Same name' : 'Similar name', 'ok');
     const body = [
       el('div', { className: 'adm-merge' }, [
         side(c.kept),
@@ -197,8 +201,8 @@ export function mountOpenItems(ctx) {
       ]),
       el('p', { className: 'adm-pills' }, [
         name,
-        mark('Cafe', c.cafeMatch),
-        mark('Country', c.countryMatch),
+        matchMark('Cafe', c.cafeMatch),
+        matchMark('Country', c.countryMatch),
       ]),
     ];
     if (c.bothClaimed) {
@@ -252,7 +256,7 @@ export function mountOpenItems(ctx) {
         el('td', { text: personName(person) }),
         el('td', { text: person.organisations.join(' · ') }),
         el('td', { text: String(person.entries) }),
-        el('td', {}, [profilePill(person)]),
+        el('td', {}, [profileMark(person)]),
         el('td', { text: person.since ?? '' }),
       ]);
     const body =
@@ -381,9 +385,9 @@ export function mountOpenItems(ctx) {
       el('span', { className: 'adm-muted', text: `${kind} · received ${r.receivedOn}` }),
       el('p', { className: 'adm-pills' }, [
         r.acknowledged
-          ? pill('Acknowledged', 'ok')
-          : pill(`Acknowledge: ${daysLeft(r.ackDaysLeft)}`, r.ackDaysLeft < 3 ? 'warn' : 'mute'),
-        pill(`Complete: ${daysLeft(r.daysLeft)}`, r.daysLeft < 7 ? 'warn' : 'gold'),
+          ? mark('Acknowledged', 'ok')
+          : mark(`Acknowledge: ${daysLeft(r.ackDaysLeft)}`, r.ackDaysLeft < 3 ? 'warn' : 'mute'),
+        mark(`Complete: ${daysLeft(r.daysLeft)}`, r.daysLeft < 7 ? 'warn' : 'mute'),
       ]),
       ...(r.note ? [el('span', { text: r.note })] : []),
       field('Reason, if closing without action', reason, `adm-request-reason-${r.id}`),
@@ -470,10 +474,9 @@ export function mountOpenItems(ctx) {
     return null;
   }
 
-  // `numbers` is the counts row the screen read: two of the headline figures come from it. A change made here reads
-  // again without it.
+  // `numbers` is the counts row the screen read: two of the headline figures come from it.
   async function load(numbers) {
-    if (numbers !== undefined) counts = numbers;
+    counts = numbers;
     const answers = await Promise.all(READS.map(([name]) => ask(ctx, name, {})));
     if (disposed) return null;
     if (answers.some((answer) => answer.error && isGateRefusal(answer.error))) return 'gate';

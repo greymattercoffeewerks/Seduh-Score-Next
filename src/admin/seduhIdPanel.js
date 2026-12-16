@@ -167,7 +167,7 @@ function mountMain(host, ctx) {
     attrs: { role: 'status', 'aria-live': 'polite' },
   });
   const content = el('div', { className: 'adm-panel-body' });
-  const items = mountOpenItems(ctx);
+  const items = mountOpenItems(ctx, () => load());
   const queue = mountFeedQueue(ctx);
   const footer = el('div', { className: 'adm-panel-body' });
   const refresh = el('button', {
@@ -220,7 +220,7 @@ function mountMain(host, ctx) {
   }
 
   async function load() {
-    if (loading) return;
+    if (loading) return 'busy';
     loading = true;
     setFeedback(feedback, '');
     setBusyDisabled(refresh, true);
@@ -230,27 +230,34 @@ function mountMain(host, ctx) {
       askAdmin(ctx, 'admin_seduh_id_counts', {}),
       queue.load(),
     ]);
-    if (disposed) return;
+    if (disposed) return 'gone';
     if (queueOutcome === 'gate') {
       loading = false;
-      return stepAside();
+      stepAside();
+      return 'gate';
     }
     const counts = answer.error ? null : readCounts(answer.data);
     // the open items are read only once the counts are good: nothing is left beside a failure
     const itemsOutcome = counts === null ? items.clear() : await items.load(counts);
-    if (disposed) return;
+    if (disposed) return 'gone';
     loading = false;
-    if (itemsOutcome === 'gate') return stepAside();
+    if (itemsOutcome === 'gate') {
+      stepAside();
+      return 'gate';
+    }
     footer.replaceChildren();
     setBusyDisabled(refresh, false);
     if (answer.error) {
-      if (isGateRefusal(answer.error)) return stepAside();
+      if (isGateRefusal(answer.error)) {
+        stepAside();
+        return 'gate';
+      }
       showFailure(messageFor(answer.error));
-      return;
+      return 'failed';
     }
     if (counts === null) {
       showFailure(READ_FAILED);
-      return;
+      return 'failed';
     }
     content.replaceChildren(...countGroups(counts));
     footer.replaceChildren(
@@ -261,6 +268,7 @@ function mountMain(host, ctx) {
     // After a Refresh or Retry press the control the person used is gone, so focus goes to Refresh; a first load leaves focus on the heading.
     if (asked && mayTakeFocus()) refresh.focus();
     asked = false;
+    return itemsOutcome === 'ok' ? 'ok' : 'failed';
   }
 
   load();

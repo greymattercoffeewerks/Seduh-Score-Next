@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { mountSeduhIdPanel, personRoute } from './seduhIdPanel.js';
 import { ITEMS_READ_FAILED } from './seduhIdItems.js';
 import { readPersonPage, readQueueCounts, label } from './seduhIdData.js';
-import { MAYBE_DONE } from './seduhIdParts.js';
+import { MAYBE_DONE, STILL_WORKING } from './seduhIdParts.js';
 import { ADMIN_ERROR_COPY } from './adminErrors.js';
 import { COUNT_KEYS } from './seduhIdPanel.js';
 import { flush } from './consoleHarness.js';
@@ -172,7 +172,7 @@ describe('Seduh ID open items', () => {
   });
 
   it('a change with no answer is never reported as unchanged, and its button stays off', async () => {
-    mount({
+    const callAdmin = mount({
       admin_identity_not_duplicate: () => ({ data: null, error: { timedOut: true } }),
     });
     await flush();
@@ -180,6 +180,20 @@ describe('Seduh ID open items', () => {
     await flush();
     expect(host.textContent).toContain(MAYBE_DONE);
     expect(button('Different people').getAttribute('aria-disabled')).toBe('true');
+    // pressing the switched-off button again sends nothing
+    button('Different people').click();
+    await flush();
+    expect(calls(callAdmin, 'admin_identity_not_duplicate')).toHaveLength(1);
+  });
+
+  it('a second change while one is in flight is told to wait, not dropped', async () => {
+    const callAdmin = mount({ admin_identity_not_duplicate: () => new Promise(() => {}) });
+    await flush();
+    button('Different people').click();
+    button('Mark acknowledged, #0042 Ana Tan').click();
+    await flush();
+    expect(host.textContent).toContain(STILL_WORKING);
+    expect(calls(callAdmin, 'admin_privacy_request_step')).toHaveLength(0);
   });
 
   it('a refusal is said in the words for its hint', async () => {

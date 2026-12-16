@@ -9,7 +9,7 @@ import { ask } from './panelRequest.js';
 import { pageHead } from './pageHead.js';
 import { feedbackRegion, setFeedback } from './screenParts.js';
 import { button, connections, createWriter, field, panel, select } from './seduhIdParts.js';
-import { profilePill } from './seduhIdItems.js';
+import { profileMark } from './seduhIdItems.js';
 import {
   REASONS,
   label,
@@ -32,7 +32,8 @@ export function mountSeduhIdPerson(host, ctx, id) {
   });
   const feedback = feedbackRegion();
   const content = el('div', { className: 'adm-panel-body' });
-  host.replaceChildren(back, pageHead('Seduh ID', title), feedback, content);
+  const again = button('Refresh', () => load());
+  host.replaceChildren(back, pageHead('Seduh ID', title, [again]), feedback, content);
   const say = (message, tone) => setFeedback(feedback, message, tone);
   const write = createWriter(ctx, say);
 
@@ -48,14 +49,16 @@ export function mountSeduhIdPerson(host, ctx, id) {
       });
       if (!sure || disposed) return;
       const args = { p_person: link.personId, p_reason: reason.value };
-      if ((await write(node, 'admin_identity_unlink', args)) !== 'ok' || disposed) return;
-      // without its last open item the person can no longer be opened: the list is the place to land
-      const outcome = await load();
-      if (outcome === 'gone') window.location.hash = '#/seduh-id';
-      else if (outcome === 'ok') {
-        setFeedback(feedback, 'Unlinked.', 'success', { focus: false });
-        title.focus();
-      }
+      await write(node, 'admin_identity_unlink', args, async () => {
+        if (disposed) return;
+        // without its last open item the person can no longer be opened: the list is the place to land
+        const outcome = await load();
+        if (outcome === 'gone') window.location.hash = '#/seduh-id';
+        else if (outcome === 'ok') {
+          setFeedback(feedback, 'Unlinked.', 'success', { focus: false });
+          title.focus();
+        }
+      });
     };
     return el('li', { className: 'adm-item' }, [
       el('strong', { text: link.orgName }),
@@ -90,7 +93,7 @@ export function mountSeduhIdPerson(host, ctx, id) {
       el('dl', { className: 'adm-facts' }, [
         fact('Seduh ID', label(person)),
         fact('Status', person.status ?? ''),
-        fact('Profile', profilePill(person)),
+        fact('Profile', profileMark(person)),
         fact('Country', person.country ?? 'Not held'),
         fact('First recorded', person.since ?? 'Unknown'),
         fact('Entries', String(person.entries)),
@@ -128,6 +131,7 @@ export function mountSeduhIdPerson(host, ctx, id) {
       say(PERSON_READ_FAILED, 'error');
       return 'failed';
     }
+    say('');
     draw(person);
     return 'ok';
   }

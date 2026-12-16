@@ -1275,23 +1275,14 @@
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
-.adm-kpi-value[data-tone='warn'],
-.adm-pill[data-tone='warn'] {
+.adm-kpi-value[data-tone='warn'] {
   color: var(--clr-warning-500);
 }
-.adm-kpi-value[data-tone='gold'],
-.adm-pill[data-tone='gold'] {
+.adm-kpi-value[data-tone='gold'] {
   color: var(--color-gold);
 }
-.adm-pill[data-tone='ok'] {
-  color: var(--color-success);
-}
-:root[data-surface='stage'] .adm-kpi-value[data-tone='warn'],
-:root[data-surface='stage'] .adm-pill[data-tone='warn'] {
+:root[data-surface='stage'] .adm-kpi-value[data-tone='warn'] {
   color: var(--clr-warning-300);
-}
-:root[data-surface='stage'] .adm-pill[data-tone='ok'] {
-  color: var(--clr-success-300);
 }
 
 .adm-card-panel {
@@ -1358,6 +1349,9 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--text-sm);
 }
+.adm-row-link {
+  white-space: nowrap;
+}
 .adm-side .adm-sid,
 .adm-row-link,
 .adm-item > a {
@@ -1372,17 +1366,6 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.adm-pill {
-  display: inline-block;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-hairline) solid currentColor;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
-}
-
 .adm-notice {
   padding: var(--space-3);
   border-left: 3px solid var(--color-accent);
