@@ -288,4 +288,16 @@ describe('the shell', () => {
       expect(closed.classList.contains('adm-rail-open')).toBe(true);
     });
   });
+  it.each([
+    [0, 'Requests', null],
+    [3, 'Requests 3', '3'],
+  ])('with %i waiting requests the link reads "%s"', async (count, label, badge) => {
+    window.location.hash = '#/orgs';
+    const callAdmin = vi.fn(async () => ({ data: count, error: null }));
+    open([panel('orgs'), { ...panel('requests'), label: 'Requests' }], { ctx: { callAdmin } });
+    await flush();
+    const link = root.querySelector('[data-route="requests"]');
+    expect(link.textContent).toBe(label);
+    expect(link.querySelector('.adm-nav-count')?.textContent ?? null).toBe(badge);
+  });
 });

@@ -63,6 +63,7 @@ test.describe('the Seduh ID screen (real page, real local Supabase)', () => {
     const people = page
       .locator('.adm-fact', { hasText: 'People in all organisations' })
       .locator('dd');
+    await page.getByText('All counts', { exact: true }).click();
     await expect(people).toBeVisible();
     // a fresh stack can hold no identity (the empty state) or some; either way the people group is drawn
     const before = (await total.count()) ? Number(await total.innerText()) : 0;
@@ -71,9 +72,9 @@ test.describe('the Seduh ID screen (real page, real local Supabase)', () => {
     sqlAsOwner(
       `insert into app.seduh_identities (phone_e164, display_name, source) values ('${PHONE}', '${NAME}', 'archive')`,
     );
-    await page.getByRole('button', { name: 'Refresh numbers' }).click();
+    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
     await expect(total).toHaveText(String(before + 1));
-    await expect(page.getByRole('button', { name: 'Refresh numbers' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeFocused();
     await expectFitsAndTappable(page);
 
     const body = await page.locator('body').innerText();

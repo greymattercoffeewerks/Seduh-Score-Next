@@ -12,6 +12,8 @@ import { ADMIN_ERROR_COPY, GENERIC_ERROR } from './adminErrors.js';
 import { SLOW_MESSAGE } from './gate.js';
 import { flush } from './consoleHarness.js';
 
+vi.mock('../core/feedback.js', () => ({ confirmDialog: vi.fn(async () => true) }));
+
 const COUNTS = Object.freeze({
   identities_total: 17,
   identities_active: 15,
@@ -23,7 +25,7 @@ const COUNTS = Object.freeze({
   people_total: 40,
   people_linked: 31,
   people_blocked: 3,
-  feed_queued: 5,
+  feed_queued: 0,
   feed_processed: 7,
   feed_rejected: 1,
   feed_undone: 2,
@@ -119,7 +121,7 @@ describe('the Seduh ID panel', () => {
     expect(value('Linked to an identity')).toBe('31');
     expect(value('Not linked')).toBe('9');
     expect(value('Blocked from linking by the owner')).toBe('3');
-    expect(value('Waiting for the owner to review')).toBe('5');
+    expect(value('Waiting for the owner to review')).toBe('0');
     expect(value('Reviewed and run')).toBe('7');
     expect(value('Declined by the owner')).toBe('1');
     expect(value('Undone after a run')).toBe('2');
@@ -128,18 +130,23 @@ describe('the Seduh ID panel', () => {
 
   it('says in one line who is named, that phone numbers never show, and that changes are audited', () => {
     expect(EXPLANATION).toMatch(/only for people with an open item/i);
-    expect(EXPLANATION).toMatch(/phone numbers never/i);
-    expect(EXPLANATION).toMatch(/audit row/i);
-    expect(EXPLANATION).toMatch(/nothing with third parties/i);
+    expect(EXPLANATION).toMatch(/never a phone number/i);
+    expect(EXPLANATION).toMatch(/every change here is logged/i);
   });
 
-  it('with no open item there is no person link and nothing to press but Record request and Refresh', async () => {
+  it('with no open item it says nothing needs you, with no empty sections and no badge-like rows', async () => {
     mount(ok([COUNTS]));
     await flush();
     expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
-      'Record request',
-      'Refresh numbers',
+      'Refresh',
+      'Record a privacy request',
     ]);
+    expect(host.querySelectorAll('.adm-need')).toHaveLength(0);
+    expect(host.querySelector('#adm-requests-heading')).toBeNull();
+    expect(host.querySelector('#adm-disputes-heading')).toBeNull();
+    expect(host.querySelector('#adm-merge-heading')).toBeNull();
+    expect(text()).toContain('Nothing needs you today');
+    expect(text()).not.toContain('People with something open');
     expect(host.querySelectorAll('a')).toHaveLength(0);
   });
 
@@ -235,11 +242,11 @@ describe('the Seduh ID panel', () => {
     });
     await flush();
     expect(value('Identities in total')).toBe('17');
-    button('Refresh numbers').click();
+    button('Refresh').click();
     await flush();
     expect(countsCalls(callAdmin)).toBe(2);
     expect(value('Identities in total')).toBe('18');
-    expect(document.activeElement).toBe(button('Refresh numbers'));
+    expect(document.activeElement).toBe(button('Refresh'));
   });
 
   it('a failed refresh keeps no stale claim: the error shows with a Retry', async () => {
@@ -249,7 +256,7 @@ describe('the Seduh ID panel', () => {
       return calls === 1 ? ok([COUNTS]) : refused('boom');
     });
     await flush();
-    button('Refresh numbers').click();
+    button('Refresh').click();
     await flush();
     expect(host.querySelector('[data-tone="error"]')).not.toBeNull();
     expect(button('Retry')).toBeTruthy();
@@ -266,7 +273,7 @@ describe('the Seduh ID panel', () => {
     await flush();
     button('Retry').click();
     await flush();
-    expect(document.activeElement).toBe(button('Refresh numbers'));
+    expect(document.activeElement).toBe(button('Refresh'));
   });
 
   it('a second press while loading does not send a second request', async () => {
@@ -281,7 +288,7 @@ describe('the Seduh ID panel', () => {
     expect(countsCalls(callAdmin)).toBe(1);
     release();
     await flush();
-    const refresh = button('Refresh numbers');
+    const refresh = button('Refresh');
     refresh.click();
     // a press that reaches the handler while loading (a disabled button would swallow a real click)
     refresh.dispatchEvent(new Event('click'));
@@ -301,9 +308,10 @@ describe('the Seduh ID panel', () => {
       return new Promise((resolve) => (release = () => resolve(ok([COUNTS]))));
     });
     await flush();
-    button('Refresh numbers').click();
+    button('Refresh').click();
     await flush();
     const before = countsCalls(callAdmin);
+    button('Record a privacy request').click();
     host.querySelector('#adm-record-kind').value = 'erasure';
     host.querySelector('#adm-record-number').value = '12';
     host.querySelector('#adm-record-received').value = '2026-12-01';
@@ -316,6 +324,74 @@ describe('the Seduh ID panel', () => {
     expect(countsCalls(callAdmin)).toBe(before + 1);
     expect(text()).toContain('Request recorded.');
     expect(text()).not.toContain('could not be read again');
+  });
+
+  it('a failed refresh leaves no all-clear card, no figure and no old podium line beside the error', async () => {
+    let calls = 0;
+    mount(() => {
+      calls += 1;
+      return calls === 2 ? refused('boom') : ok([COUNTS]);
+    });
+    await flush();
+    button('Refresh').click();
+    await flush();
+    expect(text()).not.toContain('Nothing needs you');
+    expect(text()).not.toContain('7 approved');
+    expect(host.querySelector('.adm-stats')).toBeNull();
+    for (const fold of host.querySelectorAll('.adm-fold')) {
+      // the queue has its own read, so its fold stays; the counts fold does not
+      expect(fold.hidden).toBe(fold.textContent.startsWith('All counts'));
+    }
+    button('Retry').click();
+    await flush();
+    expect(text()).toContain('Nothing needs you today');
+    expect(text()).toContain('7 approved');
+  });
+
+  it('a queue that cannot be read is shown in an open fold', async () => {
+    mount(ok([COUNTS]), { queue: refused('boom') });
+    await flush();
+    const fold = host.querySelector('#adm-feed-queue-heading').closest('details');
+    expect(fold.open).toBe(true);
+    expect(fold.hidden).toBe(false);
+  });
+
+  it('rejecting a podium reads the numbers again', async () => {
+    let rows = [
+      {
+        result_id: 'r1',
+        org_name: 'Alpha',
+        event_name: 'Open',
+        podium: [],
+        console_actions: false,
+      },
+    ];
+    let reads = 0;
+    const { callAdmin } = mount(
+      () => {
+        reads += 1;
+        return ok([{ ...COUNTS, feed_queued: reads === 1 ? 1 : 0 }]);
+      },
+      { queue: () => ok(rows) },
+    );
+    await flush();
+    expect(text()).toContain('1 waiting');
+    rows = [];
+    button('Reject').click();
+    await flush();
+    expect(countsCalls(callAdmin)).toBe(2);
+    expect(text()).toContain('none waiting');
+    expect(text()).toContain('Podium rejected.');
+  });
+
+  it('leads with podiums waiting, and Review opens the queue', async () => {
+    mount(ok([{ ...COUNTS, feed_queued: 2 }]));
+    await flush();
+    expect(text()).toContain('2 things need your decision');
+    expect(text()).toContain('Published podiums: 7 approved, 2 waiting');
+    button('Review').click();
+    expect(document.activeElement.textContent).toBe('Waiting for review');
+    expect(document.activeElement.closest('details').open).toBe(true);
   });
 
   it('draws text only: a markup-looking figure is refused, and never becomes an element', async () => {
