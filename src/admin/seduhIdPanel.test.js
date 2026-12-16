@@ -29,6 +29,14 @@ const COUNTS = Object.freeze({
   feed_undone: 2,
 });
 const ok = (data) => ({ data, error: null });
+const NO_ITEMS = Object.freeze({
+  candidates: 0,
+  candidates_strong: 0,
+  requests_open: 0,
+  oldest_days_left: null,
+  disputes_pending: 0,
+  multi_org: 0,
+});
 const refused = (hint, extra = {}) => ({ data: null, error: { hint, ...extra } });
 
 let host;
@@ -36,6 +44,9 @@ let handle;
 function mount(answer, { onGateRefused = vi.fn(), queue = ok([]) } = {}) {
   const callAdmin = vi.fn(async (name, args) => {
     if (name === 'admin_seduh_feed_queue') return typeof queue === 'function' ? queue(args) : queue;
+    // the open items (seduhIdItems.test.js covers them): none here
+    if (name === 'admin_identity_queue_counts') return ok([NO_ITEMS]);
+    if (name !== 'admin_seduh_id_counts') return ok([]);
     return typeof answer === 'function' ? answer(args, name) : answer;
   });
   host = document.createElement('div');
@@ -115,20 +126,21 @@ describe('the Seduh ID panel', () => {
     expect(text()).not.toContain('Loading…');
   });
 
-  it('says in one line that the figures are counts, the queue shows names, and merges and unlinks are SQL', () => {
-    expect(EXPLANATION).toMatch(/counts only/i);
-    expect(EXPLANATION).toMatch(/never a phone number/i);
-    expect(EXPLANATION).toMatch(/merges and unlinks/i);
-    expect(EXPLANATION).toMatch(/SQL/);
+  it('says in one line who is named, that phone numbers never show, and that changes are audited', () => {
+    expect(EXPLANATION).toMatch(/only for people with an open item/i);
+    expect(EXPLANATION).toMatch(/phone numbers never/i);
+    expect(EXPLANATION).toMatch(/audit row/i);
+    expect(EXPLANATION).toMatch(/nothing with third parties/i);
   });
 
-  it('draws nothing but figures: no control other than Refresh, no input, no link', async () => {
+  it('with no open item there is no person link and nothing to press but Record request and Refresh', async () => {
     mount(ok([COUNTS]));
     await flush();
     expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Record request',
       'Refresh numbers',
     ]);
-    expect(host.querySelectorAll('input, a, textarea, select')).toHaveLength(0);
+    expect(host.querySelectorAll('a')).toHaveLength(0);
   });
 
   it('an empty directory says so instead of a wall of zeros, and still shows the people figures', async () => {
@@ -276,6 +288,34 @@ describe('the Seduh ID panel', () => {
     await flush();
     expect(countsCalls(callAdmin)).toBe(2);
     release();
+  });
+
+  it('a change made while a read is running is read again afterwards, not reported as unread', async () => {
+    let release;
+    let first = true;
+    const { callAdmin } = mount(() => {
+      if (first) {
+        first = false;
+        return ok([COUNTS]);
+      }
+      return new Promise((resolve) => (release = () => resolve(ok([COUNTS]))));
+    });
+    await flush();
+    button('Refresh numbers').click();
+    await flush();
+    const before = countsCalls(callAdmin);
+    host.querySelector('#adm-record-kind').value = 'erasure';
+    host.querySelector('#adm-record-number').value = '12';
+    host.querySelector('#adm-record-received').value = '2026-12-01';
+    button('Record request').click();
+    await flush();
+    release(); // the read that was already running
+    await flush();
+    release(); // the one queued behind it, which sees the change
+    await flush();
+    expect(countsCalls(callAdmin)).toBe(before + 1);
+    expect(text()).toContain('Request recorded.');
+    expect(text()).not.toContain('could not be read again');
   });
 
   it('draws text only: a markup-looking figure is refused, and never becomes an element', async () => {

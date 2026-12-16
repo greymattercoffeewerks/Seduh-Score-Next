@@ -311,20 +311,19 @@ innocuous name, roles other than `anon`/`authenticated`/`service_role`), and tho
 organisation's person, finds an identity for the person's phone, never creates one, returns nothing) and the owner. The guard
 trigger lets a change through only when the transaction-local flag `app.seduh_link_write` is `'on'` and the role is not an
 API role; a change of `phone` sets the link to NULL. A new function that must write the column sets the flag itself, and
-`062` fails until it is added to its "only writers" list. There is no admin function or console screen for any of the
-following (owner decision 7: counts only); each is owner SQL, in ONE transaction. Never put a phone or a name in a note.
+`062` fails until it is added to its "only writers" list. Since Admin World W7 (`20261225100000`) the console does unlink,
+merge, opt-out and dispute decisions for people with an open item (audited `admin_identity_*`, `admin_dispute_decide`,
+`admin_privacy_request_*`; `src/admin/CLAUDE.md`). What follows is for owner SQL, using the same bodies, in ONE
+transaction. Never put a phone or a name in a note.
 
-- **Unlink one organisation's person (durable).** The block lapses by itself if the person's phone changes.
-  `begin; select set_config('app.seduh_link_write','on',true); update public.people set global_person_id = null where id = '<person>'; insert into app.person_link_blocks (person_id, phone_e164) select id, phone from public.people where id = '<person>' on conflict (person_id) do update set phone_e164 = excluded.phone_e164; commit;`
-  To lift it: delete the `person_link_blocks` row.
-- **Merge identity X into Y (duplicate identities).** Check first: X is not `opted_out` (merging turns it into `merged` and loses
-  the opt-out; refuse), Y is not X, and Y does not resolve through `merged_into` back to X (no cycle). Then, in ONE transaction that starts `begin; select set_config('app.seduh_link_write','on',true);` (the flag; Y should be `active`, not a tombstone):
-  `update public.people set global_person_id = Y where global_person_id = X;` `update app.seduh_identities set status='merged', merged_into=Y where id=X;`
-  `insert into app.seduh_identity_merges (kept_id, merged_id, merged_by, reason_code) values (Y, X, '<operator user id>', '<duplicate_person|phone_changed|recycled_number|other>');`
-  The tombstone keeps its `display_name` as is. **A name is blanked only on an erasure or objection request for that person**,
-  as a separate step (`update app.seduh_identities set display_name = null where id = X;`, allowed for a tombstone and for opted_out);
-  it is never a side effect of a merge.
-- **Opt out (erasure/objection, E1).** `update app.seduh_identities set status='opted_out', display_name=null where id = '<id>';` The
+- **Unlink one organisation's person (durable).** `select app.seduh_person_unlink('<person>');` It blocks re-linking until
+  the person's phone changes. To lift it: delete the `person_link_blocks` row.
+- **Merge identity X into Y (duplicate identities).** `select app.seduh_identity_merge_apply('<Y kept>', '<X merged>', '<operator user id>', '<duplicate_person|phone_changed|recycled_number|other>');`
+  It refuses an opted-out or already merged side, a merged side holding an account or reserved number, two claimed
+  accounts and an open privacy request. The tombstone keeps its `display_name`. **A name is blanked only on an erasure or
+  objection request for that person**; it is never a side effect of a merge.
+- **Opt out (erasure/objection, E1).** `select app.seduh_identity_opt_out('<id>');` (completing an erasure or objection
+  request in the console does the same). The
   phone stays as the suppression record. The link function still links an opted-out identity (inert), on purpose, so the
   readable link cannot tell a member which phones objected.
   **Time limits (owner decision 2026-11-03, published on the Privacy page):** acknowledge within 10 days and complete within 30 days of
