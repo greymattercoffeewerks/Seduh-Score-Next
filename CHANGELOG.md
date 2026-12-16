@@ -7,9 +7,9 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Standard results pipeline: shared placing rule and card kit · no version change yet · 2026-12-15
+## Standard results pipeline: shared placing rule and card kit · 5.9.0 · 2026-12-15
 
-Status: PR open into `dev`; rides the next release (a minor). No migration, no database change.
+Status: merged into `dev` (#694), released as 5.9.0 (release PR into `main`). A minor: Throwdown and Cup Taster test events gain a sheet preview. No migration, no database change.
 
 The knockout placing rule was written twice (Throwdown and BTC `resultsPublishing.js`) and the three Public results cards repeated the same feedback region, sheet link and preview code. Both are now in `core/`: `knockoutPlacing.js` (`placeTiers`: tiers best first, a tie shares a place and leaves a gap) and `publishCardKit.js` (the live status region, the sheet link, and the TEST DATA preview of the printable sheet). Who sits in which tier stays with each format's own bracket code; the server stays the only authority on results. Published numbers are unchanged for both formats. BTC keeps its fixed places (1 to 4, quarter-final losers share 5th) even when there is no 3rd place match.
 
@@ -19,9 +19,9 @@ Reviews: `module-boundary-checker` clean (nit: `placeTiers` could reuse `positio
 
 ---
 
-## One Request access button in every header · no version change yet · 2026-12-15
+## One Request access button in every header · 5.9.0 · 2026-12-15
 
-Status: PR open into `dev`; rides the next release (a patch). No migration.
+Status: merged into `dev` (#693), released inside 5.9.0. No migration.
 
 The homepage header's button was the chamfered big-button shape in sentence case, while every other public page's header used the small shared button (3px radius, small caps). By the Hybrid rule in `tokens/base.css` the chamfer is for BIG primary buttons only (the hero and closing band), so the homepage nav (desktop and mobile menu) now uses the shared `.public-header-action` button. Computed style is identical on the homepage and the Tour at 360px and 1280px.
 
