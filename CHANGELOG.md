@@ -7,9 +7,19 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin Seduh ID page made readable, and the Requests badge · 5.10.1 · 2026-12-16
+
+Status: PR into `dev` open, not merged. No migration; presentation only.
+
+The owner found the Seduh ID page hard to read and "Requests0" broken. The page now leads with what needs a decision (most urgent first), draws only sections that have something in them, shows two summary cards in place of the wall of numbers, and keeps podiums and the full counts in folds. The Requests badge is hidden at zero and spaced otherwise.
+
+Reviews: `code-reviewer` and `ui-accessibility-reviewer` both found one Important issue, a `hidden` block still drawn after a failed refresh (the class sets `display`); fixed. Nits fixed: typed values lost on a redraw, a queue error hidden in a closed fold, a stale figure, dead CSS, the fold reopening. `test-auditor` found four Important test gaps; closed. The module boundary (only `core` and `admin` imported) was checked by `code-reviewer`; `module-boundary-checker` was not run separately. Not checked: dark surface contrast and a screen reader pass.
+
+---
+
 ## Admin World W7: Seduh ID operator screens · 5.10.0 · 2026-12-16
 
-Status: PR into `dev` open, not merged. Migration `20261225100000_admin_seduh_id_operator` is not yet in the cloud; push it with `apply_migration` after the merge. Minor bump: the platform operator gains new console screens. W8 and polish stay paused.
+Status: merged into `dev` (PR #697), not released. Migration `20261225100000_admin_seduh_id_operator` is in the cloud. Minor bump: the platform operator gains new console screens. W8 and polish stay paused.
 
 Until now the operator worked Seduh ID merges, "different people" decisions, unlinks, dispute decisions and privacy requests by owner SQL. They are now at `/admin/#/seduh-id`: merge candidates, "different people", unlink, a dispute decision and a privacy request log. Each action is one transaction with its own audit row. The owner amended D-A4 on 2026-12-16 ("names on open items only"): the console names people only on open items (merge candidates, open privacy requests, pending disputes). Everything else stays metadata. Still owner SQL: merging two claimed accounts, and requests from people who never claimed an account. Not built: an Export register and people search. The Privacy page wording changed (dated 16 December 2026); the owner should read it before the PR merges.
 

@@ -130,6 +130,13 @@ describe('Seduh ID open items', () => {
     });
     await flush();
     const text = host.textContent;
+    expect(text).toContain('7 things need your decision');
+    expect([...host.querySelectorAll('.adm-need strong')].map((n) => n.textContent)).toEqual([
+      'Privacy request',
+      'Disputed result',
+      'Possible duplicate',
+      'Published podiums to review',
+    ]);
     expect(text).toContain('Merge candidate 1 of 1');
     expect(text).toContain('#0042 · @ana');
     expect(text).toContain('Unclaimed · 22222222');
@@ -137,6 +144,28 @@ describe('Seduh ID open items', () => {
     expect(text).toContain('Acknowledge: 2 days overdue');
     expect(text).toContain('would be added');
     expect(text).not.toContain('+6737000000');
+  });
+
+  it('draws only the sections that have something in them', async () => {
+    mount({
+      admin_identity_candidates: [],
+      admin_identity_register: [],
+      admin_dispute_list: [],
+      admin_identity_queue_counts: [{ ...QUEUE, candidates: 0, disputes_pending: 0 }],
+    });
+    await flush();
+    expect(host.querySelector('#adm-requests-heading')).not.toBeNull();
+    expect(host.querySelector('#adm-disputes-heading')).toBeNull();
+    expect(host.querySelector('#adm-merge-heading')).toBeNull();
+    expect(host.textContent).not.toContain('People with something open');
+  });
+
+  it('keeps what was typed when the record form is opened', async () => {
+    mount();
+    await flush();
+    choose('#adm-dispute-note-7', 'half written');
+    button('Record a privacy request').click();
+    expect(host.querySelector('#adm-dispute-note-7').value).toBe('half written');
   });
 
   it('a malformed list draws none of the items', async () => {
@@ -214,6 +243,7 @@ describe('Seduh ID open items', () => {
     await flush();
     button('The link is wrong, #0042 Ana Tan').click();
     button('Close without action, #0042 Ana Tan').click();
+    button('Record a privacy request').click();
     button('Record request').click();
     await flush();
     expect(callAdmin.mock.calls.filter(([n]) => /decide|_step|_record/.test(n))).toHaveLength(0);

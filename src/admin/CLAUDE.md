@@ -256,14 +256,18 @@ amendment.
 
 - **Modules.** `seduhIdData.js` (readers, pure: a wrong shape draws nothing), `seduhIdParts.js` (status marks, panel, the
   connection drawing and its text list, `createWriter`: one change at a time, and an answer with no hint is never "nothing
-  changed"), `seduhIdItems.js` (figures, candidate, register, disputes, privacy requests), `seduhIdPerson.js`.
+  changed"), `seduhIdItems.js` ("needs your decision" card, privacy requests, disputes, candidate, register), `seduhIdPerson.js`.
 - **Every change is one audited database function**, confirmed first where it is hard to undo, then everything is read
   again. Actions: `identity.merge`, `identity.not_duplicate`, `identity.unlink`, `dispute.decide`,
   `privacy.request_record|acknowledge|complete|close`; audit detail holds ids and reason codes, never a name or phone.
 - **Owner SQL still:** merging two claimed accounts, a request from someone who never claimed (no Seduh number), and
   closing an account before an erasure can be completed (`identity_account_open`).
-- **The counts** (`admin_seduh_id_counts`, pgTAP `065`) are unchanged and still numbers only; the headline figures also
-  use `admin_identity_queue_counts`. The open items are read only after the counts are good.
+- **Layout (2026-12-16, owner asked for decisions first).** What needs a decision leads; an empty section is not drawn;
+  two cards (Seduh IDs, organisers' people) replace the wall of numbers; published podiums and all counts are folds.
+  A redraw keeps typed values and the open register fold. The `hidden` attribute needs its CSS rule on
+  `.adm-panel-body` (the class sets `display`).
+- **The counts** (`admin_seduh_id_counts`, pgTAP `065`) are unchanged and still numbers only; the needs card also
+  uses `admin_identity_queue_counts`. The open items are read only after the counts are good.
 
 - **The queue (2026-11-28, `feedQueue.js`, migration `20261202120000`, pgTAP `098`).** Below the counts, "Waiting for review" lists the published podiums in the feed queue with their NAMES and places (owner amendment of D-A4: never a phone, a cafe or a person id; the view's column list is pinned by 098) and a Reject button (audited `seduh_feed.reject`; creates nothing). **Approve (2026-11-29, migration `20261203100000`, pgTAP `098`):** the button is drawn only while the queue answer says the owner's switch (`app.seduh_feed_mode.console_actions`) is on, so with the switch off nothing changes on screen. Press: `admin_seduh_feed_preview` (counts only) -> a confirmation naming event, organisation, podium and counts -> POST to the Worker route `/admin/api/seduh-feed-approve` (`worker/adminApi.js`; Cloudflare Access covers it, the Worker verifies the Access token and adds the secret `x-seduh-edge-key`), which calls `admin_seduh_feed_approve(id, expect_create, expect_link)`. The database refuses without the admin gate, the switch, the edge key hash (`console_gate_hash`) and a plan equal to the previewed counts. The browser never calls `admin_seduh_feed_approve` itself. Owner setup and the switch: `docs/runbooks/admin-console.md`, "Turning on Seduh ID Approve". Do not set the switch or the key without the owner. The rest of this section describes the counts.
 - **No audit row**: like every admin read, it writes nothing (STABLE); a count returns no identity.

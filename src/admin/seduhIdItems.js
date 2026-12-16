@@ -1,8 +1,9 @@
-// The open items on the Seduh ID screen (Admin World W7; D-A4 as amended 2026-12-16, Q1 = b): the headline figures, the
-// merge candidate with how the person connects, the register of people with open items, disputed results and privacy
-// requests. Every change goes to one audited admin function, then everything is read again from the database: the
+// The open items on the Seduh ID screen (Admin World W7; D-A4 as amended 2026-12-16, Q1 = b): first what needs a
+// decision (most urgent first), then only the sections that have something in them: privacy requests, disputed results,
+// the merge candidate with how the person connects, and the register of people with open items. Every change goes to one audited admin function, then everything is read again from the database: the
 // screen never draws what it believes it did.
 import { el } from '../core/dom.js';
+import { statusMark } from '../core/vocabulary.js';
 import { confirmDialog } from '../core/feedback.js';
 import { describeAdminError } from './adminErrors.js';
 import { isGateRefusal, SLOW_MESSAGE } from './gate.js';
@@ -38,49 +39,6 @@ const READS = [
   ['admin_privacy_request_list', (data) => readRows(data, readRequest)],
 ];
 
-function figure(name, value, line, tone) {
-  return el('div', { className: 'adm-kpi' }, [
-    el('dt', { className: 'adm-eyebrow', text: name }),
-    el('dd', {
-      className: 'adm-kpi-value',
-      text: String(value),
-      attrs: tone ? { 'data-tone': tone } : {},
-    }),
-    el('dd', { className: 'adm-muted', text: line }),
-  ]);
-}
-
-function figures(queue, counts) {
-  const active = counts?.identities_active;
-  const share = active ? Math.round((queue.multi_org / active) * 100) : 0;
-  const oldest =
-    queue.oldestDaysLeft === null ? 'none open' : `oldest: ${daysLeft(queue.oldestDaysLeft)}`;
-  return el('dl', { className: 'adm-kpis' }, [
-    figure(
-      'Identities',
-      active ?? '—',
-      counts
-        ? `${plural(counts.people_linked, 'roster entry', 'roster entries')} linked`
-        : 'Not read',
-    ),
-    figure('In 2+ organisations', queue.multi_org, counts ? `${share}% of all identities` : ''),
-    figure(
-      'Merge candidates',
-      queue.candidates,
-      `${queue.candidates_strong} scored 90 or more`,
-      queue.candidates > 0 ? 'warn' : '',
-    ),
-    figure(
-      'Privacy requests open',
-      queue.requests_open,
-      queue.disputes_pending > 0
-        ? `${oldest} · ${plural(queue.disputes_pending, 'dispute')} waiting`
-        : oldest,
-      queue.requests_open > 0 ? 'gold' : '',
-    ),
-  ]);
-}
-
 const matchMark = (name, match) =>
   match === null
     ? mark(`${name} not held`)
@@ -115,9 +73,10 @@ export function profileMark(person) {
   return mark('Unclaimed');
 }
 
-export function mountOpenItems(ctx, reload) {
+export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
   let disposed = false;
   let skipped = 0;
+  let recording = false; // the "record a privacy request" form is shown on request
   let data = null;
   let counts = null;
   const feedback = feedbackRegion();
@@ -125,11 +84,17 @@ export function mountOpenItems(ctx, reload) {
   const element = el('div', { className: 'adm-panel-body' }, [feedback, content]);
   const say = (message, tone) => setFeedback(feedback, message, tone);
   const write = createWriter(ctx, say);
-  const focusHeading = (id) => (element.querySelector(`#${id}`) ?? feedback).focus();
+  const focusHeading = (id) =>
+    (
+      element.querySelector(`#${id}`) ??
+      element.querySelector('#adm-needs-heading') ??
+      feedback
+    ).focus();
 
   async function change(node, name, args, done, headingId) {
     await write(node, name, args, async () => {
       if (disposed) return;
+      if (name === 'admin_privacy_request_record') recording = false;
       if ((await reload()) !== 'ok') {
         if (!disposed)
           setFeedback(feedback, `${done} The screen could not be read again.`, 'success');
@@ -141,16 +106,127 @@ export function mountOpenItems(ctx, reload) {
     });
   }
 
+  function recordToggle() {
+    const node = button('Record a privacy request', () => {
+      recording = !recording;
+      draw();
+      if (recording) element.querySelector('#adm-record-kind').focus();
+      else element.querySelector('.adm-record-toggle').focus();
+    });
+    node.classList.add('adm-record-toggle');
+    node.setAttribute('aria-expanded', String(recording));
+    return node;
+  }
+
+  // One line per kind of open item, most urgent first. Nothing open says so.
+  function needsCard() {
+    const { queue, disputes, requests } = data;
+    const waiting = counts?.feed_queued ?? 0;
+    const total = queue.requests_open + queue.disputes_pending + queue.candidates + waiting;
+    const heading = (text) =>
+      el('h2', { text, attrs: { id: 'adm-needs-heading', tabindex: '-1' } });
+    if (total === 0) {
+      return el('section', { className: 'adm-card-panel adm-needs adm-needs-none' }, [
+        statusMark('done', 'All clear', { light: true }),
+        el('div', { className: 'adm-need-text' }, [
+          heading('Nothing needs you today'),
+          el('p', {
+            className: 'adm-muted',
+            text: 'No podiums to review, possible duplicates, disputed results or privacy requests.',
+          }),
+        ]),
+        recordToggle(),
+      ]);
+    }
+    const line = (count, title, detail, go, extra) =>
+      el('li', { className: 'adm-need' }, [
+        el('span', { className: 'adm-need-n', text: String(count) }),
+        el('div', { className: 'adm-need-text' }, [
+          el('strong', { text: title }),
+          el('span', { className: 'adm-muted', text: detail }),
+        ]),
+        ...(extra ? [extra] : []),
+        go,
+      ]);
+    const open = (text, id, name) =>
+      button(text, () => focusHeading(id), { primary: true, name: `${text}: ${name}` });
+    const lines = [];
+    const n = queue.requests_open;
+    if (n > 0) {
+      const first = requests[0];
+      const days = queue.oldestDaysLeft;
+      lines.push(
+        line(
+          n,
+          n === 1 ? 'Privacy request' : 'Privacy requests',
+          first
+            ? [
+                KINDS.find(([value]) => value === first.kind)?.[1] ?? first.kind,
+                first.name,
+                first.number === null ? null : seduhNumber(first.number),
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : 'Open',
+          open('Open', 'adm-requests-heading', 'privacy requests'),
+          days === null ? null : mark(daysLeft(days), days < 7 ? 'warn' : 'mute'),
+        ),
+      );
+    }
+    if (queue.disputes_pending > 0) {
+      const first = disputes[0];
+      lines.push(
+        line(
+          queue.disputes_pending,
+          queue.disputes_pending === 1 ? 'Disputed result' : 'Disputed results',
+          first ? `${first.name ?? seduhNumber(first.number)} · ${first.orgName}` : 'Waiting',
+          open('Decide', 'adm-disputes-heading', 'disputed results'),
+        ),
+      );
+    }
+    if (queue.candidates > 0) {
+      const best = Math.max(0, ...data.candidates.map((c) => c.score));
+      lines.push(
+        line(
+          queue.candidates,
+          queue.candidates === 1 ? 'Possible duplicate' : 'Possible duplicates',
+          `Strongest match ${best} out of 100`,
+          open('Compare', 'adm-merge-heading', 'possible duplicates'),
+        ),
+      );
+    }
+    if (waiting > 0) {
+      lines.push(
+        line(
+          waiting,
+          waiting === 1 ? 'Published podium to review' : 'Published podiums to review',
+          'Names and places, waiting for you',
+          button('Review', () => reviewPodiums?.(), {
+            primary: true,
+            name: 'Review: published podiums',
+          }),
+        ),
+      );
+    }
+    return el('section', { className: 'adm-card-panel adm-needs' }, [
+      el('div', { className: 'adm-card-head' }, [
+        heading(total === 1 ? '1 thing needs your decision' : `${total} things need your decision`),
+        recordToggle(),
+      ]),
+      el(
+        'ul',
+        { className: 'adm-need-list', attrs: { 'aria-label': 'Needs your decision' } },
+        lines,
+      ),
+    ]);
+  }
+
   function candidatePanels() {
     const list = data.candidates;
-    if (list.length === 0) {
-      return panel('Merge candidates', '', [el('p', { text: 'No likely duplicates.' })], {
-        id: 'adm-merge-heading',
-      });
-    }
     const at = skipped % list.length;
     const c = list[at];
     const reason = select(REASONS, 'Choose a reason');
+    reason.dataset.pair = `${c.kept.id} ${c.merged.id}`;
     const keptLabel = shortNumber(c.kept);
     const merge = async (node) => {
       if (!reason.value) return say('Choose why they are the same person first.', 'error');
@@ -223,8 +299,13 @@ export function mountOpenItems(ctx, reload) {
       actions.unshift(button(`Merge into ${keptLabel}`, merge, { primary: true }));
     }
     body.push(el('div', { className: 'adm-actions-row' }, actions));
+    const comparison = panel(`Merge candidate ${at + 1} of ${list.length}`, '', body, {
+      id: 'adm-merge-heading',
+    });
+    // a drawing of nothing only adds noise
+    if (c.kept.organisations.length + c.merged.organisations.length === 0) return comparison;
     return el('div', { className: 'adm-pair' }, [
-      panel(`Merge candidate ${at + 1} of ${list.length}`, '', body, { id: 'adm-merge-heading' }),
+      comparison,
       panel(
         `How ${shortNumber(c.kept)} connects`,
         'Organisations, not scores',
@@ -259,29 +340,32 @@ export function mountOpenItems(ctx, reload) {
         el('td', {}, [profileMark(person)]),
         el('td', { text: person.since ?? '' }),
       ]);
-    const body =
-      rows.length === 0
-        ? el('p', { text: 'Nobody has an open item.' })
-        : el(
-            'div',
-            {
-              className: 'adm-table-wrap',
-              attrs: { tabindex: '0', role: 'region', 'aria-label': 'Register table' },
-            },
-            [
-              el('table', { className: 'adm-table adm-register' }, [
-                el('thead', {}, [
-                  el(
-                    'tr',
-                    {},
-                    headings.map((text) => el('th', { text, attrs: { scope: 'col' } })),
-                  ),
-                ]),
-                el('tbody', {}, rows.map(row)),
-              ]),
-            ],
-          );
-    return panel('Register', 'People with an open item', [body], { id: 'adm-register-heading' });
+    const table = el(
+      'div',
+      {
+        className: 'adm-table-wrap',
+        attrs: { tabindex: '0', role: 'region', 'aria-label': 'Register table' },
+      },
+      [
+        el('table', { className: 'adm-table adm-register' }, [
+          el('thead', {}, [
+            el(
+              'tr',
+              {},
+              headings.map((text) => el('th', { text, attrs: { scope: 'col' } })),
+            ),
+          ]),
+          el('tbody', {}, rows.map(row)),
+        ]),
+      ],
+    );
+    return el('details', { className: 'adm-fold' }, [
+      el('summary', {
+        className: 'tap-target',
+        text: `People with something open (${rows.length})`,
+      }),
+      table,
+    ]);
   }
 
   function disputeRow(d) {
@@ -419,7 +503,6 @@ export function mountOpenItems(ctx, reload) {
       );
     };
     return el('div', { className: 'adm-form' }, [
-      el('h3', { text: 'Record a request' }),
       el('p', {
         className: 'adm-muted',
         text: 'By Seduh number. Someone who never claimed an ID has none: their request is owner SQL (runbook). Put no name, phone or email in the note.',
@@ -432,49 +515,75 @@ export function mountOpenItems(ctx, reload) {
     ]);
   }
 
-  function itemList(rows, row, empty, name) {
-    return rows.length === 0
-      ? el('p', { text: empty })
-      : el('ul', { className: 'adm-items', attrs: { 'aria-label': name } }, rows.map(row));
+  const itemList = (rows, row, name) =>
+    el('ul', { className: 'adm-items', attrs: { 'aria-label': name } }, rows.map(row));
+
+  // Only what has something in it is drawn: an empty section is noise on a quiet day.
+  // A redraw (the record toggle, Skip, a podium decided) keeps what the person had typed or opened. A control is
+  // known by its id and, for the merge reason, the pair it was chosen for.
+  const keyOf = (control) => `${control.id}|${control.dataset.pair ?? ''}`;
+  function draw() {
+    const typed = new Map(
+      [...content.querySelectorAll('input, select')].map((c) => [keyOf(c), c.value]),
+    );
+    const registerOpen = content.querySelector('details')?.open === true;
+    paint();
+    for (const control of content.querySelectorAll('input, select')) {
+      const value = typed.get(keyOf(control));
+      if (value) control.value = value;
+    }
+    const fold = content.querySelector('details');
+    if (fold) fold.open = registerOpen;
   }
 
-  function draw() {
+  function paint() {
+    const { requests, disputes, candidates, register } = data;
     content.replaceChildren(
-      figures(data.queue, counts),
-      candidatePanels(),
-      registerPanel(),
-      panel(
-        'Disputed results',
-        '"This isn’t mine"',
-        [itemList(data.disputes, disputeRow, 'No disputes are waiting.', 'Disputed results')],
-        { id: 'adm-disputes-heading' },
-      ),
-      panel(
-        'Privacy requests',
-        'Acknowledge in 10 days, complete in 30',
-        [
-          itemList(data.requests, requestRow, 'No requests are open.', 'Open privacy requests'),
-          recordForm(),
-        ],
-        { id: 'adm-requests-heading' },
-      ),
+      needsCard(),
+      ...(recording
+        ? [panel('Record a privacy request', '', [recordForm()], { id: 'adm-record-heading' })]
+        : []),
+      ...(requests.length > 0
+        ? [
+            panel(
+              'Privacy requests',
+              'Acknowledge in 10 days, complete in 30',
+              [itemList(requests, requestRow, 'Open privacy requests')],
+              { id: 'adm-requests-heading' },
+            ),
+          ]
+        : []),
+      ...(disputes.length > 0
+        ? [
+            panel(
+              'Disputed results',
+              '"This isn’t mine"',
+              [itemList(disputes, disputeRow, 'Disputed results')],
+              { id: 'adm-disputes-heading' },
+            ),
+          ]
+        : []),
+      ...(candidates.length > 0 ? [candidatePanels()] : []),
+      ...(register.length > 0 ? [registerPanel()] : []),
     );
   }
 
   function fail(message) {
     // figures from an earlier read are not left beside an error: they would read as current
+    data = null;
     content.replaceChildren();
     setFeedback(feedback, message, 'error', { focus: false });
     return 'failed';
   }
 
   function clear() {
+    data = null;
     content.replaceChildren();
     setFeedback(feedback, '');
     return null;
   }
 
-  // `numbers` is the counts row the screen read: two of the headline figures come from it.
+  // `numbers` is the counts row the screen read: the podiums waiting come from it.
   async function load(numbers) {
     counts = numbers;
     const answers = await Promise.all(READS.map(([name]) => ask(ctx, name, {})));
@@ -497,6 +606,7 @@ export function mountOpenItems(ctx, reload) {
     element,
     load,
     clear,
+    multiOrg: () => data?.queue.multi_org ?? 0,
     unmount() {
       disposed = true;
     },
