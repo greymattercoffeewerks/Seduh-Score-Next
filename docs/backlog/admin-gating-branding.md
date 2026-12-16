@@ -207,3 +207,11 @@ Built: the "Forgot password?" request screen, the screen a recovery link opens, 
 - **Root rule (done 2026-11-28).** `CLAUDE.md` now records the queue's names view as the one owner-approved exception to D-A4.
 - **Reviews (4.36.0), run 2026-11-28 after release.** `security-reviewer` on the approve wall: 0 Important (could not refute; static read only). `schema-guardian` on both migrations: clean (rollbacks checked by reading, not run). `module-boundary-checker`: clean. `ui-accessibility-reviewer`: see the CHANGELOG entry. Open nit: pgTAP `098` never exercises the `p_via = 'admin'` branch of `app.seduh_feed_apply` in isolation (line 142 fails at the grant first); add the test-071 pattern (grant execute to `authenticated` inside the transaction, then assert a non-admin, a stale TOTP and an admin with the switch off each get 42501). Needs a local DB run to write safely.
 - **pgTAP and Playwright not run by the building session.** `npm run db:test` and the e2e suite (`npm run db:lock -- run -- npm run test:e2e`) on the owner's machine are still owed for `097`, `098` and both screens.
+
+## Billing work required before Phase 3b
+
+Deferred from [PR #702](https://github.com/greymattercoffeewerks/Seduh-Score-Next/pull/702). Complete all three before wiring the provider.
+
+- **Late-payment alert.** Alert the operator when verified payment arrives after the order has closed. Keep the status and grant protected against replay.
+- **Stuck void recovery.** Detect stale void reservations and reconcile the provider outcome before clearing or completing them. Never repeat an uncertain money movement.
+- **Disputed founding codes.** Release the reservation when a dispute is resolved without payment. Test that a consumed code cannot be reused.

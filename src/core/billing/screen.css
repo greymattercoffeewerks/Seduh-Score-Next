@@ -38,6 +38,8 @@
   }
 }
 .billing-screen a {
+  display: inline-flex;
+  align-items: center;
   color: var(--color-accent);
   text-underline-offset: 0.2em;
 }

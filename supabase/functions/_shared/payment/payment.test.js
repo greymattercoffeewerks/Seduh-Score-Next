@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { it, expect, vi } from 'vitest';
-import { fakeAdapter, providerUnits } from './fake.js';
+import { fakeAdapter, providerUnits, formatMinor } from './fake.js';
 import { matches, handleRequest as callback } from '../../billing-callback/handler.js';
 import { handleRequest as checkout } from '../../billing-checkout/handler.js';
 import { handleRequest as refund } from '../../billing-refund/handler.js';
@@ -8,16 +8,24 @@ import { handleRequest as reconcile, message } from '../../billing-reconcile/han
 const billing = 'https://example.test/app/#/billing';
 const adapter = fakeAdapter({ env: 'test' });
 it.each([
-  ['BND', 2500],
-  ['JPY', 25],
-  ['KWD', 25000],
-])('keeps %s minor units', (c, n) => expect(providerUnits(n, c)).toBe(n));
+  ['BND', 2500, '25.00'],
+  ['JPY', 25, '25'],
+  ['KWD', 25000, '25.000'],
+  ['KWD', 1, '0.001'],
+])('keeps %s minor units and formats the currency exponent', (c, n, display) => {
+  expect(providerUnits(n, c)).toBe(n);
+  expect(formatMinor(n, c)).toBe(display);
+});
+it('rejects unknown currency exponents', () =>
+  expect(() => formatMinor(2500, 'XYZ')).toThrow('invalid_amount'));
 it('rejects fractions, live mode and malformed input', () => {
   expect(() => providerUnits(1.01, 'BND')).toThrow();
   expect(() => fakeAdapter({ env: 'live' })).toThrow();
   expect(adapter.parseReturn(null)).toEqual({ providerRef: '', successIndicator: '', message: '' });
   expect(adapter.parseReturn(new URLSearchParams('Message=paid')).message).toBe('paid');
   expect(matches('', '')).toBe(false);
+  expect(matches('x', 'y')).toBe(false);
+  expect(matches('abc', 'abd')).toBe(false);
   expect(matches('x', 'xx')).toBe(false);
   expect(matches('x', 'x')).toBe(true);
 });
@@ -72,26 +80,40 @@ it('does not expose the indicator or forward client money and repeats one event 
   expect(events()[0].p_minor).toBe(2500);
   expect(row().indicator).toBeTruthy();
 });
-it('unknown, wrong and pending all query the provider and grant nothing', async () => {
+it('never looks up an unknown reference and refuses a wrong indicator even for a fully paid order', async () => {
   const { d, row, events } = setup('abandon');
   await checkout(post({}), d);
   const spy = vi.spyOn(d.adapter, 'fetchStatus');
-  const get = (ref, value) =>
-    callback(
+  const get = async (ref, value) => {
+    const reply = await callback(
       new Request(
         'https://example.test/?' + new URLSearchParams({ OrderId: ref, successIndicator: value }),
       ),
       d,
     );
+    expect(reply.status).toBe(302);
+    expect(reply.headers.get('location')).toBe(billing);
+    return { headers: [...reply.headers], body: await reply.text() };
+  };
   const unknown = await get('unknown', 'x');
-  const wrong = await get(row().ref, 'x');
-  expect(wrong.status).toBe(302);
-  expect([...wrong.headers]).toEqual([...unknown.headers]);
-  await get(row().ref, row().indicator);
-  expect(spy).toHaveBeenCalledTimes(3);
+  expect(spy).not.toHaveBeenCalled();
+  spy.mockResolvedValueOnce({ status: 'paid', amountMinor: 2500, currency: 'BND' });
+  expect(await get(row().ref, 'x')).toEqual(unknown);
+  expect(spy).toHaveBeenCalledExactlyOnceWith(row().ref);
+  // Only billing_apply_event can log an event or issue a grant.
+  expect(events()).toEqual([]);
+  expect(d.service.rpc.mock.calls.map(([name]) => name)).toEqual([
+    'billing_checkout',
+    'billing_attach',
+    'billing_pending',
+    'billing_pending',
+  ]);
+  // The original abandon fixture reports pending again.
+  expect(await get(row().ref, row().indicator)).toEqual(unknown);
+  expect(spy).toHaveBeenCalledTimes(2);
   expect(events()).toEqual([]);
   spy.mockResolvedValue({ status: 'paid', amountMinor: 1, currency: 'BND' });
-  await get(row().ref, row().indicator);
+  expect(await get(row().ref, row().indicator)).toEqual(unknown);
   expect(events()[0].p_minor).toBe(1); // SQL 115 disputes it atomically
 });
 it.each([
@@ -106,11 +128,14 @@ it.each([
   expect(events()[0].p_kind).toBe(status);
 });
 it('releases a refused void without recording money', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const { d } = setup('refuse-void');
   await checkout(post({}), d);
   expect(await (await refund(post({ id: 'one', voidOrder: true }), d)).json()).toEqual({
     hint: 'void_window_closed',
   });
+  expect(log).toHaveBeenCalledWith('billing_error', 'void_window_closed', 'Billing request failed');
+  log.mockRestore();
   expect(d.service.rpc).toHaveBeenCalledWith('billing_finish_void', { p_id: 'one', p_ok: false });
 });
 it('marks test receipts, omits unset registration and keeps USD off mail', () => {
@@ -142,4 +167,28 @@ it('closes the fake void window at Brunei midnight', async () => {
   expect((await fake.void({ providerRef })).status).toBe('voided');
   ms += 1000;
   await expect(fake.void({ providerRef })).rejects.toThrow('void_window_closed');
+});
+
+it('logs reconciliation diagnostics without copying upstream bodies or secrets', async () => {
+  const { d } = setup();
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    d.service.rpc.mockImplementation(async (name) => ({
+      data: name === 'billing_pending' ? [{ ref: 'one' }] : [{ id: 'one' }],
+    }));
+    d.adapter.fetchStatus = async () => {
+      throw { code: 'P0001', hint: 'sensitive', message: 'private payload' };
+    };
+    d.resend = true;
+    d.fetch = async () => {
+      throw Error('private mail');
+    };
+    expect(await (await reconcile(post({}), d)).json()).toEqual({ failed: 2 });
+    expect(log.mock.calls).toEqual([
+      ['P0001', 'billing_unavailable', 'Order reconciliation failed'],
+      ['billing_error', 'billing_unavailable', 'Receipt or reminder failed'],
+    ]);
+  } finally {
+    log.mockRestore();
+  }
 });

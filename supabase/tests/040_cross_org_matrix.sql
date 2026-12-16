@@ -32,7 +32,7 @@
 --   * the privileges `anon` holds on tables and columns are exactly the pinned list below.
 -- (org_id immutability on every table that carries the column is pinned separately by 033.)
 begin;
-select plan(248);
+select plan(249);
 
 -- ============ helpers (rolled back with the rest) ============
 
@@ -42,6 +42,16 @@ grant usage on schema e1 to anon, authenticated;
 create function e1.u(tag text, n int) returns uuid language sql immutable as $$
   select ('00000000-0000-0000-' || tag || '-' || lpad(n::text, 12, '0'))::uuid
 $$;
+
+-- The tenant key remains frozen for RLS, but deleting an org must not erase a receipt.
+insert into public.orgs(id,name,slug) values(e1.u('cccc',100),'Former org','former-org-040');
+insert into public.billing_orders(id,org_id,sku,tier,amount_minor,currency,created_by,billing_name)
+ values(e1.u('cccc',88),e1.u('cccc',100),'annual','annual',50000,'BND',gen_random_uuid(),'Former org');
+update public.billing_orders set status='awaiting_payment' where id=e1.u('cccc',88);
+update public.billing_orders set status='paid',receipt_no=40088,receipt='{"organisation":"Former org"}' where id=e1.u('cccc',88);
+delete from public.orgs where id=e1.u('cccc',100);
+select is((select receipt->>'organisation' from public.billing_orders where org_id=e1.u('cccc',100) and receipt_no=40088),
+ 'Former org','receipt and original tenant id survive org deletion');
 
 -- Rows changed by a write, or 0 when it was refused by an error; always rolled back.
 create function e1.affected(stmt text) returns int language plpgsql as $$

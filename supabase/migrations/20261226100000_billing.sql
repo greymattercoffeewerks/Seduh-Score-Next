@@ -42,7 +42,7 @@ alter table app.billing_refunds enable row level security;
 alter table app.billing_mail enable row level security;
 revoke all on app.billing_prices,app.billing_config,app.billing_redeem_codes,app.billing_order_secrets,app.billing_events,app.billing_refunds,app.billing_mail from public,anon,authenticated,service_role;
 create table public.billing_orders(
- id uuid primary key default gen_random_uuid(),org_id uuid not null references public.orgs(id) on delete cascade,
+ id uuid primary key default gen_random_uuid(),org_id uuid not null, -- immutable receipt history survives deletion of the organisation
  sku text not null references app.billing_prices(sku),tier text not null,event_id uuid,
  start_offset int, amount_minor int not null check(amount_minor>0),currency text not null check(currency='BND'),
  status text not null default 'draft', provider text not null default 'fake', provider_ref text,
@@ -53,6 +53,7 @@ create table public.billing_orders(
  check((sku='per_event' and event_id is not null and tier='per_event' and start_offset is not null and start_offset between -4 and 0)
  or (sku<>'per_event' and event_id is null and tier='annual' and start_offset is null))
 );
+create index billing_orders_org_idx on public.billing_orders(org_id);
 create unique index billing_open on public.billing_orders(org_id,sku) where status in ('draft','awaiting_payment');
 alter table public.billing_orders enable row level security;
 create policy billing_read on public.billing_orders for select to authenticated using(app.is_org_member(org_id));
@@ -320,6 +321,8 @@ language sql security definer set search_path='' as $$ select app.billing_apply_
 
 -- Record live use even when no plan key is enforced or a session is later removed.
 create table app.billing_live(org_id uuid,event_id uuid,at timestamptz not null default now());
+create index billing_live_org_at_idx on app.billing_live(org_id,at);
+create index billing_live_event_idx on app.billing_live(event_id);
 alter table app.billing_live enable row level security;
 revoke all on app.billing_live from public,anon,authenticated,service_role;
 create function app.billing_live_stamp() returns trigger language plpgsql security definer set search_path='' as $$
@@ -334,11 +337,11 @@ create trigger billing_live after insert or update on public.live_sessions for e
 create function public.admin_billing_orders() returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  perform app.require_platform_admin();
- return (select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'organisation',a.name,'sku',sku,'status',status,
+ return (select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'organisation',coalesce(a.name,o.receipt->>'organisation','Deleted organisation'),'sku',sku,'status',status,
   'minor',amount_minor,'net',round(amount_minor*(1-c.billing_provider_fee_pct/100)),'paid',paid_at,'test',is_test,
   'remaining',amount_minor-coalesce((select sum(r.amount_minor) from app.billing_refunds r where r.order_id=o.id),0))
   order by (status='disputed') desc,o.created_at desc),'[]') from public.billing_orders o
-  join public.orgs a on a.id=o.org_id cross join app.billing_config c);
+  left join public.orgs a on a.id=o.org_id cross join app.billing_config c);
 end $$;
 
 -- Reserve a same-day void before leaving the transaction. A manual refund
@@ -352,6 +355,7 @@ returns void language plpgsql security definer set search_path='' as $$
 declare o public.billing_orders; total bigint;
 begin
  select * into strict o from public.billing_orders where id=p_id for update;
+ if p_amount is null then raise exception 'Invalid refund'; end if;
  select coalesce(sum(amount_minor),0)+p_amount into total from app.billing_refunds where order_id=p_id;
  if o.status not in ('paid','partially_refunded') or total>o.amount_minor or p_amount<=0 then raise exception 'Refund exceeds balance'; end if;
  insert into app.billing_refunds(order_id,amount_minor,reason,status,provider_refund_ref,requested_by,refunded_on)
@@ -371,6 +375,7 @@ declare o public.billing_orders; today date; paid date;
 begin
  perform app.require_platform_admin();
  select * into strict o from public.billing_orders where id=p_id for update;
+ if p_void is not true and p_minor is null then raise exception 'Invalid refund'; end if;
  today:=(now() at time zone 'Asia/Brunei')::date;
  paid:=(o.paid_at at time zone 'Asia/Brunei')::date;
  if o.status not in ('paid','partially_refunded') or exists(select from app.billing_voids where order_id=p_id) then
@@ -452,6 +457,7 @@ grant execute on function public.billing_mail(uuid,text) to service_role;
 
 -- rollback:
 -- drop trigger billing_live on public.live_sessions;
+-- drop index app.billing_live_event_idx, app.billing_live_org_at_idx, public.billing_orders_org_idx;
 -- drop table public.billing_orders;
 -- create or replace function app.grant_insert(
 --   p_org_id uuid,

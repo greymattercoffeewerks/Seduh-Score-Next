@@ -6,7 +6,7 @@ import './screen.css';
 const p = (text) => el('p', { text });
 const title = (text) => el('h2', { text });
 const card = (...nodes) => el('section', { className: 'card' }, nodes);
-const link = (text, href) => el('a', { text, attrs: { href } });
+const link = (text, href) => el('a', { className: 'tap-target', text, attrs: { href } });
 function button(text, fn, primary = false) {
   const b = el('button', {
     className: 'btn tap-target ' + (primary ? 'btn-primary' : 'btn-outline'),
@@ -161,6 +161,9 @@ export async function mountBilling(
             for (const node of content.querySelectorAll('button,input,select'))
               node.disabled = true;
             refresh.disabled = true;
+            const previousStatus = status.textContent;
+            status.textContent = 'Starting checkout…';
+            status.focus();
             const { data, error } = await invokeEdgeFunction(client, 'billing-checkout', body, {
               timeoutMs: 30000,
             });
@@ -169,6 +172,7 @@ export async function mountBilling(
               navigate(data.redirectUrl);
               return;
             }
+            status.textContent = previousStatus;
             feedback.textContent =
               {
                 event_already_covered: 'This event already has a window.',
@@ -179,6 +183,7 @@ export async function mountBilling(
             refresh.disabled = false;
             for (const node of content.querySelectorAll('button,input,select'))
               node.disabled = false;
+            confirm.focus();
           },
           true,
         );

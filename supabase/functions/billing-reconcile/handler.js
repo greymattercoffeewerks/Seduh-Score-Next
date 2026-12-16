@@ -1,4 +1,4 @@
-import { apply, rpc, post } from '../_shared/payment/http.js';
+import { apply, rpc, post, logBillingError } from '../_shared/payment/http.js';
 import { FROM, RESEND_URL } from '../_shared/registrationEmail.js';
 export function message(m, billing) {
   const subject =
@@ -41,13 +41,14 @@ export const handleRequest = post(async (req, d) => {
         result.status = 'expired';
       }
       await apply(d.service, row.id, result);
-    } catch {
+    } catch (error) {
+      logBillingError(error, 'Order reconciliation failed');
       failed++;
     }
   }
   for (const m of await rpc(d.service, 'billing_mail', { p_ack: null, p_kind: null })) {
     try {
-      if (!d.resend) throw Error();
+      if (!d.resend) throw Error('Missing mail configuration');
       const res = await d.fetch(RESEND_URL, {
         method: 'POST',
         headers: {
@@ -57,9 +58,10 @@ export const handleRequest = post(async (req, d) => {
         },
         body: JSON.stringify({ from: FROM, to: [m.email], ...message(m, d.billing) }),
       });
-      if (!res.ok) throw Error();
+      if (!res.ok) throw Error('Mail delivery failed');
       await rpc(d.service, 'billing_mail', { p_ack: m.id, p_kind: m.kind });
-    } catch {
+    } catch (error) {
+      logBillingError(error, 'Receipt or reminder failed');
       failed++;
     }
   }

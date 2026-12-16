@@ -1,11 +1,20 @@
 // Adapter v2. Fake references carry the provider fixture across Edge isolates.
 // Only references read from the database may be submitted to fetchStatus.
+const exponents = { BND: 2, JPY: 0, KWD: 3 };
 export function providerUnits(amountMinor, currency) {
-  const exponent = { BND: 2, JPY: 0, KWD: 3 }[currency];
+  const exponent = exponents[currency];
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0 || !Number.isInteger(exponent))
     throw Error('invalid_amount');
   // Pocket Pay takes minor units, so there is no intermediate float.
   return amountMinor;
+}
+// Format directly from integer digits so even large safe amounts stay exact.
+export function formatMinor(amountMinor, currency) {
+  const digits = String(providerUnits(amountMinor, currency));
+  const places = exponents[currency];
+  if (!places) return digits;
+  const padded = digits.padStart(places + 1, '0');
+  return padded.slice(0, -places) + '.' + padded.slice(-places);
 }
 export function fakeAdapter({ env, mode = 'success', now = Date.now }) {
   if (

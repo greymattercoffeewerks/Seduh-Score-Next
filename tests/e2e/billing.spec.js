@@ -166,11 +166,33 @@ for (const [mode, perEvent, action] of [
           });
       }
     await page.setViewportSize({ width: 360, height: 800 });
+    await expect(page.locator('.billing-screen a')).toHaveCount(2);
+    for (const link of await page.locator('.billing-screen a').all()) {
+      expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
     if (perEvent) await page.getByRole('combobox').first().selectOption('event');
     if (mode === 'abandon') await page.getByLabel(/Founding/).fill('example');
     await page.getByText(perEvent ? 'Buy Per-event' : 'Buy Annual').click();
     await expect(page.locator('.card').filter({ hasText: 'Checkout' })).toContainText('about USD');
-    await page.getByText('Confirm test payment').click();
+    const confirm = page.getByText('Confirm test payment');
+    if (mode === 'failure') {
+      // Hold one request open to observe focus before a transport failure.
+      await page.evaluate(() => {
+        const original = window.edge;
+        window.edge = () =>
+          new Promise((resolve) => {
+            window.failCheckout = () => {
+              window.edge = original;
+              resolve({ error: {} });
+            };
+          });
+      });
+      await confirm.click();
+      await expect(page.getByRole('status')).toBeFocused();
+      await page.evaluate(() => window.failCheckout());
+      await expect(confirm).toBeFocused();
+    }
+    await confirm.click();
     if (mode === 'late' || mode === 'abandon') {
       await expect(page.getByText(/Pending, payment/)).toBeVisible();
       expect(reserved).toBe(mode === 'abandon');
@@ -186,7 +208,17 @@ for (const [mode, perEvent, action] of [
       expect(reserved).toBe(false);
       return;
     }
-    await expect(page.getByText('Receipt 1', { exact: true })).toBeVisible();
+    const orderCard = page
+      .locator('.card')
+      .filter({ has: page.locator('summary').filter({ hasText: /Receipt 1/ }) });
+    await expect(orderCard.locator('h2').first()).toHaveText(/^TEST · /);
+    await expect(orderCard.locator('h2').first()).toBeVisible();
+    await orderCard
+      .locator('summary')
+      .filter({ hasText: /Receipt 1/ })
+      .click();
+    await expect(orderCard.locator('.billing-receipt h2')).toHaveText(/TEST · Receipt 1/);
+    await expect(orderCard.locator('.billing-receipt h2')).toBeVisible();
     expect(db.entitlement_grants).toHaveLength(1);
     if (!action) return;
 

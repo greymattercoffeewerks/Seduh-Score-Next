@@ -1,5 +1,6 @@
 // Run on a disposable local worktree database after db:test. Both connections
 // contend for one digest. Random fixtures stay in that disposable database.
+import { dbName } from '../../../tools/db-lock.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -27,7 +28,7 @@ export async function race(sql) {
   console.log('Two organisations, one reservation, one refusal');
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const db = process.argv[2];
+  const db = process.argv[2] ?? dbName();
   assert.match(db, /^seduh_wt_[a-z0-9_]+$/);
   await race((statement) =>
     promisify(execFile)('docker', [
