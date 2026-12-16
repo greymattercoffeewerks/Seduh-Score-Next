@@ -90,13 +90,19 @@ describe('buildPublicHeader — nav targets', () => {
     expect(pairs('.petrol-nav-mobile-links .petrol-nav-link')).toEqual(EXPECTED_NAV);
     const startFree = [
       ...root.querySelectorAll(
-        '.petrol-nav-desktop .petrol-action, .petrol-nav-mobile-links .petrol-action',
+        '.petrol-nav-desktop .public-header-action, .petrol-nav-mobile-links .public-header-action',
       ),
     ].map((a) => [a.textContent, a.getAttribute('href')]);
     expect(startFree).toEqual([
       ['Request access', '/start/'],
       ['Request access', '/start/'],
     ]);
+    // One button design in both headers: the shared small one, never the chamfered big-button shape.
+    for (const a of root.querySelectorAll(
+      '.petrol-nav-desktop .public-header-action, .petrol-nav-mobile-links .public-header-action',
+    )) {
+      expect(a.classList.contains('btn-bevel')).toBe(false);
+    }
   });
 
   it('adds Records before Org login on both headers once the country pages go public', () => {

@@ -1180,13 +1180,36 @@ describe('mountReportScreen', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
 
-    it('is not rendered at all for an is_test event — never offers a capability the RPC/trigger would refuse anyway', async () => {
+    it('on an is_test event offers only a TEST DATA preview and never Publish', async () => {
       const root = document.createElement('div');
       const client = fakeClient({
         tables: completeEventTables({ events: { data: { ...event, is_test: true }, error: null } }),
       });
       await mountReportScreen(root, { eventId: 'ev1', client });
-      expect(root.textContent).not.toContain('Public results');
+      expect(root.textContent).toContain('Public results');
+      expect(root.textContent).toMatch(/cannot be published/i);
+      const labels = [...root.querySelectorAll('.report-public-results button')].map(
+        (b) => b.textContent,
+      );
+      expect(labels).toEqual(['Preview the results sheet']);
+    });
+
+    it('previewing a test event stores a full payload flagged as a test preview and opens the preview tab', async () => {
+      const tab = { location: {}, close: () => {} };
+      vi.stubGlobal('open', () => tab);
+      localStorage.clear();
+      const root = document.createElement('div');
+      const client = fakeClient({
+        tables: completeEventTables({ events: { data: { ...event, is_test: true }, error: null } }),
+      });
+      await mountReportScreen(root, { eventId: 'ev1', client });
+      root.querySelector('.report-public-results button').click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const saved = JSON.parse(localStorage.getItem('seduh-sheet-preview:ev1'));
+      expect(saved.payload.isTestPreview).toBe(true);
+      expect(Array.isArray(saved.payload.standings)).toBe(true);
+      expect(tab.location.href).toBe('/results/?preview=ev1');
+      vi.unstubAllGlobals();
     });
 
     it('settles to "Not published" once the initial publish-state check resolves', async () => {

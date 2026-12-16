@@ -69,7 +69,7 @@ beforeEach(() => {
 });
 
 describe('the Public results card', () => {
-  it('on a test event says so plainly, offers no button and never asks the database', async () => {
+  it('on a test event offers only a TEST DATA preview, never Publish, and never asks the database', async () => {
     const { card, ready } = buildPublishCard({
       event: { ...realEvent, is_test: true },
       bracket: finished(),
@@ -78,9 +78,41 @@ describe('the Public results card', () => {
     await ready;
     expect(card.textContent).toMatch(/test event/i);
     expect(card.textContent).toMatch(/cannot be published/i);
-    expect(card.querySelector('button')).toBeNull();
+    expect(buttons(card)).toEqual(['Preview the results sheet']);
     expect(mocks.findPublished).not.toHaveBeenCalled();
     expect(mocks.publish).not.toHaveBeenCalled();
+  });
+
+  it('previews a test event: stores a payload marked as a test preview and publishes nothing', async () => {
+    const tab = { opener: 'x', location: {}, close: vi.fn() };
+    vi.stubGlobal(
+      'open',
+      vi.fn(() => tab),
+    );
+    const store = new Map();
+    const storage = { setItem: (k, v) => store.set(k, v) };
+    const { card, ready } = buildPublishCard({
+      event: { ...realEvent, is_test: true },
+      bracket: finished(),
+      client: {},
+      storage,
+    });
+    await ready;
+    click(card, 'Preview the results sheet');
+    await settle();
+    const saved = JSON.parse(store.get('seduh-sheet-preview:ev1'));
+    expect(saved.payload.isTestPreview).toBe(true);
+    expect(saved.payload.standings.length).toBe(2);
+    expect(tab.location.href).toBe('/results/?preview=ev1');
+    expect(mocks.publish).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('links the printable sheet once results are published', async () => {
+    mocks.findPublished.mockResolvedValue({ payload: { standings: [] } });
+    const { card, ready } = buildPublishCard({ event: realEvent, bracket: finished(), client: {} });
+    await ready;
+    expect(card.querySelector('a[href="/results/?sheet=ev1"]')).not.toBeNull();
   });
 
   it('disables Publish and says why while the event has no champion', async () => {

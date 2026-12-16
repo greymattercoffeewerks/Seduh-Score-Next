@@ -16,6 +16,7 @@
 // PLACES. 1 champion, 2 runner-up, 3 the 3rd place winner, 4 its loser; teams knocked out in the quarter-finals share
 // 5th; the rest follow the preliminary order after the eight (never above 9th).
 import { countryName } from '../../core/country.js';
+import { placeTiers } from '../../core/knockoutPlacing.js';
 import { deriveCutRows, lockedSeedsFromBracket, rankCutRows } from './cutData.js';
 import { derivePodium } from './podium.js';
 import { KNOCKOUT_PLACES } from './words.js';
@@ -87,28 +88,48 @@ export function buildBtcPayload({
   const preliminaryPosition = new Map(rankCutRows(cutRows).map((r) => [r.item.teamId, r.position]));
 
   const placeOfKey = Object.fromEntries(podium.places.map((p) => [p.key, p]));
-  const placedBy = new Map(); // teamId → { place, round }
-  const put = (teamId, place, round) => {
-    if (teamId && !placedBy.has(teamId)) placedBy.set(teamId, { place, round });
-  };
-  put(placeOfKey.champion?.teamId, 1, REACHED.champion);
-  put(placeOfKey.runnerUp?.teamId, 2, REACHED.runnerUp);
-  put(placeOfKey.third?.teamId, 3, REACHED.third);
 
-  // The 3rd place match's other team is 4th; a quarter-final team that is not placed above shares 5th.
+  // Who is in which tier (the shared placing rule, core/knockoutPlacing.js, numbers them): the champion, the runner-up,
+  // 3rd, then the 3rd place match's other team (4th), then the quarter-final teams that never reached a semi-final
+  // (they share 5th). A team already placed above is never placed again.
   const thirdEntry = bracketEntries.find((e) => e.slot.round === 'third_place');
-  if (thirdEntry && placeOfKey.third?.teamId) {
-    for (const id of teamsOfEntry(thirdEntry, scoreByMatch)) put(id, 4, REACHED.fourth);
-  }
   const inSemis = new Set(
     bracketEntries
       .filter((e) => e.slot.round === 'semifinal' || e.slot.round === 'final')
       .flatMap((e) => teamsOfEntry(e, scoreByMatch)),
   );
-  for (const entry of bracketEntries.filter((e) => e.slot.round === 'quarterfinal')) {
-    for (const id of teamsOfEntry(entry, scoreByMatch)) {
-      if (!inSemis.has(id)) put(id, KNOCKOUT_PLACES / 2 + 1, REACHED.quarterfinal);
-    }
+  const tierDefs = [
+    { round: REACHED.champion, ids: [placeOfKey.champion?.teamId] },
+    { round: REACHED.runnerUp, ids: [placeOfKey.runnerUp?.teamId] },
+    { round: REACHED.third, ids: [placeOfKey.third?.teamId] },
+    {
+      round: REACHED.fourth,
+      ids: thirdEntry && placeOfKey.third?.teamId ? teamsOfEntry(thirdEntry, scoreByMatch) : [],
+    },
+    {
+      round: REACHED.quarterfinal,
+      ids: bracketEntries
+        .filter((e) => e.slot.round === 'quarterfinal')
+        .flatMap((e) => teamsOfEntry(e, scoreByMatch))
+        .filter((id) => !inSemis.has(id)),
+    },
+  ];
+  const seen = new Set();
+  const tiers = tierDefs.map(({ ids }, i) => {
+    const members = ids.filter((id) => {
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+    // The first four places are fixed (1, 2, 3, 4) and the quarter-final losers always share 5th, even when an earlier tier
+    // is empty (no 3rd place match, or an unreadable team): an empty slot keeps its place with a null id, dropped below.
+    return members.length === 0 && i < 4 ? [null] : members;
+  });
+  const placedBy = new Map(); // teamId → { place, round }
+  const tierRound = [];
+  tiers.forEach((t, i) => t.length && tierRound.push(tierDefs[i].round));
+  for (const { id, place, tier } of placeTiers(tiers)) {
+    if (id) placedBy.set(id, { place, round: tierRound[tier] });
   }
 
   const rows = cutRows.map((row) => {
