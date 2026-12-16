@@ -303,7 +303,7 @@ revoke all on function app.seduh_identity_opt_out(uuid) from public, anon, authe
 
 create function public.admin_identity_queue_counts()
 returns table (candidates integer, candidates_strong integer, requests_open integer, oldest_days_left integer,
-               disputes_pending integer)
+               disputes_pending integer, multi_org integer)
 language plpgsql
 stable
 security definer
@@ -318,7 +318,10 @@ begin
          (select count(*)::integer from app.seduh_privacy_requests r where r.completed_at is null and r.closed_at is null),
          (select min(r.received_on + 30 - (now() at time zone 'Asia/Brunei')::date)::integer
             from app.seduh_privacy_requests r where r.completed_at is null and r.closed_at is null),
-         (select count(*)::integer from app.seduh_result_disputes d where d.status = 'pending');
+         (select count(*)::integer from app.seduh_result_disputes d where d.status = 'pending'),
+         -- identities linked from people in two or more organisations (a count; nobody is named)
+         (select count(*)::integer from (select p.global_person_id from public.people p
+            where p.global_person_id is not null group by p.global_person_id having count(distinct p.org_id) > 1) m);
 end;
 $$;
 
@@ -637,7 +640,7 @@ begin
       -- a claimed person also has a login, entries and perhaps a photo: that is undone by owner SQL first
       if exists (select 1 from app.seduh_accounts a where a.identity_id = r.identity_id and a.closed_at is null) then
         raise exception 'admin_privacy_request_step: the account is still open'
-          using errcode = 'P0001', hint = 'identity_claimed';
+          using errcode = 'P0001', hint = 'identity_account_open';
       end if;
       perform app.seduh_identity_opt_out(r.identity_id);
     end if;

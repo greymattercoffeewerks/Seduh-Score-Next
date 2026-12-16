@@ -33,7 +33,7 @@ export const ADMIN_ERROR_COPY = Object.freeze({
     'The login was created but could not be recorded or removed. Note the email and ask the operator to look at it.',
   tier_invalid: 'Choose Per-event or Annual. The Community plan needs no grant.',
   source_invalid: 'That kind of grant is not allowed here.',
-  note_invalid: 'The note is too long (500 characters at most).',
+  note_invalid: 'The note is too long, or has characters that are not plain text.',
   window_invalid:
     'The dates do not work. A Per-event plan is five days in Brunei time that include the competition date, and an end must be in the future.',
   event_grant_tier_invalid: 'A plan for one event is always a Per-event plan.',
@@ -76,6 +76,27 @@ export const ADMIN_ERROR_COPY = Object.freeze({
     'Approve was refused because the request was not valid. Reload the page and try again.',
   upstream_unreachable:
     'The server could not be reached, so this may not have been done. Refresh the list before trying again.',
+  identity_not_found: 'No open item matches that person. Refresh the list.',
+  identity_self_merge: 'A Seduh ID cannot be merged into itself.',
+  identity_cycle: 'One of those was already merged. Refresh the list.',
+  identity_opted_out: 'An opted-out Seduh ID is never merged.',
+  identity_both_claimed: 'Both are claimed accounts. Merging accounts is owner SQL (runbook).',
+  identity_merged_claimed:
+    'The side to be merged away holds an account or a reserved number. That is owner SQL (runbook).',
+  identity_open_request: 'Finish the open privacy request for this person first.',
+  identity_not_candidate: 'That pair is no longer a merge candidate. Refresh the list.',
+  identity_account_open:
+    'This person still has an open account. The owner closes it in SQL first (runbook), then complete the request.',
+  person_not_found: 'That link is no longer there. Refresh the page.',
+  not_linked: 'That person is not linked to a Seduh ID any more.',
+  dispute_not_found: 'That dispute no longer exists. Refresh the list.',
+  dispute_closed: 'That dispute was already decided. Refresh the list.',
+  outcome_invalid: 'Choose one of the two decisions.',
+  kind_invalid: 'Choose the kind of request.',
+  received_in_future: 'The received date cannot be in the future.',
+  request_not_found: 'That request no longer exists. Refresh the list.',
+  request_closed: 'That request is already finished. Refresh the list.',
+  step_invalid: 'That step is not allowed. Reload the page.',
   account_state_unknown:
     'We could not confirm whether the login was created. Look the email up before trying again.',
 });

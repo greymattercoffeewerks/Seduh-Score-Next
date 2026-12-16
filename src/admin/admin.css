@@ -1248,3 +1248,203 @@
   padding: var(--space-2) 0;
   border-bottom: var(--border-hairline) solid var(--color-border-card);
 }
+
+/* ---- Seduh ID operator screens (W7; seduhIdItems.js, seduhIdPerson.js, seduhIdParts.js) ---- */
+.adm-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--border-hairline);
+  margin: 0;
+  background: var(--color-border-card);
+  border: var(--border-hairline) solid var(--color-border-card);
+}
+.adm-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+}
+.adm-kpi dd {
+  margin: 0;
+}
+.adm-kpi-value {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.adm-kpi-value[data-tone='warn'],
+.adm-pill[data-tone='warn'] {
+  color: var(--clr-warning-500);
+}
+.adm-kpi-value[data-tone='gold'],
+.adm-pill[data-tone='gold'] {
+  color: var(--color-gold);
+}
+.adm-pill[data-tone='ok'] {
+  color: var(--color-success);
+}
+:root[data-surface='stage'] .adm-kpi-value[data-tone='warn'],
+:root[data-surface='stage'] .adm-pill[data-tone='warn'] {
+  color: var(--clr-warning-300);
+}
+:root[data-surface='stage'] .adm-pill[data-tone='ok'] {
+  color: var(--clr-success-300);
+}
+
+.adm-card-panel {
+  min-width: 0;
+  background: var(--color-surface);
+  border: var(--border-hairline) solid var(--color-border-card);
+}
+.adm-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+}
+.adm-card-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.adm-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.adm-card-body p {
+  margin: 0;
+}
+.adm-pair {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.adm-merge {
+  display: grid;
+  border: var(--border-hairline) solid var(--color-border);
+}
+.adm-side,
+.adm-score {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.adm-score {
+  align-items: center;
+  justify-content: center;
+  border-block: var(--border-hairline) solid var(--color-border);
+}
+@media (min-width: 40rem) {
+  .adm-merge {
+    grid-template-columns: minmax(0, 1fr) 7.5rem minmax(0, 1fr);
+  }
+  .adm-score {
+    border-block: 0;
+    border-inline: var(--border-hairline) solid var(--color-border);
+  }
+}
+.adm-sid {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+}
+.adm-side .adm-sid,
+.adm-row-link,
+.adm-item > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target-min);
+}
+
+.adm-pills,
+.adm-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.adm-pill {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-hairline) solid currentColor;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.adm-notice {
+  padding: var(--space-3);
+  border-left: 3px solid var(--color-accent);
+  font-size: var(--text-sm);
+}
+.adm-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+.adm-item .form-field {
+  align-self: stretch;
+}
+.adm-register td,
+.adm-register thead th:not(:first-child) {
+  text-align: left;
+}
+
+.adm-graph {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
+}
+.adm-graph-line {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+.adm-graph-hex {
+  fill: var(--color-accent);
+}
+.adm-graph text {
+  text-anchor: middle;
+  font-size: 11px;
+  fill: var(--color-text);
+}
+.adm-graph .adm-graph-id {
+  fill: var(--color-accent-contrast);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 600;
+}
+.adm-graph-box {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+.adm-graph-pending {
+  stroke: var(--color-text-secondary);
+  stroke-dasharray: 4 3;
+}
+.adm-graph-list {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}

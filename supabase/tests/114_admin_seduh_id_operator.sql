@@ -180,7 +180,7 @@ create temp table req on commit drop as select * from public.admin_privacy_reque
 reset role;
 select is((select kind || '|' || (days_left between 23 and 25) from req where identity_id = t114.u(104)), 'erasure|true', 'with its 30-day clock');
 select is(t114.run_as('admin_ok', format('select public.admin_privacy_request_step(%s, ''complete'', null)', (select request_id from req where identity_id = t114.u(104)))),
-  'P0001|identity_claimed', 'erasure waits until the account is closed');
+  'P0001|identity_account_open', 'erasure waits until the account is closed');
 select is(t114.run_as('admin_ok', format('select public.admin_privacy_request_step(%s, ''close'', '''')', (select request_id from req where identity_id = t114.u(104)))),
   'P0001|reason_required', 'closing needs a reason');
 select is(t114.run_as('admin_ok', format('select public.admin_privacy_request_step(%s, ''acknowledge'', null)', (select request_id from req where identity_id = t114.u(104)))), 'ok', 'acknowledged');
