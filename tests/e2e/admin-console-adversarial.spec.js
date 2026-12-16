@@ -83,6 +83,24 @@ const ADMIN_FUNCTIONS = {
   admin_list_keys: () => ({}),
   // T-ID.C3: the counts-only Seduh ID read (no arguments, integers back, nothing for anyone but an admin at aal2)
   admin_seduh_id_counts: () => ({}),
+  // Admin World W7: the open-item reads (names only for people in an open item) and the audited writes
+  admin_identity_queue_counts: () => ({}),
+  admin_identity_candidates: () => ({}),
+  admin_identity_register: () => ({}),
+  admin_identity_person: (w) => ({ p_id: w.a.orgId }),
+  admin_dispute_list: () => ({}),
+  admin_privacy_request_list: () => ({}),
+  admin_identity_merge: (w) => ({ p_kept: w.a.orgId, p_merged: w.lone.userId, p_reason: 'other' }),
+  admin_identity_not_duplicate: (w) => ({ p_a: w.a.orgId, p_b: w.lone.userId }),
+  admin_identity_unlink: (w) => ({ p_person: w.a.orgId, p_reason: 'other' }),
+  admin_dispute_decide: () => ({ p_id: 1, p_outcome: 'stands', p_note: 'attack' }),
+  admin_privacy_request_record: () => ({
+    p_kind: 'access',
+    p_number: 2,
+    p_received: '2026-01-01',
+    p_note: null,
+  }),
+  admin_privacy_request_step: () => ({ p_id: 1, p_step: 'acknowledge', p_note: null }),
   // The console's Seduh ID queue: a names view, Reject, and Approve (switched off; refused for everyone while the switch is off)
   admin_seduh_feed_queue: () => ({}),
   // The World overview's three reads (counts only)

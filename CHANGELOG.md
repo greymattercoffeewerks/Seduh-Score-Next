@@ -7,6 +7,30 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin Seduh ID page made readable, and the Requests badge · 5.10.1 · 2026-12-16
+
+Status: released to `main` with 5.10.0. No migration; presentation only.
+
+The owner found the Seduh ID page hard to read and "Requests0" broken. The page now leads with what needs a decision (most urgent first), draws only sections that have something in them, shows two summary cards in place of the wall of numbers, and keeps podiums and the full counts in folds. The Requests badge is hidden at zero and spaced otherwise.
+
+Reviews: `code-reviewer` and `ui-accessibility-reviewer` both found one Important issue, a `hidden` block still drawn after a failed refresh (the class sets `display`); fixed. Nits fixed: typed values lost on a redraw, a queue error hidden in a closed fold, a stale figure, dead CSS, the fold reopening. `test-auditor` found four Important test gaps; closed. The module boundary (only `core` and `admin` imported) was checked by `code-reviewer`; `module-boundary-checker` was not run separately. Not checked: dark surface contrast and a screen reader pass.
+
+---
+
+## Admin World W7: Seduh ID operator screens · 5.10.0 · 2026-12-16
+
+Status: released to `main` in 5.10.1 (PR #697 into `dev`). Migration `20261225100000_admin_seduh_id_operator` is in the cloud. Minor bump: the platform operator gains new console screens. W8 and polish stay paused.
+
+Until now the operator worked Seduh ID merges, "different people" decisions, unlinks, dispute decisions and privacy requests by owner SQL. They are now at `/admin/#/seduh-id`: merge candidates, "different people", unlink, a dispute decision and a privacy request log. Each action is one transaction with its own audit row. The owner amended D-A4 on 2026-12-16 ("names on open items only"): the console names people only on open items (merge candidates, open privacy requests, pending disputes). Everything else stays metadata. Still owner SQL: merging two claimed accounts, and requests from people who never claimed an account. Not built: an Export register and people search. The Privacy page wording changed (dated 16 December 2026); the owner should read it before the PR merges.
+
+Reviews: `code-reviewer` found two Important issues, a re-entry bug and a dropped second action; both fixed. A later nit (a reread race) fixed. `security-reviewer` found two Important issues: a "link is wrong" record written while the link stayed, and a false statement on the Privacy page; both fixed. Nits fixed: dispute on a closed account, the erasure/claim race, an unmergeable pair, wording. `schema-guardian` found one Important issue, a stale test, fixed; a nit (silent opt-out) fixed. `test-auditor` found three Important test gaps; closed with added assertions. `ui-accessibility-reviewer` and `module-boundary-checker`: no Important findings.
+
+Checks: `npm run db:test` 118 files, 7478 pass. Unit tests 8796 pass. Full local Playwright 241 passed on the final code.
+
+Open: (1) candidate matching is quadratic and could time out somewhere in the high hundreds of active identities; the cloud count is not checked. (2) Nit: duplicate plural and format-name helpers in `src/admin`. (3) Owner: read the Privacy page wording. (4) Still owed: the phone, wide-screen and screen-reader checks from 5.0.0.
+
+---
+
 ## Standard results pipeline: shared placing rule and card kit · 5.9.0 · 2026-12-15
 
 Status: merged into `dev` (#694), released as 5.9.0 (release PR into `main`). A minor: Throwdown and Cup Taster test events gain a sheet preview. No migration, no database change.

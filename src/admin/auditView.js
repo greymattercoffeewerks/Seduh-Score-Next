@@ -47,6 +47,22 @@ export function describeAuditEntry(entry) {
       return 'Seduh ID queue: podium rejected';
     case 'seduh_feed.approve':
       return 'Seduh ID queue: podium approved';
+    case 'identity.merge':
+      return 'Seduh ID: two identities merged';
+    case 'identity.not_duplicate':
+      return 'Seduh ID: marked as different people';
+    case 'identity.unlink':
+      return 'Seduh ID: a person unlinked';
+    case 'dispute.decide':
+      return 'Seduh ID: disputed result decided';
+    case 'privacy.request_record':
+      return 'Privacy request recorded';
+    case 'privacy.request_acknowledge':
+      return 'Privacy request acknowledged';
+    case 'privacy.request_complete':
+      return 'Privacy request completed';
+    case 'privacy.request_close':
+      return 'Privacy request closed without action';
     default:
       return String(entry?.action ?? 'Change');
   }

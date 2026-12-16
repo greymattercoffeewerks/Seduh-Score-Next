@@ -204,8 +204,14 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
     const requests = nav.querySelector('[data-route="requests"]');
     if (requests && ctx?.callAdmin) {
       const showPending = (count) => {
-        if (Number.isInteger(count))
-          requests.replaceChildren('Requests ', el('span', { className: 'adm-tag', text: count }));
+        if (!Number.isInteger(count)) return;
+        // no badge at zero: there is nothing to look at
+        requests.replaceChildren(
+          'Requests',
+          ...(count > 0
+            ? [' ', el('span', { className: 'adm-nav-count', text: String(count) })]
+            : []),
+        );
       };
       const pending = () =>
         ask(ctx, 'admin_signup_requests_list', { p_status: 'count' }).then(({ data }) => {

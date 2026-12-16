@@ -150,7 +150,8 @@ export function outcomeUnknown(error) {
   );
 }
 
-export function mountFeedQueue(ctx) {
+// `changed` lets the screen read its own figures again after an approval or a rejection.
+export function mountFeedQueue(ctx, { changed } = {}) {
   let disposed = false;
   let busy = false;
   const heading = el('h2', {
@@ -274,6 +275,8 @@ export function mountFeedQueue(ctx) {
       return;
     }
     const outcome = await load();
+    if (outcome === 'ok') await changed?.();
+    if (disposed) return;
     if (outcome === 'failed') {
       setFeedback(
         feedback,
@@ -334,6 +337,8 @@ export function mountFeedQueue(ctx) {
     }
     const outcome = await load();
     if (outcome === 'ok') {
+      await changed?.();
+      if (disposed) return;
       setFeedback(feedback, 'Podium rejected.', 'success', { focus: false });
       // the Reject button that had focus is gone: keep keyboard focus inside this section
       heading.focus();

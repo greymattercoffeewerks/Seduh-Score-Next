@@ -1248,3 +1248,266 @@
   padding: var(--space-2) 0;
   border-bottom: var(--border-hairline) solid var(--color-border-card);
 }
+
+/* ---- Seduh ID operator screens (W7; seduhIdItems.js, seduhIdPerson.js, seduhIdParts.js) ---- */
+.adm-kpi-value {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-card-panel {
+  min-width: 0;
+  background: var(--color-surface);
+  border: var(--border-hairline) solid var(--color-border-card);
+}
+.adm-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+}
+.adm-card-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.adm-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.adm-card-body p {
+  margin: 0;
+}
+.adm-pair {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.adm-merge {
+  display: grid;
+  border: var(--border-hairline) solid var(--color-border);
+}
+.adm-side,
+.adm-score {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.adm-score {
+  align-items: center;
+  justify-content: center;
+  border-block: var(--border-hairline) solid var(--color-border);
+}
+@media (min-width: 40rem) {
+  .adm-merge {
+    grid-template-columns: minmax(0, 1fr) 7.5rem minmax(0, 1fr);
+  }
+  .adm-score {
+    border-block: 0;
+    border-inline: var(--border-hairline) solid var(--color-border);
+  }
+}
+.adm-sid {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+}
+.adm-row-link {
+  white-space: nowrap;
+}
+.adm-side .adm-sid,
+.adm-row-link,
+.adm-item > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target-min);
+}
+
+.adm-pills,
+.adm-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.adm-notice {
+  padding: var(--space-3);
+  border-left: 3px solid var(--color-accent);
+  font-size: var(--text-sm);
+}
+.adm-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+.adm-item .form-field {
+  align-self: stretch;
+}
+.adm-register td,
+.adm-register thead th:not(:first-child) {
+  text-align: left;
+}
+
+.adm-graph {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
+}
+.adm-graph-line {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+.adm-graph-hex {
+  fill: var(--color-accent);
+}
+.adm-graph text {
+  text-anchor: middle;
+  font-size: 11px;
+  fill: var(--color-text);
+}
+.adm-graph .adm-graph-id {
+  fill: var(--color-accent-contrast);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 600;
+}
+.adm-graph-box {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+.adm-graph-pending {
+  stroke: var(--color-text-secondary);
+  stroke-dasharray: 4 3;
+}
+.adm-graph-list {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+/* The open items lead the page; the figures are two cards and two folds below them. */
+.adm-needs-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.adm-needs-none h2,
+.adm-stat h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.adm-need-list {
+  margin: 0;
+  padding: 0 var(--space-4);
+  list-style: none;
+}
+.adm-need {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+.adm-need + .adm-need {
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+.adm-need-n {
+  min-width: 2.5rem;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.adm-need-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+.adm-need-text p {
+  margin: 0;
+}
+.adm-stats {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+.adm-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.adm-stat p {
+  margin: 0;
+}
+.adm-progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--color-accent);
+}
+.adm-fold {
+  min-width: 0;
+  padding: 0 var(--space-4);
+  border: var(--border-hairline) solid var(--color-border-card);
+}
+.adm-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+}
+.adm-fold > summary::before {
+  content: '▸' / '';
+}
+.adm-fold[open] > summary::before {
+  content: '▾' / '';
+}
+.adm-fold[open] {
+  padding-bottom: var(--space-4);
+}
+.adm-nav-link {
+  gap: var(--space-2);
+}
+.adm-nav-count {
+  min-width: 1.5rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-selector);
+  background: var(--clr-teal-300);
+  color: var(--clr-petrol-900);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.adm-stat-big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.adm-panel-body[hidden] {
+  display: none;
+}

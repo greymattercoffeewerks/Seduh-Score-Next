@@ -88,6 +88,24 @@ The Approve button is built and stays hidden until every step below is done. Ord
 
 To rotate the key: new key in the Worker secret, then step 4 again. A call straight to Supabase (no Worker) is refused with "Approve only works through the admin page", whatever login it carries.
 
+## Edge limits and password hardening (owner steps, 2026-12-16)
+
+Free Cloudflare plan only. Do these in the Cloudflare dashboard, zone `seduhscore.com`, Security, WAF.
+
+1. **Rate limiting rule (the free plan allows one).** Name `admin-rate-limit`. Expression (edit expression):
+   `starts_with(http.request.uri.path, "/admin")`. Same IP, **30 requests per 10 seconds**, then block for 10 seconds
+   (the only choices the free plan offers). The console loads a few dozen files on first open, so do not go lower than 30.
+2. **Custom rule 1: only POST to the Approve route.** Block when
+   `http.request.uri.path eq "/admin/api/seduh-feed-approve" and http.request.method ne "POST"`. The Worker already answers 405; this stops it earlier.
+3. **Custom rule 2: challenge outside Brunei.** Managed Challenge when
+   `starts_with(http.request.uri.path, "/admin") and ip.src.country ne "BN"`. Travelling: pause this rule first, or expect one extra tick box.
+4. **Known limit.** Zone rules do not cover `seduh-score-next.greymatter-cw.workers.dev` (not in the zone). That hostname stays behind Cloudflare Access only. To close it, turn off the workers.dev route (Worker, Settings, Domains and routes) once the owner no longer needs it.
+5. **Supabase's own address** (`<project>.supabase.co`) is not behind Cloudflare, so these rules cannot cover it. Supabase Auth has its own rate limits (dashboard, Authentication, Rate limits); leave the defaults on.
+6. **Require current password** (the server half of the Change password panel): Supabase dashboard, Authentication, Providers, Email (or Sign In / Providers), turn on "Secure password change" or "Require current password when updating" where the plan offers it. Then test: Change password with a wrong current password must say "That is not your current password". If the plan has no such switch, note it here; the form's own check is UI-only (see `src/admin/currentPassword.js`).
+7. **Rotate the admin password.** In the console: Change password (12+ characters, from the password manager). That ends the other sessions. Then rotate the Approve edge key per the section above only if it was ever pasted anywhere outside the password manager.
+
+Test after step 1 to 3: open `/admin/` in a private window (must still ask for the Access login), and refresh the console 40 times fast (expect a short block, then normal).
+
 ## Phase 2 plan switches for outside organisations
 
 Each key is global. Only the owner changes it, one at a time in **Plans**, with fresh MFA. After review and merge,

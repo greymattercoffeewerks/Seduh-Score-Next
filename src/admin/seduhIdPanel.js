@@ -1,24 +1,25 @@
-// The Seduh ID screen (T-ID.C3, owner decision 7a): how big the Seduh ID directory is, as NUMBERS ONLY. It calls the one
-// read-only function `admin_seduh_id_counts` and draws the fourteen integers it returns, in plain words. It never shows, and
-// the function never returns, a name, a phone number, an id, an email or an organisation's own figure (D-A4: the console
-// shows metadata and counts, never participant data; a per-organisation count could identify who is in the directory).
-// Merges and unlinks are the owner's, in SQL: there is deliberately nothing to click here but "Refresh numbers".
+// The Seduh ID screen. Two views: the operator screen (`#/seduh-id`: headline figures and open items, from
+// seduhIdItems.js; the directory counts below; the feed queue) and one person (`#/seduh-id/person/<id>`,
+// seduhIdPerson.js). D-A4 as amended 2026-12-16 (Q1 = b): names only for people with an open item, never a phone
+// number, a score or a placing; the database enforces it, the page only draws what it is given.
 //
-// Every request goes through ctx.callAdmin (panelRequest.js `ask`): a gate refusal draws nothing here (the console is
-// checking access again and replaces the panel); any other failure is translated by describeAdminError from its stable
-// hint, never from its text. The answer is validated BEFORE anything is drawn: a row that is not fourteen whole, non-negative
-// numbers draws none of them, never half. Text only (`el()`), never innerHTML.
+// The counts come from `admin_seduh_id_counts` and are validated BEFORE anything is drawn: a row that is not fourteen
+// whole, non-negative numbers draws none of them. A gate refusal draws nothing here (the console is checking access
+// again and replaces the panel); any other failure is translated from its stable hint. Text only (`el()`).
 import { el, setBusyDisabled } from '../core/dom.js';
 import { describeAdminError } from './adminErrors.js';
 import { isGateRefusal, SLOW_MESSAGE } from './gate.js';
-import { formatDateTime } from './format.js';
 import { ask as askAdmin, mayTakeFocus as focusAllowed } from './panelRequest.js';
 import { feedbackRegion, setFeedback } from './screenParts.js';
 import { mountFeedQueue } from './feedQueue.js';
+import { mountOpenItems } from './seduhIdItems.js';
+import { mountSeduhIdPerson } from './seduhIdPerson.js';
+import { pageHead } from './pageHead.js';
+import { UUID } from './ids.js';
 
 export const READ_FAILED = 'The Seduh ID numbers could not be read. Try again.';
 export const EXPLANATION =
-  'The numbers on this screen are counts only. The queue below shows the names on podiums waiting for review, never a phone number. Merges and unlinks are done by the owner in SQL.';
+  'One record per person, across every organisation. Names show only for people with an open item, never a phone number, and every change here is logged.';
 export const NO_IDENTITIES = 'There are no Seduh ID identities yet.';
 
 // The fourteen figures, in the order the function documents them.
@@ -116,9 +117,106 @@ export function countGroups(counts) {
   return groups;
 }
 
+const clock = (date) =>
+  date.toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Brunei',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+function card(title, big, small, ...rest) {
+  return el('section', { className: 'adm-card-panel adm-stat' }, [
+    el('h2', { text: title }),
+    el('p', { className: 'adm-stat-big' }, [
+      el('span', { className: 'adm-kpi-value', text: String(big) }),
+      el('span', { className: 'adm-muted', text: small }),
+    ]),
+    ...rest,
+  ]);
+}
+const line = (text) => el('p', { className: 'adm-muted', text });
+
+// The two things worth a glance: how many Seduh IDs there are, and how much of the organisers' people is linked.
+export function summaryCards(counts, multiOrg = 0) {
+  const total = counts.identities_total;
+  const from =
+    counts.identities_from_roster === 0
+      ? `All ${total} came from published results.`
+      : counts.identities_from_archive === 0
+        ? `All ${total} came from organiser rosters.`
+        : `${counts.identities_from_roster} from organiser rosters, ${counts.identities_from_archive} from published results.`;
+  const ids =
+    total === 0
+      ? card('Seduh IDs', 0, 'yet', line(NO_IDENTITIES))
+      : card(
+          'Seduh IDs',
+          counts.identities_active,
+          'active',
+          line(from),
+          ...(multiOrg > 0 ? [line(`${multiOrg} in two or more organisations.`)] : []),
+          ...(counts.identities_orphan > 0
+            ? [line(`${counts.identities_orphan} with no linked person.`)]
+            : []),
+        );
+  const rest = counts.people_total - counts.people_linked;
+  const people = card(
+    'Organisers’ people',
+    counts.people_linked,
+    `of ${counts.people_total} linked to a Seduh ID`,
+    el('progress', {
+      className: 'adm-progress',
+      attrs: {
+        max: String(Math.max(counts.people_total, 1)),
+        value: String(counts.people_linked),
+        'aria-label': 'People linked to a Seduh ID',
+        'aria-valuetext': `${counts.people_linked} of ${counts.people_total}`,
+      },
+    }),
+    line(
+      `${rest} not linked. ${counts.people_blocked > 0 ? `${counts.people_blocked} blocked from linking.` : 'None are blocked.'}`,
+    ),
+  );
+  return el('div', { className: 'adm-stats' }, [ids, people]);
+}
+
+const podiumLine = (counts) =>
+  `Published podiums: ${counts.feed_processed} approved, ${counts.feed_queued > 0 ? `${counts.feed_queued} waiting` : 'none waiting'}`;
+
+export function personRoute(hash) {
+  const [, , view, id] = String(hash ?? '').split('/');
+  return view === 'person' && UUID.test(id ?? '') ? id : null;
+}
+
 export function mountSeduhIdPanel(host, ctx) {
+  let shown = personRoute(window.location.hash);
+  let view = mountView(shown);
+
+  function mountView(id) {
+    return id ? mountSeduhIdPerson(host, ctx, id) : mountMain(host, ctx);
+  }
+  function onHashChange() {
+    if (!window.location.hash.startsWith('#/seduh-id')) return;
+    const next = personRoute(window.location.hash);
+    if (next === shown) return;
+    shown = next;
+    view.unmount();
+    view = mountView(next);
+    host.querySelector('h1')?.focus();
+  }
+  window.addEventListener('hashchange', onHashChange);
+
+  return {
+    unmount() {
+      window.removeEventListener('hashchange', onHashChange);
+      view.unmount();
+    },
+  };
+}
+
+function mountMain(host, ctx) {
   let disposed = false;
-  let loading = false;
+  let running = null;
   let asked = false; // the person pressed Refresh or Retry: the control they used is gone after the load
 
   const title = el('h1', {
@@ -132,20 +230,52 @@ export function mountSeduhIdPanel(host, ctx) {
     className: 'sr-only',
     attrs: { role: 'status', 'aria-live': 'polite' },
   });
-  const content = el('div', { className: 'adm-panel-body' });
-  const queue = mountFeedQueue(ctx);
+  const summaries = el('div', { className: 'adm-panel-body' });
+  const queue = mountFeedQueue(ctx, { changed: () => load() });
+  const podiumSummary = el('summary', { className: 'tap-target' });
+  const podiums = el('details', { className: 'adm-fold' }, [podiumSummary, queue.element]);
+  const allCounts = el('div', { className: 'adm-panel-body' });
+  const everything = el('details', { className: 'adm-fold' }, [
+    el('summary', { className: 'tap-target', text: 'All counts' }),
+    allCounts,
+  ]);
+  const items = mountOpenItems(ctx, () => load(), {
+    reviewPodiums: () => {
+      podiums.open = true;
+      queue.element.querySelector('h2').focus();
+    },
+  });
   const footer = el('div', { className: 'adm-panel-body' });
+  const updated = el('span', { className: 'adm-muted' });
   const refresh = el('button', {
     className: 'btn btn-outline tap-target',
-    text: 'Refresh numbers',
+    text: 'Refresh',
     attrs: { type: 'button' },
   });
   refresh.addEventListener('click', () => {
+    if (running) return;
     asked = true;
     load();
   });
-  const body = el('div', { className: 'adm-panel-body' }, [content, queue.element, footer]);
-  host.replaceChildren(title, intro, feedback, status, body);
+  // Figures are hidden until the numbers are good. The queue has its own read, so it stays once the first load ends.
+  summaries.hidden = true;
+  everything.hidden = true;
+  podiums.hidden = true;
+  let queuedOpened = false;
+  const body = el('div', { className: 'adm-panel-body' }, [
+    items.element,
+    summaries,
+    podiums,
+    everything,
+    footer,
+  ]);
+  host.replaceChildren(
+    pageHead('One person, every organisation', title, [updated, refresh]),
+    intro,
+    feedback,
+    status,
+    body,
+  );
 
   const mayTakeFocus = () => focusAllowed(host);
   const messageFor = (error) => (error?.timedOut ? SLOW_MESSAGE : describeAdminError(error));
@@ -156,7 +286,12 @@ export function mountSeduhIdPanel(host, ctx) {
 
   function showFailure(message) {
     // Figures from an earlier load are not left beside an error: they would read as current.
-    content.replaceChildren();
+    summaries.hidden = true;
+    everything.hidden = true;
+    podiumSummary.textContent = 'Published podiums';
+    summaries.replaceChildren();
+    allCounts.replaceChildren();
+    updated.textContent = '';
     setFeedback(feedback, message, 'error', { focus: false });
     const retry = el('button', {
       className: 'btn btn-primary tap-target',
@@ -173,9 +308,19 @@ export function mountSeduhIdPanel(host, ctx) {
     if (mayTakeFocus()) retry.focus();
   }
 
+  // A read already running may predate a change: wait for it, then read once more.
   async function load() {
-    if (loading) return;
-    loading = true;
+    while (running) await running;
+    if (disposed) return 'gone';
+    running = read();
+    try {
+      return await running;
+    } finally {
+      running = null;
+    }
+  }
+
+  async function read() {
     setFeedback(feedback, '');
     setBusyDisabled(refresh, true);
     // Numbers already on screen stay until the new ones arrive.
@@ -184,33 +329,52 @@ export function mountSeduhIdPanel(host, ctx) {
       askAdmin(ctx, 'admin_seduh_id_counts', {}),
       queue.load(),
     ]);
-    if (disposed) return;
+    if (disposed) return 'gone';
     if (queueOutcome === 'gate') {
-      loading = false;
-      return stepAside();
+      stepAside();
+      return 'gate';
     }
-    loading = false;
+    const counts = answer.error ? null : readCounts(answer.data);
+    // the open items are read only once the counts are good: nothing is left beside a failure
+    const itemsOutcome = counts === null ? items.clear() : await items.load(counts);
+    if (disposed) return 'gone';
+    if (itemsOutcome === 'gate') {
+      stepAside();
+      return 'gate';
+    }
     footer.replaceChildren();
     setBusyDisabled(refresh, false);
+    podiums.hidden = false;
+    // a queue that could not be read says so where it can be seen
+    if (queueOutcome === 'failed') podiums.open = true;
     if (answer.error) {
-      if (isGateRefusal(answer.error)) return stepAside();
+      if (isGateRefusal(answer.error)) {
+        stepAside();
+        return 'gate';
+      }
       showFailure(messageFor(answer.error));
-      return;
+      return 'failed';
     }
-    const counts = readCounts(answer.data);
     if (counts === null) {
       showFailure(READ_FAILED);
-      return;
+      return 'failed';
     }
-    content.replaceChildren(...countGroups(counts));
-    footer.replaceChildren(
-      el('p', { className: 'adm-muted', text: `Counted at ${formatDateTime(new Date())}.` }),
-      refresh,
-    );
+    summaries.replaceChildren(summaryCards(counts, items.multiOrg()));
+    allCounts.replaceChildren(...countGroups(counts));
+    podiumSummary.textContent = podiumLine(counts);
+    // opened once for work waiting; after that the fold is the person's
+    if (counts.feed_queued > 0 && !queuedOpened) {
+      podiums.open = true;
+      queuedOpened = true;
+    }
+    summaries.hidden = false;
+    everything.hidden = false;
+    updated.textContent = `Updated ${clock(new Date())}`;
     status.textContent = `Seduh ID numbers loaded: ${counts.identities_total} identities, ${counts.people_total} people.`;
     // After a Refresh or Retry press the control the person used is gone, so focus goes to Refresh; a first load leaves focus on the heading.
     if (asked && mayTakeFocus()) refresh.focus();
     asked = false;
+    return itemsOutcome === 'ok' ? 'ok' : 'failed';
   }
 
   load();
@@ -219,6 +383,7 @@ export function mountSeduhIdPanel(host, ctx) {
     unmount() {
       disposed = true;
       queue.unmount();
+      items.unmount();
       host.replaceChildren();
     },
   };

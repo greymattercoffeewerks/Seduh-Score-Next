@@ -276,7 +276,12 @@ functions"); the locked spec is `Handoffs and Specs/ADMIN-CONSOLE-SPEC.md` (loca
   (email, role, joined), counts and dates, and no participant data: no event, score, entry or person (D-A4), with ONE owner-approved exception (2026-11-28): the
   Seduh ID review queue shows the NAMES and places of queued podiums (never a phone, cafe or person id; the column list is
   pinned by pgTAP `098`). Its Approve step is built but switched off (`app.seduh_feed_mode.console_actions`) until the owner
-  hardens admin access. Any other participant data is still a D-A4 amendment, the owner's call. There
+  hardens admin access. A second exception, owner-approved 2026-12-16 (Admin World W7, "names on open items only"): on
+  the Seduh ID screens the admin sees, and may act on, ONLY a person with an open item (a merge candidate, an open privacy
+  request or a pending dispute): name, Seduh number, organisations, entry counts; never a phone, score, placing or event
+  name (`app.seduh_open_identities()` is the one rule; pgTAP `114`). A dispute's reason is the person's own words and is
+  shown as written, whatever they typed. Any other participant data is still a D-A4 amendment,
+  the owner's call. There
   is no "sign in as": attaching a person to an organisation gives THAT person its data, which is why the operator
   cannot target themselves (`admin_self_target`), why attaching an account whose one-time password someone else may
   know needs a deliberate tick (`member_password_unset`, D-A9: a gate and an audit trail, not a proof), and why
