@@ -1,13 +1,13 @@
 # Status — read this first
 
-_As of 2026-12-16, app version 5.10.0, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-16, app version 5.10.1, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
 - **Request access** live. Phase 2 gates await review.
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
-- **Admin World console** (5.0.0 to 5.10.0, Menglait): W1 to W6 live. W7 (Seduh ID screens, 5.10.1) is in `dev`, migration in cloud, not released. W8 and polish still paused. Owed: phone, wide screen and screen reader checks.
+- **Admin World console** (5.0.0 to 5.10.1, Menglait): W1 to W7 live. W8 and polish still paused. Owed: phone, wide screen and screen reader checks.
 - **BTC avoid same-country draws** (4.41.0, #615, #616): migration `20261206100000` is in the cloud.
 - **BTC guided tours** (4.40.0, #611): first-visit tours on BTC setup and dashboard. Owed: 360px.
 - **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and its audit row. **Admin queue and People tidy-up** (4.36.0, reviews incomplete): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
