@@ -36,7 +36,7 @@ describe('fetchUsdPerBnd', () => {
 describe('showUsdEstimates', () => {
   const page = () => {
     document.body.innerHTML =
-      '<p class="pricing-tier-usd" data-bnd="25" hidden></p><p class="pricing-tier-founding">Founding: BND $400, locked</p><p class="pricing-fx-note" hidden></p>';
+      '<p class="pricing-tier-usd" data-bnd="25" hidden></p><p class="pricing-tier-founding">Founding: BND $400, locked for your first year.</p><p class="pricing-fx-note" hidden></p>';
     return document.body;
   };
   it('reveals estimates when a rate arrives', async () => {
@@ -44,7 +44,9 @@ describe('showUsdEstimates', () => {
     await showUsdEstimates(root, async () => 0.78);
     expect(root.querySelector('.pricing-tier-usd').hidden).toBe(false);
     expect(root.querySelector('.pricing-tier-usd').textContent).toBe('about USD 20');
-    expect(root.querySelector('.pricing-tier-founding').textContent).toContain('(about USD 312)');
+    expect(root.querySelector('.pricing-tier-founding').textContent).toBe(
+      'Founding: BND $400, locked for your first year (about USD 312).',
+    );
     expect(root.querySelector('.pricing-fx-note').hidden).toBe(false);
   });
   it('leaves everything hidden when there is no rate', async () => {

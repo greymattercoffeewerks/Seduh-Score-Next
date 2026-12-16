@@ -242,7 +242,7 @@ test.describe('Throwdown, a full 8-competitor test event (real app, real local S
     });
 
     // ---- publishing: the results screen offers the public archive, but a TEST event is never published. The card
-    // says so in words and offers no button (the happy path, with a real event, is covered by the unit tests).
+    // says so in words and offers only the TEST DATA preview, never Publish (the happy path, with a real event, is covered by the unit tests).
     await page.getByRole('link', { name: 'Results and match log' }).click();
     await expect(page.getByRole('region', { name: 'Corrections' })).toContainText(
       `${champion}’s win by votes was undone`,
@@ -250,6 +250,7 @@ test.describe('Throwdown, a full 8-competitor test event (real app, real local S
     const publish = page.getByRole('region', { name: 'Public results' });
     await expect(publish).toContainText('test event');
     await expect(publish).toContainText('cannot be published');
-    await expect(publish.getByRole('button')).toHaveCount(0);
+    await expect(publish.getByRole('button')).toHaveCount(1);
+    await expect(publish.getByRole('button', { name: 'Preview the results sheet' })).toBeVisible();
   });
 });

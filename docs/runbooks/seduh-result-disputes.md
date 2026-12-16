@@ -10,6 +10,10 @@ Review it **next to the weekly archive-feed review**. The person is waiting, and
 
 ## The queue
 
+**Normally in the console:** `/admin/` → Seduh ID → Disputed results, then "The result stands" or "The link is wrong"
+(with a note of what you checked). "The link is wrong" unlinks the roster person and records the outcome in one step. The
+owner SQL below still works.
+
 Owner SQL (the SQL editor as `postgres`):
 
 ```sql

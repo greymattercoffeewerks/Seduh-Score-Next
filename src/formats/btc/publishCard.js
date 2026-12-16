@@ -7,6 +7,13 @@
 // is stored on the server.
 import { getSupabase } from '../../core/supabaseClient.js';
 import { el } from '../../core/dom.js';
+import {
+  PREVIEW_KEY_PREFIX,
+  TEST_EVENT_PREVIEW_WORDS,
+  buildSheetLink,
+  createCardFeedback,
+  openSheetPreview,
+} from '../../core/publishCardKit.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
 import {
   findPublishedResultForEvent,
@@ -27,7 +34,7 @@ import {
   PUBLISH_NOTICE,
 } from './resultsPublishing.js';
 
-export const PREVIEW_KEY_PREFIX = 'seduh-sheet-preview:';
+export { PREVIEW_KEY_PREFIX };
 
 // Reads everything fresh and builds the payload; the blocker (or null) comes back beside it.
 export async function loadBtcPayload(eventId, client = getSupabase()) {
@@ -68,10 +75,7 @@ export function buildPublishCard({
   });
   card.append(el('h2', { id: 'btc-publish-h', text: 'Public results' }));
   const body = el('div', {});
-  const feedback = el('div', {
-    className: 'screen-feedback',
-    attrs: { role: 'status', 'aria-live': 'polite', tabindex: '-1' },
-  });
+  const { element: feedback, say } = createCardFeedback();
   card.append(body, feedback);
 
   let published = null; // null while checking, then true | false
@@ -79,12 +83,6 @@ export function buildPublishCard({
   let checkFailed = false;
   let pendingFocus = null; // the control to refocus once a busy render is over (a pressed button is rebuilt)
 
-  const say = (message, tone) => {
-    feedback.textContent = message ?? '';
-    if (tone) feedback.dataset.tone = tone;
-    else delete feedback.dataset.tone;
-    if (tone === 'error') feedback.focus();
-  };
   const button = (text, onClick, { primary = false, key } = {}) => {
     const b = el('button', {
       className: `btn ${primary ? 'btn-primary' : 'btn-outline'} tap-target`,
@@ -95,23 +93,6 @@ export function buildPublishCard({
     b.addEventListener('click', onClick);
     return b;
   };
-  const sheetLink = () =>
-    el(
-      'a',
-      {
-        className: 'btn btn-outline tap-target',
-        attrs: {
-          href: `/results/?sheet=${encodeURIComponent(event.id)}`,
-          target: '_blank',
-          rel: 'noopener',
-        },
-      },
-      [
-        document.createTextNode('View the results sheet'),
-        el('span', { className: 'sr-only', text: ' (opens in a new tab)' }),
-      ],
-    );
-
   function render() {
     const focusKey = busy
       ? null
@@ -122,9 +103,7 @@ export function buildPublishCard({
       parts.push(
         el('p', {
           className: 'stage-meta',
-          text:
-            'This is a test event, so its results cannot be published. You can preview the printable sheet from its ' +
-            'own data; every page is marked TEST DATA.',
+          text: TEST_EVENT_PREVIEW_WORDS,
         }),
         button(busy === 'previewing' ? 'Opening…' : 'Preview the results sheet', handlePreview, {
           primary: true,
@@ -153,7 +132,7 @@ export function buildPublishCard({
             primary: true,
             key: 'publish',
           }),
-          sheetLink(),
+          buildSheetLink(event.id),
         ]),
       );
     } else {
@@ -220,40 +199,19 @@ export function buildPublishCard({
   async function handlePreview() {
     if (busy) return;
     pendingFocus = 'preview';
-    // Opened inside the click, before any await: a browser blocks a tab opened after a wait. The address is set once
-    // the sheet's data is stored. No `noopener` feature (it hides the handle); the opener is cut by hand.
-    const tab = window.open('about:blank', '_blank');
-    if (!tab) {
-      say(
-        'Your browser blocked the new tab. Allow pop-ups for this site, then press Preview again.',
-        'error',
-      );
-      return;
-    }
-    tab.opener = null;
-    busy = 'previewing';
-    render();
-    try {
-      const { blocker, payload } = await loadBtcPayload(event.id, client);
-      if (signal?.aborted) return;
-      if (blocker) {
-        tab.close();
-        say(BLOCKER_WORDS[blocker], 'error');
-      } else {
-        storage.setItem(
-          `${PREVIEW_KEY_PREFIX}${event.id}`,
-          JSON.stringify({ at: Date.now(), payload: { ...payload, isTestPreview: true } }),
-        );
-        tab.location.href = `/results/?preview=${encodeURIComponent(event.id)}`;
-        say('Opened the preview in a new tab. It is test data, not a published result.', 'success');
-      }
-    } catch (err) {
-      tab.close();
-      if (signal?.aborted) return;
-      say(describePublishError(err), 'error');
-    }
-    busy = null;
-    render();
+    await openSheetPreview({
+      event,
+      loadPayload: () => loadBtcPayload(event.id, client),
+      blockerWords: BLOCKER_WORDS,
+      describeError: describePublishError,
+      say,
+      signal,
+      storage,
+      onBusy: (on) => {
+        busy = on ? 'previewing' : null;
+        render();
+      },
+    });
   }
 
   function check() {

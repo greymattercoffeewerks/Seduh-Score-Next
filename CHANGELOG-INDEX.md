@@ -300,3 +300,6 @@ One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most re
 - Seduh ID: the handle watch list (system words, impersonation, swear words) · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
 - Seduh ID Layer 2, C1: the person page · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
 - Seduh ID Layer 2, D-a: a person's own record, the backend · 2026-11-16 → [`2026-11-H2-c`](docs/archive/changelog/2026-11-H2-c.md)
+- Status feedback: entry animation behind reduced motion · 4.20.2 · 2026-11-19 → [`2026-11-H2-g`](docs/archive/changelog/2026-11-H2-g.md)
+- My Seduh ID forms: boxes side by side line up · 4.20.1 · 2026-11-19 → [`2026-11-H2-g`](docs/archive/changelog/2026-11-H2-g.md)
+- Seduh ID: "This isn't mine" on a recorded result · 4.20.0 · 2026-11-19 → [`2026-11-H2-g`](docs/archive/changelog/2026-11-H2-g.md)

@@ -265,8 +265,8 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind in ('f', 'p') and p.proname like 'admin\_%'
       and p.prosrc ~* '(seduh_identities|seduh_identity_merges|person_link_blocks)'),
-  'admin_seduh_id_counts(), admin_world_summary()',
-  'the only admin function that touches the Seduh ID tables are the two counts-only reads (the Seduh ID counts, and the World overview summary) (no merge, no unlink, no lookup from the console)');
+  'admin_dispute_list(), admin_identity_register(), admin_privacy_request_list(), admin_privacy_request_step(bigint,text,text), admin_seduh_id_counts(), admin_world_summary()',
+  'the admin functions that name the Seduh ID tables are the two counts-only reads and the three W7 open-item lists (D-A4 amended 2026-12-16; pgTAP 114 proves they name only open items); the writes go through app helpers');
 select is(
   (select p.prosrc ~* '(display_name|email|name)' from pg_proc p where p.oid = 'public.admin_seduh_id_counts()'::regprocedure),
   false, 'the counts function never names a display name, an email or any name column');

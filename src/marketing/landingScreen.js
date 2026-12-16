@@ -115,6 +115,17 @@ function navLink(text, href) {
   return el('a', { className: 'petrol-nav-link', text, attrs: { href } });
 }
 
+// The nav's call to action is the SAME small button as every other public page's header (shared .public-header-action:
+// small caps, the 3px field radius). The chamfered .btn-bevel is only for BIG primary buttons (the hero and closing band),
+// by the Hybrid rule in tokens/base.css; the landing nav used to bevel its small button, so the two headers disagreed.
+function navCta() {
+  return el('a', {
+    className: 'public-header-action action action-primary',
+    text: REQUEST_ACCESS_TEXT,
+    attrs: { href: REQUEST_ACCESS_HREF },
+  });
+}
+
 function actionLink(text, { primary = false, outline = false, href = REQUEST_ACCESS_HREF } = {}) {
   const classes = ['petrol-action', 'action'];
   if (primary) classes.push('action-primary', 'btn-bevel');
@@ -147,12 +158,12 @@ function buildNav() {
     { className: 'petrol-nav-links' },
     publicNavItems().map((item) => navLink(item.text, item.href)),
   );
-  const desktopCta = actionLink(REQUEST_ACCESS_TEXT, { primary: true });
+  const desktopCta = navCta();
   const desktopGroup = el('div', { className: 'petrol-nav-desktop' }, [links, desktopCta]);
 
   const mobileLinks = el('div', { className: 'petrol-nav-mobile-links' }, [
     ...publicNavItems().map((item) => navLink(item.text, item.href)),
-    actionLink(REQUEST_ACCESS_TEXT, { primary: true }),
+    navCta(),
   ]);
   const mobilePanel = el('div', { className: 'petrol-nav-mobile-panel', id: 'petrol-nav-panel' }, [
     mobileLinks,

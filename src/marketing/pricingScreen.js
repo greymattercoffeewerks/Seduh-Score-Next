@@ -255,7 +255,8 @@ export async function showUsdEstimates(root, fetchRate = fetchUsdPerBnd) {
   const founding = root.querySelector('.pricing-tier-founding');
   const foundingBnd = bndAmount(founding?.textContent);
   const foundingText = founding && estimateUsd(foundingBnd, rate);
-  if (foundingText) founding.textContent = `${founding.textContent} (${foundingText})`;
+  if (foundingText)
+    founding.textContent = founding.textContent.replace(/\.\s*$/, '') + ` (${foundingText}).`;
   const note = root.querySelector('.pricing-fx-note');
   if (note) note.hidden = false;
 }
