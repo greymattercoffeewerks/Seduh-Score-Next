@@ -7,6 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## USD estimate beside BND prices on /pricing/ (unreleased) · 2026-12-16
+
+Status: PR into `dev`. No migration. Owner ask: an "about USD X" estimate for estimating only; charges stay in BND.
+
+New same-origin Worker route `/api/fx` (`worker/fxRoute.js`, in `run_worker_first`) reads the free keyless open.er-api.com BND rate, checks it is sane, caches it a day at the edge, and answers 503 on any failure. `src/marketing/fxEstimate.js` and the pricing screen fill "about USD N" under each BND price and the founding rate; on any failure nothing shows. CSP unchanged (the browser only calls its own origin). Reviews: only the unit tests so far; code-reviewer and module-boundary-checker owed.
+
+---
+
 ## Release 5.8.2: homepage and footer point to /start/ (patch) · 2026-12-15
 
 Status: released as 5.8.2 (#691, release PR into `main`). No migration.

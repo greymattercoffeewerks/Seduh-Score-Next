@@ -5,6 +5,7 @@
 import { el } from '../core/dom.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
+import { bndAmount, estimateUsd, fetchUsdPerBnd } from './fxEstimate.js';
 import { FAQ, FEATURE_GROUPS, STATE_WORDS, TIERS } from './pricingContent.js';
 
 const GLYPHS = { yes: '✓', no: '—', soon: '○' };
@@ -46,6 +47,14 @@ function tierCard(tier) {
     [
       el('h3', { className: 'pricing-tier-name', id: headingId, text: tier.name }),
       el('p', { className: 'pricing-tier-price tabular-nums' }, priceLine),
+      ...(bndAmount(tier.price) !== null
+        ? [
+            el('p', {
+              className: 'pricing-tier-usd',
+              attrs: { 'data-bnd': String(bndAmount(tier.price)), hidden: '' },
+            }),
+          ]
+        : []),
       el('p', { className: 'pricing-tier-summary', text: tier.summary }),
       ...(tier.founding
         ? [el('p', { className: 'pricing-tier-founding', text: tier.founding })]
@@ -76,6 +85,11 @@ function buildTiers() {
       el('p', {
         className: 'pricing-footnote',
         text: 'All prices in Brunei dollars · billed through Grey Matter Coffee Werks.',
+      }),
+      el('p', {
+        className: 'pricing-footnote pricing-fx-note',
+        attrs: { hidden: '' },
+        text: 'USD figures are estimates from a daily exchange rate (rates by open.er-api.com). You are always charged in Brunei dollars.',
       }),
     ],
   );
@@ -225,4 +239,23 @@ export function mountPricingScreen(root) {
       }),
     ]),
   );
+  void showUsdEstimates(root);
+}
+
+// Fills in the USD estimates once the rate arrives. No rate, no estimate: the page stays exactly as it was.
+export async function showUsdEstimates(root, fetchRate = fetchUsdPerBnd) {
+  const rate = await fetchRate();
+  if (!rate) return;
+  for (const node of root.querySelectorAll('.pricing-tier-usd')) {
+    const text = estimateUsd(Number(node.dataset.bnd), rate);
+    if (!text) continue;
+    node.textContent = text;
+    node.hidden = false;
+  }
+  const founding = root.querySelector('.pricing-tier-founding');
+  const foundingBnd = bndAmount(founding?.textContent);
+  const foundingText = founding && estimateUsd(foundingBnd, rate);
+  if (foundingText) founding.textContent = `${founding.textContent} (${foundingText})`;
+  const note = root.querySelector('.pricing-fx-note');
+  if (note) note.hidden = false;
 }
