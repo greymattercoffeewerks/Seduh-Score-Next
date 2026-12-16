@@ -1,0 +1,43 @@
+.billing-screen,
+.billing-stack,
+.billing-plans,
+.billing-screen .card,
+.billing-receipt {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-content: start;
+}
+.billing-screen :is(h1, h2, p) {
+  margin: 0;
+}
+.billing-screen :empty:not(input) {
+  display: none;
+}
+.billing-screen .card {
+  padding: var(--space-4);
+}
+.billing-screen .field-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.billing-screen summary {
+  cursor: pointer;
+}
+.billing-plans {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+@media print {
+  body:has(.billing-receipt.printing) *:not(:has(.printing), .printing, .printing *) {
+    display: none !important;
+  }
+  .billing-receipt.printing button {
+    display: none;
+  }
+}
+.billing-screen a {
+  color: var(--color-accent);
+  text-underline-offset: 0.2em;
+}

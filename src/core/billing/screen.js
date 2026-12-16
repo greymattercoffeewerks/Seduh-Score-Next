@@ -1,0 +1,262 @@
+import { el } from '../dom.js';
+import { invokeEdgeFunction } from '../edgeFunction.js';
+import { fetchUsdPerBnd } from './fxEstimate.js';
+import { current, date, planName, price } from './plans.js';
+import './screen.css';
+const p = (text) => el('p', { text });
+const title = (text) => el('h2', { text });
+const card = (...nodes) => el('section', { className: 'card' }, nodes);
+const link = (text, href) => el('a', { text, attrs: { href } });
+function button(text, fn, primary = false) {
+  const b = el('button', {
+    className: 'btn tap-target ' + (primary ? 'btn-primary' : 'btn-outline'),
+    text,
+  });
+  b.onclick = fn;
+  return b;
+}
+const field = (label, input) => el('label', { text: label, className: 'form-field' }, [input]);
+function select(items) {
+  return el(
+    'select',
+    { className: 'field-input' },
+    items.map(([value, text]) => el('option', { text, attrs: { value } })),
+  );
+}
+function receipt(o) {
+  const r = o.receipt;
+  const section = el('article', { className: 'billing-receipt' }, [
+    title((o.is_test ? 'TEST · ' : '') + 'Receipt ' + o.receipt_no),
+    p(r.seller),
+    ...(r.registration ? [p(r.registration)] : []),
+    p(r.organisation + ' · ' + r.name),
+    p(planName[o.sku] + ' · ' + price(o)),
+    p('Paid ' + date(o.paid_at) + ' · ' + o.status.replaceAll('_', ' ')),
+    p(date(r.from) + ' to ' + date(new Date(Date.parse(r.until) - 1))),
+    button('Print receipt', () => {
+      section.classList.add('printing');
+      window.print();
+      section.classList.remove('printing');
+    }),
+  ]);
+  return el('details', {}, [
+    el('summary', { className: 'tap-target', text: 'Receipt ' + o.receipt_no }),
+    section,
+  ]);
+}
+export async function mountBilling(
+  root,
+  {
+    orgId,
+    orgName,
+    client,
+    signal,
+    testMode = import.meta.env.DEV && import.meta.env.VITE_PAYMENT_PROVIDER === 'fake',
+    navigate = (url) => location.assign(url),
+  },
+) {
+  const main = el('section', { className: 'screen-container billing-screen' });
+  const status = el('p', { attrs: { role: 'status', tabindex: '-1' } });
+  const content = el('div', { className: 'billing-stack' });
+  const refresh = button('Refresh', load);
+  main.append(
+    el('h1', { text: 'Billing' }),
+    p(orgName),
+    status,
+    refresh,
+    content,
+    link('Pay by transfer · confirmed within a day', '/contact/'),
+  );
+  root.replaceChildren(main);
+  const rows = (table, columns) => client.from(table).select(columns).eq('org_id', orgId);
+  async function load() {
+    refresh.disabled = true;
+    status.textContent = 'Checking plan…';
+    try {
+      const results = await Promise.all([
+        client.rpc('public_billing_prices'),
+        rows(
+          'billing_orders',
+          'id,sku,event_id,status,amount_minor,currency,paid_at,receipt_no,receipt,is_test,created_at',
+        ).order('created_at', { ascending: false }),
+        rows('entitlement_grants', 'tier,event_id,valid_from,valid_until,revoked_at,is_test'),
+        rows('events', 'id,name,event_date,is_test'),
+      ]);
+      if (signal?.aborted) return;
+      if (results.some((r) => r.error || !Array.isArray(r.data))) throw Error();
+      const [prices, orders, grants, events] = results.map((r) => r.data);
+      const active = current(grants);
+      const eventName = (id) => events.find((e) => e.id === id)?.name;
+      const pending = orders.some((o) => ['draft', 'awaiting_payment'].includes(o.status));
+      status.textContent = pending ? 'Pending, payment not confirmed yet.' : '';
+      const returned = new URLSearchParams(location.hash.split('?')[1]).get('order');
+      orders.sort((a, b) => Number(b.id === returned) - Number(a.id === returned));
+      const history = orders.map((o) =>
+        card(
+          title((o.is_test ? 'TEST · ' : '') + planName[o.sku]),
+          p(
+            [date(o.created_at), eventName(o.event_id), price(o), o.status.replaceAll('_', ' ')]
+              .filter(Boolean)
+              .join(' · '),
+          ),
+          ...(o.receipt ? [receipt(o)] : []),
+        ),
+      );
+      const plans = el('div', { className: 'billing-plans' });
+      const name = el('input', {
+        className: 'field-input',
+        attrs: { maxlength: 120, autocomplete: 'organization' },
+      });
+      name.value = orgName || '';
+      const code = el('input', { className: 'field-input', attrs: { autocomplete: 'off' } });
+      const event = select([
+        ['', 'Choose a test event'],
+        ...events
+          .filter((e) => e.event_date && e.is_test)
+          .map((e) => [e.id, e.name + ' · ' + e.event_date]),
+      ]);
+      const offset = select(
+        [-2, -1, 0, -3, -4].map((n) => [
+          n,
+          n ? 'Start ' + -n + ' day' + (n === -1 ? '' : 's') + ' before' : 'Start on event day',
+        ]),
+      );
+      const sku = () => (code.value.trim() ? 'annual_founding' : 'annual');
+      const find = (s) => prices.find((r) => r.sku === s);
+      let rate;
+      const annual = p(''),
+        single = p('');
+      const update = () => {
+        annual.textContent = price(find(sku()), rate);
+        single.textContent = price(find('per_event'), rate);
+      };
+      code.oninput = update;
+      update();
+      void fetchUsdPerBnd().then((value) => {
+        rate = value;
+        update();
+      });
+      const feedback = el('p', { attrs: { role: 'alert' } });
+      const review = el('div');
+      for (const node of [name, code, event, offset])
+        node.addEventListener('input', () => review.replaceChildren());
+      function checkout(s) {
+        const one = s === 'per_event';
+        if (!name.value.trim() || !find(s) || (one && !event.value)) {
+          feedback.textContent = 'Check the billing name, plan and event.';
+          return;
+        }
+        const body = {
+          org: orgId,
+          sku: s,
+          name: name.value.trim(),
+          ...(one
+            ? { event: event.value, offset: Number(offset.value) }
+            : { code: code.value.trim() || null }),
+        };
+        feedback.textContent = '';
+        const confirm = button(
+          'Confirm test payment',
+          async () => {
+            for (const node of content.querySelectorAll('button,input,select'))
+              node.disabled = true;
+            refresh.disabled = true;
+            const { data, error } = await invokeEdgeFunction(client, 'billing-checkout', body, {
+              timeoutMs: 30000,
+            });
+            if (signal?.aborted) return;
+            if (data?.redirectUrl?.startsWith(location.origin + '/app/#/billing?order=')) {
+              navigate(data.redirectUrl);
+              return;
+            }
+            feedback.textContent =
+              {
+                event_already_covered: 'This event already has a window.',
+                event_invalid: 'Choose a dated test event with a valid window.',
+                code_unavailable: 'That founding code is unavailable.',
+                checkout_pending: 'A checkout is already pending.',
+              }[error?.hint] || 'Payment unconfirmed. Refresh before trying again.';
+            refresh.disabled = false;
+            for (const node of content.querySelectorAll('button,input,select'))
+              node.disabled = false;
+          },
+          true,
+        );
+        review.replaceChildren(
+          card(
+            title('TEST · Checkout'),
+            p(body.name),
+            p(planName[s]),
+            ...(one ? [p(eventName(body.event)), p(offset.selectedOptions[0].textContent)] : []),
+            p(price(find(s), rate)),
+            p('No real charge. No automatic renewal.'),
+            confirm,
+            button('Back', () => review.replaceChildren()),
+          ),
+        );
+        confirm.focus();
+      }
+      plans.append(
+        card(title('Community'), p('Free · up to 8 competitors and one open event.')),
+        card(
+          title('Per-event'),
+          single,
+          p('One event · five days'),
+          ...(testMode
+            ? [
+                field('Event', event),
+                link('Create an event', '#/events/new'),
+                field('Five-day window', offset),
+                button('Buy Per-event', () => checkout('per_event'), true),
+              ]
+            : []),
+        ),
+        card(
+          title('Annual'),
+          annual,
+          p('365 days · Branding+ included. Renew manually.'),
+          ...(testMode
+            ? [
+                field('Founding code (optional)', code),
+                button(
+                  active.some((g) => g.tier === 'annual') ? 'Renew Annual' : 'Buy Annual',
+                  () => checkout(sku()),
+                  true,
+                ),
+              ]
+            : []),
+        ),
+      );
+      content.replaceChildren(
+        card(
+          title('Current plan'),
+          ...(active.length
+            ? active.map((g) =>
+                p(
+                  [
+                    g.is_test ? 'TEST' : null,
+                    planName[g.tier],
+                    eventName(g.event_id),
+                    g.valid_until ? 'Ends ' + date(new Date(Date.parse(g.valid_until) - 1)) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                ),
+              )
+            : [p('Community')]),
+        ),
+        ...(testMode ? [title('TEST · No real charges'), field('Billing name', name)] : []),
+        plans,
+        review,
+        feedback,
+        title('Order history'),
+        ...(history.length ? history : [p('No orders yet.')]),
+      );
+    } catch {
+      status.textContent = 'Billing is unavailable. Connect and refresh.';
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+  await load();
+}

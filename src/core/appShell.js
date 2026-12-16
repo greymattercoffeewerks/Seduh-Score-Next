@@ -549,6 +549,15 @@ export function mountAppShell(
     // The rest of the account area (D-PW1): choosing a new password. A plain link to a console route, so it
     // goes through the same sign-in gate as every other one; like a nav link it closes the open menu and
     // gives up focus so the router's own focus move (to the new screen's heading) can happen.
+    const billingLink = el('a', {
+      className: 'app-shell-auth-link',
+      text: 'Billing',
+      attrs: { href: '#/billing' },
+    });
+    billingLink.onclick = () => {
+      billingLink.blur();
+      closeMenu();
+    };
     const changePasswordLink = el('a', {
       className: 'app-shell-auth-link',
       text: 'Change password',
@@ -560,6 +569,7 @@ export function mountAppShell(
     });
     authEl.append(
       el('span', { className: 'app-shell-auth-email', text: session.user.email }),
+      billingLink,
       changePasswordLink,
       signOutButton,
       authStatus,

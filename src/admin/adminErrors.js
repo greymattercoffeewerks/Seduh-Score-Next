@@ -4,6 +4,9 @@
 export const GENERIC_ERROR = 'Something went wrong. Nothing was changed. Try again.';
 
 export const ADMIN_ERROR_COPY = Object.freeze({
+  void_window_closed:
+    'The provider no longer allows a cancel. Refund it in the Pocket Pay portal, then record it here.',
+  override_required: 'Outside the refund policy. Enter an override reason.',
   signup_owner_required: 'Only the designated owner can decide requests.',
   signup_closed: 'This request was decided or expired. Refresh the list.',
   admin_required: 'This account does not have access to the admin console.',

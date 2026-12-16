@@ -38,6 +38,10 @@ function hintsInAdminFunction() {
 
 // Raised by something the admin console never calls, or never shows as such.
 const NOT_FOR_THE_CONSOLE = {
+  event_invalid: 'Organiser checkout',
+  event_already_covered: 'Organiser checkout',
+  code_unavailable: 'Organiser checkout',
+  checkout_pending: 'Organiser checkout',
   // admin_record_account_create (service role only): the Edge Function logs these and answers account_record_failed.
   account_not_new: 'logged by admin-accounts, surfaced as account_record_failed',
   already_recorded: 'logged by admin-accounts, surfaced as account_record_failed',

@@ -29,6 +29,7 @@ import { mountRecoveryScreen } from './core/recoveryScreen.js';
 import { mountChangePasswordScreen } from './core/changePasswordScreen.js';
 import { createRecoveryFlow, takeRecoveryArrival } from './core/passwordRecovery.js';
 import { mountTeamScreen } from './core/teamScreen.js';
+import { mountBilling } from './core/billing/screen.js';
 import { mountBrandingScreen } from './core/brandingScreen.js';
 import { mountEventBannersScreen } from './core/eventBannersScreen.js';
 import { mountEventSponsorsScreen } from './core/eventSponsorsScreen.js';
@@ -973,6 +974,10 @@ export function buildRoutes({
       ),
     },
     {
+      pattern: '/billing',
+      mount: requireAuth((outlet, props) => mountBilling(outlet, props), auth),
+    },
+    {
       pattern: '/branding',
       mount: requireAuth(
         (outlet, { client, signal, orgId, orgName }) =>
@@ -1262,6 +1267,7 @@ const PENDING_RETRY_MS = 15000;
 const NON_EVENTS_PATTERNS = new Set([
   '/team',
   '/branding',
+  '/billing',
   '/account/password',
   '/forgot-password',
 ]);
