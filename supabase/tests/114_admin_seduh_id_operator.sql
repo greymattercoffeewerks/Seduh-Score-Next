@@ -3,7 +3,7 @@
 -- in an OPEN ITEM are ever named or writable; no answer carries a phone or an event name; each write is refused with its
 -- hint and writes nothing, or changes the data and writes exactly one audit row with pinned keys.
 begin;
-select plan(46);
+select plan(59);
 
 create schema t114;
 grant usage on schema t114 to anon, authenticated, service_role;
@@ -93,6 +93,10 @@ insert into events (id, org_id, name, format, event_date) values
   (t114.u(31), t114.u(11), 'Other Event T114', 'cup_taster', current_date);
 insert into event_entries (event_id, person_id, display_name, cafe) values
   (t114.u(31), t114.u(202), 'Zulfiqar testname', 'kopi t114');
+-- a published podium, so a placing or a score could leak if an answer carried one
+insert into public.public_results (org_id, event_id, payload) values (t114.u(10), t114.u(30), jsonb_build_object(
+  'format', 'cup_taster', 'eventName', 'Secret Event T114', 'standings', jsonb_build_array(jsonb_build_object(
+    'place', 1, 'name', 'Claimed Holder Vw', 'cafe', 'Holder Cafe', 'round', 'Final', 'correct', 6, 'total', 6, 'timeSecs', 90))));
 insert into app.seduh_accounts (id, identity_id, user_id, handle, claim_method, adult_attested_at)
 values (t114.u(40), t114.u(104), t114.u(4), 't114-holder', 'organiser_link', now());
 insert into app.seduh_result_disputes (account_id, event_id, result_key)
@@ -115,6 +119,8 @@ grant select on t114.calls to anon, authenticated;
 select is((select count(*)::int from t114.calls where t114.run_as('anon', stmt) <> '42501|'), 0, 'anon may execute none of them');
 select is((select count(*)::int from t114.calls where t114.run_as('nonadmin', stmt) <> '42501|admin_required'), 0, 'a non-admin is refused by all');
 select is((select count(*)::int from t114.calls where t114.run_as('admin_aal1', stmt) <> '42501|admin_mfa_required'), 0, 'an aal1 admin is refused by all');
+select is((select string_agg(stmt, '; ') from t114.calls where t114.run_as('admin_no_totp', stmt) <> '42501|admin_mfa_required'), null, 'no authenticator code, refused by all');
+select is((select string_agg(stmt, '; ') from t114.calls where t114.run_as('admin_pw_fresh', stmt) <> '42501|admin_mfa_required'), null, 'a fresh password is not a second factor');
 select is((select count(*)::int from t114.calls where t114.run_as('admin_stale_totp', stmt) <> '42501|admin_mfa_required'), 0, 'a stale second factor is refused by all');
 select is((select count(*)::int from t114.calls where t114.run_as('admin_ended_session', stmt) not like '42501|admin_session_ended'), 0, 'an ended session is refused by all');
 select is((select count(*)::int from app.admin_audit_log where id > (select mid from t114.base)), 0, 'refused calls log nothing');
@@ -139,7 +145,7 @@ select is((select count(*)::int from reg where person ->> 'id' in (t114.u(101)::
 select is((select count(*)::int from reg where person ->> 'id' = t114.u(103)::text), 0, 'and nobody else');
 select is((select string_agg(k, ',' order by k) from reg, jsonb_object_keys(person) k where person ->> 'id' = t114.u(101)::text),
   'claimed,country,entries,handle,id,name,number,organisations,profile,request_days_left,since,status', 'a summary holds exactly these fields');
-select is((select count(*)::int from disp where identity_id = t114.u(104) and still_matches is not null), 1, 'the pending dispute is listed');
+select is((select count(*)::int from disp where identity_id = t114.u(104) and still_matches), 1, 'the pending dispute is listed');
 select is(t114.run_as('admin_ok', format('select public.admin_identity_person(%L)', t114.u(103))), '22023|identity_not_found',
   'a person with no open item cannot be opened');
 select is(t114.run_as('admin_ok', 'select public.admin_identity_person(gen_random_uuid())'), '22023|identity_not_found', 'the same answer as an unknown id');
@@ -155,6 +161,8 @@ reset role;
 select is((select d -> 'links' -> 0 ->> 'person_id' from doc), t114.u(201)::text, 'the person page names the roster link to unlink');
 select is((select t ~ '\+[1-9][0-9]{7,14}' from everything), false, 'no answer holds a phone number');
 select is((select t ~ '(Secret Event|Other Event|Kopi|kopi)' from everything), false, 'and no event or cafe name');
+select is((select t ~* '(placing|"place"|"correct"|"total"|time_?secs)' from everything), false, 'and no score or placing');
+select is((select t ~ 'Unrelated Person Qx' from everything), false, 'and nobody without an open item');
 
 -- ============ writes: refusals write nothing ============
 select is(t114.run_as('admin_ok', format('select public.admin_identity_merge(%L, %L, null)', t114.u(101), t114.u(102))), '22023|reason_required', 'a merge needs a reason');
@@ -196,6 +204,14 @@ set local session_replication_role = replica;
 update public.event_entries set display_name = 'Claimed Holder Vw'
  where event_id = t114.u(30) and display_name = 'Renamed Since';
 set local session_replication_role = origin;
+select is(t114.run_as('admin_ok', format('select public.admin_dispute_decide(%s, ''stands'', null)', (select dispute_id from disp where identity_id = t114.u(104)))), 'P0001|reason_required', 'a decision needs a note');
+set local session_replication_role = replica;
+update app.seduh_accounts set closed_at = now() where id = t114.u(40);
+set local session_replication_role = origin;
+select is(t114.run_as('admin_ok', format('select public.admin_dispute_decide(%s, ''link_wrong'', ''checked'')', (select dispute_id from disp where identity_id = t114.u(104)))), '22023|dispute_not_found', 'a closed account''s dispute cannot be decided');
+set local session_replication_role = replica;
+update app.seduh_accounts set closed_at = null where id = t114.u(40);
+set local session_replication_role = origin;
 select is(t114.run_as('admin_ok', format('select public.admin_dispute_decide(%s, ''link_wrong'', ''checked'')', (select dispute_id from disp where identity_id = t114.u(104)))), 'ok', 'the dispute is decided');
 select is((select global_person_id from people where id = t114.u(204)), null, 'link_wrong unlinked the roster person');
 select is((select count(*)::int from app.person_link_blocks where person_id = t114.u(204)), 1, 'durably');
@@ -213,6 +229,31 @@ select is((select count(*)::int from app.seduh_identities where id in (t114.u(10
   'the name is blanked on the identity and its tombstone');
 
 select throws_ok('select app.seduh_identity_opt_out(gen_random_uuid())', '22023', 'no such identity', 'an opt-out of an unknown id is not a silent success');
+
+-- ============ the other guards and doors ============
+-- 105 is the claimed holder's unclaimed twin; 106 and 107 are another pair, for the unlink
+insert into app.seduh_identities (id, phone_e164, display_name, country_code, source, status) values
+  (t114.u(105), '+6731140005', 'Claimed Holder Vw', 'SG', 'organiser_roster', 'active'),
+  (t114.u(106), '+6731140006', 'Unlink Me Tu', 'BN', 'organiser_roster', 'active'),
+  (t114.u(107), '+6731140007', 'Unlink Me Tu', 'BN', 'organiser_roster', 'active');
+insert into people (id, org_id, display_name, phone, cafe) values
+  (t114.u(206), t114.u(10), 'Unlink Me Tu', '+6731140006', 'Twin Cafe'),
+  (t114.u(207), t114.u(11), 'Unlink Me Tu', '+6731140007', 'Twin Cafe');
+select set_config('app.seduh_link_write', 'on', true);
+update people set global_person_id = t114.u(106) where id = t114.u(206);
+update people set global_person_id = t114.u(107) where id = t114.u(207);
+select set_config('app.seduh_link_write', '', true);
+create table t114.base2 as select coalesce(max(id), 0) as mid from app.admin_audit_log;
+
+select is(t114.run_as('admin_ok', format('select public.admin_identity_merge(%L, %L, ''other'')', t114.u(105), t114.u(104))), 'P0001|identity_merged_claimed', 'a claimed identity is never absorbed');
+select is(t114.run_as('admin_ok', format('select public.admin_identity_merge(%L, %L, ''other'')', t114.u(104), t114.u(105))), 'P0001|identity_open_request', 'no merge while a privacy request is open');
+select throws_ok(format('select app.seduh_identity_merge_apply(%L, %L, null, ''other'')', t114.u(105), t114.u(101)), 'P0001', 'an opted-out identity is never merged', 'an opted-out identity stays out');
+select is(t114.run_as('admin_ok', format('select public.admin_identity_unlink(%L, ''other'')', t114.u(206))), 'ok', 'an unlink of an open item runs');
+select is(t114.run_as('admin_ok', format('select public.admin_identity_not_duplicate(%L, %L)', t114.u(104), t114.u(105))), 'ok', 'a pair is set aside');
+insert into app.seduh_result_disputes (account_id, event_id, result_key) values (t114.u(40), t114.u(30), repeat('a', 32));
+select is(t114.run_as('admin_ok', format('select public.admin_dispute_decide(%s, ''stands'', ''checked'')', (select id from app.seduh_result_disputes where result_key = repeat('a', 32)))), 'ok', 'a result can be upheld');
+select is((select string_agg(action, ', ' order by id) from app.admin_audit_log where id > (select mid from t114.base2)),
+  'identity.unlink, identity.not_duplicate, dispute.decide', 'each of those wrote its audit row');
 
 select * from finish();
 rollback;

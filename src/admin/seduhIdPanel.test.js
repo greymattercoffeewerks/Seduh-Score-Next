@@ -290,6 +290,34 @@ describe('the Seduh ID panel', () => {
     release();
   });
 
+  it('a change made while a read is running is read again afterwards, not reported as unread', async () => {
+    let release;
+    let first = true;
+    const { callAdmin } = mount(() => {
+      if (first) {
+        first = false;
+        return ok([COUNTS]);
+      }
+      return new Promise((resolve) => (release = () => resolve(ok([COUNTS]))));
+    });
+    await flush();
+    button('Refresh numbers').click();
+    await flush();
+    const before = countsCalls(callAdmin);
+    host.querySelector('#adm-record-kind').value = 'erasure';
+    host.querySelector('#adm-record-number').value = '12';
+    host.querySelector('#adm-record-received').value = '2026-12-01';
+    button('Record request').click();
+    await flush();
+    release(); // the read that was already running
+    await flush();
+    release(); // the one queued behind it, which sees the change
+    await flush();
+    expect(countsCalls(callAdmin)).toBe(before + 1);
+    expect(text()).toContain('Request recorded.');
+    expect(text()).not.toContain('could not be read again');
+  });
+
   it('draws text only: a markup-looking figure is refused, and never becomes an element', async () => {
     mount(ok([{ ...COUNTS, people_total: '<img src=x onerror=alert(1)>' }]));
     await flush();

@@ -558,6 +558,10 @@ begin
   if d.status <> 'pending' then
     raise exception 'admin_dispute_decide: already decided' using errcode = 'P0001', hint = 'dispute_closed';
   end if;
+  -- a closed account's dispute is nobody's open item (the list leaves it out, so a write refuses it too)
+  if exists (select 1 from app.seduh_accounts x where x.id = d.account_id and x.closed_at is not null) then
+    raise exception 'admin_dispute_decide: no such dispute' using errcode = '22023', hint = 'dispute_not_found';
+  end if;
   select e.org_id into v_org from public.events e where e.id = d.event_id;
   -- "The link is wrong": unlink every roster person this result came through (the runbook's first step)
   if p_outcome = 'link_wrong' then

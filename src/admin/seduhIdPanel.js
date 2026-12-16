@@ -152,7 +152,7 @@ export function mountSeduhIdPanel(host, ctx) {
 
 function mountMain(host, ctx) {
   let disposed = false;
-  let loading = false;
+  let running = null;
   let asked = false; // the person pressed Refresh or Retry: the control they used is gone after the load
 
   const title = el('h1', {
@@ -176,6 +176,7 @@ function mountMain(host, ctx) {
     attrs: { type: 'button' },
   });
   refresh.addEventListener('click', () => {
+    if (running) return;
     asked = true;
     load();
   });
@@ -219,9 +220,19 @@ function mountMain(host, ctx) {
     if (mayTakeFocus()) retry.focus();
   }
 
+  // A read already running may predate a change: wait for it, then read once more.
   async function load() {
-    if (loading) return 'busy';
-    loading = true;
+    while (running) await running;
+    if (disposed) return 'gone';
+    running = read();
+    try {
+      return await running;
+    } finally {
+      running = null;
+    }
+  }
+
+  async function read() {
     setFeedback(feedback, '');
     setBusyDisabled(refresh, true);
     // Numbers already on screen stay until the new ones arrive.
@@ -232,7 +243,6 @@ function mountMain(host, ctx) {
     ]);
     if (disposed) return 'gone';
     if (queueOutcome === 'gate') {
-      loading = false;
       stepAside();
       return 'gate';
     }
@@ -240,7 +250,6 @@ function mountMain(host, ctx) {
     // the open items are read only once the counts are good: nothing is left beside a failure
     const itemsOutcome = counts === null ? items.clear() : await items.load(counts);
     if (disposed) return 'gone';
-    loading = false;
     if (itemsOutcome === 'gate') {
       stepAside();
       return 'gate';
