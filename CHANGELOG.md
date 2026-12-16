@@ -15,7 +15,7 @@ Until now the operator worked Seduh ID merges, "different people" decisions, unl
 
 Reviews: `code-reviewer` found two Important issues, a re-entry bug and a dropped second action; both fixed. A later nit (a reread race) fixed. `security-reviewer` found two Important issues: a "link is wrong" record written while the link stayed, and a false statement on the Privacy page; both fixed. Nits fixed: dispute on a closed account, the erasure/claim race, an unmergeable pair, wording. `schema-guardian` found one Important issue, a stale test, fixed; a nit (silent opt-out) fixed. `test-auditor` found three Important test gaps; closed with added assertions. `ui-accessibility-reviewer` and `module-boundary-checker`: no Important findings.
 
-Checks: `npm run db:test` 118 files, 7478 pass. Unit tests 8796 pass. Full local Playwright 241 passed, but that run came before the last small fixes, so re-run it before the merge.
+Checks: `npm run db:test` 118 files, 7478 pass. Unit tests 8796 pass. Full local Playwright 241 passed on the final code.
 
 Open: (1) candidate matching is quadratic and could time out somewhere in the high hundreds of active identities; the cloud count is not checked. (2) Nit: duplicate plural and format-name helpers in `src/admin`. (3) Owner: read the Privacy page wording. (4) Still owed: the phone, wide-screen and screen-reader checks from 5.0.0.
 
