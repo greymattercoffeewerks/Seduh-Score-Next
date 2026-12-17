@@ -47,6 +47,14 @@ export function worktreeName(cwd = process.cwd()) {
   return path.basename(top);
 }
 
+export function dbName() {
+  const slug = worktreeName()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  return `seduh_wt_${slug}`.slice(0, 63);
+}
+
 function pidAlive(pid) {
   try {
     process.kill(pid, 0);

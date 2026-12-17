@@ -8,6 +8,13 @@ describe('matchRoute', () => {
     { pattern: '/events/:eventId/stages/:stageId/heats', name: 'heats' },
   ];
 
+  it('routes checkout returns without trusting query parameters', () => {
+    const route = { pattern: '/billing' };
+    expect(matchRoute([route], '/billing?order=example&status=paid')).toEqual({
+      route,
+      params: {},
+    });
+  });
   it('matches a static route with no params', () => {
     const result = matchRoute(routes, '/events');
     expect(result.route.name).toBe('events');

@@ -1,6 +1,6 @@
 {
   "name": "seduh-score-next",
-  "version": "5.10.1",
+  "version": "5.11.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:billing-race": "node tools/db-lock.mjs run -- node supabase/tests/manual/billing-race.mjs",
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",

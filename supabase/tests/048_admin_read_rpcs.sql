@@ -23,7 +23,7 @@
 -- soft-deleted, removed-from-team, pw (in A and B, with a one-time-password flag), a blank-email account, and two
 -- live accounts differing only in case. Claims are set as JSON in request.jwt.claims; the sub is also set.
 begin;
-select plan(105);
+select plan(106);
 
 create schema t048;
 grant usage on schema t048 to anon, authenticated, service_role;
@@ -450,5 +450,12 @@ select is((select string_agg(k,',' order by k) from jsonb_object_keys(public.adm
   'only request answers and queue metadata');
 reset role;
 
+insert into public.billing_orders(org_id,sku,tier,amount_minor,currency,created_by,billing_name)
+select id,'annual','annual',50000,'BND',gen_random_uuid(),'Test' from public.orgs limit 1;
+set local role authenticated;
+select t048.claims('00000000-0000-0000-0000-0000000c0001','aal2',10);
+select is((select string_agg(k,',' order by k) from jsonb_object_keys(public.admin_billing_orders()->0) k),
+'id,minor,net,organisation,paid,remaining,sku,status,test','operator order metadata only');
+reset role;
 select * from finish();
 rollback;

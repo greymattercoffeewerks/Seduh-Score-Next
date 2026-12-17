@@ -90,6 +90,7 @@ describe('U-1 the registry', () => {
       'orgs',
       'requests',
       'new-org',
+      'billing',
       'plan',
       'seduh-id',
       'audit',

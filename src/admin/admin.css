@@ -1511,3 +1511,7 @@
 .adm-panel-body[hidden] {
   display: none;
 }
+
+.btn[hidden] {
+  display: none;
+}

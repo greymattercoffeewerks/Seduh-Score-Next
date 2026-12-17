@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Billing and test checkout · 5.11.0 · 2026-12-16
+
+Minor for organiser Billing, printable receipts and console payment controls. Phase 3a uses the fake adapter only. Orders use server prices, verified status, single-use founding codes and sequential receipts. The existing USD estimate is display only. Manual payments stay available. No live provider, auto-renewals or plan flips. Added pgTAP 115, matrix checks, a reservation race, Vitest coverage and mobile Playwright flows. Security and independent money review required before merge. See [Billing](docs/runbooks/billing.md).
+
 ## USD estimate beside BND prices on /pricing/ (unreleased) · 2026-12-16
 
 Status: PR into `dev`. No migration. Owner ask: an "about USD X" estimate for estimating only; charges stay in BND.

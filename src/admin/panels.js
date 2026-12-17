@@ -1,3 +1,4 @@
+import { mountBillingPanel } from './billingPanel.js';
 import { mountRequestsPanel } from './requestsPanel.js';
 // The console's panel registry: the ONE list the shell renders its navigation and routes from. A new panel
 // (and later gating's Plan panel) is an entry here plus a screen module; nothing in shell.js
@@ -51,6 +52,13 @@ export const PANELS = Object.freeze([
     label: 'New organisation',
     route: 'new-org',
     mount: mountCreateOrgPanel,
+  }),
+  Object.freeze({
+    id: 'billing',
+    group: 'Platform',
+    label: 'Billing',
+    route: 'billing',
+    mount: mountBillingPanel,
   }),
   Object.freeze({
     id: 'plan',

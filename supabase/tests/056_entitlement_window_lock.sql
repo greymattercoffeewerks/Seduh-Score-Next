@@ -211,9 +211,9 @@ select is(
   (select coalesce(string_agg(c.relname, ', '), 'none') from pg_class c
     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
       and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'event_id' and not a.attisdropped)
-      and c.relname not in ('events', 'public_results', 'entitlement_grants', 'score_change_counts')
+      and c.relname not in ('events', 'public_results', 'entitlement_grants', 'billing_orders', 'score_change_counts')
       and not exists (select 1 from pg_policy p where p.polrelid = c.oid and not p.polpermissive and p.polname like '%\_window\_lock%')),
-  'none', 'no other table with an event_id column is left unlocked (the events row, the archive, the grants and the counters are the deliberate exceptions)');
+  'none', 'no other table with an event_id column is left unlocked (the events row, the archive, the grants, billing history and the counters are the deliberate exceptions)');
 select is(
   (select coalesce(string_agg(p.proname, ', '), 'none') from pg_proc p
     where p.pronamespace = 'app'::regnamespace and p.proname in ('event_window_ended', 'event_window_locked', 'window_lock_on', 'event_id_for_stage_internal',

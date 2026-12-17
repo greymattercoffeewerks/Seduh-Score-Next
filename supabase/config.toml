@@ -474,3 +474,15 @@ enabled = true
 # declarative_schema_path = "./schemas"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+[functions.billing-checkout]
+verify_jwt = true
+
+[functions.billing-callback]
+verify_jwt = false
+
+[functions.billing-reconcile]
+verify_jwt = true
+
+[functions.billing-refund]
+verify_jwt = true
