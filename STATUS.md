@@ -5,7 +5,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 
 ## Where we are
 
-- **Request access** live. Phase 3a Billing in review, fake only. Security and money reviews owed.
+- **Request access** live. **Billing** (5.11.0, Phase 3a, fake provider only, nothing can take payments): migration in the cloud; Edge Function deploy to confirm. Security and money reviews owed. **USD estimate** on /pricing/ (5.11.0).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
 - **Admin World console** (5.0.0 to 5.10.1, Menglait): W1 to W7 live. W8 and polish still paused. Owed: phone, wide screen and screen reader checks.
 - **BTC avoid same-country draws** (4.41.0, #615, #616): migration `20261206100000` is in the cloud.
