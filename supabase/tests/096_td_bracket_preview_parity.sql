@@ -5,9 +5,14 @@
 -- supabase/tests/fixtures/td-bracket-preview-parity.json, embedded below; bracketPreview.test.js holds the two copies equal
 -- and holds the fixture equal to what previewShape returns, so a change to app.td_advance's shape rule, or to the preview,
 -- fails one side.
+-- Cases with a solo setup (the bye style module) turn the odd seat into a solo round; the organiser sends that brewer through
+-- (td_confirm_solo 'advanced'), so nobody fails and the shape is the preview's best case. Solo rounds are not counted as matches.
 -- Cases with a redemption setup play the redemption groups too (a group's winner is slot 1, as a walkover).
 begin;
-select plan(80);
+select plan(98);
+
+-- 98 real events are played in one statement, so the database's 120 s statement limit (tools/db-test.mjs) is too short.
+set local statement_timeout = '600s';
 
 create schema t096;
 grant usage on schema t096 to anon, authenticated;
@@ -21,9 +26,8 @@ insert into orgs (id, name, slug) values (t096.u(100), 'T096', 't096');
 insert into org_members (org_id, user_id, role) values (t096.u(100), t096.u(1), 'owner');
 
 -- parity-fixture:begin
-create table t096.fx as select $fx$
-{
- "note": "Shape of a Throwdown event when slot 1 always wins. Source of truth: previewShape (bracketPreview.js), checked against the real engine by pgTAP 096. Rounds are [brewers in, matches, byes, through] of each main round; matches is the whole event including redemption groups and the 3rd place match. redemption is the stored module setup, or null.",
+create table t096.fx as select $fx${
+ "note": "Shape of a Throwdown event when slot 1 always wins. Source of truth: previewShape (bracketPreview.js), checked against the real engine by pgTAP 096. Rounds are [brewers in, matches, byes, through] of each main round; matches is the whole event including redemption groups and the 3rd place match. redemption is the stored module setup, or null. A case with solo plays the bye style module (the odd seat is a solo round the organiser sends through, so nobody fails); its matches leave out solo rounds, as the preview does.",
  "cases": [
   {
    "n": 2,
@@ -3366,6 +3370,657 @@ create table t096.fx as select $fx$
    ],
    "thirdPlayed": false,
    "matches": 39
+  },
+  {
+   "n": 3,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 2
+  },
+  {
+   "n": 5,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     5,
+     2,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 4
+  },
+  {
+   "n": 6,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     6,
+     3,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 5
+  },
+  {
+   "n": 7,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     7,
+     3,
+     0,
+     4
+    ],
+    [
+     4,
+     2,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": true,
+   "matches": 7
+  },
+  {
+   "n": 9,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     9,
+     4,
+     0,
+     5
+    ],
+    [
+     5,
+     2,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 8
+  },
+  {
+   "n": 11,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     11,
+     5,
+     0,
+     6
+    ],
+    [
+     6,
+     3,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 10
+  },
+  {
+   "n": 13,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     13,
+     6,
+     0,
+     7
+    ],
+    [
+     7,
+     3,
+     0,
+     4
+    ],
+    [
+     4,
+     2,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": true,
+   "matches": 13
+  },
+  {
+   "n": 15,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     15,
+     7,
+     0,
+     8
+    ],
+    [
+     8,
+     4,
+     0,
+     4
+    ],
+    [
+     4,
+     2,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": true,
+   "matches": 15
+  },
+  {
+   "n": 19,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     19,
+     9,
+     0,
+     10
+    ],
+    [
+     10,
+     5,
+     0,
+     5
+    ],
+    [
+     5,
+     2,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 18
+  },
+  {
+   "n": 21,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     21,
+     10,
+     0,
+     11
+    ],
+    [
+     11,
+     5,
+     0,
+     6
+    ],
+    [
+     6,
+     3,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 20
+  },
+  {
+   "n": 25,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     25,
+     12,
+     0,
+     13
+    ],
+    [
+     13,
+     6,
+     0,
+     7
+    ],
+    [
+     7,
+     3,
+     0,
+     4
+    ],
+    [
+     4,
+     2,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": true,
+   "matches": 25
+  },
+  {
+   "n": 31,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     31,
+     15,
+     0,
+     16
+    ],
+    [
+     16,
+     8,
+     0,
+     8
+    ],
+    [
+     8,
+     4,
+     0,
+     4
+    ],
+    [
+     4,
+     2,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": true,
+   "matches": 31
+  },
+  {
+   "n": 40,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     40,
+     20,
+     0,
+     20
+    ],
+    [
+     20,
+     10,
+     0,
+     10
+    ],
+    [
+     10,
+     5,
+     0,
+     5
+    ],
+    [
+     5,
+     2,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 39
+  },
+  {
+   "n": 7,
+   "third": false,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     7,
+     3,
+     0,
+     4
+    ],
+    [
+     4,
+     2,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 6
+  },
+  {
+   "n": 21,
+   "third": false,
+   "redemption": null,
+   "solo": {
+    "elimination": false
+   },
+   "rounds": [
+    [
+     21,
+     10,
+     0,
+     11
+    ],
+    [
+     11,
+     5,
+     0,
+     6
+    ],
+    [
+     6,
+     3,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 20
+  },
+  {
+   "n": 5,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": true,
+    "reasons": [
+     "Over time"
+    ]
+   },
+   "rounds": [
+    [
+     5,
+     2,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": false,
+   "matches": 4
+  },
+  {
+   "n": 7,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": true,
+    "reasons": [
+     "Over time"
+    ]
+   },
+   "rounds": [
+    [
+     7,
+     3,
+     0,
+     4
+    ],
+    [
+     4,
+     2,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": true,
+   "matches": 7
+  },
+  {
+   "n": 13,
+   "third": true,
+   "redemption": null,
+   "solo": {
+    "elimination": true,
+    "reasons": [
+     "Over time"
+    ]
+   },
+   "rounds": [
+    [
+     13,
+     6,
+     0,
+     7
+    ],
+    [
+     7,
+     3,
+     0,
+     4
+    ],
+    [
+     4,
+     2,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "thirdPlayed": true,
+   "matches": 13
   }
  ]
 }
@@ -3382,6 +4037,7 @@ declare
   org      uuid := t096.u(100);
   pairs    jsonb;
   m        record;
+  mods     jsonb;
   rounds   text;
   total    int;
   has3     boolean;
@@ -3393,26 +4049,31 @@ begin
            t096.u(100000 + i * 100 + p), case when p + 1 <= n then t096.u(100000 + i * 100 + p + 1) end) order by p)
     into pairs from generate_series(1, n, 2) p;
 
-  -- All 80 events share one uncommitted transaction. Refresh estimates as
+  -- All 98 events share one uncommitted transaction. Refresh estimates as
   -- the bracket tables grow, before switching to the real organiser role.
-  if i in (1, 10, 40) then
+  if i in (1, 10, 40, 80) then
     analyze td_rounds, td_matches, td_slots, event_entries;
   end if;
 
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'sub', t096.u(1))::text, true);
   perform set_config('request.jwt.claim.sub', t096.u(1)::text, true);
-  perform public.td_save_settings(org, ev, 3, third, 'manual',
-    case when c -> 'redemption' = 'null'::jsonb then '{}'::jsonb else jsonb_build_object('redemption', c -> 'redemption') end);
+  mods := case when c -> 'redemption' = 'null'::jsonb then '{}'::jsonb else jsonb_build_object('redemption', c -> 'redemption') end;
+  if c ? 'solo' then mods := mods || jsonb_build_object('solo_round', c -> 'solo'); end if;
+  perform public.td_save_settings(org, ev, 3, third, 'manual', mods);
   perform public.td_start_event(gen_random_uuid(), org, ev, 'manual', null, 2 * jsonb_array_length(pairs), pairs);
-  -- play: while any match is undecided, slot 1 wins it (a walkover)
+  -- play: while any match is undecided, slot 1 wins it (a walkover); an undecided solo round is sent through
   loop
-    select mm.id as match_id, (select s.id from public.td_slots s where s.match_id = mm.id and s.position = 1) as slot1
+    select mm.id as match_id, mm.solo as is_solo, (select s.id from public.td_slots s where s.match_id = mm.id and s.position = 1) as slot1
       into m
       from public.td_matches mm join public.td_rounds rr on rr.id = mm.round_id
      where mm.event_id = ev and mm.result_kind is null order by rr.position, mm.position limit 1;
     exit when m.match_id is null;
-    perform public.td_record_walkover(gen_random_uuid(), org, m.match_id, m.slot1);
+    if m.is_solo then
+      perform public.td_confirm_solo(gen_random_uuid(), org, m.match_id, 'advanced', null);
+    else
+      perform public.td_record_walkover(gen_random_uuid(), org, m.match_id, m.slot1);
+    end if;
   end loop;
   perform set_config('role', 'none', true);
   perform set_config('request.jwt.claims', '', true);
@@ -3423,12 +4084,12 @@ begin
     from (select rd.position,
                  (select count(*) from public.td_slots s join public.td_matches mm on mm.id = s.match_id
                    where mm.round_id = rd.id and s.entry_id is not null) as enter,
-                 (select count(*) from public.td_matches mm where mm.round_id = rd.id and mm.result_kind is distinct from 'bye') as matches,
+                 (select count(*) from public.td_matches mm where mm.round_id = rd.id and mm.result_kind is distinct from 'bye' and not mm.solo) as matches,
                  (select count(*) from public.td_matches mm where mm.round_id = rd.id and mm.result_kind = 'bye') as byes,
                  (select count(*) from public.td_matches mm where mm.round_id = rd.id) as through
             from public.td_rounds rd where rd.event_id = ev and rd.phase = 'main') r;
   select exists (select 1 from public.td_rounds rd where rd.event_id = ev and rd.phase = 'third_place') into has3;
-  select count(*) into total from public.td_matches mm where mm.event_id = ev and mm.result_kind is distinct from 'bye';
+  select count(*) into total from public.td_matches mm where mm.event_id = ev and mm.result_kind is distinct from 'bye' and not mm.solo;
   return format('[%s] third=%s matches=%s', rounds, has3::text, total);
 end $$;
 
@@ -3441,7 +4102,7 @@ $$;
 
 select is(t096.actual(i), t096.expected(i),
           'case ' || i || ': ' || (select (j -> 'cases' -> i ->> 'n') || ' brewers, 3rd place ' || (j -> 'cases' -> i ->> 'third') from t096.fx))
-  from generate_series(0, 79) i;
+  from generate_series(0, 97) i;
 
 select * from finish();
 rollback;

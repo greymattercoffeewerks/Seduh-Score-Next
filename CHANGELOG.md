@@ -7,6 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Test and record fixes: pgTAP 096 solo cases, Country history PENDING guard · no version change · 2026-12-17
+
+Status: PR into `dev`. Tests and docs only; no migration, no app code.
+
+- **pgTAP `096` plays the solo round (bye style) against the preview.** The shared fixture gains 18 solo cases (odd sizes 3 to 40, with and without the 3rd place match, three with elimination on; the organiser sends each solo brewer through, so nobody fails). The test now plays 98 events, so it sets its own 600 s `statement_timeout` (the per-worktree database default is 120 s). Solo rounds are not counted as matches, as in the preview. **Owed:** a `npm run db:test -- supabase/tests/096_td_bracket_preview_parity.sql` run on the PC (no Docker in the cloud session); `bracketPreview.test.js` keeps the fixture, the preview and the SQL copy equal and passes.
+- **Country history importer refuses a `PENDING` permission.** The checker still accepts it (to check a batch early), but `toSql` and `--write-sql` now stop. Closes the backlog item in `docs/backlog/public-site.md`.
+- **STATUS.md caught up** (results pipeline, results note migration, cloud database check against the cloud list).
+- **Reviews:** `test-auditor` and `code-reviewer` not run in this session.
+
 ## Billing and test checkout · 5.11.0 · 2026-12-16
 
 Minor for organiser Billing, printable receipts and console payment controls. Phase 3a uses the fake adapter only. Orders use server prices, verified status, single-use founding codes and sequential receipts. The existing USD estimate is display only. Manual payments stay available. No live provider, auto-renewals or plan flips. Added pgTAP 115, matrix checks, a reservation race, Vitest coverage and mobile Playwright flows. Security and independent money review required before merge. See [Billing](docs/runbooks/billing.md).

@@ -342,12 +342,14 @@ describe('the shared parity fixture', () => {
         redemption: c.redemption
           ? { feed: c.redemption.feed, groupSize: c.redemption.group_size, cap: c.redemption.cap }
           : null,
+        solo: c.solo ? { elimination: c.solo.elimination } : null,
       });
       expect(
         {
           n: c.n,
           third: c.third,
           redemption: c.redemption,
+          ...(c.solo ? { solo: c.solo } : {}),
           rounds: p.rounds.map((r) => [r.enter, r.matches, r.byes, r.through]),
           thirdPlayed: p.thirdPlace.played,
           matches: p.totals.matches,

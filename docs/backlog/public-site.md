@@ -85,4 +85,4 @@ The four public tool and Community pages gained an `og:image` and a touch icon (
 
 The country-history intake skill (`/history-intake`, CHANGELOG entry of the same date) left one item.
 
-- **Importer accepts any non-empty `permission_ref`.** `scripts/country-history/lib.mjs` (line 256) checks only that the reference is non-empty and at most 300 characters, so a `PENDING` placeholder passes and `--write-sql` would write load SQL. The skill forbids `--write-sql` while pending, but that is a rule in the skill's text, not a guard. Owed: refuse a `PENDING` (or empty) reference in the importer, with a test in `scripts/country-history/lib.test.js`.
+- ~~**Importer accepts any non-empty `permission_ref`.**~~ Closed 2026-12-17: the checker still accepts `PENDING` (so a batch can be checked before the permission is in), but `toSql` and `import.mjs --write-sql` refuse it, with tests in `scripts/country-history/lib.test.js`.

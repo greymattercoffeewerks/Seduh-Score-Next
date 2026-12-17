@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildDataset, summarise, toSql } from './lib.mjs';
+import { buildDataset, summarise, toSql, isPendingPermission } from './lib.mjs';
 
 const FLAGS = new Set([
   'template',
@@ -86,6 +86,12 @@ export function run(argv, log = console.log) {
   if (!args['write-sql']) {
     log('\nPreview only: nothing was written. Add --write-sql <file> to write the load SQL.');
     return 0;
+  }
+  if (data.results.some((r) => isPendingPermission(r.permission_ref))) {
+    log(
+      '\nNothing written: permission_ref is still PENDING. Rerun with the real reference (who allowed what, and when) before --write-sql.',
+    );
+    return 1;
   }
   const out = resolve(args['write-sql']);
   const sql = toSql(data, {
