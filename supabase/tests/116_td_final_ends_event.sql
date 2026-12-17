@@ -4,12 +4,16 @@
 --     other way round), and ends the moment the last match is decided (ended_via 'concluded', ended_by the organiser);
 --   * with the 3rd place match off, the Final alone ends the event;
 --   * undoing the Final keeps the event ended (one-way), records the undo, and confirming again changes nothing;
---   * an event of another organisation is untouched.
+--   * an event with nothing decided stays open.
 begin;
 select plan(21);
 
 create schema t116;
 grant usage on schema t116 to anon, authenticated;
+
+create function t116.u(n int) returns uuid language sql immutable as $$
+  select ('00000000-0000-0000-0000-00000116' || lpad(n::text, 4, '0'))::uuid
+$$;
 
 create function t116.as_user(uid uuid, stmt text) returns text language plpgsql as $$
 declare res text; h text; m text;
