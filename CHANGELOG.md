@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Billing and test checkout · 5.11.0 · 2026-12-16
+
+Minor for organiser Billing, printable receipts and console payment controls. Phase 3a uses the fake adapter only. Orders use server prices, verified status, single-use founding codes and sequential receipts. The existing USD estimate is display only. Manual payments stay available. No live provider, auto-renewals or plan flips. Added pgTAP 115, matrix checks, a reservation race, Vitest coverage and mobile Playwright flows. Security and independent money review required before merge. See [Billing](docs/runbooks/billing.md).
+
+## USD estimate beside BND prices on /pricing/ · 5.11.0 · 2026-12-16
+
+Status: released to `main` in 5.11.0 (PR #700 into `dev`). No migration. Owner ask: an "about USD X" estimate for estimating only; charges stay in BND.
+
+New same-origin Worker route `/api/fx` (`worker/fxRoute.js`, in `run_worker_first`) reads the free keyless open.er-api.com BND rate, checks it is sane, caches it a day at the edge, and answers 503 on any failure. `src/marketing/fxEstimate.js` and the pricing screen fill "about USD N" under each BND price and the founding rate; on any failure nothing shows. CSP unchanged (the browser only calls its own origin). Reviews: only the unit tests so far; code-reviewer and module-boundary-checker owed.
+
 ## Admin Seduh ID page made readable, and the Requests badge · 5.10.1 · 2026-12-16
 
 Status: released to `main` with 5.10.0. No migration; presentation only.

@@ -310,10 +310,11 @@ select is(
   (select coalesce(string_agg(p.proname, ', ' order by p.proname), 'none')
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
-      and p.proname in ('create_org', 'org_add_existing_member', 'org_set_role', 'team_add_member', 'team_restore_member', 'admin_record_account_create')
+      and p.proname in ('create_org', 'org_add_existing_member', 'org_set_role', 'team_add_member', 'team_restore_member', 'admin_record_account_create',
+       'billing_apply_event','billing_pending','billing_attach','billing_checkout','billing_finish_void','billing_mail')
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))),
   'none',
-  'the six service-role-only functions cannot be run by anon or by any signed-in caller');
+  'the service-role-only functions cannot be run by anon or by any signed-in caller');
 
 select is(
   (select coalesce(string_agg(r.name, ', ' order by r.name), 'none')
@@ -344,6 +345,7 @@ select is(
         'submit_guess(uuid,text,integer,text,text)',
         'public_registration_form(text,uuid)', 'public_event_branding(uuid,uuid)', 'branding_can_promote(uuid,text,uuid)',
         -- Platform requests have no tenant parent (112).
+        'admin_billing_code(uuid,timestamp with time zone)', 'admin_billing_refund(uuid,boolean,integer,date,text,text)',
         'admin_signup_requests_list(text)', 'admin_signup_prepare(uuid,text)', 'admin_signup_request_approve(uuid,text,text)', 'admin_signup_request_reject(uuid,text)',
         'admin_org_detail(uuid)', 'admin_list_audit(integer,bigint,uuid,text)',
         'admin_create_org(text,text,uuid,boolean)', 'admin_add_member(uuid,uuid,text,boolean)', 'admin_set_role(uuid,uuid,text)',

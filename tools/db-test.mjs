@@ -29,7 +29,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { acquire, lockDir, worktreeName } from './db-lock.mjs';
+import { acquire, lockDir, dbName } from './db-lock.mjs';
 
 const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const SUPA = path.join(ROOT, 'supabase');
@@ -69,14 +69,6 @@ function psql(db, sql, { user = 'supabase_admin', input, quiet = true } = {}) {
   if (quiet) args.push('-q');
   if (sql) args.push('-c', sql);
   return sh('docker', args, { input: input ?? '' }).trim();
-}
-
-function dbName() {
-  const slug = worktreeName()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_|_$/g, '');
-  return `seduh_wt_${slug}`.slice(0, 63);
 }
 
 function containerImage(name) {

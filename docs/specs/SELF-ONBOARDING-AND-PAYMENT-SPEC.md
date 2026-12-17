@@ -146,6 +146,8 @@ below is **provider-agnostic**: the app talks to a small adapter, and one adapte
 adapter exists, Billing shows plan cards and the existing manual route ("pay by transfer, we confirm within a day",
 `admin_payment_confirm`), so Phase 1 and 2 are never blocked on a provider.
 
+**Update 2026-12-16: the provider is chosen, Pocket Pay.** Its callback is not signed, so payment is confirmed by asking the provider for the order's status. The adapter, the callback handler, refunds and the USD estimate are in [PHASE-3-PAYMENTS-BRIEF.md](PHASE-3-PAYMENTS-BRIEF.md); where it and this section disagree, the brief wins.
+
 ### 5.1 Pricing catalogue (owner, 10 Dec 2026)
 
 Community free (up to 8), unchanged. **Per-event: one flat price, BND 25** (an event window; the 5-day lock applies).

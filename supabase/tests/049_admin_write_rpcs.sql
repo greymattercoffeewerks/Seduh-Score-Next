@@ -22,7 +22,7 @@
 -- Wrappers are called as postgres with admin claims (they are definers; the role matrix switches roles itself).
 -- The audit assertions look only at ids above a baseline, so rows left by an earlier run cannot confuse them.
 begin;
-select plan(139);
+select plan(147);
 
 create schema t049;
 grant usage on schema t049 to anon, authenticated, service_role;
@@ -526,5 +526,9 @@ select is((select jsonb_object_agg(action,detail) from app.admin_audit_log where
   '{"signup.approve":{"request_id":"00000000-0000-0000-0000-0000000d0111"},"signup.reject":{"request_id":"00000000-0000-0000-0000-0000000d0112"}}'::jsonb,
   'signup audit has only the two request ids');
 
+select is(t049.run_as(kind,stmt),expected,kind||' billing '||stmt)
+from (values ('nonadmin','42501|admin_required'),('admin_aal1','42501|admin_mfa_required')) c(kind,expected)
+cross join (values ('select public.admin_billing_orders()'),('select public.admin_billing_price(null,null,null)'),
+ ('select public.admin_billing_refund(null,null,null,null,null,null)'),('select public.admin_billing_code(null,null)')) r(stmt);
 select * from finish();
 rollback;

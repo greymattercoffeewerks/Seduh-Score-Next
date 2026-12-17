@@ -24,7 +24,7 @@ import { getSupabase } from './supabaseClient.js';
 // for a shape nothing uses yet would be exactly the kind of speculative
 // generality this project avoids.
 export function matchRoute(routes, path) {
-  const pathSegments = path.split('/').filter(Boolean);
+  const pathSegments = path.split('?', 1)[0].split('/').filter(Boolean);
   for (const route of routes) {
     const patternSegments = route.pattern.split('/').filter(Boolean);
     if (patternSegments.length !== pathSegments.length) continue;
