@@ -106,8 +106,8 @@ node scripts/country-history/import.mjs --template "<batch>/template.csv" --roun
 For each ERROR, go back to the source. Fix only transcription mistakes. If the source itself breaks a rule (a total
 that does not add up, a bracket that does not close), do not change numbers to make it pass: write the question and
 leave the batch blocked. Put every WARNING in the questions for the owner to decide. Without a permission yet, run
-it with `--permission-ref "PENDING"` to check everything else, and say so. The checker accepts that placeholder, so
-**never add `--write-sql` while the permission is `PENDING`.**
+it with `--permission-ref "PENDING"` to check everything else, and say so. The checker accepts that placeholder, but the
+writer refuses it: `--write-sql` stops with "permission_ref is still PENDING" (guard added 2026-12-17). Still never ask for it while pending.
 
 ### 6. Write the questions file and stop
 

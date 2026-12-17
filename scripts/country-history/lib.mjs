@@ -583,6 +583,12 @@ export function summarise({ results, rounds }) {
 const q = (v) => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
 const n = (v) => (v === null || v === undefined ? 'null' : String(Number(v)));
 
+/** True for the placeholder the checker accepts while the permission is not in yet (any case), or for nothing at all. */
+export function isPendingPermission(ref) {
+  const t = String(ref ?? '').trim();
+  return t === '' || /^pending\b/i.test(t);
+}
+
 /**
  * The load as ONE statement (so a failure leaves nothing half-loaded) inside a transaction:
  * upsert the results on their natural key, upsert the round scores on (result, round), and remove rounds of the loaded
@@ -591,6 +597,11 @@ const n = (v) => (v === null || v === undefined ? 'null' : String(Number(v)));
  */
 export function toSql({ results, rounds, errors }, meta = {}) {
   if (errors.length > 0) throw new Error('refusing to write SQL: the dataset has errors');
+  const pending = results.filter((r) => isPendingPermission(r.permission_ref)).length;
+  if (pending > 0)
+    throw new Error(
+      `refusing to write SQL: ${pending} row(s) have a PENDING permission_ref (no row may be loaded before the owner has a record of who allowed it to be published)`,
+    );
   const sorted = [...results].sort(
     (a, b) =>
       a.edition_year - b.edition_year ||
