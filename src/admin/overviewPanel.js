@@ -79,6 +79,15 @@ export function readAttention(data) {
     } else if (row?.kind === 'feed_queue') {
       if (!whole(row.count)) return null;
       items.push({ kind: 'feed_queue', count: row.count, openedAt: row.opened_at ?? null });
+    } else if (row?.kind === 'identity_candidates') {
+      if (!whole(row.count) || !whole(row.strong)) return null;
+      items.push({ kind: 'identity_candidates', count: row.count, strong: row.strong });
+    } else if (row?.kind === 'privacy_requests') {
+      if (!whole(row.count) || Number.isNaN(Date.parse(row.due_at))) return null;
+      items.push({ kind: 'privacy_requests', count: row.count, dueAt: row.due_at });
+    } else if (row?.kind === 'disputes') {
+      if (!whole(row.count)) return null;
+      items.push({ kind: 'disputes', count: row.count, openedAt: row.opened_at ?? null });
     }
   }
   return items;
@@ -89,6 +98,15 @@ export function closesIn(dueAt, now = Date.now()) {
   const hours = Math.ceil((Date.parse(dueAt) - now) / HOUR_MS);
   if (hours <= 1) return 'closes in under an hour';
   return `closes in ${hours} h`;
+}
+
+// "30-day clock ends in 25 days" / "ends today" / "30-day clock has run out" (Brunei calendar days, as the Seduh ID screen counts)
+export function clockEnds(dueAt, now = Date.now()) {
+  const days = Math.ceil((Date.parse(dueAt) - now) / (24 * HOUR_MS));
+  if (Number.isNaN(days)) return '';
+  if (days < 0) return '30-day clock has run out';
+  if (days === 0) return '30-day clock ends today';
+  return `30-day clock ends in ${plural(days, 'day')}`;
 }
 
 export function waitedFor(openedAt, now = Date.now()) {
@@ -143,6 +161,19 @@ function figures(summary, needs) {
   ]);
 }
 
+// A Seduh ID line in the list: counts and a date, never a name; the button opens the Seduh ID screen, where the open items are.
+function seduhRow(title, detail, action) {
+  return el('li', { className: 'adm-member' }, [
+    el('span', { className: 'adm-member-email', text: title }),
+    el('span', { className: 'adm-muted', text: detail }),
+    el('a', {
+      className: 'btn btn-outline tap-target',
+      text: action,
+      attrs: { href: '#/seduh-id', 'aria-label': `${action}: ${title}` },
+    }),
+  ]);
+}
+
 function needsList(items, nameOf) {
   if (items.length === 0) return el('p', { className: 'adm-muted', text: NOTHING_NEEDS_YOU });
   return el(
@@ -172,6 +203,24 @@ function needsList(items, nameOf) {
           }),
         ]);
       }
+      if (item.kind === 'identity_candidates')
+        return seduhRow(
+          plural(item.count, 'possible duplicate'),
+          item.strong > 0 ? `${item.strong} strong` : '',
+          'Compare',
+        );
+      if (item.kind === 'privacy_requests')
+        return seduhRow(
+          plural(item.count, 'open privacy request'),
+          `oldest: ${clockEnds(item.dueAt)}`,
+          'Handle',
+        );
+      if (item.kind === 'disputes')
+        return seduhRow(
+          `${plural(item.count, 'disputed result')} waiting for you`,
+          item.openedAt ? waitedFor(item.openedAt).replace('queued', 'raised') : '',
+          'Review',
+        );
       return el('li', { className: 'adm-member' }, [
         el('span', {
           className: 'adm-member-email',

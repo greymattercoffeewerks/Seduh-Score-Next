@@ -1,7 +1,8 @@
 // The top bar's search (spec 6.2). It finds an organisation by name or link name from the list the console loads
 // (once, on first use), and looks an account up by its EXACT email on Enter only, never as you type, so the box cannot
 // be used to guess who has an account. `/` focuses it (not while typing in a field). Nothing typed goes in the URL.
-// Seduh numbers wait for the Seduh ID amendment (Q1). A combobox: the field owns focus, options are chosen with the
+// A Seduh number (digits only) is looked up exactly, on Enter only, and opens that person only while they have an open item
+// (the database's rule, D-A4 as amended 2026-12-16; any other number gets the same answer as one that does not exist). A combobox: the field owns focus, options are chosen with the
 // arrow keys and Enter, or pressed.
 import { el, svgEl } from '../core/dom.js';
 import { isEmailShaped } from '../core/email.js';
@@ -11,7 +12,7 @@ import { describeAdminError } from './adminErrors.js';
 import { UUID } from './ids.js';
 import { plural } from './format.js';
 
-export const PLACEHOLDER = 'Find an organisation, link name or exact email';
+export const PLACEHOLDER = 'Find an organisation, link name, Seduh number or exact email';
 const MAX_RESULTS = 6;
 
 // Organisations whose name or link name contains the query (case-insensitive), name matches first.
@@ -31,6 +32,14 @@ export function matchOrgs(orgs, query, limit = MAX_RESULTS) {
   }
   rows.sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
   return rows.slice(0, limit);
+}
+
+// A Seduh number as typed: digits only, a whole number the database can take (it is an integer).
+export function seduhNumberOf(text) {
+  const t = String(text ?? '').trim();
+  if (!/^\d{1,9}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 ? n : null;
 }
 
 export function isTypingTarget(target) {
@@ -191,7 +200,9 @@ export function mountSearch({ ctx, navigate = (hash) => (window.location.hash = 
       say(
         isEmailShaped(input.value.trim())
           ? 'Press Enter to look up this email.'
-          : 'No organisation matches.',
+          : seduhNumberOf(input.value) !== null
+            ? 'Press Enter to look up this Seduh number.'
+            : 'No organisation matches.',
       );
   }
 
@@ -216,6 +227,26 @@ export function mountSearch({ ctx, navigate = (hash) => (window.location.hash = 
     );
   }
 
+  async function lookUpNumber(number) {
+    const mine = (seq += 1);
+    say('Looking up…');
+    const answer = await ask(ctx, 'admin_identity_find_number', { p_number: number });
+    if (mine !== seq) return;
+    results = [];
+    render();
+    if (answer.error) {
+      if (isGateRefusal(answer.error)) return close();
+      say(answer.error.timedOut ? 'Taking too long. Try again.' : describeAdminError(answer.error));
+      return;
+    }
+    const id = Array.isArray(answer.data) ? answer.data[0]?.identity_id : null;
+    if (!UUID.test(String(id ?? ''))) return say('No open item for that Seduh number.');
+    navigate(`#/seduh-id/person/${id}`);
+    input.value = '';
+    close();
+    input.blur();
+  }
+
   input.addEventListener('focus', () => {
     loadOrgs();
   });
@@ -231,6 +262,7 @@ export function mountSearch({ ctx, navigate = (hash) => (window.location.hash = 
       event.preventDefault();
       if (active >= 0 && results[active]) open(results[active]);
       else if (isEmailShaped(input.value.trim())) lookUpEmail();
+      else if (seduhNumberOf(input.value) !== null) lookUpNumber(seduhNumberOf(input.value));
     } else if (event.key === 'Escape' && !popup.hidden) {
       event.preventDefault();
       event.stopPropagation();

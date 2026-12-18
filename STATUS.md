@@ -1,17 +1,17 @@
 # Status — read this first
 
-_As of 2026-12-17, app version 5.11.0, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-18, app version 5.12.0, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
 - **Request access** live. **Billing** (5.11.0, fake provider): in cloud; reviews owed. **USD estimate** live. **Throwdown Final ends the event** (5.11.1).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
-- **Admin World console** (5.0.0 to 5.10.1, Menglait): W1 to W7 live. W8 and polish still paused. Owed: phone, wide screen and screen reader checks.
+- **Admin World console** (5.0.0 to 5.10.1, Menglait): W1 to W8 built (W8 = 5.12.0, in a PR; migration not in the cloud yet). Owed: phone, wide screen, screen reader checks.
 - **Results pipeline** (5.7.0 BTC sheet and card; 5.9.0 shared placing rule and card kit): standard for Cup Taster, BTC and Throwdown.
 - **BTC same-country draws** (4.41.0) in the cloud.
 - **BTC guided tours** (4.40.0, #611): first-visit tours on BTC setup and dashboard. Owed: 360px.
-- **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and its audit row. **Admin queue and People tidy-up** (4.36.0, reviews incomplete): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
+- **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and audit row. **Admin queue and People tidy-up** (4.36.0, reviews incomplete): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
 - **Throwdown bracket preview** (4.34.0; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
 - **Throwdown redemption** (4.33.0), **story share** (4.32.0, phone check owed), **phone results**, **left menu** and **demo people** (4.31.x) are live.
 - **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. pgTAP 096 now plays solo cases (PC run owed).
@@ -30,7 +30,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Throwdown joins Seduh ID** (**4.24.0**, #527 to #529). Owed: the owner to confirm that "This isn't
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.
 - **Throwdown competitor Edit** (4.25.0), **projector on the shared kit** (4.26.0), **dashboard B and C** (4.28.0): tablet and TV checks owed.
-- **Throwdown undo and offline vote screen** (4.27.0): undo a confirmed match; the event screen survives a dropped connection. Migration in the cloud. Owed: the owner's tablet check before 27 Nov.
+- **Throwdown undo and offline vote screen** (4.27.0): in the cloud. Owed: the owner's tablet check.
 - **Open, not merged** (check `CHANGELOG.md`): password recovery D-PW2 to D-PW8 not started.
 
 ## In flight: the March 2027 Board and a beta run
