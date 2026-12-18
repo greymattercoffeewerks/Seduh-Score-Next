@@ -2,7 +2,7 @@
 
 _Written 2026-12-18. Read with `MULTI-DEVICE-JUDGING-BRIEF.md` (the spec; where this contract and the brief disagree, the brief
 wins and this file is wrong: say so in the PR). This file fixes the **exact shapes** of every door so the database, the Edge
-Function and the screens can be built separately. Status: draft for review; nothing is built._
+Function and the screens can be built separately. Status: the database phase (J1) is built; this file now matches its migration `20261228100000_multi_device_judging.sql`. The Edge Function and the screens are not built yet._
 
 ## 1. Layers and who may call what
 
@@ -16,7 +16,7 @@ Function and the screens can be built separately. Status: draft for review; noth
 Every JSON key is `snake_case`. Every write carries a client-made `operation_id` (uuid); a repeat is a no-op that returns the
 first answer. Money, scores and totals are **never** in a response to a judge.
 
-## 2. Tables (public schema unless noted; every one gets RLS on, parent-freeze triggers, and an entry in matrices `040`/`041`/`050`)
+## 2. Tables (all in the `app` schema, as built: RLS on, no policy, no API grant, parent-freeze triggers; the contract test is `050`, the organiser and adapter functions are in matrix `041`)
 
 - `judge_event_config` (`event_id` pk, `org_id`, `definitions jsonb` frozen copy of the sheet definitions, `role_map jsonb`
   (role key to definition key), `max_judges smallint` default 9 and at most 9, `pass_hours_after_end int` default 12, `pin_required
@@ -82,21 +82,21 @@ A repeat of the same `operation_id` returns the first answer unchanged.
 ### 3.5 `head_view`
 
 In: `{ action: "head_view", token, device_secret, unit_id? }`. Allowed only for a pass whose role is `head` **and** either
-(a) the event is finished (`events.ended_at` set, or every unit `confirmed`, and `head_view_after_finish`), or (b) an active,
+(a) the event is finished (`events.ended_at` set, and `head_view_after_finish`; as built, every unit being confirmed does NOT count, because a format opens units one at a time and the head judge could read mid-competition), or (b) an active,
 unrevoked `judge_view_grants` row covers the event or this unit. Out: `{ sheets: [{ unit_id, seat, judge_name, role_label, subject_key, version, answers }] }` (read only). Otherwise
 `403 { "error": "grant_required" }`. It never returns device, token or PIN data, and a head judge's own writes stay on their own seat.
 
 ## 4. Service-role functions (called only by the Edge Function)
 
-`public.judge_door_claim(p_token_hash bytea, p_device_hash bytea, p_label text, p_pin text)`,
+`public.judge_door_claim(p_token_hash bytea, p_device_hash bytea, p_label text)` (as built there is no PIN argument: the PIN check is added with the Edge Function in J3a; the database only stores the `pin_required` flag),
 `judge_door_me(p_token_hash, p_device_hash)`, `judge_door_save_draft(p_token_hash, p_device_hash, p_operation_id, p_unit_id, p_subject_key, p_client_seq, p_answers)`,
-`judge_door_submit(...same...)`, `judge_door_head_view(p_token_hash, p_device_hash, p_unit_id)`. Each: looks the pass up by hash only,
+`judge_door_submit(...same...)`, `judge_door_head_view(p_token_hash, p_device_hash, p_unit_id)` (volatile: it writes an audit row). A drafts table `app.judge_drafts` (mutable, one row per pass, unit and subject, with `client_seq`) holds unsubmitted work; `judge_submissions` stays append-only. `judge_issue_pass` returns `{pass_id, token, url_fragment, expires_at}` (`{replayed: true}` on a replay, and no token then). Each: looks the pass up by hash only,
 returns one `pass_unavailable` for every identity failure, takes the event advisory lock for writes, writes `judge_audit`, and
 returns exactly the JSON of section 3 (the function builds it, the Edge Function does not reshape it). `search_path` is empty.
 
 ## 5. Organiser functions (`authenticated`, org members only)
 
-All take `p_org_id uuid` first and `p_operation_id uuid` for writes; a non-member gets the standard 42501, whatever ids they guess.
+All take `p_org_id uuid` first and `p_operation_id uuid` for writes; a non-member gets the repo's standard refusal (P0001 `event not found`, as in matrix `041`), whatever ids they guess.
 
 | Function                                                                                                                                                    | In                                                                                            | Out                                                                                                                                                                    |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -112,7 +112,7 @@ All take `p_org_id uuid` first and `p_operation_id uuid` for writes; a non-membe
 
 ## 6. Format adapter functions
 
-- `judge_unit_open(p_org_id, p_operation_id, p_event_id, p_unit_kind, p_unit_id, p_title, p_subjects jsonb, p_definition_key)`:
+- `judge_unit_open(p_org_id, p_operation_id, p_event_id, p_unit_kind, p_unit_id, p_title, p_subjects jsonb)` (as built there is no `p_definition_key`: a unit carries no sheet of its own, each seat's sheet comes from `role_map[role]`):
   makes a unit visible to the panel. Throwdown calls it when a scored match starts; nothing else opens a unit.
 - `judge_unit_lock(p_org_id, p_operation_id, p_unit_id)`: stops further submits (state `locked`).
 - `judge_unit_adopt(p_org_id, p_unit_id)`: **returns** the current `submitted` version per `(seat, subject_key)` as
@@ -146,7 +146,15 @@ Any field the screens need that is not in this table is a contract gap: add it h
 - Both calls of a repeated `operation_id` return the same answer and leave one row.
 - The adopt result for a fixture panel equals the pure `seatProgress` and `rawTotal` results from J2 (shared fixture file).
 
+## 9a. As built, differences from the text above
+
+- A pass's `submitted` sheets are superseded (reason `pass revoked` or `pass reissued`) when the pass is revoked or replaced, unless the unit is already confirmed; so adopt, review and confirm never include a former judge's sheet.
+- `role_label` in the door answers is the role key as built (`role_key`); adopt returns `{sheets: [...]}`; there is no `draft` submission state (drafts live in `app.judge_drafts`), no `judge_units.definition_key` and no `judge_passes.pin_hash`.
+- `judge_door_head_view` writes a `head.view` audit row.
+
 ## 10. Open questions for the security review
+
+_Status after J1: S1 (the rate-limit table) is not built; it waits for the Edge Function phase._
 
 - **S1.** The Edge Function holds the per-IP and per-pass rate limit in memory or a small table? A table survives restarts but adds a write per call; propose a table keyed by minute.
 - **S2.** Timing side channel on `pass_unavailable`: hash lookup is by an indexed hash, so unknown and revoked take about the same time; the reviewer should confirm.
