@@ -100,10 +100,15 @@ export function closesIn(dueAt, now = Date.now()) {
   return `closes in ${hours} h`;
 }
 
-// "30-day clock ends in 25 days" / "ends today" / "30-day clock has run out" (Brunei calendar days, as the Seduh ID screen counts)
+// "30-day clock ends in 25 days" / "ends today" / "has run out": whole Brunei calendar days from today to the due day.
+const bruneiDay = (ms) =>
+  Date.parse(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Brunei' }).format(ms) + 'T00:00:00Z',
+  );
 export function clockEnds(dueAt, now = Date.now()) {
-  const days = Math.ceil((Date.parse(dueAt) - now) / (24 * HOUR_MS));
-  if (Number.isNaN(days)) return '';
+  const due = Date.parse(dueAt);
+  if (Number.isNaN(due)) return '';
+  const days = Math.round((bruneiDay(due) - bruneiDay(now)) / (24 * HOUR_MS));
   if (days < 0) return '30-day clock has run out';
   if (days === 0) return '30-day clock ends today';
   return `30-day clock ends in ${plural(days, 'day')}`;

@@ -106,6 +106,7 @@ export function mountSearch({ ctx, navigate = (hash) => (window.location.hash = 
   let results = [];
   let active = -1;
   let seq = 0;
+  let moved = false; // the operator chose a result with the arrow keys
 
   async function loadOrgs() {
     if (Array.isArray(orgs)) return;
@@ -184,6 +185,7 @@ export function mountSearch({ ctx, navigate = (hash) => (window.location.hash = 
 
   async function onInput() {
     const mine = (seq += 1);
+    moved = false;
     note.textContent = '';
     if (!input.value.trim()) return close();
     await loadOrgs();
@@ -254,15 +256,18 @@ export function mountSearch({ ctx, navigate = (hash) => (window.location.hash = 
   input.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown' && results.length > 0) {
       event.preventDefault();
+      moved = true;
       setActive((active + 1) % results.length);
     } else if (event.key === 'ArrowUp' && results.length > 0) {
       event.preventDefault();
+      moved = true;
       setActive((active - 1 + results.length) % results.length);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      if (active >= 0 && results[active]) open(results[active]);
+      // digits are a Seduh number unless the operator picked an organisation with the arrow keys
+      if (seduhNumberOf(input.value) !== null && !moved) lookUpNumber(seduhNumberOf(input.value));
+      else if (active >= 0 && results[active]) open(results[active]);
       else if (isEmailShaped(input.value.trim())) lookUpEmail();
-      else if (seduhNumberOf(input.value) !== null) lookUpNumber(seduhNumberOf(input.value));
     } else if (event.key === 'Escape' && !popup.hidden) {
       event.preventDefault();
       event.stopPropagation();

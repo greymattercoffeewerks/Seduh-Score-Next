@@ -136,6 +136,13 @@ describe('the Seduh ID attention kinds (W8)', () => {
     expect(clockEnds('2026-12-30T00:00:00Z', now)).toBe('30-day clock ends in 25 days');
     expect(clockEnds('2026-12-05T00:00:00Z', now)).toBe('30-day clock ends today');
     expect(clockEnds('2026-12-01T00:00:00Z', now)).toBe('30-day clock has run out');
+    // a clock that ended on an earlier Brunei day has run out; counts are Brunei calendar days (UTC+8)
+    expect(clockEnds('2026-12-04T10:00:00Z', Date.parse('2026-12-05T00:00:00Z'))).toBe(
+      '30-day clock has run out',
+    );
+    expect(clockEnds('2026-12-07T02:00:00Z', Date.parse('2026-12-04T17:00:00Z'))).toBe(
+      '30-day clock ends in 2 days',
+    );
   });
   it('draws a row for each with a button into the Seduh ID screen and no name', async () => {
     mount({

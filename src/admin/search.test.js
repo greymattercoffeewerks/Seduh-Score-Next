@@ -123,6 +123,26 @@ describe('the search box', () => {
     );
   });
 
+  it('looks a number up on Enter even when an organisation name contains it, unless an arrow chose one', async () => {
+    const P = '44444444-4444-4444-8444-444444444444';
+    const callAdmin = vi.fn(async (name) =>
+      name === 'admin_list_orgs'
+        ? { data: [{ org_id: A, name: 'Cafe 7', slug: 'cafe7' }] }
+        : { data: [{ identity_id: P }] },
+    );
+    const navigate = open(callAdmin);
+    type('7');
+    await flush();
+    key('Enter');
+    await flush();
+    expect(navigate).toHaveBeenCalledWith(`#/seduh-id/person/${P}`);
+    type('7');
+    await flush();
+    key('ArrowDown');
+    key('Enter');
+    expect(navigate).toHaveBeenLastCalledWith(`#/orgs/${A}`);
+  });
+
   it('says so when the organisations cannot be loaded, and when nothing matches', async () => {
     open(async () => ({ error: { hint: 'x' } }));
     type('zzz');
