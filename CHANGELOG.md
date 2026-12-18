@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC quarter-final placings · Unreleased
+
+Published results and printed sheets now rank teams in 5th to 8th by their own quarter-final score, highest first. Equal scores share a place.
+
 ## Admin World W8: Seduh ID in the decision list, and search by Seduh number · 5.12.0 · 2026-12-18
 
 Status: merged to `dev` (#708). Migration `20261228100000_admin_world_w8` is in the cloud (applied 2026-12-18, cloud version `20261218044106`; grants checked: authenticated only). Minor bump: the operator gains two capabilities.
