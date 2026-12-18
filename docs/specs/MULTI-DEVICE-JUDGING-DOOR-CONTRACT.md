@@ -151,6 +151,7 @@ Any field the screens need that is not in this table is a contract gap: add it h
 - A pass's `submitted` sheets are superseded (reason `pass revoked` or `pass reissued`) when the pass is revoked or replaced, unless the unit is already confirmed; so adopt, review and confirm never include a former judge's sheet.
 - `role_label` in the door answers is the role key as built (`role_key`); adopt returns `{sheets: [...]}`; there is no `draft` submission state (drafts live in `app.judge_drafts`), no `judge_units.definition_key` and no `judge_passes.pin_hash`.
 - `judge_door_head_view` writes a `head.view` audit row.
+- Setup (migration `20261228110000`): a role listed on a sheet must have a role-map entry, and a choice option may carry `weight` only as 1 (owner, 18 Dec).
 - A phone that was replaced (state `dropped`) and claims again goes back to `pending`, so the organiser can approve it again (owner, 18 Dec).
 
 ## 10. Open questions for the security review
