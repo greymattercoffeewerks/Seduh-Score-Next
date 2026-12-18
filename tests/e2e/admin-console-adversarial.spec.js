@@ -86,6 +86,7 @@ const ADMIN_FUNCTIONS = {
   // Admin World W7: the open-item reads (names only for people in an open item) and the audited writes
   admin_identity_queue_counts: () => ({}),
   admin_identity_candidates: () => ({}),
+  admin_identity_find_number: () => ({ p_number: 2 }),
   admin_identity_register: () => ({}),
   admin_identity_person: (w) => ({ p_id: w.a.orgId }),
   admin_dispute_list: () => ({}),

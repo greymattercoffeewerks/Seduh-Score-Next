@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World W8: Seduh ID in the decision list, and search by Seduh number · 5.12.0 · 2026-12-18
+
+Status: PR into `dev`. Migration `20261228100000_admin_world_w8` is NOT yet in the cloud (push it after merge, then check the cloud list). Minor bump: the operator gains two capabilities.
+
+The overview's "Needs your decision" list now shows three Seduh ID lines: possible duplicates (with how many are strong), open privacy requests (with when the oldest 30-day clock ends) and disputed results (with how long the oldest has waited). Each is a count and a date, never a name, and its button opens the Seduh ID screen. The top-bar search also takes a Seduh number (digits, Enter only): it opens that person only while they have an open item; any other number gets the same "No open item" answer as one that does not exist, so the box cannot be used to find out who has a Seduh ID (D-A4 as amended 2026-12-16). Both reads are STABLE, behind `app.require_platform_admin()`, and write no audit row. Admin World (W1 to W8) is now complete; the Approve button stays hidden and account merge stays owner SQL.
+
+Reviews: `security-reviewer` clean (one cosmetic nit left, a redundant null test). `code-reviewer` found two issues, both fixed: the 30-day count was rolling 24-hour blocks instead of Brunei days, and a number matching an organisation's name could not be looked up. `ui-accessibility-reviewer` clean on a static read; the 360px, wide-screen and screen-reader pass is still owed on a device.
+
+Tests: pgTAP `117` (gate for both reads, counts, keys pinned, no name or phone, number found only for an open item, no audit row); `050` list updated; vitest for the readers, rows and search; adversarial list gains `admin_identity_find_number`.
+
+---
+
 ## Test and record fixes: pgTAP 096 solo cases, Country history PENDING guard · no version change · 2026-12-17
 
 Status: PR into `dev`. Tests and docs only; no migration, no app code.
