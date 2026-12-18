@@ -155,6 +155,14 @@ an existing identity (the link never creates one). Throwdown publishes a results
 linked competitor's result reaches their profile once the organiser publishes and the archive feed runs. Tests: `competitorForm.test.js`,
 `core/registration.test.js`, the `eventScreen` block; Playwright `throwdown-event` and `throwdown-scoresheet` type a phone per competitor.
 
+## The Final ends the event (2026-12-17)
+
+Migration `20261227100000` (pgTAP `116`): an AFTER trigger on `td_matches` stamps `events.ended_at` (`ended_via` `concluded`) when
+the last match is decided and the latest main round has one winner (Final, two or three way; the 3rd place match too if there is
+one). So the tier auto-publish (`archive_tick`, 24 h later) now applies to Throwdown. Owner decision: undoing the Final is allowed and
+the event STAYS ended (`ended_at` is one-way); the undo is logged in `td_match_reopens`. The database does not rewrite published
+results (the payload is built by the screen): after a correction the organiser presses "Update published results".
+
 ## Publish results (2026-11-20)
 
 The results screen's "Public results" card publishes a finished event through core's `publish_event_results` (the same door Cup
