@@ -23,14 +23,14 @@ _Written 2026-12-18 for the owner (Firdaus). Status: **draft for the owner's app
 
 ## 1. What exists today (verified in the repo, 13 to 18 Dec)
 
-| Piece | Where | Reuse |
-| --- | --- | --- |
+| Piece                                                                                                               | Where                                                                                                            | Reuse                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Scoresheet maths: lines, `validateSheet`, `cupTotal`, `judgeTotal`, `grandTotals`, `decideScored`, `sheetsProgress` | `src/core/scoresheet.js` (pure, format-agnostic, 1 to 15 judge seats, "a later format may bind seats to logins") | **Reuse as is.** Its competitor shape `{ key, sheets: { seat: sheet } }` is exactly what this framework produces |
-| Throwdown scoresheet module: per-seat rows, "Sheets in n of m", confirm needs all seats | `td_score_sheets`, `td_save_score_sheet`, `td_confirm_scored_match`; `src/formats/throwdown/scoreEntry.js` | The **first plug-in** (reference). Do not change its behaviour |
-| Offline queue with duplicate protection | `src/core/outbox.js` (handlers passed in), `processed_operations` | Reuse the mechanics; see risk R3 |
-| Anonymous doors that never touch a table | `registration-submit` Edge Function + service-role-only function; `submit_guess`; Cloudflare Turnstile | **Copy the registration pattern** (section 4) |
-| Realtime "something changed, refetch" | `src/core/viewer-shell.js` | Pattern for the organiser panel |
-| Publishing, printed sheet, archive | core results pipeline | Unchanged; judging only decides who scored what |
+| Throwdown scoresheet module: per-seat rows, "Sheets in n of m", confirm needs all seats                             | `td_score_sheets`, `td_save_score_sheet`, `td_confirm_scored_match`; `src/formats/throwdown/scoreEntry.js`       | The **first plug-in** (reference). Do not change its behaviour                                                   |
+| Offline queue with duplicate protection                                                                             | `src/core/outbox.js` (handlers passed in), `processed_operations`                                                | Reuse the mechanics; see risk R3                                                                                 |
+| Anonymous doors that never touch a table                                                                            | `registration-submit` Edge Function + service-role-only function; `submit_guess`; Cloudflare Turnstile           | **Copy the registration pattern** (section 4)                                                                    |
+| Realtime "something changed, refetch"                                                                               | `src/core/viewer-shell.js`                                                                                       | Pattern for the organiser panel                                                                                  |
+| Publishing, printed sheet, archive                                                                                  | core results pipeline                                                                                            | Unchanged; judging only decides who scored what                                                                  |
 
 **What does not exist:** any judge identity (only `owner` and `organiser` roles; every write needs an organiser login), any
 token or QR door that writes a score, any per-seat write rule, a "who has submitted" panel, a judge phone screen, a reopen
@@ -66,11 +66,11 @@ action. BTC and Throwdown tap votes record **no** judge on purpose (a test pins 
 
 ## 3. Judge identity: the options, and the recommendation
 
-| Option | How it works | Traceable to a named judge? | Weakness |
-| --- | --- | --- | --- |
-| **A. QR link only** | The QR is a secret link for that named judge. Whoever opens it scores as that judge | Names the **pass**, not the person | A forwarded link or a borrowed phone is invisible. Not enough on its own |
+| Option                                                    | How it works                                                                                                                                                                                                                                                                                                                                                       | Traceable to a named judge?                                 | Weakness                                                                                                                                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. QR link only**                                       | The QR is a secret link for that named judge. Whoever opens it scores as that judge                                                                                                                                                                                                                                                                                | Names the **pass**, not the person                          | A forwarded link or a borrowed phone is invisible. Not enough on its own                                                                                                                |
 | **B. QR plus device binding plus approval (recommended)** | Each judge gets their own QR. First open asks the judge to confirm their name; the phone gets a long random device secret; the **stage manager approves that device** on the organiser panel while the judge stands there. A second device on the same pass is refused until the stage manager approves it (and the first is dropped). Revoke and reissue any time | Yes: pass = named judge, device recorded, approval recorded | Does not prove who holds the phone at each tap. A shared, approved phone is still possible, so the approval screen shows the judge's name large and says "approve only for this person" |
-| **C. Seduh ID or email login** | Judge signs in with an account tied to their name | Strongest | Friction at the venue; many judges have no account. Keep as a later add-on that uses the same pass table (`pass.account_id`), not part of the first build |
+| **C. Seduh ID or email login**                            | Judge signs in with an account tied to their name                                                                                                                                                                                                                                                                                                                  | Strongest                                                   | Friction at the venue; many judges have no account. Keep as a later add-on that uses the same pass table (`pass.account_id`), not part of the first build                               |
 
 **Recommendation: B first, C later.** The QR is printed or shown per judge (a name card), so the printed card is itself part of
 the control. Optional extra for B, owner's choice: a 4-digit PIN the stage manager reads out at approval, stored hashed, asked
@@ -84,15 +84,15 @@ revoked and wrong-device all give **one** answer, so nothing reveals which was t
 
 ## 4. Where the code goes
 
-| Concern | Put it in |
-| --- | --- |
-| Pure logic: pass status machine, seat progress ("all in"), sheet draft state, link and QR payload builder, status words | `src/core/judging/` (pure functions with unit tests; may import `src/core/scoresheet.js`; imports nothing from `src/formats/`) |
-| Judge phone app (standalone, no app rail, no router, like the registration form) | new entry `judge/index.html` plus `src/core/judging/phone/` (or `src/marketing/` style entry if the repo prefers; follow how `register/` was built and say which in the PR) |
-| Organiser panel (judge list, QR cards, approve device, status, reopen) | `src/core/judging/organiserPanel.js`; each format mounts it in its own event screen (Throwdown first) |
-| Anonymous door | Edge Function `supabase/functions/judge-door/` (thin `index.ts` plus testable `handler.js`, like `registration-submit`): Turnstile optional, per-IP and per-pass rate limit, then calls a **service-role-only** function. The anon role gets **no** direct door and no table access |
-| Database | new files in `supabase/migrations/` only; tables in `public` with RLS and parent-freeze triggers; secrets and device hashes in an `app` table with no API grant |
-| Throwdown plug-in | `src/formats/throwdown/judging.js` (adapter) plus one confirm-time function; **the only place Throwdown meets the framework** |
-| Tests | beside the code, `supabase/tests/` (next free pgTAP number), `tests/e2e/` |
+| Concern                                                                                                                 | Put it in                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pure logic: pass status machine, seat progress ("all in"), sheet draft state, link and QR payload builder, status words | `src/core/judging/` (pure functions with unit tests; may import `src/core/scoresheet.js`; imports nothing from `src/formats/`)                                                                                                                                                      |
+| Judge phone app (standalone, no app rail, no router, like the registration form)                                        | new entry `judge/index.html` plus `src/core/judging/phone/` (or `src/marketing/` style entry if the repo prefers; follow how `register/` was built and say which in the PR)                                                                                                         |
+| Organiser panel (judge list, QR cards, approve device, status, reopen)                                                  | `src/core/judging/organiserPanel.js`; each format mounts it in its own event screen (Throwdown first)                                                                                                                                                                               |
+| Anonymous door                                                                                                          | Edge Function `supabase/functions/judge-door/` (thin `index.ts` plus testable `handler.js`, like `registration-submit`): Turnstile optional, per-IP and per-pass rate limit, then calls a **service-role-only** function. The anon role gets **no** direct door and no table access |
+| Database                                                                                                                | new files in `supabase/migrations/` only; tables in `public` with RLS and parent-freeze triggers; secrets and device hashes in an `app` table with no API grant                                                                                                                     |
+| Throwdown plug-in                                                                                                       | `src/formats/throwdown/judging.js` (adapter) plus one confirm-time function; **the only place Throwdown meets the framework**                                                                                                                                                       |
+| Tests                                                                                                                   | beside the code, `supabase/tests/` (next free pgTAP number), `tests/e2e/`                                                                                                                                                                                                           |
 
 ## 5. Phases and who builds what
 
@@ -119,16 +119,16 @@ the service-role call, so it is security-gated. The Throwdown adapter touches a 
 format's option on. No plan key now (free for ASCA; entitlements stay a stub per D14); if the owner later wants it gated, one key
 `multi_device_judging`.
 
-| # | Piece | Builder | Gate |
-| --- | --- | --- | --- |
-| J0 | This brief and the door contract | Claude | owner approves |
-| J1 | Tables, doors, status and reopen rules, pgTAP | Claude | `security-reviewer` + independent refutation, `schema-guardian` |
-| J2a | Pure logic in `src/core/judging/` | **Codex** | `test-auditor`, `module-boundary-checker` |
-| J2b | Judge phone app (fake door) | **Codex** | `ui-accessibility-reviewer` at 360px |
-| J2c | Organiser panel (fake data) | **Codex** | `ui-accessibility-reviewer` |
-| J3a | Edge Function `judge-door` | Claude | `security-reviewer` |
-| J3b | Throwdown adapter and confirm-time adopt | Claude | `scoring-auditor`, `offline-sync-auditor` |
-| J4 | Cloud push, secrets, rehearsal, flags | Owner | owner |
+| #   | Piece                                         | Builder   | Gate                                                            |
+| --- | --------------------------------------------- | --------- | --------------------------------------------------------------- |
+| J0  | This brief and the door contract              | Claude    | owner approves                                                  |
+| J1  | Tables, doors, status and reopen rules, pgTAP | Claude    | `security-reviewer` + independent refutation, `schema-guardian` |
+| J2a | Pure logic in `src/core/judging/`             | **Codex** | `test-auditor`, `module-boundary-checker`                       |
+| J2b | Judge phone app (fake door)                   | **Codex** | `ui-accessibility-reviewer` at 360px                            |
+| J2c | Organiser panel (fake data)                   | **Codex** | `ui-accessibility-reviewer`                                     |
+| J3a | Edge Function `judge-door`                    | Claude    | `security-reviewer`                                             |
+| J3b | Throwdown adapter and confirm-time adopt      | Claude    | `scoring-auditor`, `offline-sync-auditor`                       |
+| J4  | Cloud push, secrets, rehearsal, flags         | Owner     | owner                                                           |
 
 ## 6. Rules the builders must keep
 
