@@ -13,8 +13,8 @@
 // finds nobody to link and creates no identity from a BTC publish. BTC rows add `points`, `round1`, `round2` and
 // `timeSecs` (the two preliminary finish times added up, the committee's tie rule), which the sheet prints.
 //
-// PLACES. 1 champion, 2 runner-up, 3 the 3rd place winner, 4 its loser; teams knocked out in the quarter-finals share
-// 5th; the rest follow the preliminary order after the eight (never above 9th).
+// PLACES. 1 champion, 2 runner-up, 3 the 3rd place winner, 4 its loser; quarter-final losers take
+// 5th to 8th by their own match total; the rest follow the preliminary order after the eight (never above 9th).
 import { countryName } from '../../core/country.js';
 import { placeTiers } from '../../core/knockoutPlacing.js';
 import { deriveCutRows, lockedSeedsFromBracket, rankCutRows } from './cutData.js';
@@ -89,9 +89,18 @@ export function buildBtcPayload({
 
   const placeOfKey = Object.fromEntries(podium.places.map((p) => [p.key, p]));
 
-  // Who is in which tier (the shared placing rule, core/knockoutPlacing.js, numbers them): the champion, the runner-up,
-  // 3rd, then the 3rd place match's other team (4th), then the quarter-final teams that never reached a semi-final
-  // (they share 5th). A team already placed above is never placed again.
+  // Use each team's own bonus-inclusive team1_total or team2_total from its
+  // confirmed quarter-final. Match by team id, independent of slot order.
+  const quarters = bracketEntries.filter((e) => e.slot.round === 'quarterfinal');
+  const quarterTotals = new Map();
+  for (const { slot } of quarters) {
+    const score = scoreByMatch.get(slot.match_id);
+    if (score?.status !== 'confirmed') continue;
+    if (score.team1_total != null) quarterTotals.set(score.team1_id, Number(score.team1_total));
+    if (score.team2_total != null) quarterTotals.set(score.team2_id, Number(score.team2_total));
+  }
+  const scoreOf = (id) => quarterTotals.get(id);
+
   const thirdEntry = bracketEntries.find((e) => e.slot.round === 'third_place');
   const inSemis = new Set(
     bracketEntries
@@ -108,28 +117,27 @@ export function buildBtcPayload({
     },
     {
       round: REACHED.quarterfinal,
-      ids: bracketEntries
-        .filter((e) => e.slot.round === 'quarterfinal')
-        .flatMap((e) => teamsOfEntry(e, scoreByMatch))
-        .filter((id) => !inSemis.has(id)),
+      scoreOf,
+      ids: quarters.flatMap((e) => teamsOfEntry(e, scoreByMatch)).filter((id) => !inSemis.has(id)),
     },
   ];
   const seen = new Set();
-  const tiers = tierDefs.map(({ ids }, i) => {
+  const tiers = tierDefs.map(({ ids, scoreOf }, i) => {
     const members = ids.filter((id) => {
       if (!id || seen.has(id)) return false;
       seen.add(id);
       return true;
     });
-    // The first four places are fixed (1, 2, 3, 4) and the quarter-final losers always share 5th, even when an earlier tier
-    // is empty (no 3rd place match, or an unreadable team): an empty slot keeps its place with a null id, dropped below.
-    return members.length === 0 && i < 4 ? [null] : members;
+    // Reserve places 1 to 4 even for a legacy bracket without a third-place match.
+    if (i < 4 && !members.length) return [null];
+    // Keep the shared tier for incomplete records rather than invent a missing score.
+    if (scoreOf && members.every((id) => Number.isFinite(scoreOf(id))))
+      return { ids: members, scoreOf };
+    return members;
   });
   const placedBy = new Map(); // teamId → { place, round }
-  const tierRound = [];
-  tiers.forEach((t, i) => t.length && tierRound.push(tierDefs[i].round));
   for (const { id, place, tier } of placeTiers(tiers)) {
-    if (id) placedBy.set(id, { place, round: tierRound[tier] });
+    if (id) placedBy.set(id, { place, round: tierDefs[tier].round });
   }
 
   const rows = cutRows.map((row) => {

@@ -25,6 +25,8 @@ pre-aggregated), `btc_match_bonuses`, `btc_bracket_slots`, plus derived views
 account, including the schema-guardian review that caught and closed a
 `correct`-is-a-count violation in an earlier draft.
 
+**Published places (18 Dec 2026).** Rank quarter-final losers by their own confirmed match total, highest first. Exact ties share a place and leave a gap. Preliminary time never breaks these ties.
+
 ## Module history
 
 `teams`, `judges` (T-BTC.2, 2026-09-18) — roster CRUD for a BTC event: list/create/remove

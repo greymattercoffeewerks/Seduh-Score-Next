@@ -4,6 +4,8 @@ The "Known open items" sections for this area, moved verbatim out of `ROADMAP.md
 section is a task's own deferred findings, with CLOSED/Resolved marks where an item was later done. **Add new deferred
 findings for this area here, not to `ROADMAP.md`.** Section index: [`README.md`](README.md).
 
+**Resolved (18 Dec 2026).** BTC places 5 to 8 use quarter-final scores with shared places for ties. Teams outside the knockout keep preliminary order from 9th.
+
 ## Known open items from BTC Phase T-BTC.2 (2026-09-23)
 
 - **No seeding-tie-break UI yet.** **CLOSED (T-BTC.seeding-tiebreak, 2026-10-10):** the organiser orders teams that are level in the standings from the bracket screen. Original note: when an unresolved tie exists at the 8th/9th qualifying boundary, `generate_btc_bracket` refuses to proceed; the organiser had to resolve it outside the app.

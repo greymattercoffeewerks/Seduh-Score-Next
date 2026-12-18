@@ -1,6 +1,7 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { buildBtcPayload, publishBlocker, describePublishError } from './resultsPublishing.js';
+import { buildResultsSheet } from '../../marketing/resultsSheet.js';
 import { derivePodium } from './podium.js';
 
 const teams = Array.from({ length: 10 }, (_, i) => ({
@@ -88,10 +89,72 @@ describe('buildBtcPayload', () => {
     ]);
     const by = Object.fromEntries(standings.map((r) => [r.name, r]));
     expect(by['Team 4']).toMatchObject({ place: 4, round: '4th place' });
-    // quarter-final losers share 5th; teams that never reached the knockout keep the preliminary order from 9th
+    // All four quarter-final losers scored 10 and share 5th; teams that never reached the knockout keep the preliminary order from 9th
     expect(['Team 5', 'Team 6', 'Team 7', 'Team 8'].map((n) => by[n].place)).toEqual([5, 5, 5, 5]);
     expect(by['Team 9'].place).toBe(9);
     expect(by['Team 10']).toMatchObject({ place: 10, round: 'Preliminary' });
+  });
+
+  // Team 8 lost on side one. Its score and Team 7's are strings, as sums can be
+  // returned as text. Neither preliminary order nor the opponent's total breaks ties.
+  const withQuarterScores = (team7 = '9') =>
+    build({
+      bracketScores: [
+        sc('m1', 't8', 't1', '12', 15),
+        sc('m2', 't4', 't5', 25, 4),
+        sc('m3', 't2', 't7', 16, team7),
+        sc('m4', 't3', 't6', 22, 7),
+        ...bracketScores.slice(4),
+      ],
+    });
+
+  it('publishes and prints the same places in descending quarter-final score order', () => {
+    const payload = withQuarterScores();
+    const expected = [1, 2, 3, 4, 8, 7, 6, 5, 9, 10].map((n, i) => [i + 1, 'Team ' + n]);
+    expect(payload.standings.map((row) => [row.place, row.name])).toEqual(expected);
+    const sheet = buildResultsSheet(payload);
+    const printed = Array.from(sheet.querySelectorAll('tbody tr'), (row) => [
+      Number(row.cells[0].textContent),
+      row.cells[1].textContent,
+    ]);
+    expect(printed).toEqual(expected);
+  });
+
+  it('explains how places 5 to 8 are decided on the printed sheet', () => {
+    const sheet = buildResultsSheet(withQuarterScores());
+    expect(sheet.textContent).not.toContain('quarter-final teams share 5th');
+    expect(sheet.textContent).toMatch(/quarter-final score/i);
+  });
+
+  it('shares fifth for equal totals and skips sixth despite different preliminary points', () => {
+    const { standings } = withQuarterScores(12);
+    expect(standings.slice(4, 8).map((row) => [row.name, row.place, row.round])).toEqual([
+      ['Team 7', 5, 'Quarter-final'],
+      ['Team 8', 5, 'Quarter-final'],
+      ['Team 6', 7, 'Quarter-final'],
+      ['Team 5', 8, 'Quarter-final'],
+    ]);
+  });
+
+  it('never places a top-four team twice or promotes a preliminary team above ninth', () => {
+    const { standings } = withQuarterScores();
+    expect(standings.slice(0, 4)).toEqual(build().standings.slice(0, 4));
+    expect(new Set(standings.map((row) => row.name)).size).toBe(teams.length);
+    expect(
+      standings.filter((row) => row.round === 'Preliminary').map((row) => [row.name, row.place]),
+    ).toEqual([
+      ['Team 9', 9],
+      ['Team 10', 10],
+    ]);
+  });
+
+  it('keeps a shared place if a quarter-final score is unconfirmed', () => {
+    const { standings } = build({
+      bracketScores: bracketScores.map((score) =>
+        score.match_id === 'm1' ? { ...score, status: 'pending', team2_total: 0 } : score,
+      ),
+    });
+    expect(standings.slice(4, 9).map((row) => row.place)).toEqual([5, 5, 5, 5, 9]);
   });
 
   it('keeps quarter-final losers on 5th when there is no 3rd place match', () => {
