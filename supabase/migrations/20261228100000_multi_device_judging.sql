@@ -1089,7 +1089,8 @@ begin
   -- the first device of a pass is pending too: the stage manager approves every phone
   insert into app.judge_devices (pass_id, device_hash, label)
   values (p.id, p_device_hash, left(p_label, 40))
-  on conflict (pass_id, device_hash) do nothing;
+  on conflict (pass_id, device_hash) do update set state = 'pending'
+    where app.judge_devices.state = 'dropped';  -- a phone that was replaced may ask again; an approved or pending one is left alone
   if p.status = 'issued' then
     update app.judge_passes set status = 'claimed', claimed_at = now() where id = p.id;
     perform app.judge_audit_add(p.org_id, p.event_id, p.id, null, 'pass.claim', '{}'::jsonb);

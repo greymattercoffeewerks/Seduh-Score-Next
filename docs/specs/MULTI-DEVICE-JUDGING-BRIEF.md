@@ -45,7 +45,7 @@ action. BTC and Throwdown tap votes record **no** judge on purpose (a test pins 
 - **Panel and roles (owner, 18 Dec):** a panel of **1 to 9 judges per event, one of whom may be the head judge**. Each seat has a
   **role** (`head`, `sensory`, `technical`, or any label the organiser or format defines) and **each role has its own sheet
   type**. So one unit can have three different sheets in play at once. The framework treats a role as data (a key plus a label),
-  never as code: it never branches on `head` or `sensory`. What a head judge's sheet means (for example a tie-break or a
+  never as code: it never branches on `sensory`, `technical` or any other role. The one exception is `head`: a panel has at most one head judge (the database enforces it) and only the head judge can be given the view of all sheets. What a head judge's sheet means (for example a tie-break or a
   different weight) is the **format's rule** in its adopt step, not the framework's.
 - **Sheet definition (data, versioned):** `key`, `version`, `lines`, `cups` (repeats), and `roles` (which seat roles use this
   sheet). A line has a `key`, `label` and a `kind`: `points` (whole or step numbers with `min`, `max`, `step`), `choice`

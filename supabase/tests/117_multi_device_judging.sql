@@ -8,7 +8,7 @@
 --   * privileges: the tables are closed to every API role; the doors answer only the service role; the organiser functions
 --     answer a member of the event's own organisation only.
 begin;
-select plan(87);
+select plan(90);
 
 create schema t117;
 grant usage on schema t117 to anon, authenticated, service_role;
@@ -184,6 +184,11 @@ select t117.has(t117.door(format('select public.judge_door_me(%s, %s)', t117.th(
 -- a second phone on a claimed pass is pending and never replaces the first
 select t117.has(t117.door(format('select public.judge_door_claim(%s, %s, %L)', t117.th(t117.tk(3)), t117.dh('p3-second'), 'borrowed')), '%"waiting_for_approval"%', 'a second phone on seat 3 waits');
 select is(t117.door(format('select public.judge_door_me(%s, %s)', t117.th(t117.tk(3)), t117.dh('p3-second'))), 'ERR|42501|device_not_approved', 'the second phone cannot read until approved');
+-- a phone that was replaced (dropped) may ask again: it goes back to pending
+insert into app.judge_devices (pass_id, device_hash, state) select pass_id, sha256(convert_to('device:p3-old', 'UTF8')), 'dropped' from tok where seat = 3;
+select t117.has(t117.door(format('select public.judge_door_claim(%s, %s, %L)', t117.th(t117.tk(3)), t117.dh('p3-old'), 'old phone')), '%"waiting_for_approval"%', 'a dropped phone that claims again waits for approval');
+select is((select state from app.judge_devices where device_hash = sha256(convert_to('device:p3-old', 'UTF8'))), 'pending', 'and it is pending again, so the organiser can approve it');
+select is((select state from app.judge_devices d join tok t on t.pass_id = d.pass_id where t.seat = 3 and d.device_hash = sha256(convert_to('device:p3', 'UTF8'))), 'approved', 'and the approved phone stays approved');
 select t117.has(t117.door(format('select public.judge_door_me(%s, %s)', t117.th(t117.tk(3)), t117.dh('p3'))), '%"ready"%', 'and the first phone still works');
 
 -- ============ a unit, and the judge's own view ============
