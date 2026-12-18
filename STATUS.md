@@ -5,7 +5,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 
 ## Where we are
 
-- **5.12.0 release** (2026-12-18): Admin World W8, BTC quarter-final placings, multi-device judging J1/J2 (migrations 20261228105000 and 20261228110000 are deliberately NOT in the cloud; nothing in released code calls them), story-card test fix.
+- **5.12.0 released**; judging migrations deliberately not in the cloud.
 - **Request access** live. **Billing** (5.11.0, fake provider): in cloud; reviews owed. **USD estimate** live. **Throwdown Final ends the event** (5.11.1).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
 - **Admin World console** (5.0.0 to 5.10.1, Menglait): W1 to W8 built (W8 = 5.12.0, released; migration in the cloud). Owed: phone, wide screen, screen reader checks.
