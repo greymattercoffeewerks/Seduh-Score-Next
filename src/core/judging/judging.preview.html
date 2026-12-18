@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Judging · Screen preview</title>
+    <link rel="stylesheet" href="/src/ui/tokens/index.css" />
+    <style>
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 42rem), 1fr));
+      }
+      .sample {
+        background: var(--color-canvas);
+        color: var(--color-text);
+        padding: var(--space-4);
+        min-width: 0;
+      }
+      .sample h1 {
+        font-size: var(--text-lg);
+        margin: 0 0 var(--space-4);
+      }
+      .pair {
+        display: grid;
+        align-items: start;
+        gap: var(--space-5);
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="sample" data-surface="paper">
+        <h1>Day preview</h1>
+        <div class="pair"></div>
+      </section>
+      <section class="sample" data-surface="stage">
+        <h1>Night preview</h1>
+        <div class="pair"></div>
+      </section>
+    </main>
+    <script type="module" src="./judging.preview.js"></script>
+  </body>
+</html>
