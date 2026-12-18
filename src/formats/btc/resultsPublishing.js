@@ -117,27 +117,34 @@ export function buildBtcPayload({
     },
     {
       round: REACHED.quarterfinal,
-      scoreOf,
       ids: quarters.flatMap((e) => teamsOfEntry(e, scoreByMatch)).filter((id) => !inSemis.has(id)),
     },
   ];
-  const seen = new Set();
-  const tiers = tierDefs.map(({ ids, scoreOf }, i) => {
+  // Keep the first round for each team independently of how empty tiers are numbered.
+  const roundByTeam = new Map();
+  let quarterfinalRanked = false;
+  const tiers = tierDefs.map(({ ids, round }, i) => {
     const members = ids.filter((id) => {
-      if (!id || seen.has(id)) return false;
-      seen.add(id);
+      if (!id || roundByTeam.has(id)) return false;
+      roundByTeam.set(id, round);
       return true;
     });
     // Reserve places 1 to 4 even for a legacy bracket without a third-place match.
     if (i < 4 && !members.length) return [null];
     // Keep the shared tier for incomplete records rather than invent a missing score.
-    if (scoreOf && members.every((id) => Number.isFinite(scoreOf(id))))
+    if (
+      round === REACHED.quarterfinal &&
+      members.length &&
+      members.every((id) => Number.isFinite(scoreOf(id)))
+    ) {
+      quarterfinalRanked = true;
       return { ids: members, scoreOf };
+    }
     return members;
   });
   const placedBy = new Map(); // teamId → { place, round }
-  for (const { id, place, tier } of placeTiers(tiers)) {
-    if (id) placedBy.set(id, { place, round: tierDefs[tier].round });
+  for (const { id, place } of placeTiers(tiers)) {
+    if (id) placedBy.set(id, { place, round: roundByTeam.get(id) });
   }
 
   const rows = cutRows.map((row) => {
@@ -187,6 +194,7 @@ export function buildBtcPayload({
     eventDate: event.event_date ?? null,
     competitors: teams.length,
     rounds: 2,
+    quarterfinalRanked,
     podium: rows
       .filter((row) => row.place <= 3)
       .map((row) => {

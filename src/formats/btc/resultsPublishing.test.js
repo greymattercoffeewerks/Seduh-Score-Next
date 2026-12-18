@@ -121,9 +121,24 @@ describe('buildBtcPayload', () => {
   });
 
   it('explains how places 5 to 8 are decided on the printed sheet', () => {
-    const sheet = buildResultsSheet(withQuarterScores());
-    expect(sheet.textContent).not.toContain('quarter-final teams share 5th');
-    expect(sheet.textContent).toMatch(/quarter-final score/i);
+    const payload = withQuarterScores();
+    expect(payload.quarterfinalRanked).toBe(true);
+    const sheet = buildResultsSheet(payload);
+    expect(sheet.textContent).not.toMatch(/quarter-final teams share 5th/i);
+    expect(sheet.textContent).toContain('ranked by quarter-final score, highest first');
+  });
+
+  it('ranks four equal confirmed totals as joint fifth and prints ninth next', () => {
+    const payload = build();
+    expect(payload.quarterfinalRanked).toBe(true);
+    const expected = [5, 5, 5, 5, 9];
+    expect(payload.standings.slice(4, 9).map((row) => row.place)).toEqual(expected);
+    const sheet = buildResultsSheet(payload);
+    const printed = Array.from(sheet.querySelectorAll('tbody tr'), (row) =>
+      Number(row.cells[0].textContent),
+    );
+    expect(printed.slice(4, 9)).toEqual(expected);
+    expect(sheet.textContent).toContain('ranked by quarter-final score, highest first');
   });
 
   it('shares fifth for equal totals and skips sixth despite different preliminary points', () => {
@@ -149,12 +164,16 @@ describe('buildBtcPayload', () => {
   });
 
   it('keeps a shared place if a quarter-final score is unconfirmed', () => {
-    const { standings } = build({
+    const payload = build({
       bracketScores: bracketScores.map((score) =>
         score.match_id === 'm1' ? { ...score, status: 'pending', team2_total: 0 } : score,
       ),
     });
-    expect(standings.slice(4, 9).map((row) => row.place)).toEqual([5, 5, 5, 5, 9]);
+    expect(payload.quarterfinalRanked).toBe(false);
+    const sheet = buildResultsSheet(payload);
+    expect(sheet.textContent).toMatch(/quarter-final teams share 5th/i);
+    expect(sheet.textContent).not.toContain('ranked by quarter-final score');
+    expect(payload.standings.slice(4, 9).map((row) => row.place)).toEqual([5, 5, 5, 5, 9]);
   });
 
   it('keeps quarter-final losers on 5th when there is no 3rd place match', () => {

@@ -410,7 +410,9 @@ export function buildResultsSheet(
             text:
               event.format === 'btc'
                 ? 'The final decides 1st and 2nd, and the 3rd place match decides 3rd and 4th. ' +
-                  'Places 5 to 8 follow each team’s quarter-final score, highest first. Equal scores share a place. ' +
+                  (event.quarterfinalRanked === true
+                    ? 'Teams in places 5 to 8 are ranked by quarter-final score, highest first. Equal scores share a place. '
+                    : 'The quarter-final teams share 5th. ') +
                   'Other teams follow in preliminary order. Points and time are from the two preliminary rounds. ' +
                   'The shortest combined time breaks ties at the cut.'
                 : event.format === 'throwdown'
