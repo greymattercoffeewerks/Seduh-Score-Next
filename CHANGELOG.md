@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC quarter-final placings · Unreleased
+
+Published results and printed sheets now rank teams in 5th to 8th by their own quarter-final score, highest first. Equal scores share a place.
+
 ## T-ID2.C3 — Story card download test · 2026-12-18
 
 `seduh-profile-page-live.spec.js` now gives Chromium a private temporary download folder and checks both 1080 × 1920 PNGs before comparing their bytes. A browser fixture reproduced cancellation with an unwritable download folder and passed 10/10 after the change. The Windows trigger remains unconfirmed. Live e2e verification is pending because Docker ran out of space starting Supabase.

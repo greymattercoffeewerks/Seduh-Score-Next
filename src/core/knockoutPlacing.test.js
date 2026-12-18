@@ -37,3 +37,31 @@ describe('placeTiers', () => {
     expect(placeTiers([])).toEqual([]);
   });
 });
+
+describe('placeTiers with scored tiers', () => {
+  it('shares fifth across four equal scores and starts the next tier at ninth', () => {
+    const placed = placeTiers([{ ids: ['a', 'b', 'c', 'd'], scoreOf: () => 10 }, ['e']], {
+      firstPlace: 5,
+    });
+    expect(placed.map(({ place }) => place)).toEqual([5, 5, 5, 5, 9]);
+  });
+
+  it('orders scores descending, shares exact ties and counts every member toward the next place', () => {
+    const scores = { a: 7, b: 4, c: 9, d: 7 };
+    const ids = Object.freeze(['a', 'b', 'c', 'd']);
+    const placed = placeTiers([
+      ['w'],
+      ['x'],
+      ['y', 'z'],
+      { ids, scoreOf: (id) => scores[id] },
+      ['e'],
+    ]);
+    expect(placed.slice(4)).toEqual([
+      { id: 'c', place: 5, tier: 3 },
+      { id: 'a', place: 6, tier: 3 },
+      { id: 'd', place: 6, tier: 3 },
+      { id: 'b', place: 8, tier: 3 },
+      { id: 'e', place: 9, tier: 4 },
+    ]);
+  });
+});
