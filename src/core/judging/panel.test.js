@@ -19,7 +19,8 @@ it.each([
   { seat: 0 },
   { seat: 10 },
   { seat: 2.5 },
-  { role: ' ' },
+  { role: '' },
+  { role: 'a'.repeat(41) },
   { role: 3 },
   { name: '' },
   { name: 'A'.repeat(81) },
@@ -31,43 +32,53 @@ it('limits only the head role to one seat', () => {
   expect(validatePanel({ seats: heads }).problems[0].code).toBe('head_duplicate');
   expect(validatePanel({ seats: [heads[0], seats[6]] }).ok).toBe(true);
 });
-it('counts distinct assigned seats, including after reopening', () => {
-  expect(seatProgress(panel, [7, 7, 2])).toEqual({
+it('counts judge names after trimming spaces in code points', () => {
+  const valid = { ...seats[0], name: ' ' + '🙂'.repeat(80) + ' ' };
+  expect(validatePanel({ seats: [valid] }).ok).toBe(true);
+  expect(validatePanel({ seats: [{ ...valid, name: '🙂'.repeat(81) }] }).ok).toBe(false);
+});
+it('counts a seat once when every subject has been submitted', () => {
+  const subjects = [{ key: 'a' }, { key: 'b' }];
+  const partial = [
+    { seat: 1, subjectKeys: ['a', 'a', 'z'] },
+    { seat: 7, subjectKeys: ['a', 'b'] },
+    { seat: 9, subjectKeys: ['a', 'b'] },
+  ];
+  expect(seatProgress(panel, partial, subjects)).toEqual({
     done: 1,
     total: 2,
     complete: false,
     missing: [1],
   });
-  expect(seatProgress(panel, [7, 1, 1])).toEqual({
+  expect(seatProgress(panel, [...partial, { seat: 1, subjectKeys: ['b'] }], subjects)).toEqual({
     done: 2,
     total: 2,
     complete: true,
     missing: [],
   });
-  expect(seatProgress({ seats: [] }, [])).toEqual({
-    done: 0,
-    total: 0,
-    complete: false,
-    missing: [],
-  });
+  expect(seatProgress({ seats: [] }, [], subjects).complete).toBe(false);
+  expect(seatProgress(panel, partial, []).done).toBe(0);
 });
-it('maps each role once without choosing between conflicting sheets', () => {
-  expect(validateRoleMap([def], panel).ok).toBe(true);
-  expect(sheetForRole([def], 'judge')).toBe(def);
-  expect(sheetForRole([def], 'other')).toBeNull();
-  expect(validateRoleMap([], panel).problems[0].code).toBe('role_unmapped');
-  const conflicting = [def, { ...def, key: 'second' }];
-  expect(sheetForRole(conflicting, 'judge')).toBeNull();
-  expect(validateRoleMap(conflicting, panel).problems[0].code).toBe('role_duplicate');
+it('uses the explicit map even when two sheets list a role', () => {
+  const other = { ...def, key: 'other' };
+  const defs = [def, other],
+    map = { judge: 'other' };
+  expect(validateRoleMap(defs, map).ok).toBe(true);
+  expect(sheetForRole(defs, map, 'judge')).toBe(other);
+  expect(sheetForRole(defs, {}, 'judge')).toBeNull();
+  expect(
+    validateRoleMap([{ ...def, roles: ['judge', 'extra'] }], { judge: def.key }).problems,
+  ).toEqual([{ code: 'role_unmapped', path: 'extra' }]);
+  for (const bad of [{ judge: 'unknown' }, { judge: 'other', extra: 'other' }])
+    expect(validateRoleMap(defs, bad).problems[0].code).toBe('role_map_invalid');
+  expect(validateRoleMap([def, def], map).problems[0].code).toBe('definition_invalid');
 });
-
-it('checks nine seats against their own role sheets and rejects a cross-role answer', () => {
+it('checks nine seats against their assigned role sheets', () => {
   const roles = ['head', 'sensory', 'technical'];
   const full = {
-    seats: seats.slice(0, 9).map((row, i) => ({
-      ...row,
-      role: i === 0 ? roles[0] : roles[1 + (i % 2)],
-    })),
+    seats: seats
+      .slice(0, 9)
+      .map((row, i) => ({ ...row, role: i === 0 ? 'head' : roles[1 + (i % 2)] })),
   };
   const defs = roles.map((role) => ({
     ...def,
@@ -75,9 +86,10 @@ it('checks nine seats against their own role sheets and rejects a cross-role ans
     roles: [role],
     lines: [{ ...points, key: role }],
   }));
-  expect(validateRoleMap(defs, full).ok).toBe(true);
-  for (const { role } of full.seats) {
-    expect(validateAnswers(sheetForRole(defs, role), { [role]: 5 }).ok).toBe(true);
-  }
-  expect(validateAnswers(sheetForRole(defs, 'sensory'), { technical: 5 }).ok).toBe(false);
+  const map = Object.fromEntries(roles.map((role) => [role, role]));
+  expect(validatePanel(full).ok).toBe(true);
+  expect(validateRoleMap(defs, map).ok).toBe(true);
+  for (const { role } of full.seats)
+    expect(validateAnswers(sheetForRole(defs, map, role), { [role]: 5 }).ok).toBe(true);
+  expect(validateAnswers(sheetForRole(defs, map, 'sensory'), { technical: 5 }).ok).toBe(false);
 });

@@ -1,3 +1,4 @@
+import { parity } from './parity.fixture.js';
 import { it, expect } from 'vitest';
 import { validateDefinition as check } from './sheetDefinition.js';
 import { def, points, choice, flag, note } from './judging.fixture.js';
@@ -16,8 +17,8 @@ it('accepts all kinds, default cups, boundary lengths and unit weights', () => {
 });
 it.each([
   ['weight', { weight: 2 }],
-  ['sections.0.weight', { sections: [{ weight: 2 }] }],
-  ['lines.0.weight', { lines: [{ ...points, weight: 2 }] }],
+  ['sections', { sections: [{ weight: 2 }] }],
+  ['lines.1', { lines: [{ ...points, weight: 2 }] }],
   ['weight', { weight: null }],
   ['weight', { weight: 0 }],
 ])('rejects unsupported %s', (path, patch) => {
@@ -26,50 +27,71 @@ it.each([
     problems: [{ code: 'weight_unsupported', path }],
   });
 });
-it('reports malformed definitions without throwing', () => {
-  for (const value of [
-    null,
-    false,
-    1,
-    [],
-    {},
-    'bad',
-    { ...def, lines: [null, {}, false, { ...choice, options: [null, 1] }] },
-    { ...def, sections: [null] },
-    { ...def, roles: [{}] },
-  ]) {
-    const result = check(value);
-    expect(result.ok).toBe(false);
-    expect(result.problems[0]).toEqual({ code: expect.any(String), path: expect.any(String) });
-  }
+for (const { definition, problems = [] } of parity)
+  it('matches SQL definition ' + definition.key, () =>
+    expect(check(definition)).toEqual({ ok: !problems.length, problems }),
+  );
+it('returns exact codes for malformed definitions', () => {
+  for (const bad of [null, false, 1, [], 'bad'])
+    expect(check(bad).problems).toEqual([{ code: 'definition_invalid', path: '' }]);
+  expect(check({}).problems.map((p) => p.code)).toEqual([
+    'key_invalid',
+    'version_invalid',
+    'roles_invalid',
+    'lines_invalid',
+  ]);
+});
+const options = (n) => Array.from({ length: n }, (_, i) => ({ key: String(i), points: i }));
+const lines = (n) => options(n).map(({ key }) => ({ ...note, key }));
+const long = '🙂'.repeat(41);
+it('uses code points, allows whitespace and does not require option labels', () => {
+  expect(
+    check({
+      ...def,
+      key: ' ',
+      roles: [' ', ' '],
+      lines: [{ ...choice, key: '🙂'.repeat(40), label: '🙂'.repeat(120), options: options(20) }],
+    }).problems,
+  ).toEqual([]);
+  expect(check({ ...def, lines: lines(60) }).problems).toEqual([]);
+  expect(check({ ...def, sections: [{ line_keys: ['body'] }] }).problems).toEqual([]);
 });
 it.each([
-  { key: ' ' },
-  { version: 0 },
-  { version: 1.5 },
-  { cups: 0 },
-  { cups: 4 },
-  { cups: 1.5 },
-  { roles: [] },
-  { roles: [''] },
-  { lines: [] },
-  { lines: [points, points] },
-])('rejects invalid structure %j', (patch) => expect(check({ ...def, ...patch }).ok).toBe(false));
+  ['key_invalid', { key: '' }],
+  ['key_invalid', { key: long }],
+  ['version_invalid', { version: 0 }],
+  ['version_invalid', { version: 1.5 }],
+  ...[0, 4, 1.5].map((cups) => ['cups_invalid', { cups }]),
+  ...[[], [''], [long], [{}]].map((roles) => ['roles_invalid', { roles }]),
+  ['lines_invalid', { lines: [] }],
+  ['lines_invalid', { lines: lines(61) }],
+  ['section_line_unknown', { sections: [{ line_keys: ['missing'] }] }],
+])('reports %s for invalid structure', (code, patch) =>
+  expect(check({ ...def, ...patch }).problems.map((p) => p.code)).toEqual([code]),
+);
 it.each([
-  { ...points, key: '' },
-  { ...points, key: 'a'.repeat(41) },
-  { ...points, label: '' },
-  { ...points, required: 1 },
-  { ...points, kind: 'other' },
-  { ...points, min: 1.5 },
-  { ...points, max: 1 },
-  { ...points, max: 2.5 },
-  { ...points, step: 0 },
-  { ...points, step: 1.5 },
-  { ...choice, options: choice.options.slice(1) },
-  { ...choice, options: [choice.options[0], choice.options[0]] },
-  { ...choice, options: [choice.options[0], { key: 'x', label: 'X' }] },
-  { ...flag, points_if_yes: -0.5 },
-  { ...note, max_length: 0 },
-  { ...note, max_length: 501 },
-])('rejects invalid line %j', (line) => expect(check({ ...def, lines: [line] }).ok).toBe(false));
+  ['line_invalid', null],
+  ['line_key_invalid', { ...points, key: '' }],
+  ['line_key_invalid', { ...points, key: long }],
+  ['line_label_invalid', { ...points, label: '' }],
+  ['line_label_invalid', { ...points, label: 'x'.repeat(121) }],
+  ['line_required_invalid', { ...points, required: 1 }],
+  ['line_kind_invalid', { ...points, kind: 'bad' }],
+  ...[{ min: 1.5 }, { max: 1 }, { max: 2.5 }, { step: 0 }, { step: 1.5 }].map((p) => [
+    'points_range_invalid',
+    { ...points, ...p },
+  ]),
+  ...[1, 21].map((n) => ['choice_options_invalid', { ...choice, options: options(n) }]),
+  ...[null, choice.options[0], { key: long, points: 1 }, { key: 'x' }].map((o) => [
+    'choice_option_invalid',
+    { ...choice, options: [choice.options[0], o] },
+  ]),
+  [
+    'weight_unsupported',
+    { ...choice, options: [choice.options[0], { ...choice.options[1], weight: 2 }] },
+  ],
+  ['flag_points_invalid', { ...flag, points_if_yes: -0.5 }],
+  ...[0, 501].map((max_length) => ['note_length_invalid', { ...note, max_length }]),
+])('reports %s at the one-based line', (code, line) =>
+  expect(check({ ...def, lines: [line] }).problems).toEqual([{ code, path: 'lines.1' }]),
+);

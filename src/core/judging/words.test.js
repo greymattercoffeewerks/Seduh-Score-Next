@@ -10,8 +10,10 @@ it('names pass and device states without printing arbitrary input', () => {
   expect(deviceWord('pending')).toBe('Awaiting approval');
   expect(passWord('secret')).toBe('Unavailable');
 });
-it('describes only the current sheet even with other seats supplied', () => {
-  expect(
-    ['none', 'draft', 'submitted'].map((state) => judgeWord(state, { submittedSeats: [1, 2] })),
-  ).toEqual(['Not started', 'Draft', 'Submitted']);
+it('names the three sheet states', () => {
+  expect(['none', 'draft', 'submitted'].map(judgeWord)).toEqual([
+    'Not started',
+    'Draft',
+    'Submitted',
+  ]);
 });

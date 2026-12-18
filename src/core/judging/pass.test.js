@@ -38,3 +38,19 @@ it('gives the same refusal for revoked, expired, unclaimed and unknown passes', 
   ])
     expect(result).toEqual(denied);
 });
+it('requires PIN confirmation and puts a returning dropped device back in pending', () => {
+  const a = claim({ ...issued, pinRequired: true }, 'a', 1);
+  expect(approveDevice(a, 'a', false)).toEqual(denied);
+  expect(approveDevice(a, 'a')).toEqual(denied);
+  const first = approveDevice(a, 'a', true);
+  const second = approveDevice(claim(first, 'b', 2), 'b', true);
+  const retry = claim(second, 'a', 3);
+  expect(retry.pending).toEqual(['a']);
+  expect(canSubmit(retry, 'a', 4)).toEqual(denied);
+  expect(canSubmit(retry, 'b', 4)).toEqual({ ok: true });
+  expect(canSubmit(approveDevice(retry, 'a', true), 'a', 5)).toEqual({ ok: true });
+});
+it('repeated revocation preserves the revoked pass', () => {
+  const revoked = revoke(issued);
+  expect(revoke(revoked)).toBe(revoked);
+});
