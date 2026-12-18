@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## T-ID2.C3 — Story card download test · 2026-12-18
+
+`seduh-profile-page-live.spec.js` now gives Chromium a private temporary download folder and checks both 1080 × 1920 PNGs before comparing their bytes. A browser fixture reproduced cancellation with an unwritable download folder and passed 10/10 after the change. The Windows trigger remains unconfirmed. Live e2e verification is pending because Docker ran out of space starting Supabase.
+
+**Reviews** — `code-reviewer` and `test-auditor` found no issues.
+
 ## Admin World W8: Seduh ID in the decision list, and search by Seduh number · 5.12.0 · 2026-12-18
 
 Status: merged to `dev` (#708). Migration `20261228100000_admin_world_w8` is in the cloud (applied 2026-12-18, cloud version `20261218044106`; grants checked: authenticated only). Minor bump: the operator gains two capabilities.
