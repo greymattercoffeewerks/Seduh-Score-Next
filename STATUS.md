@@ -1,21 +1,23 @@
 # Status — read this first
 
-_As of 2026-12-16, app version 5.11.0, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-18, app version 5.12.0, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
+- **5.12.0 released**; judging migrations deliberately not in the cloud.
 - **Request access** live. **Billing** (5.11.0, fake provider): in cloud; reviews owed. **USD estimate** live. **Throwdown Final ends the event** (5.11.1).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
-- **Admin World console** (5.0.0 to 5.10.1, Menglait): W1 to W7 live. W8 and polish still paused. Owed: phone, wide screen and screen reader checks.
-- **BTC avoid same-country draws** (4.41.0, #615, #616): migration `20261206100000` is in the cloud.
+- **Admin World console** (5.0.0 to 5.10.1, Menglait): W1 to W8 built (W8 = 5.12.0, released; migration in the cloud). Owed: phone, wide screen, screen reader checks.
+- **Results pipeline** (5.7.0 BTC sheet and card; 5.9.0 shared placing rule and card kit): standard for Cup Taster, BTC and Throwdown.
+- **BTC same-country draws** (4.41.0) in the cloud.
 - **BTC guided tours** (4.40.0, #611): first-visit tours on BTC setup and dashboard. Owed: 360px.
-- **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and its audit row. **Admin queue and People tidy-up** (4.36.0, reviews incomplete): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
+- **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and audit row. **Admin queue and People tidy-up** (4.36.0, reviews incomplete): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
 - **Throwdown bracket preview** (4.34.0; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
 - **Throwdown redemption** (4.33.0), **story share** (4.32.0, phone check owed), **phone results**, **left menu** and **demo people** (4.31.x) are live.
-- **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. Owed: solo preview parity in pgTAP 096.
+- **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. pgTAP 096 now plays solo cases (PC run owed).
 - **Demo data**: Cup Taster, Throwdown (4.38.0) and BTC v2 with 20 teams (4.42.0, #619); migrations in the cloud.
-- **Results note** (4.42.0, #623): migration `20261208100000` owed.
+- **Results note** (4.42.0, #623): migration in the cloud.
 - **BTC night dashboard** (4.30.0) and **Petrol Figma fixes** (4.29.0) are live.
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is not started.
 - **Tenancy** (many organisations, one database) done 2026-10-14. **Admin console** live in the cloud since 2026-10-17.
@@ -24,12 +26,12 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Organiser home** (`#/events` rebuild): live as 4.17.0; its migration is in the cloud. Owner's real-device check owed.
 - **Country pages** (4.10.2): live, data in the cloud. Board only: `noindex`, unlinked, `COUNTRY_PAGES_PUBLIC` false.
 - **Registration** live as 5.2.0 (#644, #647, #648; in the cloud); night mode app-wide 5.3.0 (#650, #651). Owed: 360px look.
-- **Cloud database:** every migration on `main` is in the cloud (owner-confirmed 2026-11-28, incl. `20261202110000` and `20261202120000`).
+- **Cloud database:** every migration on `main` is in the cloud (checked against the cloud list 2026-12-17, through `billing`).
 - **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event.
 - **Throwdown joins Seduh ID** (**4.24.0**, #527 to #529). Owed: the owner to confirm that "This isn't
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.
 - **Throwdown competitor Edit** (4.25.0), **projector on the shared kit** (4.26.0), **dashboard B and C** (4.28.0): tablet and TV checks owed.
-- **Throwdown undo and offline vote screen** (4.27.0): undo a confirmed match; the event screen survives a dropped connection. Migration in the cloud. Owed: the owner's tablet check before 27 Nov.
+- **Throwdown undo and offline vote screen** (4.27.0): in the cloud. Owed: the owner's tablet check.
 - **Open, not merged** (check `CHANGELOG.md`): password recovery D-PW2 to D-PW8 not started.
 
 ## In flight: the March 2027 Board and a beta run
@@ -47,7 +49,7 @@ selectable. Registration opens January 2027. Round 2's by-results method is stro
 
 ## Handover (2026-11-08)
 
-Moved verbatim to [`docs/archive/status/handover-2026-11-08.md`](docs/archive/status/handover-2026-11-08.md): the BTC engine tasks (E, A, D, B, C) and the committee questions. Start there for BTC work.
+BTC engine tasks and committee questions: [`docs/archive/status/handover-2026-11-08.md`](docs/archive/status/handover-2026-11-08.md).
 
 ## Where to find things (look up, do not read whole)
 

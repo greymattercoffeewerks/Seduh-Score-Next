@@ -1,5 +1,5 @@
 {
-  "note": "Shape of a Throwdown event when slot 1 always wins. Source of truth: previewShape (bracketPreview.js), checked against the real engine by pgTAP 096. Rounds are [brewers in, matches, byes, through] of each main round; matches is the whole event including redemption groups and the 3rd place match. redemption is the stored module setup, or null.",
+  "note": "Shape of a Throwdown event when slot 1 always wins. Source of truth: previewShape (bracketPreview.js), checked against the real engine by pgTAP 096. Rounds are [brewers in, matches, byes, through] of each main round; matches is the whole event including redemption groups and the 3rd place match. redemption is the stored module setup, or null. A case with solo plays the bye style module (the odd seat is a solo round the organiser sends through, so nobody fails); its matches leave out solo rounds, as the preview does.",
   "cases": [
     {
       "n": 2,
@@ -1267,6 +1267,296 @@
       ],
       "thirdPlayed": false,
       "matches": 39
+    },
+    {
+      "n": 3,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 2
+    },
+    {
+      "n": 5,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [5, 2, 0, 3],
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 4
+    },
+    {
+      "n": 6,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [6, 3, 0, 3],
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 5
+    },
+    {
+      "n": 7,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [7, 3, 0, 4],
+        [4, 2, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": true,
+      "matches": 7
+    },
+    {
+      "n": 9,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [9, 4, 0, 5],
+        [5, 2, 0, 3],
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 8
+    },
+    {
+      "n": 11,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [11, 5, 0, 6],
+        [6, 3, 0, 3],
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 10
+    },
+    {
+      "n": 13,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [13, 6, 0, 7],
+        [7, 3, 0, 4],
+        [4, 2, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": true,
+      "matches": 13
+    },
+    {
+      "n": 15,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [15, 7, 0, 8],
+        [8, 4, 0, 4],
+        [4, 2, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": true,
+      "matches": 15
+    },
+    {
+      "n": 19,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [19, 9, 0, 10],
+        [10, 5, 0, 5],
+        [5, 2, 0, 3],
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 18
+    },
+    {
+      "n": 21,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [21, 10, 0, 11],
+        [11, 5, 0, 6],
+        [6, 3, 0, 3],
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 20
+    },
+    {
+      "n": 25,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [25, 12, 0, 13],
+        [13, 6, 0, 7],
+        [7, 3, 0, 4],
+        [4, 2, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": true,
+      "matches": 25
+    },
+    {
+      "n": 31,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [31, 15, 0, 16],
+        [16, 8, 0, 8],
+        [8, 4, 0, 4],
+        [4, 2, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": true,
+      "matches": 31
+    },
+    {
+      "n": 40,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [40, 20, 0, 20],
+        [20, 10, 0, 10],
+        [10, 5, 0, 5],
+        [5, 2, 0, 3],
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 39
+    },
+    {
+      "n": 7,
+      "third": false,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [7, 3, 0, 4],
+        [4, 2, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 6
+    },
+    {
+      "n": 21,
+      "third": false,
+      "redemption": null,
+      "solo": {
+        "elimination": false
+      },
+      "rounds": [
+        [21, 10, 0, 11],
+        [11, 5, 0, 6],
+        [6, 3, 0, 3],
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 20
+    },
+    {
+      "n": 5,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": true,
+        "reasons": ["Over time"]
+      },
+      "rounds": [
+        [5, 2, 0, 3],
+        [3, 1, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": false,
+      "matches": 4
+    },
+    {
+      "n": 7,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": true,
+        "reasons": ["Over time"]
+      },
+      "rounds": [
+        [7, 3, 0, 4],
+        [4, 2, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": true,
+      "matches": 7
+    },
+    {
+      "n": 13,
+      "third": true,
+      "redemption": null,
+      "solo": {
+        "elimination": true,
+        "reasons": ["Over time"]
+      },
+      "rounds": [
+        [13, 6, 0, 7],
+        [7, 3, 0, 4],
+        [4, 2, 0, 2],
+        [2, 1, 0, 1]
+      ],
+      "thirdPlayed": true,
+      "matches": 13
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { matchOrgs, isTypingTarget, mountSearch } from './search.js';
+import { matchOrgs, isTypingTarget, mountSearch, seduhNumberOf } from './search.js';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -20,6 +20,14 @@ describe('matchOrgs', () => {
   it('finds nothing for an empty query or a list that is not a list', () => {
     expect(matchOrgs(ORGS, '  ')).toEqual([]);
     expect(matchOrgs(null, 'a')).toEqual([]);
+  });
+});
+
+describe('seduhNumberOf', () => {
+  it('takes digits only, as a whole number from 1', () => {
+    expect(seduhNumberOf(' 42 ')).toBe(42);
+    for (const bad of ['', '0', '-3', '4.2', '12a', '1234567890', 'SID42', null])
+      expect(seduhNumberOf(bad)).toBeNull();
   });
 });
 
@@ -85,6 +93,54 @@ describe('the search box', () => {
     expect(search.node.querySelector('[role=status]').textContent).toBe(
       'Account a@b.test: in 2 organisations.',
     );
+  });
+
+  it('looks a Seduh number up only on Enter, opens the person on a hit and says so on a miss', async () => {
+    const P = '44444444-4444-4444-8444-444444444444';
+    let hit = true;
+    const callAdmin = vi.fn(async (name) =>
+      name === 'admin_list_orgs' ? { data: [] } : { data: hit ? [{ identity_id: P }] : [] },
+    );
+    const navigate = open(callAdmin);
+    type('1234');
+    await flush();
+    expect(callAdmin.mock.calls.map((c) => c[0])).toEqual(['admin_list_orgs']);
+    expect(search.node.querySelector('[role=status]').textContent).toBe(
+      'Press Enter to look up this Seduh number.',
+    );
+    key('Enter');
+    await flush();
+    expect(callAdmin).toHaveBeenCalledWith('admin_identity_find_number', { p_number: 1234 });
+    expect(navigate).toHaveBeenCalledWith(`#/seduh-id/person/${P}`);
+    hit = false;
+    type('1234');
+    await flush();
+    key('Enter');
+    await flush();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(search.node.querySelector('[role=status]').textContent).toBe(
+      'No open item for that Seduh number.',
+    );
+  });
+
+  it('looks a number up on Enter even when an organisation name contains it, unless an arrow chose one', async () => {
+    const P = '44444444-4444-4444-8444-444444444444';
+    const callAdmin = vi.fn(async (name) =>
+      name === 'admin_list_orgs'
+        ? { data: [{ org_id: A, name: 'Cafe 7', slug: 'cafe7' }] }
+        : { data: [{ identity_id: P }] },
+    );
+    const navigate = open(callAdmin);
+    type('7');
+    await flush();
+    key('Enter');
+    await flush();
+    expect(navigate).toHaveBeenCalledWith(`#/seduh-id/person/${P}`);
+    type('7');
+    await flush();
+    key('ArrowDown');
+    key('Enter');
+    expect(navigate).toHaveBeenLastCalledWith(`#/orgs/${A}`);
   });
 
   it('says so when the organisations cannot be loaded, and when nothing matches', async () => {

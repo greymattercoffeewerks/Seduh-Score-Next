@@ -5,6 +5,7 @@ import {
   readActivity,
   readAttention,
   closesIn,
+  clockEnds,
   waitedFor,
   dateLine,
   NOTHING_NEEDS_YOU,
@@ -102,6 +103,76 @@ describe('the words', () => {
   });
   it('writes the date in Brunei time', () => {
     expect(dateLine(new Date('2026-12-05T20:00:00Z'))).toBe('Sunday 6 December 2026 · BNT');
+  });
+});
+
+describe('the Seduh ID attention kinds (W8)', () => {
+  const row = (kind, extra) => ({
+    kind,
+    ref_id: null,
+    org_id: null,
+    opened_at: null,
+    due_at: null,
+    ...extra,
+  });
+  it('reads counts and dates only, and refuses a count that is not a whole number', () => {
+    expect(
+      readAttention([
+        row('identity_candidates', { count: 3, strong: 1 }),
+        row('privacy_requests', { count: 2, due_at: '2026-12-30T00:00:00Z' }),
+        row('disputes', { count: 1, opened_at: '2026-12-10T00:00:00Z' }),
+      ]),
+    ).toEqual([
+      { kind: 'identity_candidates', count: 3, strong: 1 },
+      { kind: 'privacy_requests', count: 2, dueAt: '2026-12-30T00:00:00Z' },
+      { kind: 'disputes', count: 1, openedAt: '2026-12-10T00:00:00Z' },
+    ]);
+    expect(readAttention([row('identity_candidates', { count: -1, strong: 0 })])).toBeNull();
+    expect(readAttention([row('privacy_requests', { count: 1, due_at: 'soon' })])).toBeNull();
+    expect(readAttention([row('disputes', { count: 1.5 })])).toBeNull();
+  });
+  it('says when the 30-day clock ends', () => {
+    const now = Date.parse('2026-12-05T00:00:00Z');
+    expect(clockEnds('2026-12-30T00:00:00Z', now)).toBe('30-day clock ends in 25 days');
+    expect(clockEnds('2026-12-05T00:00:00Z', now)).toBe('30-day clock ends today');
+    expect(clockEnds('2026-12-01T00:00:00Z', now)).toBe('30-day clock has run out');
+    // a clock that ended on an earlier Brunei day has run out; counts are Brunei calendar days (UTC+8)
+    expect(clockEnds('2026-12-04T10:00:00Z', Date.parse('2026-12-05T00:00:00Z'))).toBe(
+      '30-day clock has run out',
+    );
+    expect(clockEnds('2026-12-07T02:00:00Z', Date.parse('2026-12-04T17:00:00Z'))).toBe(
+      '30-day clock ends in 2 days',
+    );
+  });
+  it('draws a row for each with a button into the Seduh ID screen and no name', async () => {
+    mount({
+      admin_attention_list: {
+        data: [
+          row('identity_candidates', { count: 2, strong: 1 }),
+          row('privacy_requests', {
+            count: 1,
+            due_at: new Date(Date.now() + 5 * 86400000).toISOString(),
+          }),
+          row('disputes', {
+            count: 3,
+            opened_at: new Date(Date.now() - 2 * 86400000).toISOString(),
+          }),
+        ],
+        error: null,
+      },
+    });
+    await flush();
+    expect(text()).toContain('2 possible duplicates');
+    expect(text()).toContain('1 strong');
+    expect(text()).toContain('1 open privacy request');
+    expect(text()).toContain('3 disputed results waiting for you');
+    expect(text()).toContain('oldest raised 2 days ago');
+    const links = [...host.querySelectorAll('a[href="#/seduh-id"]')].map((a) =>
+      a.getAttribute('aria-label'),
+    );
+    expect(links).toContain('Compare: 2 possible duplicates');
+    expect(links).toContain('Handle: 1 open privacy request');
+    expect(links).toContain('Review: 3 disputed results waiting for you');
   });
 });
 

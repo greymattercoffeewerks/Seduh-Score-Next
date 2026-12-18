@@ -7,6 +7,37 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## BTC quarter-final placings · 5.12.0 · 2026-12-18
+
+Published results and printed sheets now rank teams in 5th to 8th by their own quarter-final score, highest first. Equal scores share a place.
+
+## T-ID2.C3 — Story card download test · 2026-12-18
+
+`seduh-profile-page-live.spec.js` now gives Chromium a private temporary download folder and checks both 1080 × 1920 PNGs before comparing their bytes. A browser fixture reproduced cancellation with an unwritable download folder and passed 10/10 after the change. The Windows trigger remains unconfirmed. Live e2e verification is pending because Docker ran out of space starting Supabase.
+
+**Reviews** — `code-reviewer` and `test-auditor` found no issues.
+
+## Admin World W8: Seduh ID in the decision list, and search by Seduh number · 5.12.0 · 2026-12-18
+
+Status: merged to `dev` (#708). Migration `20261228100000_admin_world_w8` is in the cloud (applied 2026-12-18, cloud version `20261218044106`; grants checked: authenticated only). Minor bump: the operator gains two capabilities.
+
+The overview's "Needs your decision" list now shows three Seduh ID lines: possible duplicates (with how many are strong), open privacy requests (with when the oldest 30-day clock ends) and disputed results (with how long the oldest has waited). Each is a count and a date, never a name, and its button opens the Seduh ID screen. The top-bar search also takes a Seduh number (digits, Enter only): it opens that person only while they have an open item; any other number gets the same "No open item" answer as one that does not exist, so the box cannot be used to find out who has a Seduh ID (D-A4 as amended 2026-12-16). Both reads are STABLE, behind `app.require_platform_admin()`, and write no audit row. Admin World (W1 to W8) is now complete; the Approve button stays hidden and account merge stays owner SQL.
+
+Reviews: `security-reviewer` clean (one cosmetic nit left, a redundant null test). `code-reviewer` found two issues, both fixed: the 30-day count was rolling 24-hour blocks instead of Brunei days, and a number matching an organisation's name could not be looked up. `ui-accessibility-reviewer` clean on a static read; the 360px, wide-screen and screen-reader pass is still owed on a device.
+
+Tests: pgTAP `117` (gate for both reads, counts, keys pinned, no name or phone, number found only for an open item, no audit row); `050` list updated; vitest for the readers, rows and search; adversarial list gains `admin_identity_find_number`.
+
+---
+
+## Test and record fixes: pgTAP 096 solo cases, Country history PENDING guard · no version change · 2026-12-17
+
+Status: PR into `dev`. Tests and docs only; no migration, no app code.
+
+- **pgTAP `096` plays the solo round (bye style) against the preview.** The shared fixture gains 18 solo cases (odd sizes 3 to 40, with and without the 3rd place match, three with elimination on; the organiser sends each solo brewer through, so nobody fails). The test now plays 98 events, so it sets its own 600 s `statement_timeout` (the per-worktree database default is 120 s). Solo rounds are not counted as matches, as in the preview. **Owed:** a `npm run db:test -- supabase/tests/096_td_bracket_preview_parity.sql` run on the PC (no Docker in the cloud session); `bracketPreview.test.js` keeps the fixture, the preview and the SQL copy equal and passes.
+- **Country history importer refuses a `PENDING` permission.** The checker still accepts it (to check a batch early), but `toSql` and `--write-sql` now stop. Closes the backlog item in `docs/backlog/public-site.md`.
+- **STATUS.md caught up** (results pipeline, results note migration, cloud database check against the cloud list).
+- **Reviews:** `test-auditor` and `code-reviewer` not run in this session.
+
 ## Throwdown: confirming the Final ends the event · 5.11.1 · 2026-12-17
 
 Patch (database only, no screen change). Confirming the Final now ends the event (`ended_at`), so results auto-publish as for the other formats. Migration `20261227100000_td_final_ends_event` is in the cloud; pgTAP `116`. Shipped from PR #704. Open: what an organiser can do after the Final (reopen to correct a result, or stay ended) is the owner's call.

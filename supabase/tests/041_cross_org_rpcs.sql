@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(150);
+select plan(178);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -97,6 +97,15 @@ begin
     insert into events (id, org_id, format, name) values (e1.u(t, 70), e1.u(t, 100), 'throwdown', 'Throwdown fresh ' || t);
     insert into event_entries (id, event_id, display_name) values
       (e1.u(t, 71), e1.u(t, 70), 'Fresh one ' || t), (e1.u(t, 72), e1.u(t, 70), 'Fresh two ' || t);
+    -- multi-device judging (20261228105000): a setup, one pass, one open unit and one head-view grant on the Cup Taster event
+    insert into app.judge_event_config (event_id, org_id, definitions, role_map) values
+      (e1.u(t, 1), e1.u(t, 100), '[]'::jsonb, '{}'::jsonb);
+    insert into app.judge_passes (id, org_id, event_id, seat, role, judge_name, expires_at) values
+      (e1.u(t, 90), e1.u(t, 100), e1.u(t, 1), 1, 'head', 'Judge ' || t, now() + interval '1 day');
+    insert into app.judge_units (id, org_id, event_id, unit_kind, unit_id, title, subjects) values
+      (e1.u(t, 91), e1.u(t, 100), e1.u(t, 1), 'heat', e1.u(t, 6), 'Unit ' || t, '[]'::jsonb);
+    insert into app.judge_view_grants (id, org_id, event_id, pass_id, scope) values
+      (e1.u(t, 92), e1.u(t, 100), e1.u(t, 1), e1.u(t, 90), 'event');
   end loop;
 end
 $fixture$;
@@ -174,7 +183,21 @@ insert into e1.rpc (name, sql, org_only) values
   ('event_set_banner', 'select public.event_set_banner(e1.u(''%'',1), null, null, null)', false),
   ('event_clear_banner', 'select public.event_clear_banner(e1.u(''%'',1))', false),
   ('event_set_sponsors', 'select public.event_set_sponsors(e1.u(''%'',1), ''[]''::jsonb)', false),
-  ('event_clear_sponsors', 'select public.event_clear_sponsors(e1.u(''%'',1))', false);
+  ('event_clear_sponsors', 'select public.event_clear_sponsors(e1.u(''%'',1))', false),
+  ('judge_config_save', 'select public.judge_config_save(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',1), ''[]''::jsonb, ''{}''::jsonb, false, 12)', false),
+  ('judge_issue_pass', 'select public.judge_issue_pass(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',1), 2, ''technical'', ''Judge Two'')', false),
+  ('judge_revoke_pass', 'select public.judge_revoke_pass(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90))', false),
+  ('judge_list_passes', 'select public.judge_list_passes(e1.u(''@'',100), e1.u(''%'',1))', false),
+  ('judge_approve_device', 'select public.judge_approve_device(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90), gen_random_uuid(), false)', false),
+  ('judge_progress', 'select public.judge_progress(e1.u(''@'',100), e1.u(''%'',91))', false),
+  ('judge_review_sheets', 'select public.judge_review_sheets(e1.u(''@'',100), e1.u(''%'',91))', false),
+  ('judge_reopen_seat', 'select public.judge_reopen_seat(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',91), 1, ''a reason'')', false),
+  ('judge_grant_head_view', 'select public.judge_grant_head_view(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90), ''event'', null, ''a reason'')', false),
+  ('judge_revoke_head_view', 'select public.judge_revoke_head_view(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',92))', false),
+  ('judge_unit_open', 'select public.judge_unit_open(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',1), ''heat'', gen_random_uuid(), ''A unit'', ''[]''::jsonb)', false),
+  ('judge_unit_lock', 'select public.judge_unit_lock(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',91))', false),
+  ('judge_unit_adopt', 'select public.judge_unit_adopt(e1.u(''@'',100), e1.u(''%'',91))', false),
+  ('judge_unit_mark_confirmed', 'select public.judge_unit_mark_confirmed(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',91))', false);
 
 update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link', 'event_set_banner', 'event_clear_banner', 'event_set_sponsors', 'event_clear_sponsors');
 -- Where the organisation's own call is stopped by a LATER rule of the function (the fixture is a pending heat, an
@@ -201,10 +224,14 @@ update e1.rpc set own_expect = case name
   when 'clear_ct_demo'               then 'P0001: clear_ct_demo: this demo is only available for Cup Taster events'
   when 'load_td_demo'                then 'P0001: load_td_demo: this demo is only available for Throwdown events'
   when 'clear_td_demo'               then 'P0001: clear_td_demo: this demo is only available for Throwdown events'
+  when 'judge_approve_device'        then 'P0001: judge_approve_device: device not found'
+  when 'judge_config_save'           then 'P0001: judge_config_save: passes are already issued, so the setup is locked'
+  when 'judge_issue_pass'            then '22023: judge_issue_pass: the seat, role or name is not valid'
+  when 'judge_unit_open'             then '22023: judge_unit_open: the unit is not valid'
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 66, 'the matrix covers 66 RPCs');
+select is((select count(*)::int from e1.rpc), 80, 'the matrix covers 80 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

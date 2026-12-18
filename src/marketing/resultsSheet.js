@@ -292,6 +292,15 @@ function sponsorsFooter(branding) {
   ]);
 }
 
+function btcThirdPlaceNote(event) {
+  if (event.semifinalRanked === true) {
+    return 'The final decides 1st and 2nd. The higher semi-final score earns 3rd among the losing teams. Tied teams share 3rd. ';
+  }
+  if (event.semifinalRanked === false)
+    return 'The final decides 1st and 2nd. The semi-final losers share 3rd. ';
+  return 'The final decides 1st and 2nd, and the 3rd place match decides 3rd and 4th. ';
+}
+
 // `countryPagesPublic` is for tests; production reads the one switch (core/countryPages.js, spec CP4).
 export function buildResultsSheet(
   event,
@@ -409,10 +418,12 @@ export function buildResultsSheet(
             className: 'results-sheet-note',
             text:
               event.format === 'btc'
-                ? 'Placings follow the knockout: the final decides 1st and 2nd, the 3rd place match 3rd and 4th, and ' +
-                  'quarter-final teams share 5th. Teams that did not reach the knockout follow in preliminary order. ' +
-                  'Points and time are from the two preliminary rounds; level teams at the cut are separated by the ' +
-                  'shortest combined time.'
+                ? btcThirdPlaceNote(event) +
+                  (event.quarterfinalRanked === true
+                    ? 'Teams in places 5 to 8 are ranked by quarter-final score, highest first. Equal scores share a place. '
+                    : 'The quarter-final teams share 5th. ') +
+                  'Other teams follow in preliminary order. Points and time are from the two preliminary rounds. ' +
+                  'The shortest combined time breaks ties at the cut.'
                 : event.format === 'throwdown'
                   ? 'Placings follow the round each competitor reached in the knockout. Competitors knocked ' +
                     'out in the same round share a place; two semi-final losers share 3rd when there was no ' +
