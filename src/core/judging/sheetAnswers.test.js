@@ -1,3 +1,4 @@
+import { parity } from './parity.fixture.js';
 import { it, expect } from 'vitest';
 import { validateAnswers, rawTotal } from './sheetAnswers.js';
 import { def, points, note, answers } from './judging.fixture.js';
@@ -20,7 +21,6 @@ it.each([
   { fault: 'false' },
   { comment: 4 },
   { comment: '123456' },
-  { comment: '' },
   { extra: 1 },
 ])('refuses %j and provides no total', (patch) => {
   const input = { ...answers, ...patch };
@@ -31,7 +31,9 @@ it('requires each line by default and checks optional values when supplied', () 
   for (const { key } of def.lines) {
     const input = { ...answers };
     delete input[key];
-    expect(validateAnswers(def, input).problems).toEqual([{ code: 'line_missing', path: key }]);
+    expect(validateAnswers(def, input).problems).toEqual([
+      { code: 'line_missing', path: '1.' + key },
+    ]);
   }
   const optional = { ...def, lines: [{ ...note, required: false }] };
   expect(rawTotal(optional, {})).toBe(0);
@@ -61,4 +63,16 @@ it('keeps whole zero-based sheets compatible and rejects weighted totals', () =>
   expect(rawTotal(simple, { body: 0 })).toBe(0);
   expect(rawTotal(simple, { body: 8 })).toBeNull();
   expect(rawTotal({ ...simple, weight: 2 }, { body: 3 })).toBeNull();
+});
+for (const { definition, cases } of parity)
+  for (const { answers, problems } of cases) {
+    it('matches SQL for ' + definition.key + ' ' + JSON.stringify(answers), () => {
+      expect(validateAnswers(definition, answers)).toEqual({ ok: !problems.length, problems });
+    });
+  }
+it('returns only the cups error for missing cup keys in either branch', () => {
+  for (const lines of [def.lines, [{ ...points, min: 0, step: 1 }]])
+    expect(validateAnswers({ ...def, cups: 2, lines }, { 1: {}, 3: {} }).problems).toEqual([
+      { code: 'cups', path: '' },
+    ]);
 });

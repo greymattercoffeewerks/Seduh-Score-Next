@@ -4,10 +4,13 @@ import { validateAnswers } from './sheetAnswers.js';
 import { validateDefinition } from './sheetDefinition.js';
 import './judgePhone.css';
 
+let errorId = 0;
+
 function field(line, value, locked) {
   const attrs = {};
   if (line.required !== false) attrs.required = '';
   const className = 'field-input tap-target';
+  let touched = value != null;
   let input;
   let hint = '';
   if (line.kind === 'points') {
@@ -15,7 +18,10 @@ function field(line, value, locked) {
     input = el('input', { className, attrs: { ...attrs, type: 'number', min, max, step } });
     hint = ' (' + min + '–' + max + ', step ' + step + ')';
   } else if (line.kind === 'note') {
-    input = el('textarea', { className, attrs: { ...attrs, maxlength: line.max_length, rows: 2 } });
+    input = el('textarea', {
+      className,
+      attrs: { ...attrs, maxlength: 2 * line.max_length, rows: 2 },
+    });
     hint = ' (up to ' + line.max_length + ' characters)';
   } else {
     const options =
@@ -27,7 +33,12 @@ function field(line, value, locked) {
         : line.options;
     input = el('select', { className, attrs }, [
       el('option', { attrs: { value: '' }, text: 'Choose an answer' }),
-      ...options.map((o) => el('option', { attrs: { value: o.key }, text: o.label })),
+      ...options.map((o) =>
+        el('option', {
+          attrs: { value: o.key },
+          text: typeof o.label === 'string' ? o.label : o.key,
+        }),
+      ),
     ]);
   }
   input.disabled = locked;
@@ -39,14 +50,37 @@ function field(line, value, locked) {
     }),
     input,
   ]);
+  const error = el('span', { className: 'judge-error', attrs: { 'aria-live': 'polite' } });
+  function setError(message) {
+    if (message) {
+      if (!error.id) error.id = 'judge-error-' + ++errorId;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', error.id);
+    } else {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+    error.textContent = message;
+  }
+  input.oninput = () => {
+    touched = true;
+    setError('');
+    // HTML maxlength counts UTF-16 units. Allow two per code point, then
+    // enforce the database limit without splitting surrogate pairs.
+    if (line.kind === 'note') {
+      const chars = [...input.value];
+      if (chars.length > line.max_length) input.value = chars.slice(0, line.max_length).join('');
+    }
+  };
   function read() {
+    if (line.kind === 'note') return touched || input.value !== '' ? input.value : undefined;
     if (input.validity.badInput) return NaN;
     if (input.value === '') return undefined;
     if (line.kind === 'points') return input.valueAsNumber;
     if (line.kind === 'flag') return input.value === 'true';
     return input.value;
   }
-  return { line, input, label, read };
+  return { line, input, label, read, error, setError };
 }
 
 function subjectForm(subject, def, answers, status, onSubmit) {
@@ -69,7 +103,7 @@ function subjectForm(subject, def, answers, status, onSubmit) {
     const group = el(
       'fieldset',
       {},
-      fields.map((f) => f.label),
+      fields.flatMap((f) => [f.label, f.error]),
     );
     if (cups > 1) group.prepend(el('legend', { text: 'Cup ' + cup }));
     form.append(group);
@@ -87,13 +121,13 @@ function subjectForm(subject, def, answers, status, onSubmit) {
     attrs: { type: 'submit' },
   });
   form.append(message, submit);
-  form.oninput = (event) => {
+  form.oninput = () => {
     state.textContent = judgeWord('draft');
     message.textContent = '';
-    event.target.removeAttribute('aria-invalid');
   };
-  form.onsubmit = (event) => {
+  form.onsubmit = async (event) => {
     event.preventDefault();
+    if (submit.disabled) return;
     const values = groups.map((fields) =>
       Object.fromEntries(
         fields.map((f) => [f.line.key, f.read()]).filter(([, v]) => v !== undefined),
@@ -103,22 +137,28 @@ function subjectForm(subject, def, answers, status, onSubmit) {
     const { problems } = validateAnswers(def, payload);
     let first;
     for (const [i, fields] of groups.entries()) {
-      for (const { input, line } of fields) {
-        const path = cups === 1 ? line.key : i + 1 + '.' + line.key;
-        const issue = problems.find((p) => p.path === path);
-        if (issue) {
-          input.setAttribute('aria-invalid', 'true');
-          first ??= { input, description: (cups > 1 ? 'Cup ' + (i + 1) + ' · ' : '') + line.label };
-        } else input.removeAttribute('aria-invalid');
+      for (const { input, line, setError } of fields) {
+        const invalid = problems.some((p) => p.path === i + 1 + '.' + line.key);
+        const prefix = cups > 1 ? 'Cup ' + (i + 1) + ' · ' : '';
+        setError(invalid ? 'Check ' + prefix + line.label + ' before submitting.' : '');
+        if (invalid) first ??= input;
       }
     }
     if (first) {
-      message.textContent = 'Check ' + first.description + ' before submitting.';
-      first.input.focus();
+      first.focus();
       return;
     }
-    // Only the caller can acknowledge submission by supplying a submitted model.
-    onSubmit?.({ subjectKey: subject.key, answers: payload });
+    // Only a submitted model acknowledges the sheet.
+    submit.disabled = true;
+    message.textContent = '';
+    try {
+      const pending = onSubmit?.({ subjectKey: subject.key, answers: payload });
+      if (pending?.then) await pending;
+    } catch {
+      message.textContent = 'Submission failed. Please try again.';
+    } finally {
+      submit.disabled = false;
+    }
   };
   return form;
 }
@@ -136,6 +176,10 @@ export function judgePhone(
     el('h2', { text: unitTitle }),
     el('p', { text: judgeName + ' · ' + roleLabel }),
   );
+  if (!subjects.length) {
+    root.append(el('p', { attrs: { role: 'status' }, text: 'No sheet is open yet' }));
+    return root;
+  }
   if (!validateDefinition(definition).ok) {
     root.append(el('p', { attrs: { role: 'status' }, text: 'This sheet is unavailable.' }));
     return root;

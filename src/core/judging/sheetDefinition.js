@@ -1,86 +1,88 @@
-const text = (value) => typeof value === 'string' && value.trim().length > 0;
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-const whole = Number.isSafeInteger;
+const text = (value, max = 40) =>
+  typeof value === 'string' && value.length > 0 && [...value].length <= max;
+const whole = Number.isInteger;
 
+// Mirror app.judge_definition_problems. Each line and its options share a one-based path.
 export function validateDefinition(def) {
   const problems = [];
   const issue = (code, path) => problems.push({ code, path });
   function weight(item, path) {
-    if (Object.hasOwn(item, 'weight') && item.weight !== 1)
-      issue('weight_unsupported', path + 'weight');
+    if (record(item) && Object.hasOwn(item, 'weight') && item.weight !== 1)
+      issue('weight_unsupported', path);
   }
-  function line(item, path) {
-    if (!text(item.label)) issue('label_invalid', path + 'label');
-    if (Object.hasOwn(item, 'required') && typeof item.required !== 'boolean')
-      issue('required_invalid', path + 'required');
-    weight(item, path);
-    switch (item.kind) {
-      case 'points':
-        if (!whole(item.min)) issue('min_invalid', path + 'min');
-        if (!whole(item.max) || (whole(item.min) && item.max <= item.min))
-          issue('max_invalid', path + 'max');
-        if (!whole(item.step) || item.step < 1) issue('step_invalid', path + 'step');
-        break;
-      case 'choice': {
-        if (!Array.isArray(item.options) || item.options.length < 2) {
-          issue('options_invalid', path + 'options');
-          break;
-        }
-        const seen = new Set();
-        for (const [i, option] of item.options.entries()) {
-          const at = path + 'options.' + i;
-          if (!record(option) || !text(option.key) || !text(option.label) || !whole(option.points))
-            issue('option_invalid', at);
-          else if (seen.has(option.key)) issue('option_duplicate', at + '.key');
-          else seen.add(option.key);
-        }
+  function choices(options, path) {
+    if (!Array.isArray(options) || options.length < 2 || options.length > 20) {
+      issue('choice_options_invalid', path);
+      return;
+    }
+    const seen = new Set();
+    for (const option of options) {
+      weight(option, path);
+      if (!record(option) || !text(option.key) || !whole(option.points) || seen.has(option.key)) {
+        issue('choice_option_invalid', path);
         break;
       }
-      case 'flag':
-        if (!whole(item.points_if_yes)) issue('penalty_invalid', path + 'points_if_yes');
-        break;
-      case 'note':
-        if (!whole(item.max_length) || item.max_length < 1 || item.max_length > 500)
-          issue('length_invalid', path + 'max_length');
-        break;
-      default:
-        issue('kind_invalid', path + 'kind');
+      seen.add(option.key);
     }
   }
   if (!record(def)) return { ok: false, problems: [{ code: 'definition_invalid', path: '' }] };
-  weight(def, '');
   if (!text(def.key)) issue('key_invalid', 'key');
   if (!whole(def.version) || def.version < 1) issue('version_invalid', 'version');
-  if (def.cups !== undefined && (!whole(def.cups) || def.cups < 1 || def.cups > 3))
+  if (Object.hasOwn(def, 'cups') && (!whole(def.cups) || def.cups < 1 || def.cups > 3))
     issue('cups_invalid', 'cups');
   if (
     !Array.isArray(def.roles) ||
     !def.roles.length ||
-    !Array.from(def.roles).every(text) ||
-    new Set(def.roles).size !== def.roles.length
+    !Array.from(def.roles).every((role) => text(role))
   )
     issue('roles_invalid', 'roles');
-  if (def.sections !== undefined) {
-    if (!Array.isArray(def.sections)) issue('sections_invalid', 'sections');
-    else
-      for (const [i, section] of def.sections.entries()) {
-        if (!record(section)) issue('section_invalid', 'sections.' + i);
-        else weight(section, 'sections.' + i + '.');
-      }
+  weight(def, 'weight');
+  const sections = Array.isArray(def.sections) ? def.sections : [];
+  for (const section of sections) weight(section, 'sections');
+  if (!Array.isArray(def.lines) || !def.lines.length || def.lines.length > 60) {
+    issue('lines_invalid', 'lines');
+    return { ok: false, problems };
   }
   const keys = new Set();
-  if (!Array.isArray(def.lines) || !def.lines.length) issue('lines_invalid', 'lines');
-  else
-    for (const [i, item] of def.lines.entries()) {
-      const path = 'lines.' + i + '.';
-      if (!record(item)) {
-        issue('line_invalid', 'lines.' + i);
-        continue;
-      }
-      if (!text(item.key) || item.key.length > 40) issue('key_invalid', path + 'key');
-      else if (keys.has(item.key)) issue('line_duplicate', path + 'key');
-      else keys.add(item.key);
-      line(item, path);
+  for (const [index, line] of def.lines.entries()) {
+    const path = 'lines.' + (index + 1);
+    if (!record(line)) {
+      issue('line_invalid', path);
+      continue;
     }
+    if (!text(line.key)) issue('line_key_invalid', path);
+    else if (keys.has(line.key)) issue('line_key_duplicate', path);
+    else keys.add(line.key);
+    if (!text(line.label, 120)) issue('line_label_invalid', path);
+    if (Object.hasOwn(line, 'required') && typeof line.required !== 'boolean')
+      issue('line_required_invalid', path);
+    weight(line, path);
+    switch (line.kind) {
+      case 'points': {
+        const { min, max, step } = line;
+        if (![min, max, step].every(whole) || max <= min || step < 1)
+          issue('points_range_invalid', path);
+        break;
+      }
+      case 'choice':
+        choices(line.options, path);
+        break;
+      case 'flag':
+        if (!whole(line.points_if_yes)) issue('flag_points_invalid', path);
+        break;
+      case 'note':
+        if (!whole(line.max_length) || line.max_length < 1 || line.max_length > 500)
+          issue('note_length_invalid', path);
+        break;
+      default:
+        issue('line_kind_invalid', path);
+    }
+  }
+  for (const section of sections) {
+    const refs = section?.line_keys ?? section?.lines;
+    if (Array.isArray(refs) && refs.some((key) => !keys.has(key)))
+      issue('section_line_unknown', 'sections');
+  }
   return { ok: !problems.length, problems };
 }

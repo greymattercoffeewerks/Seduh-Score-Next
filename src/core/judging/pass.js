@@ -11,15 +11,18 @@ const active = (pass, now) =>
 export function claim(pass, deviceId, now) {
   if (!active(pass, now) || !device(deviceId)) return unavailable();
   const pending = new Set(pass.pending ?? []);
+  // A replaced device must rejoin the pending queue just like a new device.
   if (deviceId !== pass.approved) pending.add(deviceId);
   return { ...pass, status: 'claimed', pending: [...pending] };
 }
-export function approveDevice(pass, deviceId) {
+export function approveDevice(pass, deviceId, pinConfirmed = false) {
+  if (pass?.pinRequired && pinConfirmed !== true) return unavailable();
   if (pass?.status !== 'claimed' || !device(deviceId) || !pass.pending?.includes(deviceId))
     return unavailable();
   return { ...pass, approved: deviceId, pending: pass.pending.filter((id) => id !== deviceId) };
 }
 export function revoke(pass) {
+  if (pass?.status === 'revoked') return pass;
   if (!['issued', 'claimed'].includes(pass?.status)) return unavailable();
   return { ...pass, status: 'revoked', approved: null, pending: [] };
 }

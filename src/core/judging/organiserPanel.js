@@ -1,3 +1,4 @@
+import { confirmInPlace } from '../feedback.js';
 import { el } from '../dom.js';
 import { passWord, deviceWord, judgeWord } from './words.js';
 import './organiserPanel.css';
@@ -21,7 +22,11 @@ export function organiserPanel({ isTest, rows, allIn }, { onApprove, onRevoke } 
     el('h2', { text: 'Judging panel' }),
     el('p', {
       attrs: { role: 'status' },
-      text: allIn ? 'All judges submitted' : 'Judges in · ' + done + ' of ' + rows.length,
+      text: !rows.length
+        ? 'No judges have been issued a pass yet'
+        : allIn
+          ? 'All judges submitted'
+          : 'Submitted ' + done + ' of ' + rows.length,
     }),
   );
   const list = el('ul');
@@ -34,7 +39,7 @@ export function organiserPanel({ isTest, rows, allIn }, { onApprove, onRevoke } 
     ]);
     if (passState === 'issued' || passState === 'claimed') {
       const buttons = el('div', { className: 'panel-actions' });
-      if (deviceState === 'pending') {
+      if (passState === 'claimed' && deviceState === 'pending') {
         row.append(
           el('p', {
             className: 'form-field-hint',
@@ -43,7 +48,18 @@ export function organiserPanel({ isTest, rows, allIn }, { onApprove, onRevoke } 
         );
         buttons.append(action('Approve device', name, () => onApprove?.(seat)));
       }
-      buttons.append(action('Revoke pass', name, () => onRevoke?.(seat)));
+      buttons.append(
+        action('Revoke pass', name, async (event) => {
+          const confirmed = await confirmInPlace(event.currentTarget, {
+            title: 'Revoke the pass for ' + name + '?',
+            body: 'This judge loses access and their sheets stop counting in unconfirmed rounds. Issue a new pass to restore access.',
+            confirmLabel: 'Revoke pass',
+            tone: 'danger',
+            isTest,
+          });
+          if (confirmed) onRevoke?.(seat);
+        }),
+      );
       row.append(buttons);
     }
     list.append(row);
