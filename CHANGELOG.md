@@ -16,6 +16,10 @@ Status: PR into `dev`. Tests and docs only; no migration, no app code.
 - **STATUS.md caught up** (results pipeline, results note migration, cloud database check against the cloud list).
 - **Reviews:** `test-auditor` and `code-reviewer` not run in this session.
 
+## Throwdown: confirming the Final ends the event · 5.11.1 · 2026-12-17
+
+Patch (database only, no screen change). Confirming the Final now ends the event (`ended_at`), so results auto-publish as for the other formats. Migration `20261227100000_td_final_ends_event` is in the cloud; pgTAP `116`. Shipped from PR #704. Open: what an organiser can do after the Final (reopen to correct a result, or stay ended) is the owner's call.
+
 ## Billing and test checkout · 5.11.0 · 2026-12-16
 
 Minor for organiser Billing, printable receipts and console payment controls. Phase 3a uses the fake adapter only. Orders use server prices, verified status, single-use founding codes and sequential receipts. The existing USD estimate is display only. Manual payments stay available. No live provider, auto-renewals or plan flips. Added pgTAP 115, matrix checks, a reservation race, Vitest coverage and mobile Playwright flows. Security and independent money review required before merge. See [Billing](docs/runbooks/billing.md).
@@ -197,8 +201,7 @@ Reviews: ui-accessibility-reviewer found three real problems (four inputs withou
 
 Status: merged into `dev` (#660); not released. Migration `20261219100000_branding_can_promote` and the `branding-promote` Edge Function are in the cloud (2026-12-11, owner: "merge and deploy"; deployed code matches the merged files, an unauthenticated call is refused, no live upload tried).
 
-The function is the only way an upload becomes public: it asks `branding_can_promote`, downloads the file once, and accepts only one still PNG, JPEG or WebP with nothing appended (logo 500 KB and 512 by 512; banners 600 KB, 16:9 or 9:16), then writes the same bytes under their SHA-256. At most 100 stored images per organisation; each publish also removes what `branding_orphans` lists. No screen calls it yet (BR-F1).
----
+## The function is the only way an upload becomes public: it asks `branding_can_promote`, downloads the file once, and accepts only one still PNG, JPEG or WebP with nothing appended (logo 500 KB and 512 by 512; banners 600 KB, 16:9 or 9:16), then writes the same bytes under their SHA-256. At most 100 stored images per organisation; each publish also removes what `branding_orphans` lists. No screen calls it yet (BR-F1).
 
 ## Profile photo limit closed at the database · 2026-12-11
 
