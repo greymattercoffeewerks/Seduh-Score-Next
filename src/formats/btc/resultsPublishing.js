@@ -3,7 +3,7 @@
 // no reads, no clock. Throwdown's resultsPublishing.js is the worked example.
 //
 // The server stays the only authority on results. Nothing here decides who won or who qualified: the champion,
-// runner-up and 3rd place come from derivePodium (the same winner rule as the bracket), the knockout teams are the
+// runner-up and any third-place match winner come from derivePodium, the knockout teams are the
 // teams in the bracket's slots, and everyone else keeps the database's own seed order (btc_seeding_order, cutData.js).
 // A published row is a snapshot the organiser chose to make, not a second source of truth.
 //
@@ -13,8 +13,8 @@
 // finds nobody to link and creates no identity from a BTC publish. BTC rows add `points`, `round1`, `round2` and
 // `timeSecs` (the two preliminary finish times added up, the committee's tie rule), which the sheet prints.
 //
-// PLACES. 1 champion, 2 runner-up, 3 the 3rd place winner, 4 its loser; quarter-final losers take
-// 5th to 8th by their own match total; the rest follow the preliminary order after the eight (never above 9th).
+// Places 3 and 4 come from the third-place match when played, otherwise from semi-final totals.
+// Quarter-final losers take 5th to 8th. The rest follow preliminary order from ninth.
 import { countryName } from '../../core/country.js';
 import { placeTiers } from '../../core/knockoutPlacing.js';
 import { deriveCutRows, lockedSeedsFromBracket, rankCutRows } from './cutData.js';
@@ -28,7 +28,7 @@ export const PUBLISH_NOTICE =
   'individual people’s names are never published, and publishing does not create anyone’s Seduh ID.';
 
 // Why the event cannot be published yet, or null. Only a finished event is published: the knockout drawn and a complete
-// podium (the final and the 3rd place match decided).
+// podium (the final and any scheduled 3rd place match decided).
 export function publishBlocker({ bracketEntries, podium }) {
   if (!Array.isArray(bracketEntries) || bracketEntries.length === 0) return 'no_bracket';
   if (!podium?.complete) return 'podium_pending';
@@ -39,7 +39,7 @@ export const BLOCKER_WORDS = Object.freeze({
   no_bracket:
     'The knockout has not been drawn yet. Results can be published once the podium is decided.',
   podium_pending:
-    'The podium is not decided yet. Results can be published once the final and the 3rd place match are confirmed.',
+    'The podium is not decided yet. Results can be published once the final and any scheduled 3rd place match are confirmed.',
 });
 
 const REACHED = Object.freeze({
@@ -57,6 +57,20 @@ const teamsOfEntry = (entry, scoreByMatch) => {
     Boolean,
   );
 };
+
+// Use each team's own confirmed, bonus-inclusive team1_total or team2_total.
+// Match by team id, independent of slot order. Incomplete totals leave the tier shared.
+function scoreTier(ids, entries, scoreByMatch) {
+  const totals = new Map();
+  for (const { slot } of entries) {
+    const score = scoreByMatch.get(slot.match_id);
+    if (score?.status !== 'confirmed') continue;
+    if (score.team1_total != null) totals.set(score.team1_id, Number(score.team1_total));
+    if (score.team2_total != null) totals.set(score.team2_id, Number(score.team2_total));
+  }
+  const scoreOf = (id) => totals.get(id);
+  return ids.length && ids.every((id) => Number.isFinite(scoreOf(id))) ? { ids, scoreOf } : ids;
+}
 
 // `teams`: btc_teams rows (id, name, country_code). `seedingRows`: fetchSeedingOrder. `matches`, `scores`, `times`:
 // loadCutExtras' reads (the preliminary points and finish times). `bracketEntries`: fetchBracket. `bracketScores`:
@@ -89,62 +103,48 @@ export function buildBtcPayload({
 
   const placeOfKey = Object.fromEntries(podium.places.map((p) => [p.key, p]));
 
-  // Use each team's own bonus-inclusive team1_total or team2_total from its
-  // confirmed quarter-final. Match by team id, independent of slot order.
-  const quarters = bracketEntries.filter((e) => e.slot.round === 'quarterfinal');
-  const quarterTotals = new Map();
-  for (const { slot } of quarters) {
-    const score = scoreByMatch.get(slot.match_id);
-    if (score?.status !== 'confirmed') continue;
-    if (score.team1_total != null) quarterTotals.set(score.team1_id, Number(score.team1_total));
-    if (score.team2_total != null) quarterTotals.set(score.team2_id, Number(score.team2_total));
-  }
-  const scoreOf = (id) => quarterTotals.get(id);
-
   const thirdEntry = bracketEntries.find((e) => e.slot.round === 'third_place');
-  const inSemis = new Set(
-    bracketEntries
-      .filter((e) => e.slot.round === 'semifinal' || e.slot.round === 'final')
-      .flatMap((e) => teamsOfEntry(e, scoreByMatch)),
+  const semis = bracketEntries.filter((e) => e.slot.round === 'semifinal');
+  const quarters = bracketEntries.filter((e) => e.slot.round === 'quarterfinal');
+  const finalists = [placeOfKey.champion.teamId, placeOfKey.runnerUp.teamId];
+  const tiers = finalists.map((id) => [id]);
+  const roundByTeam = new Map([
+    [finalists[0], REACHED.champion],
+    [finalists[1], REACHED.runnerUp],
+  ]);
+  const teamsIn = (entries) => new Set(entries.flatMap((e) => teamsOfEntry(e, scoreByMatch)));
+  const inSemis = teamsIn(semis);
+  let semifinalRanked;
+  if (thirdEntry) {
+    const third = placeOfKey.third.teamId;
+    const fourth = teamsOfEntry(thirdEntry, scoreByMatch).find(
+      (id) => id !== third && !roundByTeam.has(id),
+    );
+    roundByTeam.set(third, REACHED.third);
+    if (fourth) roundByTeam.set(fourth, REACHED.fourth);
+    tiers.push([third], [fourth ?? null]);
+  } else {
+    // The final identifies who advanced even if a semi-final score is unavailable.
+    const losers = [...inSemis].filter((id) => !roundByTeam.has(id));
+    if (losers.length !== 2)
+      throw new Error('BTC results are not ready to publish: podium_pending');
+    const tier = scoreTier(losers, semis, scoreByMatch);
+    semifinalRanked = !Array.isArray(tier);
+    tiers.push(tier);
+  }
+  const quarterLosers = [...teamsIn(quarters)].filter(
+    (id) => !inSemis.has(id) && !roundByTeam.has(id),
   );
-  const tierDefs = [
-    { round: REACHED.champion, ids: [placeOfKey.champion?.teamId] },
-    { round: REACHED.runnerUp, ids: [placeOfKey.runnerUp?.teamId] },
-    { round: REACHED.third, ids: [placeOfKey.third?.teamId] },
-    {
-      round: REACHED.fourth,
-      ids: thirdEntry && placeOfKey.third?.teamId ? teamsOfEntry(thirdEntry, scoreByMatch) : [],
-    },
-    {
-      round: REACHED.quarterfinal,
-      ids: quarters.flatMap((e) => teamsOfEntry(e, scoreByMatch)).filter((id) => !inSemis.has(id)),
-    },
-  ];
-  // Keep the first round for each team independently of how empty tiers are numbered.
-  const roundByTeam = new Map();
-  let quarterfinalRanked = false;
-  const tiers = tierDefs.map(({ ids, round }, i) => {
-    const members = ids.filter((id) => {
-      if (!id || roundByTeam.has(id)) return false;
-      roundByTeam.set(id, round);
-      return true;
-    });
-    // Reserve places 1 to 4 even for a legacy bracket without a third-place match.
-    if (i < 4 && !members.length) return [null];
-    // Keep the shared tier for incomplete records rather than invent a missing score.
-    if (
-      round === REACHED.quarterfinal &&
-      members.length &&
-      members.every((id) => Number.isFinite(scoreOf(id)))
-    ) {
-      quarterfinalRanked = true;
-      return { ids: members, scoreOf };
-    }
-    return members;
-  });
-  const placedBy = new Map(); // teamId → { place, round }
+  for (const id of quarterLosers) roundByTeam.set(id, REACHED.quarterfinal);
+  const quarterTier = scoreTier(quarterLosers, quarters, scoreByMatch);
+  const quarterfinalRanked = !Array.isArray(quarterTier);
+  tiers.push(quarterTier);
+  const placedBy = new Map();
   for (const { id, place } of placeTiers(tiers)) {
-    if (id) placedBy.set(id, { place, round: roundByTeam.get(id) });
+    if (!id) continue;
+    // Only the semi-final losers have a round label determined by their resulting place.
+    const round = roundByTeam.get(id) ?? (place === 3 ? REACHED.third : REACHED.fourth);
+    placedBy.set(id, { place, round });
   }
 
   const rows = cutRows.map((row) => {
@@ -202,6 +202,12 @@ export function buildBtcPayload({
         return { rank: podiumRank, name: row.name, cafe: row.cafe };
       }),
   };
+  if (!thirdEntry) {
+    if (![1, 2, 3].every((rank) => payload.podium.some((row) => row.rank === rank))) {
+      throw new Error('BTC results are not ready to publish: podium_pending');
+    }
+    payload.semifinalRanked = semifinalRanked;
+  }
   if (finalScore) payload.finalScore = finalScore;
   if (scope === 'full') {
     payload.standings = rows.map(publicRow);
