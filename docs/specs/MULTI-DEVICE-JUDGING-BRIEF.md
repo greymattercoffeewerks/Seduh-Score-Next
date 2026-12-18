@@ -50,8 +50,8 @@ action. BTC and Throwdown tap votes record **no** judge on purpose (a test pins 
 - **Sheet definition (data, versioned):** `key`, `version`, `lines`, `cups` (repeats), and `roles` (which seat roles use this
   sheet). A line has a `key`, `label` and a `kind`: `points` (whole or step numbers with `min`, `max`, `step`), `choice`
   (a fixed list of options, each with points), `flag` (yes or no, optionally a penalty), or `note` (free text, never scored,
-  length-capped). Lines may be `required` or optional. A definition is **copied into the event at setup and frozen** (as
-  `scoresheet.js` does with presets), so editing a definition never changes a past event. Totals and weights are **derived by a
+  length-capped). Lines may be `required` or optional. **Weights (owner, 18 Dec):** a line, and a group of lines (a **section**), may carry a `weight` (a multiplier; whole or decimal, fixed at setup like the rest of the definition), and a sheet may weight a whole role. The exact shapes and rounding rules (where the multiplier applies, how decimals round, whether a maximum is the weighted or the raw one) come from the owner later; J0 reserves the fields and the pure function takes them as inputs, so adding the real rules changes data and one function, never the tables or doors. Until then the default weight is 1. A definition is **copied into the event at setup and frozen** (as
+  `scoresheet.js` does with presets), so editing a definition never changes a past event. Totals (with weights applied) are **derived by a
   pure function from the raw answers, never stored**; how totals combine across roles (sum, average, drop highest and lowest,
   head judge tie-break) is a **rule the format plugs in**, chosen from a small named list the framework ships and extensible by a
   format. The Korean sheet and any other competition's sheets are more definitions, added without a framework change; if a
@@ -77,6 +77,7 @@ action. BTC and Throwdown tap votes record **no** judge on purpose (a test pins 
   (not even a count: the phone shows "Submitted", never "2 of 3"). The audience never sees judge sheets (as Throwdown today).
   Organiser console: **status only until every seat is in** (who has submitted, never the points); points appear to the organiser
   at the all-in step, for the confirm review. _Decided, Q2 in section 10._
+- **Head judge view (owner, 18 Dec):** the head judge is no exception while judging (same phone view as everyone). They may read **all judges' sheets** (never edit) in two cases: (1) **automatically once the competition is finished** (the event has ended or the organiser has confirmed the last unit), and (2) **whenever an organiser grants it**, for the whole event or for named units, and the organiser can **revoke** it at any time. A grant and a revoke are each a row (`judge_view_grants`: who granted, which pass, scope, when, reason optional), append-only and visible in the organiser's judge list, like every other judge-trail row. The read goes through its own door that checks the grant or the finished state in the database, never the phone's own claim; it returns sheets only, never another judge's device or token data. A grant never lets the head judge write for another seat.
 
 ## 3. Judge identity: the options, and the recommendation
 
@@ -215,10 +216,16 @@ Decided:
 - **Q6:** do not design around the Korean sheet. Build the framework and judging pipeline generic and robust enough for any
   competition's rules, roles and sheets.
 
+Decided on 18 Dec, second round:
+
+- **Head judge view:** the head judge sees all judges' sheets once the competition is done, and an organiser can grant (and revoke)
+  view access at any time; every grant is logged. Section 2 carries the rule.
+- **Combine rules:** sum, average, and drop highest and lowest are fine as the first named options. Sheets may carry multipliers
+  or weights (per line, per section, per role); the owner will give the details later and section 2 reserves the fields.
+
 Still open (small; J0 settles them, the owner only needs to answer if the default is wrong):
 
 - **O1.** Reopen rights: default is organiser only (a head judge can ask, not reopen). Say if a head judge should be able to
   reopen a seat sheet.
-- **O2.** Whether a head judge may see other seats' sheets after submitting. Default: no, same as every judge.
-- **O3.** The named combine rules the framework ships first (default: sum, average, and drop highest and lowest). More are added
-  per format.
+- **O2.** The weight rules (where a multiplier applies, rounding, whether a stated maximum is weighted). Needed before the
+  weighted total function is finished, not before the framework starts.
