@@ -2,10 +2,10 @@
 --   * judge_definition_problems: a choice option may carry `weight` only as 1 (weight_unsupported), like a sheet, section and line.
 --   * judge_config_save: every role a sheet lists must have an entry in the role map (role_map_invalid), so a setup can
 --     no longer contain a role that judge_issue_pass would refuse.
--- Nothing is stored differently and no grants change: both are `create or replace` of the functions in 20261228100000.
+-- Nothing is stored differently and no grants change: both are `create or replace` of the functions in 20261228105000.
 -- A setup saved earlier is unchanged (it is only checked when saved again, and only before the first pass is issued).
 --
--- rollback: restore the two functions as 20261228100000 defined them (this is that text, run as is):
+-- rollback: restore the two functions as 20261228105000 defined them (this is that text, run as is):
 --   create or replace function app.judge_definition_problems(def jsonb)
 --   returns jsonb
 --   language plpgsql

@@ -236,7 +236,7 @@ const NOT_FOR_THE_CONSOLE = {
   request_exists: 'public request form',
   code_invalid: 'public request form',
   sponsor_permission: 'organiser branding (a sponsor logo added without the permission tick)',
-  // Multi-device judging (20261228100000): the organiser's judging panel and the judge's phone, built in later phases.
+  // Multi-device judging (20261228105000): the organiser's judging panel and the judge's phone, built in later phases.
   already_submitted: 'multi-device judging (judge phone and organiser panel)',
   config_invalid: 'multi-device judging (judge phone and organiser panel)',
   config_locked: 'multi-device judging (judge phone and organiser panel)',

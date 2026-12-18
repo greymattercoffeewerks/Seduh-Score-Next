@@ -1,4 +1,4 @@
--- Multi-device judging, phase J1 (migration 20261228100000). Proves, through the real functions:
+-- Multi-device judging, phase J1 (migration 20261228105000). Proves, through the real functions:
 --   * the setup (definitions, role map, weights refused) and the pass lifecycle (issue, claim, approve, revoke, reissue);
 --   * identity: every identity failure is the SAME refusal (unknown token, revoked pass, expired pass); a second phone is
 --     never accepted until approved; a judge reads only their own sheet;
