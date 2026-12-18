@@ -7,7 +7,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## BTC quarter-final placings · Unreleased
+## BTC quarter-final placings · 5.12.0 · 2026-12-18
 
 Published results and printed sheets now rank teams in 5th to 8th by their own quarter-final score, highest first. Equal scores share a place.
 
