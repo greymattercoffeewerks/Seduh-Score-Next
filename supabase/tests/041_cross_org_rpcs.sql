@@ -97,7 +97,7 @@ begin
     insert into events (id, org_id, format, name) values (e1.u(t, 70), e1.u(t, 100), 'throwdown', 'Throwdown fresh ' || t);
     insert into event_entries (id, event_id, display_name) values
       (e1.u(t, 71), e1.u(t, 70), 'Fresh one ' || t), (e1.u(t, 72), e1.u(t, 70), 'Fresh two ' || t);
-    -- multi-device judging (20261228100000): a setup, one pass, one open unit and one head-view grant on the Cup Taster event
+    -- multi-device judging (20261228105000): a setup, one pass, one open unit and one head-view grant on the Cup Taster event
     insert into app.judge_event_config (event_id, org_id, definitions, role_map) values
       (e1.u(t, 1), e1.u(t, 100), '[]'::jsonb, '{}'::jsonb);
     insert into app.judge_passes (id, org_id, event_id, seat, role, judge_name, expires_at) values

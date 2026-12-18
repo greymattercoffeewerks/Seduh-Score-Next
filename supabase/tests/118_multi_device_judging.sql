@@ -1,4 +1,4 @@
--- Multi-device judging, phase J1 (migration 20261228100000). Proves, through the real functions:
+-- Multi-device judging, phase J1 (migration 20261228105000). Proves, through the real functions:
 --   * the setup (definitions, role map, weights refused) and the pass lifecycle (issue, claim, approve, revoke, reissue);
 --   * identity: every identity failure is the SAME refusal (unknown token, revoked pass, expired pass); a second phone is
 --     never accepted until approved; a judge reads only their own sheet;
@@ -8,7 +8,7 @@
 --   * privileges: the tables are closed to every API role; the doors answer only the service role; the organiser functions
 --     answer a member of the event's own organisation only.
 begin;
-select plan(90);
+select plan(93);
 
 create schema t117;
 grant usage on schema t117 to anon, authenticated, service_role;
@@ -120,6 +120,8 @@ $$;
 select is(app.judge_definition_problems((t117.defs() -> 0)), '[]'::jsonb, 'a valid definition has no problems');
 select is((app.judge_definition_problems((t117.defs() -> 0) || '{"weight": 2}') -> 0 ->> 'code'), 'weight_unsupported', 'a weight other than 1 is refused for now');
 select is(app.judge_definition_problems((t117.defs() -> 0) || '{"weight": 1}'), '[]'::jsonb, 'a weight of 1 is accepted');
+select is(app.judge_definition_problems(jsonb_set(t117.defs() -> 0, '{lines,1,options,0,weight}', '2')) -> 0 ->> 'code', 'weight_unsupported', 'a choice option with a weight other than 1 is refused too');
+select is(app.judge_definition_problems(jsonb_set(t117.defs() -> 0, '{lines,1,options,0,weight}', '1')), '[]'::jsonb, 'and a choice option with weight 1 is accepted');
 select is(app.judge_definition_problems('"garbage"'::jsonb) -> 0 ->> 'code', 'definition_invalid', 'garbage is a problem, not an error');
 select is(app.judge_answer_problems(t117.defs() -> 0, '{"clean": 7, "grade": "a", "late": false}'), '[]'::jsonb, 'a complete sheet is valid (the optional note left out)');
 select is(app.judge_answer_problems(t117.defs() -> 1, '{"taste": 5}') -> 0 ->> 'code', 'points_invalid', 'a value off the step is refused');
@@ -133,6 +135,8 @@ select is(t117.as_user(t117.u(1), format('select public.judge_config_save(%L, ge
   jsonb_set(t117.defs(), '{0,weight}', '3'), t117.rmap())), '22023|definition_invalid|judge_config_save: a sheet definition is not valid', 'setup with a weight of 3 is refused');
 select is(t117.as_user(t117.u(1), format('select public.judge_config_save(%L, gen_random_uuid(), %L, %L, %L, false, 12)', t117.u(100), t117.u(300),
   t117.defs(), '{"technical": "sens_v1"}'::jsonb)), '22023|role_map_invalid|judge_config_save: a role has no matching sheet', 'a role mapped to a sheet that does not list it is refused');
+select is(t117.as_user(t117.u(1), format('select public.judge_config_save(%L, gen_random_uuid(), %L, %L, %L, false, 12)', t117.u(100), t117.u(300), t117.defs(), t117.rmap() - 'head')),
+  '22023|role_map_invalid|judge_config_save: a role listed on a sheet has no entry in the role map', 'a role a sheet lists but the role map leaves out is refused at setup');
 select is(t117.as_user(t117.u(2), format('select public.judge_config_save(%L, gen_random_uuid(), %L, %L, %L, false, 12)', t117.u(100), t117.u(300), t117.defs(), t117.rmap())),
   'P0001||judge_config_save: event not found', 'a member of another organisation is refused');
 select is(t117.as_user(t117.u(1), format('select public.judge_config_save(%L, gen_random_uuid(), %L, %L, %L, false, 12)', t117.u(100), t117.u(300), t117.defs(), t117.rmap())),

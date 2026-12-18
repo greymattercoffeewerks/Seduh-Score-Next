@@ -2,7 +2,7 @@
 
 _Written 2026-12-18. Read with `MULTI-DEVICE-JUDGING-BRIEF.md` (the spec; where this contract and the brief disagree, the brief
 wins and this file is wrong: say so in the PR). This file fixes the **exact shapes** of every door so the database, the Edge
-Function and the screens can be built separately. Status: the database phase (J1) is built; this file now matches its migration `20261228100000_multi_device_judging.sql`. The Edge Function and the screens are not built yet._
+Function and the screens can be built separately. Status: the database phase (J1) is built; this file now matches its migration `20261228105000_multi_device_judging.sql`. The Edge Function and the screens are not built yet._
 
 ## 1. Layers and who may call what
 
@@ -151,6 +151,7 @@ Any field the screens need that is not in this table is a contract gap: add it h
 - A pass's `submitted` sheets are superseded (reason `pass revoked` or `pass reissued`) when the pass is revoked or replaced, unless the unit is already confirmed; so adopt, review and confirm never include a former judge's sheet.
 - `role_label` in the door answers is the role key as built (`role_key`); adopt returns `{sheets: [...]}`; there is no `draft` submission state (drafts live in `app.judge_drafts`), no `judge_units.definition_key` and no `judge_passes.pin_hash`.
 - `judge_door_head_view` writes a `head.view` audit row.
+- Setup (migration `20261228110000`): a role listed on a sheet must have a role-map entry, and a choice option may carry `weight` only as 1 (owner, 18 Dec).
 - A phone that was replaced (state `dropped`) and claims again goes back to `pending`, so the organiser can approve it again (owner, 18 Dec).
 
 ## 10. Open questions for the security review
