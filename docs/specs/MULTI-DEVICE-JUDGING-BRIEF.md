@@ -9,8 +9,10 @@ _Written 2026-12-18 for the owner (Firdaus). Status: **draft for the owner's app
 
 - **What:** each judge scores on their own phone, from a personal QR code. The stage manager sees "Judges in: 2 of 3" and can
   confirm only when every judge has submitted. It is a **shared module**, not a new format: any competition that has judges opts in.
-  First use: the Asia Specialty Coffee Association of Korea manual espresso competition (ASCA). The Korean scoresheet is
-  **KIV**; this builds the framework only. Usage is **free** (no plan key, no price) while Justin and Lily give feedback.
+  First use: the Asia Specialty Coffee Association of Korea manual espresso competition (ASCA), but nothing here is ASCA-specific:
+  the framework must carry any competition's rules, judge roles and score sheets. The Korean scoresheet is **KIV** and is not
+  designed for here; when it arrives it is one more sheet definition. Usage is **free** (no plan key, no price) while Justin
+  and Lily give feedback.
 - **Decided by the owner (18 Dec):** judges must **not** see each other's scores (independent judging, no group bias); every score
   must be **traceable to the named judge** so an organiser can go back to that judge.
 - **Honest limit of a QR code.** A QR is only a link. If a judge forwards it or leaves a phone with someone else, the system
@@ -18,19 +20,19 @@ _Written 2026-12-18 for the owner (Firdaus). Status: **draft for the owner's app
   stage manager approved while this named judge was standing there", which is the strongest thing possible without making every
   judge create an account. It does not prove who is holding the phone at the moment of tapping. A later option is judges signing in
   with a Seduh ID (section 3, option C).
-- **Not in scope:** the Korean sheet, a new format, payments, pricing, a plan key, audience screens that show judge scores
+- **Not in scope:** the Korean sheet (KIV), a new format, payments, pricing, a plan key, audience screens that show judge scores
   (they never do).
 
 ## 1. What exists today (verified in the repo, 13 to 18 Dec)
 
-| Piece                                                                                                               | Where                                                                                                            | Reuse                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Scoresheet maths: lines, `validateSheet`, `cupTotal`, `judgeTotal`, `grandTotals`, `decideScored`, `sheetsProgress` | `src/core/scoresheet.js` (pure, format-agnostic, 1 to 15 judge seats, "a later format may bind seats to logins") | **Reuse as is.** Its competitor shape `{ key, sheets: { seat: sheet } }` is exactly what this framework produces |
-| Throwdown scoresheet module: per-seat rows, "Sheets in n of m", confirm needs all seats                             | `td_score_sheets`, `td_save_score_sheet`, `td_confirm_scored_match`; `src/formats/throwdown/scoreEntry.js`       | The **first plug-in** (reference). Do not change its behaviour                                                   |
-| Offline queue with duplicate protection                                                                             | `src/core/outbox.js` (handlers passed in), `processed_operations`                                                | Reuse the mechanics; see risk R3                                                                                 |
-| Anonymous doors that never touch a table                                                                            | `registration-submit` Edge Function + service-role-only function; `submit_guess`; Cloudflare Turnstile           | **Copy the registration pattern** (section 4)                                                                    |
-| Realtime "something changed, refetch"                                                                               | `src/core/viewer-shell.js`                                                                                       | Pattern for the organiser panel                                                                                  |
-| Publishing, printed sheet, archive                                                                                  | core results pipeline                                                                                            | Unchanged; judging only decides who scored what                                                                  |
+| Piece                                                                                                               | Where                                                                                                            | Reuse                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scoresheet maths: lines, `validateSheet`, `cupTotal`, `judgeTotal`, `grandTotals`, `decideScored`, `sheetsProgress` | `src/core/scoresheet.js` (pure, format-agnostic, 1 to 15 judge seats, "a later format may bind seats to logins") | **Reuse the seat and progress ideas; extend, do not fork.** Today it has one sheet type per event and whole-number `points` lines only, no roles, no `choice`, `flag` or `note` lines, and a two-competitor decision rule. Role-based sheets need a generalised sheet definition. J0 decides whether that is a backwards-compatible extension of `scoresheet.js` (its parity fixture stays green) or a new `src/core/judging/sheet.js` that `scoresheet.js` can later adopt. Throwdown behaviour must not change |
+| Throwdown scoresheet module: per-seat rows, "Sheets in n of m", confirm needs all seats                             | `td_score_sheets`, `td_save_score_sheet`, `td_confirm_scored_match`; `src/formats/throwdown/scoreEntry.js`       | The **first plug-in** (reference). Do not change its behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Offline queue with duplicate protection                                                                             | `src/core/outbox.js` (handlers passed in), `processed_operations`                                                | Reuse the mechanics; see risk R3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Anonymous doors that never touch a table                                                                            | `registration-submit` Edge Function + service-role-only function; `submit_guess`; Cloudflare Turnstile           | **Copy the registration pattern** (section 4)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Realtime "something changed, refetch"                                                                               | `src/core/viewer-shell.js`                                                                                       | Pattern for the organiser panel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Publishing, printed sheet, archive                                                                                  | core results pipeline                                                                                            | Unchanged; judging only decides who scored what                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 **What does not exist:** any judge identity (only `owner` and `organiser` roles; every write needs an organiser login), any
 token or QR door that writes a score, any per-seat write rule, a "who has submitted" panel, a judge phone screen, a reopen
@@ -40,10 +42,22 @@ action. BTC and Throwdown tap votes record **no** judge on purpose (a test pins 
 
 - **Judging unit:** the thing being judged in one go (a match, a heat, a run). Identified by `(unit_kind text, unit_id uuid)`.
   Any format supplies the unit; the framework never reads a format's tables except through the plug-in contract below.
-- **Sheet definition:** data, same shape as `scoresheet.js` lines (`key`, `label`, `max`) plus `cups` (number of repeats). The
-  Korean sheet will be one more definition, added when the owner supplies it. Adding it must not need a framework change.
-- **Judge pass:** one row per **named judge per event**: `id`, `event_id`, `org_id`, `seat` (1..15, what `scoresheet.js` calls a
-  seat), `judge_name` (display), optional `judge_ref` (the format's own judge roster id, for example `btc_judges.id`, soft
+- **Panel and roles (owner, 18 Dec):** a panel of **1 to 9 judges per event, one of whom may be the head judge**. Each seat has a
+  **role** (`head`, `sensory`, `technical`, or any label the organiser or format defines) and **each role has its own sheet
+  type**. So one unit can have three different sheets in play at once. The framework treats a role as data (a key plus a label),
+  never as code: it never branches on `head` or `sensory`. What a head judge's sheet means (for example a tie-break or a
+  different weight) is the **format's rule** in its adopt step, not the framework's.
+- **Sheet definition (data, versioned):** `key`, `version`, `lines`, `cups` (repeats), and `roles` (which seat roles use this
+  sheet). A line has a `key`, `label` and a `kind`: `points` (whole or step numbers with `min`, `max`, `step`), `choice`
+  (a fixed list of options, each with points), `flag` (yes or no, optionally a penalty), or `note` (free text, never scored,
+  length-capped). Lines may be `required` or optional. A definition is **copied into the event at setup and frozen** (as
+  `scoresheet.js` does with presets), so editing a definition never changes a past event. Totals and weights are **derived by a
+  pure function from the raw answers, never stored**; how totals combine across roles (sum, average, drop highest and lowest,
+  head judge tie-break) is a **rule the format plugs in**, chosen from a small named list the framework ships and extensible by a
+  format. The Korean sheet and any other competition's sheets are more definitions, added without a framework change; if a
+  sheet needs a line kind that does not exist, that is a framework gap to report, not a reason to hard-code it.
+- **Judge pass:** one row per **named judge per event**: `id`, `event_id`, `org_id`, `seat` (1..9, what `scoresheet.js` calls a
+  seat; the panel cap is a setting, default 9, never above `scoresheet.js`'s 15), `role` (key, see above), `judge_name` (display), optional `judge_ref` (the format's own judge roster id, for example `btc_judges.id`, soft
   reference, no foreign key across formats), `token_hash`, `status` (`issued | claimed | revoked`), `device_hash`, `claimed_at`,
   `last_seen_at`, `expires_at`. One seat, one pass; reissuing revokes the old pass.
 - **Submission:** append-only. One row per `(pass, unit, subject, version)` with the sheet payload, `operation_id`,
@@ -62,7 +76,7 @@ action. BTC and Throwdown tap votes record **no** judge on purpose (a test pins 
   own draft or submitted sheet. No door returns another seat's rows, totals, a leader, or how many others have submitted
   (not even a count: the phone shows "Submitted", never "2 of 3"). The audience never sees judge sheets (as Throwdown today).
   Organiser console: **status only until every seat is in** (who has submitted, never the points); points appear to the organiser
-  at the all-in step, for the confirm review. _Open question Q2 below._
+  at the all-in step, for the confirm review. _Decided, Q2 in section 10._
 
 ## 3. Judge identity: the options, and the recommendation
 
@@ -74,7 +88,7 @@ action. BTC and Throwdown tap votes record **no** judge on purpose (a test pins 
 
 **Recommendation: B first, C later.** The QR is printed or shown per judge (a name card), so the printed card is itself part of
 the control. Optional extra for B, owner's choice: a 4-digit PIN the stage manager reads out at approval, stored hashed, asked
-again on a new device (cheap, helps against a forwarded link). Default off; Q3.
+again on a new device (cheap, helps against a forwarded link). Default off (Q3, decided).
 
 Rules for every option: the token has at least 128 bits of randomness, is shown once at issue, and **only its SHA-256 hash is
 stored**. The QR holds `https://<host>/judge/#/<token>` with the token in the URL **fragment** (it is never sent to a server, a
@@ -97,7 +111,7 @@ revoked and wrong-device all give **one** answer, so nothing reveals which was t
 ## 5. Phases and who builds what
 
 **Phase J0 (Claude, owner): contract.** This brief plus a one-page "door contract": exact JSON in and out of each door and
-each hint code. Codex starts only after the contract is merged, so it never guesses a shape.
+each hint code. Codex starts only after the contract is merged, so it never guesses a shape. J0 also fixes the generalised sheet definition (line kinds, roles, versioning, combine rules) and whether it extends `scoresheet.js`.
 
 **Phase J1 (Claude, then the security reviewer, then an independent check): database and doors.**
 `judge_passes`, `judge_devices`, `judge_submissions`, the status and approval functions, the service-role-only doors the Edge
@@ -107,7 +121,7 @@ Function calls (`judge_claim`, `judge_my_units`, `judge_save_draft`, `judge_subm
 fresh-context refutation of every finding (root `CLAUDE.md`, review protocol). Not for Codex.
 
 **Phase J2 (Codex-safe, after J0 is merged): pure logic and screens, against the contract with a fake door.**
-(a) `src/core/judging/` pure modules and tests; (b) the judge phone app against a fake `judge-door` client; (c) the organiser
+(a) `src/core/judging/` pure modules and tests (sheet definition validation, every line kind, role-to-sheet mapping, combine rules, panel and seat progress); (b) the judge phone app against a fake `judge-door` client; (c) the organiser
 panel against fake data. 360px first, day and night, `ui-accessibility-reviewer` after. Codex must **not** touch `supabase/`,
 RLS, RPCs, Edge Function secrets or any migration.
 
@@ -169,12 +183,12 @@ format's option on. No plan key now (free for ASCA; entitlements stay a stub per
 
 ## 8. Tests the builders must add
 
-- pgTAP: judge A cannot write or read seat B's rows; a revoked, expired or wrong-device pass writes nothing and gets the one
+- pgTAP: a seat can submit only a sheet whose `roles` include its role; a tenth seat is refused; the cap setting cannot exceed 9; judge A cannot write or read seat B's rows; a revoked, expired or wrong-device pass writes nothing and gets the one
   shared answer; submitting twice with one operation id leaves one version; a second device is refused until approved;
   reopen supersedes and keeps the old version; confirm refuses until every seat is in; a non-member reads zero rows of every new
   table; no API role reads `token_hash` or `device_hash`; an organiser of org A cannot issue or approve for org B; the matrices
   `040`, `041` and the platform-table list in `050` are updated.
-- Unit: seat progress and "all in" (including a reopened seat), the pass status machine, link builder (token in the fragment
+- Unit: a panel of 9 with a head, sensory and technical seats each validated against their own role's sheet (a technical judge's sheet is refused for a sensory seat); every line kind (`points`, `choice`, `flag`, `note`) including `required` and `step`; a definition edit after setup does not change the event's frozen copy; seat progress and "all in" (including a reopened seat), the pass status machine, link builder (token in the fragment
   only), draft validation using `validateSheet`, the answer to a judge never contains another seat's data (a key whitelist).
 - Playwright (fake or local door): issue three passes, claim on three browser contexts, approve, submit in different orders, a
   forwarded link on a fourth context is refused until approved, a reopen, a dropped connection mid-submit, 360px day and night,
@@ -188,14 +202,23 @@ format's option on. No plan key now (free for ASCA; entitlements stay a stub per
 - Codex builds J2 only, and only after J0's door contract is merged. Anything outside it: stop and ask in the PR.
 - Do not edit this brief to change a decision; list gaps under "Open questions" in the PR.
 
-## 10. Open questions for the owner
+## 10. Owner decisions (18 Dec) and what is still open
 
-- **Q1.** Is option B (QR plus device binding plus stage manager approval) the right level for ASCA, with option C (Seduh ID login)
-  kept for later?
-- **Q2.** Should the organiser see judges' points before everyone is in? Recommended: no, status only until all seats are in.
-- **Q3.** Turn on the optional 4-digit PIN at approval? Recommended: off by default, available per event.
-- **Q4.** How many judges per unit does ASCA use, and is there a head judge who can see or reopen sheets? (Affects reopen rights;
-  today only an organiser can.)
-- **Q5.** Pass lifetime after the event ends: 12 hours by default; longer if judges must be reachable for a dispute.
-- **Q6.** The Korean sheet (KIV): when it arrives, does it need anything beyond whole-number lines with a maximum (for example
-  half points, a written comment, penalties)? That decides whether the sheet definition needs one more field.
+Decided:
+
+- **Q1 identity:** option B (QR plus device binding plus stage manager approval); option C (Seduh ID login) stays a later add-on.
+- **Q2:** the organiser sees status only, not points, until every seat is in.
+- **Q3:** the optional 4-digit PIN at approval is available per event, off by default.
+- **Q4 panel:** flexible, **up to 9 judges including 1 head judge**, with **role-based sheet types** (head, sensory, technical and
+  others the organiser or format defines). Section 2 carries the model.
+- **Q5:** a pass stays valid 12 hours after the event ends by default, configurable.
+- **Q6:** do not design around the Korean sheet. Build the framework and judging pipeline generic and robust enough for any
+  competition's rules, roles and sheets.
+
+Still open (small; J0 settles them, the owner only needs to answer if the default is wrong):
+
+- **O1.** Reopen rights: default is organiser only (a head judge can ask, not reopen). Say if a head judge should be able to
+  reopen a seat sheet.
+- **O2.** Whether a head judge may see other seats' sheets after submitting. Default: no, same as every judge.
+- **O3.** The named combine rules the framework ships first (default: sum, average, and drop highest and lowest). More are added
+  per format.
