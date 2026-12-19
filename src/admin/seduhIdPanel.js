@@ -12,6 +12,7 @@ import { isGateRefusal, SLOW_MESSAGE } from './gate.js';
 import { ask as askAdmin, mayTakeFocus as focusAllowed } from './panelRequest.js';
 import { feedbackRegion, setFeedback } from './screenParts.js';
 import { mountFeedQueue } from './feedQueue.js';
+import { mountClaimRates } from './claimRates.js';
 import { mountOpenItems } from './seduhIdItems.js';
 import { mountSeduhIdPerson } from './seduhIdPerson.js';
 import { pageHead } from './pageHead.js';
@@ -239,6 +240,11 @@ function mountMain(host, ctx) {
     el('summary', { className: 'tap-target', text: 'All counts' }),
     allCounts,
   ]);
+  const claims = mountClaimRates(ctx);
+  const claimsFold = el('details', { className: 'adm-fold' }, [
+    el('summary', { className: 'tap-target', text: 'Claim rate by organisation' }),
+    claims.element,
+  ]);
   const items = mountOpenItems(ctx, () => load(), {
     reviewPodiums: () => {
       podiums.open = true;
@@ -265,6 +271,7 @@ function mountMain(host, ctx) {
   const body = el('div', { className: 'adm-panel-body' }, [
     items.element,
     summaries,
+    claimsFold,
     podiums,
     everything,
     footer,
@@ -325,12 +332,13 @@ function mountMain(host, ctx) {
     setBusyDisabled(refresh, true);
     // Numbers already on screen stay until the new ones arrive.
     footer.replaceChildren(el('p', { className: 'adm-muted', text: 'Loading…' }));
-    const [answer, queueOutcome] = await Promise.all([
+    const [answer, queueOutcome, claimsOutcome] = await Promise.all([
       askAdmin(ctx, 'admin_seduh_id_counts', {}),
       queue.load(),
+      claims.load(),
     ]);
     if (disposed) return 'gone';
-    if (queueOutcome === 'gate') {
+    if (queueOutcome === 'gate' || claimsOutcome === 'gate') {
       stepAside();
       return 'gate';
     }
@@ -383,6 +391,7 @@ function mountMain(host, ctx) {
     unmount() {
       disposed = true;
       queue.unmount();
+      claims.unmount();
       items.unmount();
       host.replaceChildren();
     },
