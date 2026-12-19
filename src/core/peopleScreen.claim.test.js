@@ -280,3 +280,36 @@ describe('when the check cannot be made', () => {
     expect(button(root, 'Send claim link')).toBeUndefined();
   });
 });
+
+describe('the unclaimed sweep', () => {
+  const states = {
+    a: { state: 'claimed', handle: 'aisha' },
+    b: { state: 'can_issue' },
+    c: { state: 'link_open', expires_at: '2026-11-20T10:30:00Z' },
+    d: { state: 'no_identity' },
+  };
+  it('says the claim rate in one line', async () => {
+    const root = await mount(fakeClient({ states }));
+    expect(root.querySelector('#people-claim-summary').textContent).toBe(
+      '1 of 3 with a Seduh ID has claimed it (33%). 2 still need their link: tap Send claim link on each.',
+    );
+  });
+  it('the filter keeps only people who have not claimed, and unticking brings everyone back', async () => {
+    const root = await mount(fakeClient({ states }));
+    const box = root.querySelector('#people-nudge-only');
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    const ids = () => [...root.querySelectorAll('.people-list > li')].map((li) => li.id);
+    expect(ids()).toEqual(['people-row-b', 'people-row-c']);
+    box.checked = false;
+    box.dispatchEvent(new Event('change'));
+    expect(ids()).toHaveLength(4);
+  });
+  it('shows no claim line or filter when the check failed or nobody has an ID', async () => {
+    const failed = await mount(fakeClient({ states, statusError: { message: 'x' } }));
+    expect(failed.querySelector('#people-claim-summary')).toBeNull();
+    expect(failed.querySelector('#people-nudge-only')).toBeNull();
+    const none = await mount(fakeClient({ states: { a: { state: 'no_identity' } } }));
+    expect(none.querySelector('#people-claim-summary')).toBeNull();
+  });
+});

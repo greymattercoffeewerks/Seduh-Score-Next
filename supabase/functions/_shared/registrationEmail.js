@@ -30,6 +30,10 @@ export function formatWhen(iso) {
 }
 
 // The email itself, from the database's payload. Plain text first; the HTML says the same.
+// One line about Seduh ID (nudge, 2026-12-19). It carries no link: the identity does not exist until a result is reviewed.
+export const SEDUH_ID_LINE =
+  'After the event, you can claim a free Seduh ID: a page for your published results. Your organiser can send you the link once results are published. You must be 18 or over, you choose what is shown, and nothing is shared with third parties.';
+
 export function buildEmail(p) {
   const test = p.is_test ? 'TEST EVENT: this is a rehearsal, not a real registration.\n\n' : '';
   const fee = p.fee ?? {};
@@ -52,6 +56,7 @@ export function buildEmail(p) {
     (feeLines.length ? feeLines.join('\n') + '\n\n' : '') +
     `Seduh Score takes no payment: the organiser collects any fee directly and confirms it.\n` +
     `Your details are shared with ${p.org_name} only. If you did not register, you can ignore this email.\n` +
+    `\n${SEDUH_ID_LINE}\n` +
     footerText('You received this because this address was entered on a registration form.');
   const bodyHtml =
     (p.is_test
@@ -62,7 +67,8 @@ export function buildEmail(p) {
     `<p>Your reference: <strong style="font-size:1.25em;letter-spacing:0.05em">${escapeHtml(p.reference)}</strong></p>` +
     feeLines.map((l) => `<p>${escapeHtml(l)}</p>`).join('') +
     `<p>Seduh Score takes no payment: the organiser collects any fee directly and confirms it.<br>` +
-    `Your details are shared with ${escapeHtml(p.org_name)} only. If you did not register, you can ignore this email.</p>`;
+    `Your details are shared with ${escapeHtml(p.org_name)} only. If you did not register, you can ignore this email.</p>` +
+    `<p>${escapeHtml(SEDUH_ID_LINE)}</p>`;
   const html = frame({
     title: subject,
     preheader: `Your reference is ${p.reference}.`,
