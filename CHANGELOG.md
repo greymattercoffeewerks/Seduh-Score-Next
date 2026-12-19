@@ -9,7 +9,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## Behind the Seduh brought up to 5.13.0, README current · no version change · 2026-12-19
 
-Status: PR open into `dev`, branched off `main` at 5.13.0; goes live with the next release to `main`.
+Status: released as 5.13.1 (patch, because an `.html` file changed).
 
 `/bts/` stopped at v5.4.0. Four new Menglait chapters, newest first: "Seduh ID on the operator side, and a nudge to claim" (5.10.0 to 5.13.0), "Results sheets for BTC, and one pipeline for every format" (5.7.0 to 5.12.0), "A front door for organisers: requests, prices and billing" (5.8.0 to 5.11.0) and "Your name, logo and sponsors on the screens" (5.5.0 to 5.6.0). Scoreboard v5.13.0, 107 log entries, 6 Menglait chapters. Billing is shown as not live (a test checkout only); the judging groundwork is left out (no screen). README: current release v5.13.0, route and surface rows for `/start/` and branding, and the Edge Function line.
 
