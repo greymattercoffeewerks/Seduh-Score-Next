@@ -9,7 +9,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## Admin World: Seduh ID claim rate per organisation · 5.13.0 · 2026-12-19
 
-Status: PR into `dev`. Migration `20261229100000_admin_seduh_claim_rates` is NOT yet in the cloud (apply after merge, then check the cloud list). Minor bump: the operator gains a view.
+Status: released in 5.13.0 (with PRs 718 to 722; the judging groundwork is not wired to any screen). Migration `20261229100000_admin_seduh_claim_rates` applied to the cloud 2026-12-19 and checked (admin-only, anon refused). The three judging migrations and the judge-door function stay off the cloud. Minor bump: the operator gains a view.
 
 The Seduh ID screen has a new fold, "Claim rate by organisation": for each organisation, how many of its people linked to a Seduh ID have claimed it and how many have not, with the percentage, most unclaimed first, and a total line. Numbers only: the database function `admin_seduh_claim_rates()` returns the organisation (its own name, as every admin list does) and two counts, never a person, number, handle, phone or event. A person is counted once per organisation (and in each organisation they appear in); an identity whose account was closed counts as unclaimed again; opted-out and merged identities are not counted. Gate, STABLE, no audit row, like the other admin reads. This is the shared function the organiser-side claim nudge work can rely on for the platform view.
 
