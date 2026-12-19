@@ -4,28 +4,30 @@ Competition-management tooling for specialty-coffee events, rebuilt from scratch
 than iterated from the legacy Seduh Score app. Live at
 [www.seduhscore.com](https://www.seduhscore.com/).
 
-**Current release:** v5.4.0, "Menglait" (see [`CHANGELOG.md`](CHANGELOG.md) for what each
+**Current release:** v5.13.0, "Menglait" (see [`CHANGELOG.md`](CHANGELOG.md) for what each
 release shipped, and [`STATUS.md`](STATUS.md) for where things stand today). Cup Taster, BTC and
 Throwdown are live formats and have run real events.
 
 ## What's in it
 
-| Surface                             | Status                | Where                                                                                                       |
-| ----------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Cup Taster**                      | Live                  | `src/formats/cup-taster/`: roster to champion, timing, scoring, live surfaces                               |
-| **BTC** (Barista Team Championship) | Live (2026-09-23)     | `src/formats/btc/`: setup, matches, standings, bracket                                                      |
-| **Throwdown**                       | Live                  | `src/formats/throwdown/`: 1v1 knockout, judges' votes, redemption round, bracket plan                       |
-| Liga Seduh                          | Planned, not started  | `src/formats/liga-seduh/`                                                                                   |
-| **Seduh ID**                        | Live                  | `/id/`: a person's own record, public profile, country pages (behind a switch)                              |
-| **Guess the Bean**                  | Live (Community tool) | `src/community/guess-the-bean/`, plus an Android widget in `android/`                                       |
-| **Competition Timer**               | Live (Community tool) | `src/tools/timer/`: no auth, no Supabase                                                                    |
-| **Brew Planner**                    | Live (Community tool) | `src/tools/brew-planner/`: batch-brew run-sheet, no auth, no Supabase                                       |
-| **Random Selector**                 | Live (Community tool) | `src/tools/random-selector/`: split-flap draw tool, no auth, no Supabase                                    |
-| **Throwdown Bracket Planner**       | Live (Community tool) | `src/community/throwdown-planner/`: plan a bracket before the event, no auth                                |
-| Marketing & trust pages             | Live                  | `src/marketing/`: landing, Tour, Pricing, About, Contact, Privacy, Terms, Neutrality                        |
-| **Competitor registration**         | Live                  | `src/core/registration*.js`: a public form, organiser setup and list, seed to roster, CSV                   |
-| Operator console                    | Live, unlinked        | `src/admin/`: the Admin World console, MFA-gated: overview, organisations, plans, audit log, Seduh ID queue |
-| Behind the Seduh                    | Live                  | `/bts/`: the public build log, kept current each release                                                    |
+| Surface                                                                        | Status                | Where                                                                                                       |
+| ------------------------------------------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Cup Taster**                                                                 | Live                  | `src/formats/cup-taster/`: roster to champion, timing, scoring, live surfaces                               |
+| **BTC** (Barista Team Championship)                                            | Live (2026-09-23)     | `src/formats/btc/`: setup, matches, standings, bracket                                                      |
+| **Throwdown**                                                                  | Live                  | `src/formats/throwdown/`: 1v1 knockout, judges' votes, redemption round, bracket plan                       |
+| Liga Seduh                                                                     | Planned, not started  | `src/formats/liga-seduh/`                                                                                   |
+| **Seduh ID**                                                                   | Live                  | `/start/`                                                                                                   | Request access (organisers; accounts stay invite-only) |
+| `/id/`: a person's own record, public profile, country pages (behind a switch) |
+| **Guess the Bean**                                                             | Live (Community tool) | `src/community/guess-the-bean/`, plus an Android widget in `android/`                                       |
+| **Competition Timer**                                                          | Live (Community tool) | `src/tools/timer/`: no auth, no Supabase                                                                    |
+| **Brew Planner**                                                               | Live (Community tool) | `src/tools/brew-planner/`: batch-brew run-sheet, no auth, no Supabase                                       |
+| **Random Selector**                                                            | Live (Community tool) | `src/tools/random-selector/`: split-flap draw tool, no auth, no Supabase                                    |
+| **Throwdown Bracket Planner**                                                  | Live (Community tool) | `src/community/throwdown-planner/`: plan a bracket before the event, no auth                                |
+| Marketing & trust pages                                                        | Live                  | `src/marketing/`: landing, Tour, Pricing, About, Contact, Privacy, Terms, Neutrality                        |
+| **Competitor registration**                                                    | Live                  | `src/core/registration*.js`: a public form, organiser setup and list, seed to roster, CSV                   |
+| Operator console                                                               | Live, unlinked        | `src/admin/`: the Admin World console, MFA-gated: overview, organisations, plans, audit log, Seduh ID queue |
+| **Organiser branding**                                                         | Live                  | `#/branding`, event Banners and Sponsors: logo, accent colour, banners and sponsor logos                    |
+| Behind the Seduh                                                               | Live                  | `/bts/`: the public build log, kept current each release                                                    |
 
 Many organisations share one database, each seeing only its own data (tenancy is enforced in the
 database, not the app). Every format shares the format-agnostic modules in `src/core/`, including ranking,
@@ -69,9 +71,8 @@ Vite with vanilla ES modules (no framework), and Supabase for Postgres, Auth, Re
 and Storage. Every table sits behind RLS, and schema changes go through forward-only
 migrations. The project uses ESLint (with four custom rules in `eslint-rules/`) and
 Prettier, Vitest for unit tests, pgTAP for database tests, and Playwright for end-to-end
-tests. Six Supabase Edge Functions (`team-accounts`, `admin-accounts`, `seduh-claim`, `registration-submit`,
-`registration-email`, `branding-promote`) live in
-`supabase/functions/`. Cloudflare Workers with Static Assets deploys automatically on
+tests. Twelve Supabase Edge Functions (accounts, Seduh ID claims, competitor registration, organiser branding, access
+requests, billing and a judging door) live in `supabase/functions/`. Cloudflare Workers with Static Assets deploys automatically on
 every merge to `main`.
 
 ## Getting started
