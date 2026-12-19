@@ -428,6 +428,11 @@ verify_jwt = true
 [functions.seduh-claim]
 verify_jwt = true
 
+# Multi-device judging (J3a): the one public door a judge's phone talks to. The gateway checks the caller holds the project's
+# key; the function checks the shape and rate, then the database proves the pass (see its handler.js).
+[functions.judge-door]
+verify_jwt = true
+
 # Competitor registration (phase 3): the confirmation email through Resend. The gateway checks the caller holds the
 # project key; the database decides who may be sent what (registration_email_first_begin / _resend_begin).
 [functions.registration-email]

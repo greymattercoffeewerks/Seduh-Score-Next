@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import {
+  summariseClaims,
+  claimSummaryText,
+  needsNudge,
   CLAIM_LINK_WARNING,
   CLAIM_STATE_TEXT,
   CLAIM_STATES,
@@ -159,5 +162,43 @@ describe('describeClaimError', () => {
       'Something went wrong. Check your connection and try again.',
     );
     expect(describeClaimError(null)).toMatch(/Something went wrong/);
+  });
+});
+
+describe('claim rate and the nudge filter', () => {
+  const m = (...states) => new Map(states.map((state, i) => [`p${i}`, { state }]));
+  it('counts only people who have a Seduh ID', () => {
+    const r = summariseClaims(
+      m('claimed', 'can_issue', 'link_open', 'no_identity', 'unavailable', 'claimed'),
+    );
+    expect(r).toMatchObject({
+      eligible: 4,
+      claimed: 2,
+      linkOpen: 1,
+      canIssue: 1,
+      toNudge: 2,
+      percent: 50,
+    });
+  });
+  it('has no percentage when nobody has an ID, and says nothing', () => {
+    const r = summariseClaims(m('no_identity'));
+    expect(r.percent).toBeNull();
+    expect(claimSummaryText(r)).toBeNull();
+    expect(claimSummaryText(summariseClaims(null))).toBeNull();
+  });
+  it('writes one sentence, singular and plural', () => {
+    expect(claimSummaryText(summariseClaims(m('claimed', 'can_issue')))).toBe(
+      '1 of 2 with a Seduh ID has claimed it (50%). 1 still needs their link: tap Send claim link on each.',
+    );
+    expect(claimSummaryText(summariseClaims(m('claimed', 'claimed')))).toContain(
+      'Everyone has claimed.',
+    );
+  });
+  it('nudges exactly the two unclaimed states', () => {
+    expect(needsNudge({ state: 'can_issue' })).toBe(true);
+    expect(needsNudge({ state: 'link_open' })).toBe(true);
+    for (const state of ['claimed', 'no_identity', 'unavailable'])
+      expect(needsNudge({ state })).toBe(false);
+    expect(needsNudge(undefined)).toBe(false);
   });
 });

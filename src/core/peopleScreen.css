@@ -124,3 +124,14 @@
   gap: var(--space-3);
   min-block-size: var(--tap-target-min);
 }
+
+.people-nudge-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+.people-nudge-filter input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
