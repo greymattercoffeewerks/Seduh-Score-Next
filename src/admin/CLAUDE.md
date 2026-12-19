@@ -266,6 +266,7 @@ amendment.
   two cards (Seduh IDs, organisers' people) replace the wall of numbers; published podiums and all counts are folds.
   A redraw keeps typed values and the open register fold. The `hidden` attribute needs its CSS rule on
   `.adm-panel-body` (the class sets `display`).
+- **Claim rate (5.13.0, `claimRates.js`, migration `20261229100000`, pgTAP `119`).** A fold on this screen reads `admin_seduh_claim_rates()`: per organisation, claimed and unclaimed people (active identities only, once per organisation, an open account = claimed). Numbers and the organisation name only; the reader drops any other field. A failure shows in its own section.
 - **The counts** (`admin_seduh_id_counts`, pgTAP `065`) are unchanged and still numbers only; the needs card also
   uses `admin_identity_queue_counts`. The open items are read only after the counts are good.
 
