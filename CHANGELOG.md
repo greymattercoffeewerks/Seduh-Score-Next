@@ -7,6 +7,20 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World: Seduh ID claim rate per organisation · 5.13.0 · 2026-12-19
+
+Status: released in 5.13.0 (with PRs 718 to 722; the judging groundwork is not wired to any screen). Migration `20261229100000_admin_seduh_claim_rates` applied to the cloud 2026-12-19 and checked (admin-only, anon refused). The three judging migrations and the judge-door function stay off the cloud. Minor bump: the operator gains a view.
+
+The Seduh ID screen has a new fold, "Claim rate by organisation": for each organisation, how many of its people linked to a Seduh ID have claimed it and how many have not, with the percentage, most unclaimed first, and a total line. Numbers only: the database function `admin_seduh_claim_rates()` returns the organisation (its own name, as every admin list does) and two counts, never a person, number, handle, phone or event. A person is counted once per organisation (and in each organisation they appear in); an identity whose account was closed counts as unclaimed again; opted-out and merged identities are not counted. Gate, STABLE, no audit row, like the other admin reads. This is the shared function the organiser-side claim nudge work can rely on for the platform view.
+
+Tests: pgTAP `119` (gate, shape, counts, once per organisation, closed account, opted-out, no names, no audit row); `050` list updated; vitest `claimRates.test.js`; the adversarial list gains the function.
+
+---
+
+## Seduh ID claim nudge, organiser side · 2026-12-19
+
+People screen: one line with the claim rate ("1 of 3 with a Seduh ID has claimed it") and a tick box "Show only people who have not claimed". Registration thank-you screen and email: one line about claiming a free Seduh ID after the event (18+, you choose what is shown, nothing shared with third parties; no link, since the identity does not exist until a result is reviewed). No migration. The Admin World per-organisation claim rate is a separate PC thread. Reviews: not run in the cloud session (UI at 360px and e2e to be run on the PC before merge).
+
 ## BTC quarter-final placings · 5.12.0 · 2026-12-18
 
 Published results and printed sheets now rank teams in 5th to 8th by their own quarter-final score, highest first. Equal scores share a place.

@@ -199,6 +199,16 @@ describe('the email', () => {
     expect(e.text).toContain('Seduh Score takes no payment');
   });
 
+  it('mentions Seduh ID in text and html, without a link or a promise of one now', () => {
+    const e = buildEmail(PAYLOAD);
+    for (const body of [e.text, e.html]) {
+      expect(body).toContain('claim a free Seduh ID');
+      expect(body).toContain('18 or over');
+      expect(body).toContain('nothing is shared with third parties');
+    }
+    expect(e.text).not.toContain('/id/claim');
+  });
+
   it('a test event says TEST in the subject and the body', () => {
     const e = buildEmail({ ...PAYLOAD, is_test: true });
     expect(e.subject.startsWith('[TEST] ')).toBe(true);

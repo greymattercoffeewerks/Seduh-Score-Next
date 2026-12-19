@@ -35,7 +35,11 @@ import {
   CLAIM_LINK_WARNING,
   CLAIM_STATE_TEXT,
   WHATSAPP_NOTE,
+  NUDGE_FILTER_LABEL,
   claimLinkUrl,
+  claimSummaryText,
+  needsNudge,
+  summariseClaims,
   describeClaimError,
   fetchClaimStatuses,
   issueClaimLink,
@@ -118,6 +122,7 @@ export async function mountPeopleScreen(
   let claimStatuses = null;
   let claimCheckFailed = false;
   let issued = null;
+  let nudgeOnly = false;
   // Tidy up: people who are in no event and have no Seduh ID or role. `tidy` is null until the organiser asks.
   let tidy = null; // { items: [{id, displayName, cafe}], selected: Set<string> }
 
@@ -501,10 +506,15 @@ export async function mountPeopleScreen(
         );
         return;
       }
-      const view = buildPeopleView(people, affiliations, filter);
+      let view = buildPeopleView(people, affiliations, filter);
+      if (nudgeOnly && claimStatuses)
+        view = view.filter((p) => needsNudge(claimStatuses.get(p.id)));
       if (view.length === 0) {
         listHost.appendChild(
-          el('p', { className: 'stage-meta', text: 'No one matches that name.' }),
+          el('p', {
+            className: 'stage-meta',
+            text: nudgeOnly ? 'No one is waiting to claim.' : 'No one matches that name.',
+          }),
         );
         return;
       }
@@ -525,6 +535,27 @@ export async function mountPeopleScreen(
       }
     }
 
+    const claimLine = claimStatuses ? claimSummaryText(summariseClaims(claimStatuses)) : null;
+    if (claimLine) {
+      container.appendChild(
+        el('p', { className: 'stage-meta', id: 'people-claim-summary', text: claimLine }),
+      );
+      const nudgeBox = el('input', {
+        id: 'people-nudge-only',
+        attrs: { type: 'checkbox' },
+      });
+      nudgeBox.checked = nudgeOnly;
+      nudgeBox.addEventListener('change', () => {
+        nudgeOnly = nudgeBox.checked;
+        renderList();
+      });
+      container.appendChild(
+        el('label', { className: 'people-nudge-filter', attrs: { for: 'people-nudge-only' } }, [
+          nudgeBox,
+          el('span', { text: ` ${NUDGE_FILTER_LABEL}` }),
+        ]),
+      );
+    }
     if (people.length > 0) {
       const filterInput = el('input', {
         className: 'field-input',

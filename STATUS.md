@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-12-18, app version 5.12.0, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-19, app version 5.13.0, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
@@ -8,7 +8,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **5.12.0 released**; judging migrations deliberately not in the cloud.
 - **Request access** live. **Billing** (5.11.0, fake provider): in cloud; reviews owed. **USD estimate** live. **Throwdown Final ends the event** (5.11.1).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
-- **Admin World console** (5.0.0 to 5.10.1, Menglait): W1 to W8 built (W8 = 5.12.0, released; migration in the cloud). Owed: phone, wide screen, screen reader checks.
+- **Admin World console** (Menglait): W1 to W8 live. Claim rate per organisation (5.13.0): live, migration in the cloud. Owed: phone, wide screen, screen reader checks.
 - **Results pipeline** (5.7.0 BTC sheet and card; 5.9.0 shared placing rule and card kit): standard for Cup Taster, BTC and Throwdown.
 - **BTC same-country draws** (4.41.0) in the cloud.
 - **BTC guided tours** (4.40.0, #611): first-visit tours on BTC setup and dashboard. Owed: 360px.

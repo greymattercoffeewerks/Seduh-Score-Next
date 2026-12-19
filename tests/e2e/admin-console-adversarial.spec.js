@@ -83,6 +83,8 @@ const ADMIN_FUNCTIONS = {
   admin_list_keys: () => ({}),
   // T-ID.C3: the counts-only Seduh ID read (no arguments, integers back, nothing for anyone but an admin at aal2)
   admin_seduh_id_counts: () => ({}),
+  // the claim rate per organisation (counts only)
+  admin_seduh_claim_rates: () => ({}),
   // Admin World W7: the open-item reads (names only for people in an open item) and the audited writes
   admin_identity_queue_counts: () => ({}),
   admin_identity_candidates: () => ({}),
