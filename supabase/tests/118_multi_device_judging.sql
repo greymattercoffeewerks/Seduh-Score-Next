@@ -1,5 +1,5 @@
 -- Multi-device judging, phase J1 (migration 20261228105000). Proves, through the real functions:
---   * the setup (definitions, role map, weights refused) and the pass lifecycle (issue, claim, approve, revoke, reissue);
+--   * the setup (definitions, role map, weights from the sheet) and the pass lifecycle (issue, claim, approve, revoke, reissue);
 --   * identity: every identity failure is the SAME refusal (unknown token, revoked pass, expired pass); a second phone is
 --     never accepted until approved; a judge reads only their own sheet;
 --   * submit: validation per line kind, idempotent on the operation id, one current sheet per seat, append-only history;
@@ -8,7 +8,7 @@
 --   * privileges: the tables are closed to every API role; the doors answer only the service role; the organiser functions
 --     answer a member of the event's own organisation only.
 begin;
-select plan(93);
+select plan(111);
 
 create schema t117;
 grant usage on schema t117 to anon, authenticated, service_role;
@@ -118,10 +118,31 @@ $$;
 
 -- ============ definitions and answers (every line kind) ============
 select is(app.judge_definition_problems((t117.defs() -> 0)), '[]'::jsonb, 'a valid definition has no problems');
-select is((app.judge_definition_problems((t117.defs() -> 0) || '{"weight": 2}') -> 0 ->> 'code'), 'weight_unsupported', 'a weight other than 1 is refused for now');
-select is(app.judge_definition_problems((t117.defs() -> 0) || '{"weight": 1}'), '[]'::jsonb, 'a weight of 1 is accepted');
-select is(app.judge_definition_problems(jsonb_set(t117.defs() -> 0, '{lines,1,options,0,weight}', '2')) -> 0 ->> 'code', 'weight_unsupported', 'a choice option with a weight other than 1 is refused too');
-select is(app.judge_definition_problems(jsonb_set(t117.defs() -> 0, '{lines,1,options,0,weight}', '1')), '[]'::jsonb, 'and a choice option with weight 1 is accepted');
+-- weights come from the sheet (owner, 19 Dec); absent means 1
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"weight": 2}'), '[]'::jsonb, 'a sheet may state a weight other than 1');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"weight": 1.25}'), '[]'::jsonb, 'a decimal weight is accepted');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"weight": 1000}'), '[]'::jsonb, 'the cap of 1000 itself is accepted');
+select is(app.judge_definition_problems(jsonb_set(t117.defs() -> 0, '{lines,1,options,0,weight}', '2')), '[]'::jsonb, 'a choice option may state a weight');
+select is(app.judge_definition_problems(jsonb_set(t117.defs() -> 0, '{lines,0,weight}', '0.5')), '[]'::jsonb, 'a line may state a weight');
+select is((select string_agg(x::text, ',' order by x::text) from (select app.judge_definition_problems((t117.defs() -> 0) || jsonb_build_object('weight', w)) -> 0 ->> 'code' as x
+  from (values ('0'::jsonb), ('-1'), ('1000.5'), ('"2"'), ('null'), ('1.00001'), ('true')) v(w)) q),
+  'weight_invalid,weight_invalid,weight_invalid,weight_invalid,weight_invalid,weight_invalid,weight_invalid', 'zero, negative, over the cap, text, null, five decimals and a boolean are each refused as weight_invalid');
+select is(app.judge_definition_problems(jsonb_set(t117.defs() -> 0, '{lines,0,weight}', '0')) -> 0 ->> 'path', 'lines.1', 'a bad line weight names its line');
+select is(app.judge_definition_problems(jsonb_set(t117.defs() -> 0, '{lines,1,options,0,weight}', '-2')) -> 0 ->> 'code', 'weight_invalid', 'a bad option weight is refused');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"role_weights": {"technical": 2, "head": 0.5}}'), '[]'::jsonb, 'role weights for the sheet''s own roles are accepted');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"role_weights": {"ghost": 2}}') -> 0 ->> 'path', 'role_weights', 'a role weight for a role the sheet does not list is refused');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"role_weights": {"technical": 0}}') -> 0 ->> 'code', 'weight_invalid', 'a zero role weight is refused');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"max_basis": "weighted", "rounding": 2}'), '[]'::jsonb, 'max_basis and rounding are accepted');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"max_basis": "both"}') -> 0 ->> 'code', 'max_basis_invalid', 'an unknown max_basis is refused');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"rounding": 5}') -> 0 ->> 'code', 'rounding_invalid', 'rounding beyond 4 places is refused');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"rounding": 1.5}') -> 0 ->> 'code', 'rounding_invalid', 'fractional rounding is refused');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"sections": [{"key": "sensory", "weight": 2, "line_keys": ["clean", "grade"]}]}'), '[]'::jsonb, 'a section of known lines with a weight is accepted');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"sections": [{"line_keys": ["ghost"]}]}') -> 0 ->> 'code', 'section_line_unknown', 'a section naming an unknown line is refused');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"sections": [{"weight": 2}]}') -> 0 ->> 'code', 'section_line_unknown', 'a section with no lines is refused');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"sections": [{"weight": 0, "line_keys": ["clean"]}]}') -> 0 ->> 'path', 'sections.1', 'a bad section weight names its section');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"sections": [{"line_keys": ["clean", "clean"]}]}') -> 0 ->> 'code', 'section_line_duplicate', 'a line listed twice in a section is refused');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"sections": [{"line_keys": ["clean"]}, {"line_keys": ["clean", "grade"]}]}') -> 0 ->> 'path', 'sections.2', 'a line in two sections is refused, naming the second');
+select is(app.judge_definition_problems((t117.defs() -> 0) || '{"sections": "all"}') -> 0 ->> 'code', 'sections_invalid', 'sections must be a list');
 select is(app.judge_definition_problems('"garbage"'::jsonb) -> 0 ->> 'code', 'definition_invalid', 'garbage is a problem, not an error');
 select is(app.judge_answer_problems(t117.defs() -> 0, '{"clean": 7, "grade": "a", "late": false}'), '[]'::jsonb, 'a complete sheet is valid (the optional note left out)');
 select is(app.judge_answer_problems(t117.defs() -> 1, '{"taste": 5}') -> 0 ->> 'code', 'points_invalid', 'a value off the step is refused');
@@ -132,7 +153,7 @@ select is(app.judge_answer_problems(t117.defs() -> 0, '{"clean": 7}') -> 0 ->> '
 
 -- ============ setup ============
 select is(t117.as_user(t117.u(1), format('select public.judge_config_save(%L, gen_random_uuid(), %L, %L, %L, false, 12)', t117.u(100), t117.u(300),
-  jsonb_set(t117.defs(), '{0,weight}', '3'), t117.rmap())), '22023|definition_invalid|judge_config_save: a sheet definition is not valid', 'setup with a weight of 3 is refused');
+  jsonb_set(t117.defs(), '{0,weight}', '0'), t117.rmap())), '22023|definition_invalid|judge_config_save: a sheet definition is not valid', 'setup with a weight of 0 is refused');
 select is(t117.as_user(t117.u(1), format('select public.judge_config_save(%L, gen_random_uuid(), %L, %L, %L, false, 12)', t117.u(100), t117.u(300),
   t117.defs(), '{"technical": "sens_v1"}'::jsonb)), '22023|role_map_invalid|judge_config_save: a role has no matching sheet', 'a role mapped to a sheet that does not list it is refused');
 select is(t117.as_user(t117.u(1), format('select public.judge_config_save(%L, gen_random_uuid(), %L, %L, %L, false, 12)', t117.u(100), t117.u(300), t117.defs(), t117.rmap() - 'head')),
