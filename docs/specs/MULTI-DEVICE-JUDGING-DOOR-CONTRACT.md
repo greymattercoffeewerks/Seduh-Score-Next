@@ -151,7 +151,7 @@ Any field the screens need that is not in this table is a contract gap: add it h
 - A pass's `submitted` sheets are superseded (reason `pass revoked` or `pass reissued`) when the pass is revoked or replaced, unless the unit is already confirmed; so adopt, review and confirm never include a former judge's sheet.
 - `role_label` in the door answers is the role key as built (`role_key`); adopt returns `{sheets: [...]}`; there is no `draft` submission state (drafts live in `app.judge_drafts`), no `judge_units.definition_key` and no `judge_passes.pin_hash`.
 - `judge_door_head_view` writes a `head.view` audit row.
-- Setup (migration `20261228110000`): a role listed on a sheet must have a role-map entry, and a choice option may carry `weight` only as 1 (owner, 18 Dec).
+- Setup (migration `20261228110000`): a role listed on a sheet must have a role-map entry, and a choice option may carry `weight` only as 1 (owner, 18 Dec). **Superseded by the owner on 19 Dec** (see section 11): weights come from the scoresheet, default 1.
 - A phone that was replaced (state `dropped`) and claims again goes back to `pending`, so the organiser can approve it again (owner, 18 Dec).
 
 ## 9b. As built in J3a (`supabase/functions/judge-door/`)
@@ -171,3 +171,11 @@ _Status after J3a: S1 was answered "memory for now" (section 9b) and reviewed; S
 - **S2.** Timing side channel on `pass_unavailable`: hash lookup is by an indexed hash, so unknown and revoked take about the same time; the reviewer should confirm.
 - **S3.** `device_secret` lives in the phone's local storage: a stolen unlocked phone is a stolen device. Accepted risk; revoke is one tap.
 - **S4.** Whether `judge_issue_pass` returning the token once is acceptable over the authenticated API (it is shown on screen and printed) or should be generated in the Edge Function instead.
+
+## 11. Planned changes after the owner's 19 Dec decisions (not built)
+
+Both are new migrations (never an edit to a merged one), each with a rollback block, pgTAP and a security review.
+
+**11.1 Weights from the sheet.** `app.judge_definition_problems` stops refusing weights other than 1 and instead refuses: a weight that is not a number, is 0 or negative, or is over 1000 (`weight_invalid`); a section that names an unknown line (`section_line_unknown`); a `max_basis` other than `raw` or `weighted`; and `rounding` outside 0 to 4 decimal places. An absent weight is 1. The pure total function in `src/core/judging` applies weights as the sheet declares them. Existing events keep working: every frozen definition so far has only weight 1.
+
+**11.2 Head judge reopen.** New organiser door `judge_grant_head_reopen(p_org_id, p_event_id, p_operation_id, p_pass_id)` and `judge_revoke_head_reopen(...)` (logged, revocable, like the view grant). New judge door `judge_door_reopen_seat(p_token_hash, p_device_hash, p_operation_id, p_unit_id, p_subject_key, p_target_seat, p_reason)`: allowed only for the head judge's approved phone, only when every subject in the unit set has all sheets in OR an unrevoked reopen grant exists, never on a confirmed unit, reason required (1 to 200 characters), one audit row `seat.reopen` naming the head judge. The reopened sheet supersedes the old version, which stays on record, and the judge's seat goes back to `open`. Refusals use the existing hints; a head judge before the finish line without a grant gets `grant_required`.
