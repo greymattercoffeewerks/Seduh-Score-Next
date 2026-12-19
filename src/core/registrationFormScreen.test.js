@@ -5,6 +5,7 @@ import {
   mountRegistrationForm,
   buildSubmission,
   latestAdultBirthDate,
+  SEDUH_ID_THANKS,
 } from './registrationFormScreen.js';
 import { PERSON_SPEC } from './registrationEngine.js';
 
@@ -99,6 +100,16 @@ describe('registration form screen', () => {
     expect(root.querySelectorAll('.reg-member')).toHaveLength(4);
     expect(root.textContent).toMatch(/Seduh Score takes no payment/);
     expect(root.textContent).toMatch(/48 hours/);
+  });
+  it('the registration form page itself says nothing about Seduh ID (only the thank-you does)', async () => {
+    const { root, p } = setup();
+    await p;
+    expect(root.querySelector('#reg-seduh-id')).toBeNull();
+  });
+  it('exports the thank-you line: 18+, no third parties, no link', () => {
+    expect(SEDUH_ID_THANKS).toMatch(/18 or over/);
+    expect(SEDUH_ID_THANKS).toMatch(/third parties/);
+    expect(SEDUH_ID_THANKS).not.toMatch(/https?:|\/id\//);
   });
   it('shows why it is closed and offers no form', async () => {
     const { root, p } = setup({ form: FORM({ closed_reason: 'full' }) });
@@ -266,6 +277,7 @@ describe('registration form screen', () => {
     expect(body.contact.phone).toBe('+6737123456');
     expect(body.members).toHaveLength(4);
     expect(root.querySelector('.reg-ref-code').textContent).toBe('SS-7K4M-2QX9');
+    expect(root.querySelector('#reg-seduh-id').textContent).toBe(SEDUH_ID_THANKS);
     expect(root.textContent).toMatch(/does not take payments/);
   });
   it('a refusal stays on the form, asks for a fresh check and says why', async () => {

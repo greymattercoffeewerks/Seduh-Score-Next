@@ -20,6 +20,10 @@ import {
   describeRegistrationHint,
 } from './registrationApi.js';
 
+// Seduh ID nudge (2026-12-19). No link here: the identity does not exist until a result is published and reviewed.
+export const SEDUH_ID_THANKS =
+  'After the event, you can claim a free Seduh ID: a page for your published results. Your organiser can send you the link once results are published. You must be 18 or over, you choose what is shown, and nothing is shared with third parties.';
+
 const CLOSED_WORDS = {
   not_open: 'Registration is not open yet.',
   closed: 'Registration has closed.',
@@ -405,6 +409,11 @@ export async function mountRegistrationForm(
   }
 
   function thanks(registration, emailState) {
+    const seduhIdLine = el('p', {
+      className: 'form-field-hint',
+      id: 'reg-seduh-id',
+      text: SEDUH_ID_THANKS,
+    });
     let emailLine = el('p', {
       text:
         emailState === 'sent'
@@ -420,6 +429,7 @@ export async function mountRegistrationForm(
         el('p', { className: 'reg-ref-code', text: registration.reference }),
       ]),
       emailLine,
+      seduhIdLine,
     ];
     const f = registration.fee;
     if (f && f.mode !== 'none') {

@@ -110,3 +110,42 @@ export const CLAIM_LINK_WARNING =
 
 export const WHATSAPP_NOTE =
   'Sharing on WhatsApp opens WhatsApp with the link in the message, so WhatsApp receives it. Copying it does not.';
+
+// The claim rate of one organisation's people (Seduh ID nudge). Pure. People with no Seduh ID yet (`no_identity`) or an
+// unclaimable one (`unavailable`) are not counted: there is nothing for them to claim. `toNudge` is everyone who has an ID
+// and has not claimed it, whether or not a link is open. Counts only; the same shape the admin console shows per organisation.
+export function summariseClaims(statuses) {
+  let claimed = 0;
+  let linkOpen = 0;
+  let canIssue = 0;
+  for (const status of statuses?.values?.() ?? []) {
+    if (status.state === 'claimed') claimed += 1;
+    else if (status.state === 'link_open') linkOpen += 1;
+    else if (status.state === 'can_issue') canIssue += 1;
+  }
+  const eligible = claimed + linkOpen + canIssue;
+  return {
+    eligible,
+    claimed,
+    linkOpen,
+    canIssue,
+    toNudge: linkOpen + canIssue,
+    percent: eligible === 0 ? null : Math.round((claimed / eligible) * 100),
+  };
+}
+
+// True for a person who has a Seduh ID and has not claimed it (the sweep's filter).
+export function needsNudge(status) {
+  return status?.state === 'can_issue' || status?.state === 'link_open';
+}
+
+// One sentence for the People screen. Null when nobody has a Seduh ID yet (nothing to say, and no number to be wrong about).
+export function claimSummaryText(summary) {
+  if (!summary || summary.eligible === 0) return null;
+  const { eligible, claimed, toNudge } = summary;
+  const base = `${claimed} of ${eligible} with a Seduh ID ${claimed === 1 ? 'has' : 'have'} claimed it (${summary.percent}%).`;
+  if (toNudge === 0) return `${base} Everyone has claimed.`;
+  return `${base} ${toNudge} still ${toNudge === 1 ? 'needs' : 'need'} their link: tap Send claim link on each.`;
+}
+
+export const NUDGE_FILTER_LABEL = 'Show only people who have not claimed';

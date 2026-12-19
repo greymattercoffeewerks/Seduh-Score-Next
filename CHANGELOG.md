@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Seduh ID claim nudge, organiser side · 2026-12-19
+
+People screen: one line with the claim rate ("1 of 3 with a Seduh ID has claimed it") and a tick box "Show only people who have not claimed". Registration thank-you screen and email: one line about claiming a free Seduh ID after the event (18+, you choose what is shown, nothing shared with third parties; no link, since the identity does not exist until a result is reviewed). No migration. The Admin World per-organisation claim rate is a separate PC thread. Reviews: not run in the cloud session (UI at 360px and e2e to be run on the PC before merge).
+
 ## BTC quarter-final placings · 5.12.0 · 2026-12-18
 
 Published results and printed sheets now rank teams in 5th to 8th by their own quarter-final score, highest first. Equal scores share a place.
