@@ -2,7 +2,7 @@
 
 _Written 2026-12-18. Read with `MULTI-DEVICE-JUDGING-BRIEF.md` (the spec; where this contract and the brief disagree, the brief
 wins and this file is wrong: say so in the PR). This file fixes the **exact shapes** of every door so the database, the Edge
-Function and the screens can be built separately. Status: the database phase (J1) is built; this file now matches its migration `20261228105000_multi_device_judging.sql`. The Edge Function and the screens are not built yet._
+Function and the screens can be built separately. Status: the database phase (J1) is built; this file now matches its migration `20261228105000_multi_device_judging.sql`. The Edge Function (J3a) is built (section 9b); the screens are not wired in yet._
 
 ## 1. Layers and who may call what
 
@@ -154,9 +154,18 @@ Any field the screens need that is not in this table is a contract gap: add it h
 - Setup (migration `20261228110000`): a role listed on a sheet must have a role-map entry, and a choice option may carry `weight` only as 1 (owner, 18 Dec).
 - A phone that was replaced (state `dropped`) and claims again goes back to `pending`, so the organiser can approve it again (owner, 18 Dec).
 
+## 9b. As built in J3a (`supabase/functions/judge-door/`)
+
+- Hashes: token hash = `sha256(token)`; device hash = `sha256('judge-device:' + device_secret)`; both sent to the database as bytea hex. Raw secrets never leave the function.
+- A token or device secret that is not 43 base64url characters gets `401 pass_unavailable` and the database is never asked (same body as an unknown pass).
+- Rate limit is in memory per function instance (60 a minute per IP, 30 a minute per pass), not a table. The IP is `cf-connecting-ip` only; when it is missing the per-IP limit is skipped and the per-pass limit still holds. A venue's judges share one IP, so the judge screen must poll `me` no more than about once every 10 seconds. Best effort: the real defence is a 256-bit token. S1 below is answered "memory for now, table if the review asks".
+- The PIN is not checked in the function: the optional PIN (off by default) is confirmed by the stage manager at approval (`judge_approve_device(..., p_pin_confirmed)`), so `claim` takes no PIN. S3-style PIN guessing is therefore not a door risk.
+- The 16 KB body limit counts bytes. `client_seq` must be a whole number from 0 to 2147483647.
+- Statuses as in section 3, with `413 too_large`, `405`, and `400 bad_request`. The function passes a successful answer through unchanged.
+
 ## 10. Open questions for the security review
 
-_Status after J1: S1 (the rate-limit table) is not built; it waits for the Edge Function phase._
+_Status after J3a: S1 was answered "memory for now" (section 9b) and reviewed; S2 to S4 are as below._
 
 - **S1.** The Edge Function holds the per-IP and per-pass rate limit in memory or a small table? A table survives restarts but adds a write per call; propose a table keyed by minute.
 - **S2.** Timing side channel on `pass_unavailable`: hash lookup is by an indexed hash, so unknown and revoked take about the same time; the reviewer should confirm.
