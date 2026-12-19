@@ -303,3 +303,6 @@ One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most re
 - Status feedback: entry animation behind reduced motion · 4.20.2 · 2026-11-19 → [`2026-11-H2-g`](docs/archive/changelog/2026-11-H2-g.md)
 - My Seduh ID forms: boxes side by side line up · 4.20.1 · 2026-11-19 → [`2026-11-H2-g`](docs/archive/changelog/2026-11-H2-g.md)
 - Seduh ID: "This isn't mine" on a recorded result · 4.20.0 · 2026-11-19 → [`2026-11-H2-g`](docs/archive/changelog/2026-11-H2-g.md)
+- Community tool frame: rolled out to the Timer, Brew Planner and Guess the Bean · 4.22.0 · 2026-11-19 → [`2026-11-H2-h`](docs/archive/changelog/2026-11-H2-h.md)
+- Share previews: og:image and touch icon for the public tools · 4.21.1 · 2026-11-19 → [`2026-11-H2-h`](docs/archive/changelog/2026-11-H2-h.md)
+- Random Selector: Tier 1 redesign (split-flap edition) · 4.21.0 · 2026-11-19 → [`2026-11-H2-h`](docs/archive/changelog/2026-11-H2-h.md)

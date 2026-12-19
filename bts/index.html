@@ -58,7 +58,7 @@
             <p class="bts-eyebrow">Behind the Seduh</p>
             <p class="bts-board-now">
               <span class="bts-board-place" data-bts-place>Menglait</span>
-              <span class="bts-board-ver" data-bts-version>v5.4.0</span>
+              <span class="bts-board-ver" data-bts-version>v5.13.0</span>
               <span class="tag bts-current"><span class="status-live-dot"></span>Current</span>
             </p>
             <dl class="bts-stats">
@@ -84,15 +84,16 @@
               </div>
               <div>
                 <dt>log entries</dt>
-                <dd>91</dd>
+                <dd>107</dd>
               </div>
             </dl>
             <p class="bts-board-latest">
               Latest chapter:
-              <a href="#ms-menglait-registration"
-                >Open the doors: registration, a softer look and night mode</a
+              <a href="#ms-menglait-operator"
+                >Seduh ID on the operator side, and a nudge to claim</a
               >
-              — competitors can register themselves, and the whole console learns night mode.
+              — the operator can now work Seduh ID decisions in the console, and organisers are
+              nudged to get people to claim.
             </p>
           </aside>
         </header>
@@ -193,7 +194,7 @@
                     ><span class="status-live-dot"></span>Current</span
                   ></span
                 >
-                <span class="bts-cycle-ver">v5.x · 2 chapters</span>
+                <span class="bts-cycle-ver">v5.x · 6 chapters</span>
                 <span class="bts-cycle-note"
                   >Not a format this time: a relaunch of the operator&#x27;s side. The console that
                   runs the platform was rebuilt, and the place moved with it.</span
@@ -278,6 +279,609 @@
                   Now <strong>Menglait</strong>: the first place not opened by a new format. Liga
                   Seduh was meant to take it; the operator&#x27;s console got there first.
                 </p>
+                <section
+                  class="bts-chapter"
+                  id="ms-menglait-operator"
+                  aria-labelledby="ms-menglait-operator-h"
+                >
+                  <header class="bts-chapter-head">
+                    <p class="bts-chapter-meta">
+                      <span>Menglait</span><span>13 to 19 December 2026</span
+                      ><span>v5.10.0 to v5.13.0</span><span>4 entries</span>
+                    </p>
+                    <h4 class="bts-chapter-title" id="ms-menglait-operator-h">
+                      Seduh ID on the operator side, and a nudge to claim
+                    </h4>
+                    <p class="bts-chapter-sum">
+                      Seduh ID operator screens &middot; The decision list and search by number
+                      &middot; A nudge to claim &middot; Claim rate by organisation
+                    </p>
+                  </header>
+                  <div class="bts-entries">
+                    <article
+                      class="bts-entry panel"
+                      data-tags="Platform|Trust &amp; security"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Seduh ID operator screens</h5>
+                        <span class="bts-entry-ver">v5.10.0 to v5.10.1</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >the back-office drawer getting a proper desk.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The operator&#x27;s console has a Seduh ID page for the work that used to
+                          be done in database commands: possible duplicate identities, pairs decided
+                          as different people, unlinking, deciding a dispute on a result, and a log
+                          of privacy requests. Each action is one transaction with its own audit
+                          row. The owner allowed one change to the old rule: the console now names a
+                          person only on an open item that needs a decision; everything else stays
+                          counts and dates. A readability pass made the page lead with what needs a
+                          decision, most urgent first, and hid the Requests badge when it is zero.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Platform</li>
+                        <li class="tag">Trust &amp; security</li>
+                      </ul>
+                    </article>
+                    <article
+                      class="bts-entry panel"
+                      data-tags="Platform|Trust &amp; security"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">
+                          Seduh ID in the decision list, and search by number
+                        </h5>
+                        <span class="bts-entry-ver">v5.12.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >the in-tray that tells you which pile is oldest.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The console overview&#x27;s Needs your decision list now shows three Seduh
+                          ID lines: possible duplicates (and how many are strong), open privacy
+                          requests (and when the oldest 30-day clock ends) and disputed results (and
+                          how long the oldest has waited). Each is a count and a date, never a name.
+                          The top-bar search also takes a Seduh number, but only opens a person who
+                          has an open item; any other number gets the same No open item answer, so
+                          the box cannot be used to find out who has a Seduh ID.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Platform</li>
+                        <li class="tag">Trust &amp; security</li>
+                      </ul>
+                    </article>
+                    <article
+                      class="bts-entry panel"
+                      data-tags="Public &amp; community|Platform"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Nudging people to claim their Seduh ID</h5>
+                        <span class="bts-entry-ver">v5.13.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >a gentle tap on the shoulder, not a knock on the door.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          On the organiser&#x27;s People screen, one line gives the claim rate (for
+                          example 1 of 3 with a Seduh ID has claimed it) and a tick box shows only
+                          people who have not claimed. The registration thank-you screen and email
+                          carry one line about claiming a free Seduh ID after the event: 18 and
+                          over, you choose what is shown, nothing is shared with third parties.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Public &amp; community</li>
+                        <li class="tag">Platform</li>
+                      </ul>
+                    </article>
+                    <article
+                      class="bts-entry panel"
+                      data-tags="Platform|Trust &amp; security"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Claim rate by organisation</h5>
+                        <span class="bts-entry-ver">v5.13.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >a gauge on the dashboard, not a list of names.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The operator&#x27;s Seduh ID page has a new fold, Claim rate by
+                          organisation: for each organisation, how many of its people linked to a
+                          Seduh ID have claimed it and how many have not, with the percentage and a
+                          total line, most unclaimed first. It is numbers only: never a person, a
+                          Seduh number, a handle, a phone or an event.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Platform</li>
+                        <li class="tag">Trust &amp; security</li>
+                      </ul>
+                    </article>
+                  </div>
+                </section>
+                <section
+                  class="bts-chapter"
+                  id="ms-menglait-results"
+                  aria-labelledby="ms-menglait-results-h"
+                >
+                  <header class="bts-chapter-head">
+                    <p class="bts-chapter-meta">
+                      <span>Menglait</span><span>13 to 18 December 2026</span
+                      ><span>v5.7.0 to v5.12.0</span><span>5 entries</span>
+                    </p>
+                    <h4 class="bts-chapter-title" id="ms-menglait-results-h">
+                      Results sheets for BTC, and one pipeline for every format
+                    </h4>
+                    <p class="bts-chapter-sum">
+                      A BTC results sheet &middot; A sticky scoring strip &middot; One results
+                      pipeline &middot; The Final ends the event &middot; Quarter-final placings
+                    </p>
+                  </header>
+                  <div class="bts-entries">
+                    <article
+                      class="bts-entry panel"
+                      data-tags="Formats|Public &amp; community"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">A BTC results sheet and public results card</h5>
+                        <span class="bts-entry-ver">v5.7.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >the final scoreboard going from a photo of a screen to a page you can
+                          print.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The BTC event dashboard has a Public results card: Publish, Update and
+                          Unpublish to the results archive, with the podium and the full standings,
+                          and a link to a printable sheet with BTC&#x27;s own columns (team,
+                          country, points, combined preliminary time, reached). Nothing is re-ranked
+                          on the way: the order below the podium is the database&#x27;s seed order.
+                          A test event cannot be published, so its card offers a preview in a new
+                          tab, marked TEST DATA.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Formats</li>
+                        <li class="tag">Public &amp; community</li>
+                      </ul>
+                    </article>
+                    <article class="bts-entry panel" data-tags="In the room" data-live>
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Scoring a match without losing your place</h5>
+                        <span class="bts-entry-ver">v5.7.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v">a bookmark in a long list of cups.</span>
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          With 15 to 20 cups on a BTC match, the top bar used to scroll away. Score
+                          match now has a slim strip that stays under the top bar: Matches to go
+                          back (Bracket in a knockout), N of M scored with a progress bar, and Next:
+                          cup N, which jumps to the first cup without a score. Each cup says Not
+                          scored or Scored in words and a stripe, and a focused cup is kept clear of
+                          the header and strip.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">In the room</li>
+                      </ul>
+                    </article>
+                    <article class="bts-entry panel" data-tags="Formats|Platform" data-live>
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">One results pipeline for every format</h5>
+                        <span class="bts-entry-ver">v5.9.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >three printing presses that turned out to share a paper tray.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The rule for placing a knockout&#x27;s finishers was written twice, once
+                          for Throwdown and once for BTC. It now lives in one shared module, along
+                          with the pieces the three Public results cards repeated. Published numbers
+                          are unchanged. Throwdown and Cup Taster test events now offer Preview the
+                          results sheet, marked TEST DATA with nothing stored on the server, as BTC
+                          already did, and a published Throwdown event links its printable sheet. A
+                          review caught that BTC&#x27;s places were numbered by position, so with no
+                          third-place match the quarter-final losers published as 3rd; that is fixed
+                          and pinned by a test.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Formats</li>
+                        <li class="tag">Platform</li>
+                      </ul>
+                    </article>
+                    <article class="bts-entry panel" data-tags="Formats|In the room" data-live>
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Confirming the Final ends the event</h5>
+                        <span class="bts-entry-ver">v5.11.1</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v">the last match actually being the last.</span>
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          In Throwdown, confirming the Final now ends the event, so its results
+                          publish on their own, as they do for the other formats. Before, the Final
+                          never set the event&#x27;s end date, so automatic publishing never fired.
+                          What an organiser can do after the Final, such as reopening it to correct
+                          a result, is still the owner&#x27;s call.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Formats</li>
+                        <li class="tag">In the room</li>
+                      </ul>
+                    </article>
+                    <article
+                      class="bts-entry panel"
+                      data-tags="Formats|Public &amp; community"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Quarter-final placings in BTC results</h5>
+                        <span class="bts-entry-ver">v5.12.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v">fifth place meaning something.</span>
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          Published BTC results and printed sheets now rank the teams in 5th to 8th
+                          by their own quarter-final score, highest first, and equal scores share a
+                          place.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Formats</li>
+                        <li class="tag">Public &amp; community</li>
+                      </ul>
+                    </article>
+                  </div>
+                </section>
+                <section
+                  class="bts-chapter"
+                  id="ms-menglait-front-door"
+                  aria-labelledby="ms-menglait-front-door-h"
+                >
+                  <header class="bts-chapter-head">
+                    <p class="bts-chapter-meta">
+                      <span>Menglait</span><span>13 to 16 December 2026</span
+                      ><span>v5.8.0 to v5.11.0</span><span>3 entries</span>
+                    </p>
+                    <h4 class="bts-chapter-title" id="ms-menglait-front-door-h">
+                      A front door for organisers: requests, prices and billing
+                    </h4>
+                    <p class="bts-chapter-sum">
+                      Request access &middot; A US dollar estimate &middot; Billing, with a test
+                      checkout
+                    </p>
+                  </header>
+                  <div class="bts-entries">
+                    <article
+                      class="bts-entry panel"
+                      data-tags="Platform|Trust &amp; security"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Organisers can ask for access</h5>
+                        <span class="bts-entry-ver">v5.8.0 to v5.9.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >a front desk where there used to be a back door and a phone number.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          Organisations are still invite-only, but there is now a way in: a Request
+                          access page at /start/. A request is verified, the owner decides, and an
+                          approved organiser gets a welcome link to set a password that lasts one
+                          hour, then a first-event checklist. Each new organisation starts on
+                          Community. Request access is also the one button in every public header (a
+                          single shared style), and every public footer links to it; the homepage
+                          buttons that used to say Start free now say the same.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Platform</li>
+                        <li class="tag">Trust &amp; security</li>
+                      </ul>
+                    </article>
+                    <article class="bts-entry panel" data-tags="Public &amp; community" data-live>
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">An estimate in US dollars beside the price</h5>
+                        <span class="bts-entry-ver">v5.11.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >a currency converter taped next to the price tag.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The pricing page shows about USD N under each Brunei dollar price and the
+                          founding rate. It is for estimating only: charges stay in BND. The rate
+                          comes from a free public source through the site&#x27;s own server, is
+                          checked for sanity and cached for a day, and if anything fails the
+                          estimate simply does not show.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Public &amp; community</li>
+                      </ul>
+                    </article>
+                    <article class="bts-entry panel" data-tags="Groundwork|Platform">
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Billing and a test checkout</h5>
+                        <span class="bts-entry-ver">v5.11.0</span>
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >a till that has been wired up and is waiting for its first real
+                          customer.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          Organisers get a Billing page with a checkout, and the console has payment
+                          controls. Orders use prices from the server, a founding-rate code works
+                          once, and receipts are numbered in order and printable. For now the
+                          checkout runs against a pretend payment provider, so no card is charged;
+                          payments are still taken by hand, and nothing renews by itself.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Groundwork</li>
+                        <li class="tag">Platform</li>
+                      </ul>
+                    </article>
+                  </div>
+                </section>
+                <section
+                  class="bts-chapter"
+                  id="ms-menglait-branding"
+                  aria-labelledby="ms-menglait-branding-h"
+                >
+                  <header class="bts-chapter-head">
+                    <p class="bts-chapter-meta">
+                      <span>Menglait</span><span>11 to 13 December 2026</span
+                      ><span>v5.5.0 to v5.6.0</span><span>4 entries</span>
+                    </p>
+                    <h4 class="bts-chapter-title" id="ms-menglait-branding-h">
+                      Your name, logo and sponsors on the screens
+                    </h4>
+                    <p class="bts-chapter-sum">
+                      A Branding screen &middot; Event banners &middot; Sponsor logos &middot; Logo
+                      and sponsors on the printed sheet
+                    </p>
+                  </header>
+                  <div class="bts-entries">
+                    <article class="bts-entry panel" data-tags="Platform|In the room" data-live>
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">A Branding screen for organisers</h5>
+                        <span class="bts-entry-ver">v5.5.0 to v5.5.1</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v">putting your own sign over the door.</span>
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          Organisation owners get a Branding screen: a display name, one accent
+                          colour, a logo, and a live preview of the projector band and the phone.
+                          The accent can be one of eight one-tap colours or a typed code. The logo
+                          is shrunk in the browser and checked on the server before it goes public:
+                          one still PNG, JPEG or WebP, with nothing hidden inside. Remove all
+                          branding undoes it, after a confirm. A plan without branding sees the
+                          screen with saving switched off.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Platform</li>
+                        <li class="tag">In the room</li>
+                      </ul>
+                    </article>
+                    <article
+                      class="bts-entry panel"
+                      data-tags="In the room|Public &amp; community"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">
+                          Event banners on the splash and the projector
+                        </h5>
+                        <span class="bts-entry-ver">v5.5.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >the room getting its own poster, without the words getting harder to
+                          read.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          Every event has a Banners section, for every format: a wide 16:9 banner
+                          and a tall 9:16 one. The organiser chooses which part of the picture to
+                          keep with buttons (left, middle, right, or top, middle, bottom), sees a
+                          preview at the real shape, and can add a description for screen readers.
+                          On the splash the banner sits behind the content under a strong scrim, so
+                          no text lands straight on a picture. On the projector it is one more page
+                          of the idle loop and is never shown over a live heat or match.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">In the room</li>
+                        <li class="tag">Public &amp; community</li>
+                      </ul>
+                    </article>
+                    <article
+                      class="bts-entry panel"
+                      data-tags="In the room|Public &amp; community"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">Sponsor logos for an event</h5>
+                        <span class="bts-entry-ver">v5.6.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v">the sponsor board, minus the cable ties.</span>
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          An event can list up to twelve sponsors, each a name and a logo. A
+                          Sponsors section, for every format, adds, reorders and removes them, and
+                          can copy the list from an earlier event. Every new logo needs a tick that
+                          its owner allows it. The projector&#x27;s idle loop gets a sponsors page
+                          and the splash gets a strip, each logo on a white plate; a logo that fails
+                          to load shows the sponsor&#x27;s name instead. Phones show nothing. For
+                          now every organisation can add sponsors, because the switch for the Annual
+                          plan is not turned on yet.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">In the room</li>
+                        <li class="tag">Public &amp; community</li>
+                      </ul>
+                    </article>
+                    <article
+                      class="bts-entry panel"
+                      data-tags="Public &amp; community|Trust &amp; security"
+                      data-live
+                    >
+                      <header class="bts-entry-head">
+                        <h5 class="bts-entry-name">
+                          The organiser&#x27;s logo and sponsors on the printed sheet
+                        </h5>
+                        <span class="bts-entry-ver">v5.6.0</span
+                        ><span class="tag bts-live"
+                          ><span class="status-live-dot"></span>Live now</span
+                        >
+                      </header>
+                      <p class="bts-felt">
+                        <span class="bts-k">Felt like</span>
+                        <span class="bts-felt-v"
+                          >the programme with the sponsors printed on the back.</span
+                        >
+                      </p>
+                      <div class="bts-ship">
+                        <span class="bts-k">Shipped</span>
+                        <p class="bts-ship-v">
+                          The printable results sheet shows the organiser&#x27;s logo above the
+                          title and every sponsor in an Our sponsors footer. A published result is a
+                          frozen copy, so the database stamps the logo and sponsors into it at
+                          publish time, under the same plan rules as the screens; a publisher cannot
+                          plant them. A result published before 5.6.0 carries neither until it is
+                          republished. Printing was also fixed to use the printer&#x27;s own paper
+                          size, in one plain column.
+                        </p>
+                      </div>
+                      <ul class="bts-tags" aria-label="Topics">
+                        <li class="tag">Public &amp; community</li>
+                        <li class="tag">Trust &amp; security</li>
+                      </ul>
+                    </article>
+                  </div>
+                </section>
                 <section
                   class="bts-chapter"
                   id="ms-menglait-registration"
