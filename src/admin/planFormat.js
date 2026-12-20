@@ -34,6 +34,7 @@ const KEY_NAMES = Object.freeze({
   season_history: 'History across seasons',
   registration_page: 'Public registration page',
   guess_the_bean_create: 'Creating Guess the Bean sessions',
+  results_only_hosting: 'Results-only hosting (organiser-reported placings)',
   events_open: 'One open event at a time',
   event_window_lock: 'Closing events after the Per-event window ends',
 });
@@ -117,6 +118,7 @@ const KEY_GROUP_OF = Object.freeze({
   registration_page: 'Branding and pages',
   btc_format: 'Formats and tools',
   guess_the_bean_create: 'Formats and tools',
+  results_only_hosting: 'Formats and tools',
 });
 
 export function keyGroup(key) {

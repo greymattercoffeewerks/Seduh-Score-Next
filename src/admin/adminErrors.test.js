@@ -38,6 +38,16 @@ function hintsInAdminFunction() {
 
 // Raised by something the admin console never calls, or never shows as such.
 const NOT_FOR_THE_CONSOLE = {
+  // Results-only hosting (20261230100000): raised to the organiser by submit_results_only and the public_results guard.
+  results_only_door_required:
+    'public_results guard, raised to an organiser writing a results-only row',
+  consent_required: 'submit_results_only, organiser surface',
+  name_required: 'submit_results_only, organiser surface',
+  placings_invalid: 'submit_results_only, organiser surface',
+  placings_too_many: 'submit_results_only, organiser surface',
+  not_results_only: 'submit_results_only, organiser surface',
+  test_event: 'submit_results_only, organiser surface',
+  submission_locked: 'submit_results_only, organiser surface',
   event_invalid: 'Organiser checkout',
   event_already_covered: 'Organiser checkout',
   code_unavailable: 'Organiser checkout',

@@ -32,7 +32,7 @@
 --   * the privileges `anon` holds on tables and columns are exactly the pinned list below.
 -- (org_id immutability on every table that carries the column is pinned separately by 033.)
 begin;
-select plan(249);
+select plan(254);
 
 -- ============ helpers (rolled back with the rest) ============
 
@@ -206,6 +206,11 @@ begin
     insert into event_sponsors (id, event_id, org_id, position, name, logo_path)
       values (e1.u(t, 51), e1.u(t, 1), e1.u(t, 100), 1, 'Sponsor ' || t,
               e1.u(t, 100)::text || '/' || repeat('a', 64) || '.png');
+    -- a results-only submission (20261230100000): its own results_only event; members read it, only the functions write it
+    insert into events (id, org_id, format, name, status) values (e1.u(t, 70), e1.u(t, 100), 'results_only', 'Results-only ' || t, 'concluded');
+    insert into results_only_submissions (id, org_id, event_id, event_name, placings, consent_at, consent_by, submitted_by)
+      values (e1.u(t, 71), e1.u(t, 100), e1.u(t, 70), 'Results-only ' || t, '[{"place":1,"name":"Winner","team":null,"country":null}]'::jsonb,
+              now(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001');
     -- an entitlement grant (members read it; only the admin functions write it)
     insert into billing_orders(id,org_id,sku,tier,amount_minor,currency,created_by,billing_name)
     values(e1.u(t,88),e1.u(t,100),'annual','annual',50000,'BND',gen_random_uuid(),'Matrix');
@@ -291,6 +296,7 @@ insert into e1.spec (tbl, filter, set_col, member_read, member_update, read_rule
   ('org_branding',          'org_id = e1.u(''@'', 100)',    'display_name',  true,  false, 'members', 'update public.org_branding set org_id = e1.u(''#'', 100) where org_id = e1.u(''@'', 100)'),
   ('event_branding',        'event_id = e1.u(''@'', 1)',    'banner_alt',    true,  false, 'members', 'update public.event_branding set org_id = e1.u(''#'', 100) where event_id = e1.u(''@'', 1)'),
   ('event_sponsors',        'id = e1.u(''@'', 51)',         'name',          true,  false, 'members', 'update public.event_sponsors set org_id = e1.u(''#'', 100) where id = e1.u(''@'', 51)'),
+  ('results_only_submissions', 'id = e1.u(''@'', 71)',     'status',        true,  false, 'members', 'update public.results_only_submissions set org_id = e1.u(''#'', 100) where id = e1.u(''@'', 71)'),
   ('registration_settings',  'event_id = e1.u(''@'', 1)',    'fee_mode',      true,  false, 'members', 'update public.registration_settings set event_id = e1.u(''#'', 1) where event_id = e1.u(''@'', 1)'),
   ('event_registrations',    'id = e1.u(''@'', 80)',        'email',         true,  false, 'members', 'update public.event_registrations set event_id = e1.u(''#'', 1) where id = e1.u(''@'', 80)'),
   ('org_person_affiliations', 'id = e1.u(''@'', 21)',        'relationship',  true,  true,  'members', 'update public.org_person_affiliations set org_id = e1.u(''#'', 100) where id = e1.u(''@'', 21)');
@@ -313,7 +319,7 @@ update e1.spec set insert_cols = 'org_id, person_id, relationship, started_on, e
 -- an update where default privileges grant one; either way only the owning organisation's members may
 update e1.spec set update_env = true where tbl = 'processed_operations';
 
-select is((select count(*)::int from e1.spec), 44, 'the matrix covers 44 tenant tables');
+select is((select count(*)::int from e1.spec), 45, 'the matrix covers 45 tenant tables');
 
 -- one captured row per table and organisation, so a copy of it can be INSERTed by someone it does not belong to
 create table e1.fx (tbl text, org text, doc jsonb);

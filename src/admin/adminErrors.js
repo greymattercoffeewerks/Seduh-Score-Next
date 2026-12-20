@@ -97,6 +97,9 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   dispute_link_open:
     'This person is still linked to someone entered in that event. Open them, unlink that organisation, then decide again.',
   dispute_closed: 'That dispute was already decided. Refresh the list.',
+  decision_invalid: 'Choose approve or reject.',
+  submission_not_found: 'That results-only submission no longer exists.',
+  already_reviewed: 'That results-only submission was already reviewed.',
   outcome_invalid: 'Choose one of the two decisions.',
   kind_invalid: 'Choose the kind of request.',
   received_in_future: 'The received date cannot be in the future.',
