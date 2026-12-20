@@ -1,6 +1,6 @@
 # Backlog index
 
-Every section moved out of `ROADMAP.md`'s open-items run, by heading, with the file it lives in. Areas: [`cup-taster.md`](cup-taster.md), [`guess-the-bean.md`](guess-the-bean.md), [`btc.md`](btc.md), [`tenancy.md`](tenancy.md), [`admin-gating-branding.md`](admin-gating-branding.md), [`public-site.md`](public-site.md).
+Every section moved out of `ROADMAP.md`'s open-items run, by heading, with the file it lives in. Areas: [`cup-taster.md`](cup-taster.md), [`guess-the-bean.md`](guess-the-bean.md), [`btc.md`](btc.md), [`tenancy.md`](tenancy.md), [`admin-gating-branding.md`](admin-gating-branding.md), [`public-site.md`](public-site.md), [`results-only.md`](results-only.md).
 
 - [Billing work required before Phase 3b](admin-gating-branding.md#billing-work-required-before-phase-3b)
 - Cross-format: results publishing pipeline standard in every competition module (owner, 2026-12-13) → [`btc.md`](btc.md)
@@ -57,6 +57,7 @@ Every section moved out of `ROADMAP.md`'s open-items run, by heading, with the f
 - Known open items from the event-link guard (2026-10-13) → [`tenancy.md`](tenancy.md)
 - Known open items from T-TEN.E3 (2026-10-13) → [`tenancy.md`](tenancy.md)
 - Known open items from Organiser home (events rebuild, 2026-11-17) → [`tenancy.md`](tenancy.md)
+- Known open items from results-only hosting phase 1 (2026-12-20) → [`results-only.md`](results-only.md)
 - Known open items from the Plan panel (T-GATE.C, admin Plan panel, gating step 3; shipped dark, 2026-10-23) → [`admin-gating-branding.md`](admin-gating-branding.md)
 - Known open items from T-GATE.B5 (Per-event 5-day window lock; shipped dark, 2026-10-23) → [`admin-gating-branding.md`](admin-gating-branding.md)
 - Known open items from T-GATE.B4 (one open event, finish and release, BTC at go-live; shipped dark, 2026-10-23) → [`admin-gating-branding.md`](admin-gating-branding.md)

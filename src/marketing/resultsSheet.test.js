@@ -852,3 +852,65 @@ describe('BTC sheet', () => {
     ).toBeNull();
   });
 });
+
+describe('an organiser-reported results-only sheet', () => {
+  const payload = {
+    format: 'results_only',
+    source: 'organiser_reported',
+    event_name: 'WCBC Brunei 2027',
+    event_date: '2027-01-17',
+    venue: 'Hall A',
+    city: 'Bandar Seri Begawan',
+    org_name: 'Borneo Coffee Collective',
+    placings: [
+      { place: 2, name: 'Second Person', team: 'Cafe B', country: 'MY' },
+      { place: 1, name: 'First Person', team: null, country: 'BN' },
+      { place: 1, name: '   ', team: 'No name', country: 'BN' },
+      { place: 'x', name: 'Bad place', team: null, country: null },
+    ],
+  };
+
+  it('prints placings as given, with the Organiser-reported label and no score columns', () => {
+    const sheet = buildResultsSheet(payload, { countryPagesPublic: false });
+    const headers = [...sheet.querySelectorAll('th')].map((th) => th.textContent);
+    expect(headers).toEqual(['Place', 'Competitor', 'Team', 'Country']);
+    expect(sheet.querySelector('.results-sheet-kicker').textContent).toBe(
+      'Seduh Score · Organiser-reported results',
+    );
+    expect(sheet.querySelector('h1').textContent).toBe('WCBC Brunei 2027');
+    expect(sheet.textContent).toContain('Organised by Borneo Coffee Collective');
+    expect(sheet.textContent).toContain('were not scored on Seduh Score');
+    // rows without a usable name or place are dropped, the rest keep the organiser's order
+    const names = [...sheet.querySelectorAll('.results-sheet-name')].map((td) => td.textContent);
+    expect(names).toEqual(['Second Person', 'First Person']);
+  });
+
+  it('does not treat a payload without the organiser-reported source as results-only input', () => {
+    const sheet = buildResultsSheet(
+      { ...payload, source: 'something_else', event_name: 'Hidden' },
+      { countryPagesPublic: false },
+    );
+    expect(sheet.querySelector('h1').textContent).toBe('Results');
+  });
+
+  it('ignores keys a results-only payload has no business carrying', () => {
+    const sheet = buildResultsSheet(
+      {
+        ...payload,
+        winningTimeSecs: 5,
+        notListed: 3,
+        isTestPreview: true,
+        organiserNote: 'hello',
+      },
+      { countryPagesPublic: false },
+    );
+    expect(sheet.textContent).not.toMatch(/winning time/i);
+    expect(sheet.textContent).not.toContain('not listed');
+    expect(sheet.textContent).not.toContain('hello');
+    expect(sheet.querySelector('.results-sheet-test-banner')).toBeNull();
+  });
+
+  it('reads placings through sheetContentFor as kind placings', () => {
+    expect(sheetContentFor({ ...payload, eventName: 'x' }).kind).toBe('placings');
+  });
+});
