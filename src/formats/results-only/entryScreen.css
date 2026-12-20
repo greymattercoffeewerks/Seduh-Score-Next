@@ -1,0 +1,185 @@
+.ro-entry {
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: var(--space-4);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.ro-entry :is(h1, h2, h3, p, ol, fieldset) {
+  margin: 0;
+}
+.ro-entry h1 {
+  font-size: var(--text-2xl);
+  margin-block: var(--space-2);
+}
+.ro-entry h2 {
+  font-size: var(--text-lg);
+}
+.ro-entry h3 {
+  font-size: var(--text-xl);
+}
+.ro-entry :is(p, small) {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+.ro-entry .ro-source {
+  font-size: var(--text-sm);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+.ro-stack,
+.ro-section,
+.ro-fields,
+.ro-preview {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.ro-entry fieldset {
+  border: 0;
+  padding: 0;
+}
+.ro-entry .ro-section {
+  padding: var(--space-4);
+}
+.ro-entry .btn,
+.ro-entry .field-input,
+.ro-entry summary,
+.ro-consent {
+  min-height: var(--tap-target-min);
+}
+.ro-entry :is(.field-input, .form-field, details) {
+  min-width: 0;
+  max-width: 100%;
+}
+.ro-entry input[type='file'] {
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+}
+.ro-entry input[type='file']::file-selector-button {
+  min-height: var(--tap-target-min);
+}
+.ro-entry textarea {
+  resize: vertical;
+}
+.ro-entry .form-field-error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  white-space: pre-line;
+}
+.ro-entry summary {
+  cursor: pointer;
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--tap-target-min);
+}
+.ro-import > :not(summary) {
+  margin-block-end: var(--space-3);
+}
+.ro-actions,
+.ro-consent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ro-actions {
+  flex-wrap: wrap;
+}
+.ro-consent {
+  cursor: pointer;
+}
+.ro-consent input {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+}
+.ro-entry :focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+.ro-entry table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+}
+.ro-entry td {
+  vertical-align: top;
+  padding: var(--space-2) var(--space-1);
+}
+.ro-entry td:first-child {
+  width: 12%;
+}
+.ro-entry td:nth-child(4),
+.ro-entry td:last-child {
+  width: 16%;
+}
+.ro-entry td:last-child {
+  padding-top: calc(var(--space-2) + 1.65rem);
+}
+.ro-entry td button {
+  width: 100%;
+}
+.ro-entry tr {
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+.ro-preview {
+  padding: var(--space-4);
+  background: var(--color-surface-sunken);
+  border-inline-start: var(--space-1) solid var(--color-accent);
+  gap: var(--space-2);
+}
+.ro-preview ol {
+  padding: 0;
+  list-style: none;
+}
+.ro-preview li {
+  display: grid;
+  grid-template-columns: 3ch 1fr;
+  gap: var(--space-3);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+  padding-block: var(--space-3);
+}
+.ro-preview strong {
+  color: var(--color-accent);
+}
+.ro-preview small {
+  display: block;
+}
+@media (max-width: 48rem) {
+  .ro-entry :is(table, tbody) {
+    display: block;
+  }
+  .ro-entry tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+  }
+  .ro-entry tr td:nth-child(n) {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+  }
+  .ro-entry td:nth-child(n + 3) {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 48.01rem) {
+  .ro-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ro-fields > :last-child {
+    grid-column: 1/-1;
+  }
+  .ro-entry .ro-section > button {
+    justify-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ro-entry :is(.btn, .field-input) {
+    transition: none;
+  }
+}

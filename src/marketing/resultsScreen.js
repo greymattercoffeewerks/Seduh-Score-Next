@@ -263,19 +263,29 @@ function archiveRow(event) {
   // STUB (`listing: 'named_only'`, no podium) that the archive pipeline writes for an event whose organiser did not list its
   // results. The stub is shown by name with no winner, never dropped: an unlisted event is still named (spec D-G21).
   const winner = Array.isArray(event.podium) ? event.podium[0] : null;
-  if (!winner && event.listing !== 'named_only') return null;
+  // Marketing cannot import a format module outside the pure logic allowlist.
+  const reported = event.source === 'organiser_reported';
+  if (!winner && !reported && event.listing !== 'named_only') return null;
+  const date = reported ? event.event_date : event.eventDate;
+  const name = reported ? event.event_name : event.eventName;
+  const label = reported ? 'Organiser-reported' : formatLabel(event.format);
+  const placings = reported && Array.isArray(event.placings) ? event.placings : [];
+  const first = placings
+    .filter((p) => p?.place === 1)
+    .map((p) => p.name)
+    .join(', ');
   // Whose event it is (rows published before the name was stamped have none: nothing is shown for them).
   const organiser = publishedOrgName(event);
   return el('tr', { className: 'results-archive-row' }, [
     el('td', { className: 'results-archive-date' }, [
       el('span', {
         className: 'tabular-nums',
-        text: event.eventDate ? formatDate(event.eventDate) : '—',
+        text: date && Number.isFinite(Date.parse(date + 'T00:00:00')) ? formatDate(date) : '—',
       }),
     ]),
     el('td', {}, [
-      el('span', { className: 'results-archive-name', text: event.eventName }),
-      el('span', { className: 'results-archive-format', text: formatLabel(event.format) }),
+      el('span', { className: 'results-archive-name', text: name }),
+      el('span', { className: 'results-archive-format', text: label }),
       ...(organiser
         ? [
             el('span', { className: 'results-archive-organiser' }, [
@@ -289,7 +299,7 @@ function archiveRow(event) {
     el('td', { text: event.city ?? '—' }),
     el('td', {
       className: 'results-archive-winner',
-      text: winner ? winner.name : 'Results not published',
+      text: reported ? first || '—' : winner ? winner.name : 'Results not published',
     }),
     el(
       'td',
