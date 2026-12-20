@@ -46,6 +46,20 @@ describe('mountResultsScreen', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
   });
 
+  it('labels a reported archive entry without a podium and shows the stamped source', async () => {
+    const payload = {
+      format: 'results_only',
+      source: 'organiser_reported',
+      event_name: 'Blending Open',
+      org_name: 'Riverbend',
+      placings: [{ place: 1, name: 'Ari' }],
+    };
+    await mountResultsScreen(root, { client: fakeClient({ data: [{ event_id: 'r', payload }] }) });
+    const row = root.querySelector('.results-archive-row');
+    expect(row.textContent).toMatch(/Blending Open.*Organiser-reported.*Riverbend.*Ari/);
+    expect(row.textContent).not.toContain('Verified');
+  });
+
   it('renders the hero stats, the latest result, and the archive table from real published rows', async () => {
     // Three rows, deliberately varied so the derivation logic can't be
     // faked by a simpler formula that happens to agree with the fixture —
