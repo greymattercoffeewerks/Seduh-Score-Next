@@ -329,7 +329,10 @@ describe('describeAdminError', () => {
 });
 
 it.each([
-  ['submission_changed', 'This submission changed since you opened it. Check it again.'],
+  [
+    'submission_changed',
+    'That submission was changed after you opened it. Open it again and review the new version.',
+  ],
   ['already_reviewed', 'That results-only submission was already reviewed.'],
   ['submission_not_found', 'That results-only submission no longer exists.'],
 ])('explains %s safely', (hint, message) => {

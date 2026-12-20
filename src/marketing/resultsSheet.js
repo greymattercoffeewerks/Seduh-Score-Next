@@ -79,14 +79,60 @@ function cleanPodiumEntry(entry) {
   };
 }
 
+// A results-only payload (organiser-reported, never scored here) arrives in snake_case with its own `placings`. Rebuild it in
+// the sheet's shape, field by field, so nothing else in the row is trusted. `format: 'results_only'` is the signal; the
+// label the reader sees comes from the sheet, not from the payload.
+const isResultsOnly = (event) =>
+  event?.format === 'results_only' && event.source === 'organiser_reported';
+
+// Only these payload keys reach the sheet for a results-only event: a hand-built payload cannot add a winning time, a note, a
+// test banner or a "not listed" count (nothing was scored here).
+const RESULTS_ONLY_KEYS = [
+  'format',
+  'source',
+  'venue',
+  'city',
+  'placings',
+  'org_name',
+  'org_logo_url',
+  'org_logo_alt',
+  'org_sponsors',
+  'publishedAt',
+  'eventId',
+];
+
+export function adaptResultsOnly(event) {
+  if (!isResultsOnly(event)) return event;
+  const adapted = Object.fromEntries(
+    RESULTS_ONLY_KEYS.filter((key) => key in event).map((key) => [key, event[key]]),
+  );
+  return {
+    ...adapted,
+    eventName: event.event_name,
+    eventDate: event.event_date,
+    competitors: null,
+    rounds: null,
+  };
+}
+
+function cleanPlacing(entry) {
+  const name = cleanText(entry?.name);
+  const place = finiteNumber(entry?.place);
+  if (!name || place == null) return null;
+  return {
+    place,
+    name,
+    team: cleanText(entry.team) || null,
+    country: cleanText(entry.country) || null,
+  };
+}
+
 // Which table the sheet prints: the full standings when the organiser published them (the payload
 // carries `standings` only in that case), otherwise the podium.
 export function sheetContentFor(event) {
-  if (event.source === 'organiser_reported') {
-    const rows = Array.isArray(event.placings)
-      ? event.placings.filter((row) => Number.isInteger(row?.place) && typeof row.name === 'string')
-      : [];
-    return { kind: 'reported', rows };
+  if (isResultsOnly(event)) {
+    const placings = Array.isArray(event.placings) ? event.placings : [];
+    return { kind: 'placings', rows: placings.map(cleanPlacing).filter(Boolean) };
   }
   if (Array.isArray(event.standings) && event.standings.length > 0) {
     return { kind: 'standings', rows: event.standings.map(cleanStandingsEntry).filter(Boolean) };
@@ -117,18 +163,46 @@ function timeOrDash(row) {
 
 // Score and time come before the round reached: on a phone the table scrolls sideways, and those two
 // are what the sheet is for.
+// Organiser-reported placings: place, competitor, team and country, as the organiser gave them. No score, time or round.
+function buildPlacingsTable(rows, title) {
+  return el('table', { className: 'results-sheet-table' }, [
+    el('caption', { className: 'sr-only', text: `Placings — ${title}` }),
+    el('thead', {}, [
+      el(
+        'tr',
+        {},
+        ['Place', 'Competitor', 'Team', 'Country'].map((label) =>
+          el('th', { attrs: { scope: 'col' }, text: label }),
+        ),
+      ),
+    ]),
+    el(
+      'tbody',
+      {},
+      rows.map((row) =>
+        el('tr', {}, [
+          el('td', { className: 'results-sheet-place tabular-nums', text: row.place }),
+          el('td', { className: 'results-sheet-name', text: row.name }),
+          textCell(row.team),
+          textCell(row.country),
+        ]),
+      ),
+    ),
+  ]);
+}
+
 function buildTable({ kind, rows }, title, { scored = true, btc = false } = {}) {
+  if (kind === 'placings') return buildPlacingsTable(rows, title);
   if (btc) return buildBtcTable({ kind, rows }, title);
   const standings = kind === 'standings';
   // A knockout format (Throwdown) publishes no score or time, so it prints no such columns; every other format keeps
   // them (a row without a value shows a dash, as it always has).
-  const reported = kind === 'reported';
-  const hasScore = scored && !reported;
+  const hasScore = scored;
   const hasTime = standings && scored;
   const columns = [
     'Place',
     'Competitor',
-    ...(reported ? ['Team', 'Country'] : ['Café']),
+    'Café',
     ...(hasScore ? ['Score'] : []),
     ...(hasTime ? ['Time'] : []),
     ...(standings ? ['Reached'] : []),
@@ -136,7 +210,7 @@ function buildTable({ kind, rows }, title, { scored = true, btc = false } = {}) 
   return el('table', { className: 'results-sheet-table' }, [
     el('caption', {
       className: 'sr-only',
-      text: `${reported ? 'Final placings' : standings ? 'Full standings' : 'Podium'} — ${title}`,
+      text: `${standings ? 'Full standings' : 'Podium'} — ${title}`,
     }),
     el('thead', {}, [
       el(
@@ -154,11 +228,9 @@ function buildTable({ kind, rows }, title, { scored = true, btc = false } = {}) 
           el('td', {
             className: 'results-sheet-name',
             text: row.name,
-            attrs: reported
-              ? {}
-              : { 'data-profile-name': row.name, 'data-profile-cafe': row.cafe ?? '' },
+            attrs: { 'data-profile-name': row.name, 'data-profile-cafe': row.cafe ?? '' },
           }),
-          ...(reported ? [textCell(row.team), textCell(row.country)] : [textCell(row.cafe)]),
+          textCell(row.cafe),
           ...(hasScore ? [scoreOrDash(row)] : []),
           ...(hasTime ? [timeOrDash(row)] : []),
           ...(standings ? [textCell(row.round)] : []),
@@ -315,14 +387,13 @@ export function buildResultsSheet(
   event,
   { countryPagesPublic = COUNTRY_PAGES_PUBLIC, client } = {},
 ) {
+  event = adaptResultsOnly(event);
   const content = sheetContentFor(event);
-  const reported = content.kind === 'reported';
-  const title = cleanText(reported ? event.event_name : event.eventName) || 'Results';
+  const title = cleanText(event.eventName) || 'Results';
   const organiser = publishedOrgName(event);
   const branding = sheetBrandingFor(event, client);
   const meta = [
-    reported ? cleanText(event.competition_name) : null,
-    formatEventDate(reported ? event.event_date : event.eventDate),
+    formatEventDate(event.eventDate),
     cleanText(event.venue) || null,
     cleanText(event.city) || null,
     organiser ? `Organised by ${organiser}` : null,
@@ -373,8 +444,8 @@ export function buildResultsSheet(
       organiserLogo(branding),
       el('p', {
         className: 'results-sheet-kicker',
-        text: reported
-          ? 'Seduh Score · Organiser-reported'
+        text: isResultsOnly(event)
+          ? 'Seduh Score · Organiser-reported results'
           : `Seduh Score · ${formatLabel(event.format)} results`,
       }),
       el('h1', { className: 'results-sheet-title', text: title, attrs: { tabindex: '-1' } }),
@@ -389,10 +460,10 @@ export function buildResultsSheet(
                 tabindex: '0',
                 role: 'region',
                 'aria-label': `${title} — ${
-                  reported
-                    ? 'final placings'
-                    : content.kind === 'standings'
-                      ? 'full standings'
+                  content.kind === 'standings'
+                    ? 'full standings'
+                    : content.kind === 'placings'
+                      ? 'placings'
                       : 'podium'
                 }, scrollable table`,
               },
@@ -429,12 +500,14 @@ export function buildResultsSheet(
               'listed — they withdrew or did not take part.',
           })
         : null,
-      reported || content.rows.length === 0
+      content.rows.length === 0
         ? null
         : el('p', {
             className: 'results-sheet-note',
-            text:
-              event.format === 'btc'
+            text: isResultsOnly(event)
+              ? 'Organiser-reported: these placings were provided by the organiser and were not scored on Seduh Score. ' +
+                'Places are as the organiser gave them; equal places are ties.'
+              : event.format === 'btc'
                 ? btcThirdPlaceNote(event) +
                   (event.quarterfinalRanked === true
                     ? 'Teams in places 5 to 8 are ranked by quarter-final score, highest first. Equal scores share a place. '
@@ -590,11 +663,9 @@ export async function mountResultsSheet(
     }
 
     const event = { ...row.payload, publishedAt: row.published_at, eventId: row.event_id };
-    const sheet = buildResultsSheet(event, { client });
-    const name = cleanText(
-      event.source === 'organiser_reported' ? event.event_name : event.eventName,
-    );
-    document.title = `${name || 'Results'} — Results`;
+    const sheetEvent = adaptResultsOnly(event);
+    const sheet = buildResultsSheet(sheetEvent, { client });
+    document.title = `${cleanText(sheetEvent.eventName) || 'Results'} — Results`;
 
     const printButton = el('button', {
       className: 'results-sheet-button action action-primary',
@@ -625,11 +696,11 @@ export async function mountResultsSheet(
         ],
         focus: sheet.querySelector('h1'),
       },
-      `Results sheet for ${name || 'this event'} is ready.`,
+      `Results sheet for ${cleanText(sheetEvent.eventName) || 'this event'} is ready.`,
     );
     currentSheet = sheet;
     // Claimed competitors' names become links only while discovery is open (database switch); never awaited.
-    if (event.source !== 'organiser_reported') void linkClaimedNames(sheet, event.eventId, client);
+    void linkClaimedNames(sheet, event.eventId, client);
     syncScrollHint(sheet);
     // Web fonts change the table's width once they load.
     document.fonts?.ready?.then(() => currentSheet === sheet && syncScrollHint(sheet));

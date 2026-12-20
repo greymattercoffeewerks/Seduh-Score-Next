@@ -76,7 +76,9 @@ it('requires another decision on the refreshed version after submission_changed'
   const region = host.querySelector('[aria-live=polite]');
   click('Approve');
   await vi.waitFor(() => expect(host.textContent).toContain('New Cup'));
-  expect(region.textContent).toBe('This submission changed since you opened it. Check it again.');
+  expect(region.textContent).toBe(
+    'That submission was changed after you opened it. Open it again and review the new version.',
+  );
   expect(host.textContent).not.toContain('Local Cup');
   expect(callAdmin).toHaveBeenCalledTimes(3);
   callAdmin.mockResolvedValue({ data: [] });
