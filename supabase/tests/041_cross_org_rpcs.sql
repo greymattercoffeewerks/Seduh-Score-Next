@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(178);
+select plan(182);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -197,6 +197,8 @@ insert into e1.rpc (name, sql, org_only) values
   ('judge_unit_open', 'select public.judge_unit_open(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',1), ''heat'', gen_random_uuid(), ''A unit'', ''[]''::jsonb)', false),
   ('judge_unit_lock', 'select public.judge_unit_lock(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',91))', false),
   ('judge_unit_adopt', 'select public.judge_unit_adopt(e1.u(''@'',100), e1.u(''%'',91))', false),
+  ('submit_results_only', 'select public.submit_results_only(e1.u(''@'',100), e1.u(''%'',1), ''{"name":"Final"}''::jsonb, ''[{"place":1,"name":"Ana"}]''::jsonb, true)', false),
+  ('my_results_only_submissions', 'select * from public.my_results_only_submissions(e1.u(''@'',100))', true),
   ('judge_unit_mark_confirmed', 'select public.judge_unit_mark_confirmed(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',91))', false);
 
 update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link', 'event_set_banner', 'event_clear_banner', 'event_set_sponsors', 'event_clear_sponsors');
@@ -224,6 +226,7 @@ update e1.rpc set own_expect = case name
   when 'clear_ct_demo'               then 'P0001: clear_ct_demo: this demo is only available for Cup Taster events'
   when 'load_td_demo'                then 'P0001: load_td_demo: this demo is only available for Throwdown events'
   when 'clear_td_demo'               then 'P0001: clear_td_demo: this demo is only available for Throwdown events'
+  when 'submit_results_only'         then 'P0001: submit_results_only: this event is not a results-only event'
   when 'judge_approve_device'        then 'P0001: judge_approve_device: device not found'
   when 'judge_config_save'           then 'P0001: judge_config_save: passes are already issued, so the setup is locked'
   when 'judge_issue_pass'            then '22023: judge_issue_pass: the seat, role or name is not valid'
@@ -231,7 +234,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 80, 'the matrix covers 80 RPCs');
+select is((select count(*)::int from e1.rpc), 82, 'the matrix covers 82 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),
@@ -277,7 +280,7 @@ begin
      -- only the owner-only (org_only) functions are attacked by an organiser who is not an owner: for the others it is an ordinary call
      and not (c.kind = 'attack_nonowner' and not r.org_only)
      -- org_event_summaries is organisation-only but for any MEMBER (the organiser home), so a non-owner organiser is a normal caller
-     and not (c.kind = 'attack_nonowner' and r.name in ('org_event_summaries', 'list_unused_people'))
+     and not (c.kind = 'attack_nonowner' and r.name in ('org_event_summaries', 'list_unused_people', 'my_results_only_submissions'))
      and not (not r.org_arg and c.kind = 'attack'
               and (who = 'user_ab' or (who = 'user_a' and c.res = 'aaaa') or (who = 'user_b' and c.res = 'bbbb')));
 end $$;
@@ -378,7 +381,7 @@ select is(
         'admin_create_org(text,text,uuid,boolean)', 'admin_add_member(uuid,uuid,text,boolean)', 'admin_set_role(uuid,uuid,text)',
         'admin_grant_create(uuid,text,uuid,integer,timestamp with time zone,text,text)', 'admin_grant_extend(uuid,timestamp with time zone,text)',
         'admin_grant_revoke(uuid,text)', 'admin_list_grants(uuid)', 'admin_event_resnapshot(uuid,text)', 'admin_event_release(uuid,text)',
-        'admin_plan_org(uuid)', 'admin_identity_person(uuid)', 'admin_identity_merge(uuid,uuid,text)', 'admin_identity_not_duplicate(uuid,uuid)', 'admin_identity_unlink(uuid,text)', /* the platform admin's own doors, pgTAP 114 */ 'admin_seduh_feed_approve(uuid,integer,integer)', 'admin_seduh_feed_preview(uuid)', 'admin_seduh_feed_reject(uuid)', 'admin_payment_confirm(uuid,text,uuid,integer,timestamp with time zone,text)')),
+        'admin_plan_org(uuid)', 'admin_identity_person(uuid)', 'admin_identity_merge(uuid,uuid,text)', 'admin_identity_not_duplicate(uuid,uuid)', 'admin_identity_unlink(uuid,text)', /* the platform admin's own doors, pgTAP 114 */ 'admin_seduh_feed_approve(uuid,integer,integer)', 'admin_seduh_feed_preview(uuid)', 'admin_seduh_feed_reject(uuid)', 'admin_payment_confirm(uuid,text,uuid,integer,timestamp with time zone,text)', 'admin_review_results_only(uuid,text,text,timestamp with time zone)')),
   'none',
   'every function or procedure a signed-in or anonymous caller can run that takes a uuid (an organisation, event, heat, match, stage, slot, entry, person or user id) is in this matrix or on the short, named exemption list: a new one fails here until it is added to e1.rpc');
 

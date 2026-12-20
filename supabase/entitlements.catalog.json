@@ -154,6 +154,13 @@
       "min_tier": "annual",
       "window_bound": true,
       "note": "Sponsor logos on audience screens and the printed results sheet (Branding+). Annual only; complimentary grants allowed."
+    },
+    {
+      "key": "results_only_hosting",
+      "kind": "flag",
+      "min_tier": null,
+      "window_bound": true,
+      "note": "Results-only hosting: an organiser posts the final placings of a competition run elsewhere, published as Organiser-reported. Free on Community (owner, 2026-12-20)."
     }
   ]
 }
