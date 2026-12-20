@@ -99,6 +99,8 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   dispute_closed: 'That dispute was already decided. Refresh the list.',
   decision_invalid: 'Choose approve or reject.',
   submission_not_found: 'That results-only submission no longer exists.',
+  status_invalid:
+    'That is not a list this screen can show. Pick submitted, approved, rejected or withdrawn.',
   submission_changed:
     'That submission was changed after you opened it. Open it again and review the new version.',
   already_reviewed: 'That results-only submission was already reviewed.',
