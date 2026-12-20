@@ -12,7 +12,8 @@
 --     rebuilds every field itself (a caller cannot plant a key). Auto-publishes only when the organisation already has a
 --     submission a PLATFORM ADMIN approved (the owner reviews each organiser's first upload); otherwise it stays 'submitted'.
 --   * public.my_results_only_submissions(org): a member lists their organisation's submissions.
---   * public.admin_review_results_only(submission, 'approve'|'reject', note): platform-admin gate, audited
+--   * public.admin_review_results_only(submission, 'approve'|'reject', note, expected submitted_at): platform-admin gate, audited,
+--     refuses with submission_changed when the row was resubmitted since the admin opened it
 --     (results_only.approve / results_only.reject). Approve publishes into public_results; reject keeps it private.
 --   * trg_public_results_results_only_door on public_results: a results-only event's row is written ONLY by the doors above
 --     (they run as the table owner). An API caller (anon, authenticated) is refused, so a member cannot skip the review with
@@ -24,6 +25,12 @@
 --   * app.entitlement_keys gains results_only_hosting (flag, free on Community, UNENFORCED like every key). No call site
 --     branches on it yet.
 --
+-- Owner decisions kept as built (2026-12-20): trust is per organisation and "approved once", so an organisation with one
+-- human-approved submission can resubmit an earlier-rejected one unchanged and it publishes; a rejection is not sticky. No notes
+-- on a results-only row in the first release (set_results_note is refused by the guard).
+-- A published payload's format/source labels are written by the database for a results-only event only: a reader must key on the
+-- event's format (or the submission), never on payload.format alone, because publish_event_results accepts any payload for an
+-- ordinary event.
 -- Not in this migration (brief, "Out of phase 1"): the Seduh ID feed and claim links, an admin screen, CSV on the server.
 -- The feed reads `podium` and `standings` from a payload, never `placings`, so a results-only row queues nothing (test 120).
 --
@@ -32,11 +39,12 @@
 --   create or replace function app.check_public_results_org() ... as 20261011130000_tenancy_resolver_disclosure.sql (no door flag);
 --   drop trigger if exists trg_public_results_results_only_door on public.public_results;
 --   drop function if exists app.guard_results_only_publish();
---   drop function if exists public.admin_review_results_only(uuid, text, text);
+--   drop function if exists public.admin_review_results_only(uuid, text, text, timestamptz);
 --   drop function if exists public.my_results_only_submissions(uuid);
 --   drop function if exists public.submit_results_only(uuid, uuid, jsonb, jsonb, boolean);
 --   drop function if exists app.results_only_publish(uuid, uuid);
 --   drop function if exists app.event_is_results_only(uuid);
+--   drop function if exists app.results_only_text_ok(text);
 --   drop function if exists app.results_only_clean(text);
 --   -- published rows and the events themselves are data: remove them first if the feature is being withdrawn
 --   --   delete from public.public_results where payload ->> 'format' = 'results_only';
@@ -143,6 +151,19 @@ as $$
   select nullif(btrim(regexp_replace(p_text, '[\u061C\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]', '', 'g')), '');
 $$;
 revoke all on function app.results_only_clean(text) from public, anon, authenticated, service_role;
+
+-- The characters a placing name, team or event field may not contain, once cleaned: control characters, the C1 controls, the
+-- soft hyphen, variation selectors, Unicode tag characters, and what app.clean_results_note refuses (the Arabic letter mark,
+-- the bidi controls and the line and paragraph separators, which results_only_clean already strips).
+create or replace function app.results_only_text_ok(p_text text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_text is null or p_text !~ '[[:cntrl:]]|[\u0080-\u009f\u00ad\ufe00-\ufe0f\U000e0000-\U000e007f\U000e0100-\U000e01ef\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u206f]';
+$$;
+revoke all on function app.results_only_text_ok(text) from public, anon, authenticated, service_role;
 
 -- Whether an event is a results-only event. SECURITY DEFINER so the guard trigger (which runs as the caller) sees the answer
 -- whatever the caller's row-level security would show of `events`; it answers nothing but a boolean.
@@ -426,10 +447,10 @@ begin
   v_venue := app.results_only_clean(p_event ->> 'venue');
   v_city  := app.results_only_clean(p_event ->> 'city');
   v_comp  := app.results_only_clean(p_event ->> 'competition_name');
-  if char_length(v_name) > 120 or v_name ~ '[[:cntrl:]]'
-     or char_length(coalesce(v_venue, '')) > 120 or coalesce(v_venue, '') ~ '[[:cntrl:]]'
-     or char_length(coalesce(v_city, '')) > 80 or coalesce(v_city, '') ~ '[[:cntrl:]]'
-     or char_length(coalesce(v_comp, '')) > 160 or coalesce(v_comp, '') ~ '[[:cntrl:]]' then
+  if char_length(v_name) > 120 or not app.results_only_text_ok(v_name)
+     or char_length(coalesce(v_venue, '')) > 120 or not app.results_only_text_ok(v_venue)
+     or char_length(coalesce(v_city, '')) > 80 or not app.results_only_text_ok(v_city)
+     or char_length(coalesce(v_comp, '')) > 160 or not app.results_only_text_ok(v_comp) then
     raise exception 'submit_results_only: event_invalid' using errcode = '22023', hint = 'event_invalid';
   end if;
   v_raw := nullif(btrim(p_event ->> 'event_date'), '');
@@ -480,8 +501,8 @@ begin
     end if;
     v_team := app.results_only_clean(v_el ->> 'team');
     v_country := upper(app.results_only_clean(v_el ->> 'country'));
-    if char_length(v_pname) > 120 or v_pname ~ '[[:cntrl:]]'
-       or char_length(coalesce(v_team, '')) > 120 or coalesce(v_team, '') ~ '[[:cntrl:]]'
+    if char_length(v_pname) > 120 or not app.results_only_text_ok(v_pname)
+       or char_length(coalesce(v_team, '')) > 120 or not app.results_only_text_ok(v_team)
        or (v_country is not null and v_country !~ '^[A-Z]{2}$') then
       raise exception 'submit_results_only: placings_invalid' using errcode = '22023', hint = 'placings_invalid';
     end if;
@@ -512,7 +533,11 @@ begin
         using errcode = 'P0001', hint = 'test_event';
     end if;
     select * into v_sub from public.results_only_submissions where event_id = p_event_id for update;
-    if found and v_sub.status not in ('submitted', 'rejected') then
+    -- an approved submission can be changed only once its public row is gone (the organiser unpublished it); it then goes
+    -- through the same review gate as any new one. A withdrawn one stays closed.
+    if found and not (v_sub.status in ('submitted', 'rejected')
+                      or (v_sub.status = 'approved'
+                          and not exists (select 1 from public.public_results r where r.event_id = p_event_id))) then
       raise exception 'submit_results_only: this submission can no longer be changed'
         using errcode = 'P0001', hint = 'submission_locked';
     end if;
@@ -576,7 +601,8 @@ end;
 $$;
 
 -- ============ the owner's review (platform admin) ============
-create or replace function public.admin_review_results_only(p_submission_id uuid, p_decision text, p_note text)
+create or replace function public.admin_review_results_only(
+  p_submission_id uuid, p_decision text, p_note text, p_expected_submitted_at timestamptz)
 returns jsonb
 language plpgsql
 volatile
@@ -593,12 +619,17 @@ begin
       using errcode = '22023', hint = 'decision_invalid';
   end if;
   v_note := app.results_only_clean(p_note);
-  if v_note is not null and (char_length(v_note) > 500 or v_note ~ '[[:cntrl:]]') then
+  if v_note is not null and (char_length(v_note) > 500 or not app.results_only_text_ok(v_note)) then
     raise exception 'admin_review_results_only: note is too long' using errcode = '22023', hint = 'note_invalid';
   end if;
   select * into s from public.results_only_submissions x where x.id = p_submission_id for update;
   if not found then
     raise exception 'admin_review_results_only: no such submission' using errcode = '22023', hint = 'submission_not_found';
+  end if;
+  -- the admin decides on what they opened: a submission resubmitted since (a new submitted_at) is a different submission
+  if p_expected_submitted_at is null or s.submitted_at is distinct from p_expected_submitted_at then
+    raise exception 'admin_review_results_only: the submission changed since it was opened'
+      using errcode = 'P0001', hint = 'submission_changed';
   end if;
   if s.status <> 'submitted' then
     raise exception 'admin_review_results_only: already reviewed' using errcode = 'P0001', hint = 'already_reviewed';
@@ -625,8 +656,8 @@ $$;
 -- ============ grants ============
 revoke all on function public.submit_results_only(uuid, uuid, jsonb, jsonb, boolean) from public, anon, authenticated, service_role;
 revoke all on function public.my_results_only_submissions(uuid) from public, anon, authenticated, service_role;
-revoke all on function public.admin_review_results_only(uuid, text, text) from public, anon, authenticated, service_role;
+revoke all on function public.admin_review_results_only(uuid, text, text, timestamptz) from public, anon, authenticated, service_role;
 grant execute on function public.submit_results_only(uuid, uuid, jsonb, jsonb, boolean) to authenticated;
 grant execute on function public.my_results_only_submissions(uuid) to authenticated;
 -- the admin function is executable by authenticated like every admin_*; its own gate (app.require_platform_admin) is the barrier
-grant execute on function public.admin_review_results_only(uuid, text, text) to authenticated;
+grant execute on function public.admin_review_results_only(uuid, text, text, timestamptz) to authenticated;

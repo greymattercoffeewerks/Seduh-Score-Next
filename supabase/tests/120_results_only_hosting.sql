@@ -13,7 +13,7 @@
 --   * the published payload has exactly the keys of the brief (plus the two the stamp trigger adds) and queues nothing for Seduh ID;
 --   * the plan key results_only_hosting exists, is free and unenforced.
 begin;
-select plan(101);
+select plan(117);
 
 create schema t120;
 grant usage on schema t120 to anon, authenticated, service_role;
@@ -70,6 +70,9 @@ begin
   return res;
 end $$;
 -- one value of a statement as text (the first column of the first row), run as `kind`
+create function t120.at(id uuid) returns timestamptz language sql stable security definer as $$
+  select submitted_at from public.results_only_submissions where results_only_submissions.id = $1 $$;
+grant execute on function t120.at(uuid) to anon, authenticated, service_role;
 create function t120.val(kind text, stmt text) returns text language plpgsql as $$
 declare r text;
 begin
@@ -139,7 +142,7 @@ select is((select count(*)::int from pg_trigger t where t.tgrelid = 'public.resu
 select is(t120.run_as('anon', $$select public.submit_results_only(null, null, '{}'::jsonb, '[]'::jsonb, true)$$), '42501|',
   'anon cannot execute submit_results_only');
 select is(t120.run_as('anon', $$select * from public.my_results_only_submissions(null)$$), '42501|', 'nor my_results_only_submissions');
-select is(t120.run_as('a', $$select public.admin_review_results_only(gen_random_uuid(), 'approve', null)$$), '42501|admin_required',
+select is(t120.run_as('a', $$select public.admin_review_results_only(gen_random_uuid(), 'approve', null, now())$$), '42501|admin_required',
   'an organiser is refused by the admin gate (admin_required), not by a missing grant');
 select is(t120.run_as('c', format($$select public.submit_results_only(%L, null, '{"name":"x"}'::jsonb, '[{"place":1,"name":"y"}]'::jsonb, true)$$, t120.u(10))),
   '42501|', 'a signed-in stranger is refused: one refusal for "not a member"');
@@ -248,17 +251,17 @@ select is(t120.run_as('b', format($$select public.submit_results_only(%L, %L, '{
   '42501|', 'a member of B cannot resubmit A''s event even naming their own organisation');
 
 -- ============ the owner's review: the gate ============
-select is(t120.run_as('nonadmin', format($$select public.admin_review_results_only(%L, 'approve', null)$$, (select sub_a from t120_ids))),
+select is(t120.run_as('nonadmin', format($$select public.admin_review_results_only(%1$L, 'approve', null, t120.at(%1$L))$$, (select sub_a from t120_ids))),
   '42501|admin_required', 'a signed-in person who is not a platform admin is refused');
-select is(t120.run_as('admin_aal1', format($$select public.admin_review_results_only(%L, 'approve', null)$$, (select sub_a from t120_ids))),
+select is(t120.run_as('admin_aal1', format($$select public.admin_review_results_only(%1$L, 'approve', null, t120.at(%1$L))$$, (select sub_a from t120_ids))),
   '42501|admin_mfa_required', 'an admin without the second factor is refused');
-select is(t120.run_as('admin_stale', format($$select public.admin_review_results_only(%L, 'approve', null)$$, (select sub_a from t120_ids))),
+select is(t120.run_as('admin_stale', format($$select public.admin_review_results_only(%1$L, 'approve', null, t120.at(%1$L))$$, (select sub_a from t120_ids))),
   '42501|admin_mfa_required', 'an admin whose second factor is older than an hour is refused');
-select is(t120.run_as('anon', format($$select public.admin_review_results_only(%L, 'approve', null)$$, (select sub_a from t120_ids))),
+select is(t120.run_as('anon', format($$select public.admin_review_results_only(%1$L, 'approve', null, t120.at(%1$L))$$, (select sub_a from t120_ids))),
   '42501|', 'anon cannot execute it');
-select is(t120.run_as('admin', format($$select public.admin_review_results_only(%L, 'maybe', null)$$, (select sub_a from t120_ids))),
+select is(t120.run_as('admin', format($$select public.admin_review_results_only(%1$L, 'maybe', null, t120.at(%1$L))$$, (select sub_a from t120_ids))),
   '22023|decision_invalid', 'a decision other than approve or reject');
-select is(t120.run_as('admin', $$select public.admin_review_results_only(gen_random_uuid(), 'approve', null)$$),
+select is(t120.run_as('admin', $$select public.admin_review_results_only(gen_random_uuid(), 'approve', null, now())$$),
   '22023|submission_not_found', 'a submission that does not exist');
 select is((select status from public.results_only_submissions where id = (select sub_a from t120_ids)), 'submitted',
   'none of those refusals changed the submission');
@@ -268,7 +271,7 @@ select is((select status from public.results_only_submissions where id = (select
 select lives_ok(format($$update public.events set name = 'Tampered after submit', venue = 'Elsewhere' where id = %L$$, (select ev_a from t120_ids)),
   'fixture: the event row is edited after the submission');
 create temp table t120_feed on commit drop as select count(*)::int as n from app.seduh_feed_queue;
-select is(t120.val('admin', format($$select (public.admin_review_results_only(%L, 'approve', 'Checked with the organiser'))->>'status'$$, (select sub_a from t120_ids))),
+select is(t120.val('admin', format($$select (public.admin_review_results_only(%1$L, 'approve', 'Checked with the organiser', t120.at(%1$L)))->>'status'$$, (select sub_a from t120_ids))),
   'approved', 'a platform admin approves the first submission');
 select is((select status || '|' || (reviewed_by = t120.u(4))::text || '|' || auto_approved::text || '|' || review_note
              from public.results_only_submissions where id = (select sub_a from t120_ids)),
@@ -302,7 +305,7 @@ select is((select count(*)::int from app.admin_audit_log
   'the approval is in the audit log (action, organisation, admin, submission, note)');
 select is((select count(*)::int from app.seduh_feed_queue), (select n from t120_feed),
   'a results-only row queues nothing for the Seduh ID feed (it reads podium and standings, never placings)');
-select is(t120.run_as('admin', format($$select public.admin_review_results_only(%L, 'reject', 'changed my mind')$$, (select sub_a from t120_ids))),
+select is(t120.run_as('admin', format($$select public.admin_review_results_only(%1$L, 'reject', 'changed my mind', t120.at(%1$L))$$, (select sub_a from t120_ids))),
   'P0001|already_reviewed', 'a decided submission is final: it cannot be reviewed again');
 
 -- ============ the guard after publishing ============
@@ -335,7 +338,7 @@ create temp table t120_b on commit drop as
   select t120.submit('b', t120.u(11), null, '{"name":"Beta Final","venue":"Beta Hall"}', '[{"place":1,"name":"Fay"}]')::jsonb as r;
 select is((select r ->> 'status' || '|' || (r ->> 'published') from t120_b), 'submitted|false',
   'organisation B, with no approved submission, waits even though A is trusted');
-select is(t120.val('admin', format($$select (public.admin_review_results_only(%L, 'reject', 'Please add the date'))->>'status'$$,
+select is(t120.val('admin', format($$select (public.admin_review_results_only(%1$L, 'reject', 'Please add the date', t120.at(%1$L)))->>'status'$$,
     (select id from public.results_only_submissions where event_id = (select (r ->> 'event_id')::uuid from t120_b)))),
   'rejected', 'the admin rejects B''s submission with a note');
 select is((select count(*)::int from public.public_results where event_id = (select (r ->> 'event_id')::uuid from t120_b)), 0,
@@ -389,6 +392,47 @@ select is((select count(*)::int from public.public_results where event_id = (sel
   '...and publishes no stub around the review');
 select is((select last_error from app.archive_events where event_id = (select (r ->> 'event_id')::uuid from t120_b)), 'results_only',
   '...recording why');
+
+-- ============ review of what was opened: a changed submission is refused ============
+select is(t120.run_as('admin', format($$select public.admin_review_results_only(%L, 'approve', null, now() - interval '1 day')$$,
+    (select id from public.results_only_submissions where event_id = (select (r ->> 'event_id')::uuid from t120_b)))),
+  'P0001|submission_changed', 'an admin who opened an older version of the submission is refused (submission_changed)');
+select is(t120.run_as('admin', format($$select public.admin_review_results_only(%L, 'approve', null, null)$$,
+    (select id from public.results_only_submissions where event_id = (select (r ->> 'event_id')::uuid from t120_b)))),
+  'P0001|submission_changed', '...and one who names no version at all');
+select is((select status from public.results_only_submissions where event_id = (select (r ->> 'event_id')::uuid from t120_b)), 'submitted',
+  '...and nothing was decided');
+
+-- ============ the stricter character set ============
+select is(t120.run_as('a', format($$select public.submit_results_only(%L, null, '{"name":"Final"}'::jsonb, jsonb_build_array(jsonb_build_object('place', 1, 'name', 'A' || chr(173) || 'B')), true)$$, t120.u(10))),
+  '22023|placings_invalid', 'a soft hyphen in a competitor name is refused');
+select is(t120.run_as('a', format($$select public.submit_results_only(%L, null, '{"name":"Final"}'::jsonb, jsonb_build_array(jsonb_build_object('place', 1, 'name', 'A' || chr(65039) || 'B')), true)$$, t120.u(10))),
+  '22023|placings_invalid', 'a variation selector is refused');
+select is(t120.run_as('a', format($$select public.submit_results_only(%L, null, '{"name":"Final"}'::jsonb, jsonb_build_array(jsonb_build_object('place', 1, 'name', 'A' || chr(917569) || 'B')), true)$$, t120.u(10))),
+  '22023|placings_invalid', 'a Unicode tag character is refused');
+select is(t120.run_as('a', format($$select public.submit_results_only(%L, null, '{"name":"Final"}'::jsonb, jsonb_build_array(jsonb_build_object('place', 1, 'name', 'A', 'team', 'T' || chr(133))), true)$$, t120.u(10))),
+  '22023|placings_invalid', 'a C1 control in a team is refused');
+select is(t120.run_as('a', format($$select public.submit_results_only(%L, null, jsonb_build_object('name', 'Fi' || chr(173) || 'nal'), '[{"place":1,"name":"A"}]'::jsonb, true)$$, t120.u(10))),
+  '22023|event_invalid', 'a soft hyphen in the event name is refused');
+select is(t120.run_as('a', format($$select public.submit_results_only(%L, null, jsonb_build_object('name', 'Final', 'venue', 'V' || chr(917569)), '[{"place":1,"name":"A"}]'::jsonb, true)$$, t120.u(10))),
+  '22023|event_invalid', 'a tag character in the venue is refused');
+
+-- ============ resubmitting an approved result once the organiser has unpublished it ============
+select is(t120.run_as('a', format($$select public.submit_results_only(%L, %L, '{"name":"Brunei Leg Final (corrected)"}'::jsonb, '[{"place":1,"name":"Ana"}]'::jsonb, true)$$, t120.u(10), (select ev_a from t120_ids))),
+  'ok', 'an approved submission whose public row is gone can be resubmitted');
+select is((select status || '|' || (reviewed_at is null)::text || '|' || (reviewed_by is null)::text from public.results_only_submissions where id = (select sub_a from t120_ids)),
+  'submitted|true|true', '...and goes back to submitted, with the old review cleared (the review gate applies again)');
+select is((select count(*)::int from public.public_results where event_id = (select ev_a from t120_ids)), 0, '...and is not published until reviewed');
+select is(t120.val('admin', format($$select (public.admin_review_results_only(%1$L, 'approve', 'Re-checked', t120.at(%1$L)))->>'status'$$, (select sub_a from t120_ids))),
+  'approved', 'the admin approves the new version');
+select is((select payload ->> 'event_name' from public.public_results where event_id = (select ev_a from t120_ids)), 'Brunei Leg Final (corrected)',
+  '...and the corrected version is published');
+select is(t120.run_as('a', format($$select public.submit_results_only(%L, %L, '{"name":"Again"}'::jsonb, '[{"place":1,"name":"y"}]'::jsonb, true)$$, t120.u(10), (select ev_a from t120_ids))),
+  'P0001|submission_locked', 'while it is published it is locked again');
+
+-- ============ no notes on results-only rows in the first release ============
+select is(t120.run_as('a', format($$select public.set_results_note(%L, %L, 'A note')$$, t120.u(10), (select ev_a from t120_ids))),
+  '42501|results_only_door_required', 'set_results_note is refused on a published results-only row');
 
 select * from finish();
 rollback;
