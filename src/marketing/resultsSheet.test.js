@@ -852,3 +852,26 @@ describe('BTC sheet', () => {
     ).toBeNull();
   });
 });
+
+it('prints organiser-reported places as submitted without live scoring or identity links', () => {
+  const sheet = buildResultsSheet({
+    source: 'organiser_reported',
+    format: 'results_only',
+    event_name: 'Local Cup',
+    competition_name: 'Brew',
+    org_name: 'Coffee club',
+    placings: [
+      { place: 2, name: 'Jo', team: 'Cafe', country: 'BN' },
+      { place: 2, name: 'Kai' },
+    ],
+  });
+  expect(sheet.querySelector('h1').textContent).toBe('Local Cup');
+  expect(sheet.textContent).toContain('Organiser-reported');
+  expect(sheet.textContent).toContain('Coffee club');
+  expect([...sheet.querySelectorAll('tbody tr')].map((row) => row.textContent)).toEqual([
+    '2JoCafeBN',
+    '2Kai——',
+  ]);
+  expect(sheet.querySelector('[data-profile-name]')).toBeNull();
+  expect(sheet.textContent).not.toContain('Score is');
+});

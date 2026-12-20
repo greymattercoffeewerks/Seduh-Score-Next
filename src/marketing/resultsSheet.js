@@ -82,6 +82,12 @@ function cleanPodiumEntry(entry) {
 // Which table the sheet prints: the full standings when the organiser published them (the payload
 // carries `standings` only in that case), otherwise the podium.
 export function sheetContentFor(event) {
+  if (event.source === 'organiser_reported') {
+    const rows = Array.isArray(event.placings)
+      ? event.placings.filter((row) => Number.isInteger(row?.place) && typeof row.name === 'string')
+      : [];
+    return { kind: 'reported', rows };
+  }
   if (Array.isArray(event.standings) && event.standings.length > 0) {
     return { kind: 'standings', rows: event.standings.map(cleanStandingsEntry).filter(Boolean) };
   }
@@ -116,12 +122,13 @@ function buildTable({ kind, rows }, title, { scored = true, btc = false } = {}) 
   const standings = kind === 'standings';
   // A knockout format (Throwdown) publishes no score or time, so it prints no such columns; every other format keeps
   // them (a row without a value shows a dash, as it always has).
-  const hasScore = scored;
+  const reported = kind === 'reported';
+  const hasScore = scored && !reported;
   const hasTime = standings && scored;
   const columns = [
     'Place',
     'Competitor',
-    'Café',
+    ...(reported ? ['Team', 'Country'] : ['Café']),
     ...(hasScore ? ['Score'] : []),
     ...(hasTime ? ['Time'] : []),
     ...(standings ? ['Reached'] : []),
@@ -129,7 +136,7 @@ function buildTable({ kind, rows }, title, { scored = true, btc = false } = {}) 
   return el('table', { className: 'results-sheet-table' }, [
     el('caption', {
       className: 'sr-only',
-      text: `${standings ? 'Full standings' : 'Podium'} — ${title}`,
+      text: `${reported ? 'Final placings' : standings ? 'Full standings' : 'Podium'} — ${title}`,
     }),
     el('thead', {}, [
       el(
@@ -147,9 +154,11 @@ function buildTable({ kind, rows }, title, { scored = true, btc = false } = {}) 
           el('td', {
             className: 'results-sheet-name',
             text: row.name,
-            attrs: { 'data-profile-name': row.name, 'data-profile-cafe': row.cafe ?? '' },
+            attrs: reported
+              ? {}
+              : { 'data-profile-name': row.name, 'data-profile-cafe': row.cafe ?? '' },
           }),
-          textCell(row.cafe),
+          ...(reported ? [textCell(row.team), textCell(row.country)] : [textCell(row.cafe)]),
           ...(hasScore ? [scoreOrDash(row)] : []),
           ...(hasTime ? [timeOrDash(row)] : []),
           ...(standings ? [textCell(row.round)] : []),
@@ -307,11 +316,13 @@ export function buildResultsSheet(
   { countryPagesPublic = COUNTRY_PAGES_PUBLIC, client } = {},
 ) {
   const content = sheetContentFor(event);
-  const title = cleanText(event.eventName) || 'Results';
+  const reported = content.kind === 'reported';
+  const title = cleanText(reported ? event.event_name : event.eventName) || 'Results';
   const organiser = publishedOrgName(event);
   const branding = sheetBrandingFor(event, client);
   const meta = [
-    formatEventDate(event.eventDate),
+    reported ? cleanText(event.competition_name) : null,
+    formatEventDate(reported ? event.event_date : event.eventDate),
     cleanText(event.venue) || null,
     cleanText(event.city) || null,
     organiser ? `Organised by ${organiser}` : null,
@@ -362,7 +373,9 @@ export function buildResultsSheet(
       organiserLogo(branding),
       el('p', {
         className: 'results-sheet-kicker',
-        text: `Seduh Score · ${formatLabel(event.format)} results`,
+        text: reported
+          ? 'Seduh Score · Organiser-reported'
+          : `Seduh Score · ${formatLabel(event.format)} results`,
       }),
       el('h1', { className: 'results-sheet-title', text: title, attrs: { tabindex: '-1' } }),
       meta.length > 0 ? el('p', { className: 'results-sheet-meta', text: meta.join(' · ') }) : null,
@@ -376,7 +389,11 @@ export function buildResultsSheet(
                 tabindex: '0',
                 role: 'region',
                 'aria-label': `${title} — ${
-                  content.kind === 'standings' ? 'full standings' : 'podium'
+                  reported
+                    ? 'final placings'
+                    : content.kind === 'standings'
+                      ? 'full standings'
+                      : 'podium'
                 }, scrollable table`,
               },
             },
@@ -412,7 +429,7 @@ export function buildResultsSheet(
               'listed — they withdrew or did not take part.',
           })
         : null,
-      content.rows.length === 0
+      reported || content.rows.length === 0
         ? null
         : el('p', {
             className: 'results-sheet-note',
@@ -574,7 +591,10 @@ export async function mountResultsSheet(
 
     const event = { ...row.payload, publishedAt: row.published_at, eventId: row.event_id };
     const sheet = buildResultsSheet(event, { client });
-    document.title = `${cleanText(event.eventName) || 'Results'} — Results`;
+    const name = cleanText(
+      event.source === 'organiser_reported' ? event.event_name : event.eventName,
+    );
+    document.title = `${name || 'Results'} — Results`;
 
     const printButton = el('button', {
       className: 'results-sheet-button action action-primary',
@@ -605,11 +625,11 @@ export async function mountResultsSheet(
         ],
         focus: sheet.querySelector('h1'),
       },
-      `Results sheet for ${cleanText(event.eventName) || 'this event'} is ready.`,
+      `Results sheet for ${name || 'this event'} is ready.`,
     );
     currentSheet = sheet;
     // Claimed competitors' names become links only while discovery is open (database switch); never awaited.
-    void linkClaimedNames(sheet, event.eventId, client);
+    if (event.source !== 'organiser_reported') void linkClaimedNames(sheet, event.eventId, client);
     syncScrollHint(sheet);
     // Web fonts change the table's width once they load.
     document.fonts?.ready?.then(() => currentSheet === sheet && syncScrollHint(sheet));
