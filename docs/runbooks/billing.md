@@ -20,6 +20,27 @@ Online checkout is for a disposable local test environment only. Ordinary builds
 - Check the USD estimate on Billing and checkout against pricing. All share /api/fx from #700. A feed failure hides the estimate. Orders, receipts and email use BND only.
 - Review disputed amounts first in admin Billing. Check provider records independently. Do not grant from a redirect. Same-day cancellation uses Brunei calendar dates. If refused, refund through the provider portal and record the amount, date and reference once. Recording moves no money. A partial refund leaves the grant in place. Full repayment revokes it. Record a reason for exceptions to the seven-day or event eligibility checks. If the provider result is unknown, stop. Check the provider before resolving a pending void. Never retry a money movement blindly.
 
+## Pocket Pay sandbox (Phase 3b)
+
+The adapter is `supabase/functions/_shared/payment/pocketpay.js`, written from "Pocket Pay API" 1.0.6. Never paste the API Key or Salt in chat, a PR or a file. The owner sets them as Supabase Edge Function secrets (Dashboard, Edge Functions, Secrets, or `supabase secrets set`):
+
+| Secret                 | Value                                                               |
+| ---------------------- | ------------------------------------------------------------------- |
+| `PAYMENT_PROVIDER`     | `pocketpay`                                                         |
+| `PAYMENT_ENV`          | `test` (host `pocket-pay-test.threeg.asia`); `live` only at go-live |
+| `POCKETPAY_API_KEY`    | the merchant's API key                                              |
+| `POCKETPAY_SALT`       | the merchant's salt                                                 |
+| `BILLING_CALLBACK_URL` | the public URL of the `billing-callback` function (https in live)   |
+| `BILLING_SCREEN_URL`   | exact app origin followed by `/app/#/billing`                       |
+
+Steps: set the secrets, deploy the four billing functions (callback with no JWT check, as in config.toml), keep `test_orgs` limited to one disposable organisation, then run the sandbox pass with the test card `4444 5555 6666 7777`, CVV `555`, expiry `01/35` (any other CVV simulates a failure): success, failure, closed tab, double callback, same-day void, and a forged callback (wrong `successIndicator`) that must grant nothing. A missing secret or wrong `PAYMENT_ENV` makes every billing function answer 503.
+
+How it behaves: order id comes from `/payments/getNewOrderId` (digits, kept exact) and is the stored provider reference and the callback `OrderId`. The browser lands on Billing after paying. The grant happens only when the unsigned callback or the 15-minute reconcile job sees `/payments/status` say Paid with the same amount, in BND. Pocket reports only Paid or Not Paid, so an unpaid order stays pending and expires after 24 hours. Same-day cancel calls `/payments/voidV3` and a refused cancel (HTTP 411) shows the "refund in the Pocket portal" message. Later refunds are done by hand in the Pocket Merchant Portal and only recorded in the console. Pocket sends no email to customers, so the receipt comes from our own queue.
+
+Open questions for the sandbox pass: whether Pocket fires the server callback on every success (if not, the grant waits for reconcile), and whether any status call can return a currency other than BND (the adapter assumes BND).
+
+Backlog before live (docs/backlog): late-payment alert, stuck-void reaper, a disputed order releasing its founding code, and a migration so Pocket orders are labelled `pocketpay` (today `billing_orders.provider` defaults to `fake` and `billing_pending` filters on it; needs the owner's OK to apply to the cloud).
+
 ## Go-live blockers
 
-Pocket Pay must confirm BND on the merchant account. The seller registration number must be set and the owner must confirm tax treatment. Phase 3b requires official provider documentation and credentials held only in Edge secrets. The owner and reviewer must complete the sandbox pass covering success, failure, closed tab, duplicate callbacks and same-day void. Prove a forged indicator grants nothing. Only the owner enables live credentials after all reviews and checks.
+Pocket Pay must confirm BND on the merchant account. The seller registration number must be set and the owner must confirm tax treatment. Credentials are held only in Edge secrets (see Pocket Pay sandbox above). The owner and reviewer must complete the sandbox pass covering success, failure, closed tab, duplicate callbacks and same-day void. Prove a forged indicator grants nothing. Only the owner enables live credentials after all reviews and checks.
