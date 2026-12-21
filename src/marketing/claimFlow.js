@@ -73,7 +73,13 @@ export const TERMINAL_HINTS = new Set([
 ]);
 
 // Hints that mean "go back and use a different email address".
-export const EMAIL_HINTS = new Set(['account_exists', 'admin_cannot_claim', 'signed_out']);
+export const EMAIL_HINTS = new Set([
+  'account_exists',
+  'admin_cannot_claim',
+  'organiser_cannot_claim',
+  'email_mismatch',
+  'signed_out',
+]);
 
 const TEXT = {
   // the link itself
@@ -104,6 +110,10 @@ const TEXT = {
     'The email address you signed in with already has a Seduh ID. Go back and use a different email address.',
   admin_cannot_claim:
     'That email address is an administrator sign-in for Seduh Score, so it cannot claim a Seduh ID. Go back and use a different email address.',
+  organiser_cannot_claim:
+    'This link was made by an organisation you belong to, so it cannot be claimed with that sign-in. The person it is for must open it with their own email address.',
+  email_mismatch:
+    'That email address is not the one the organiser has for this person. Go back and use the email address the organiser has on file, or ask them to correct it and send a new link.',
   signed_out: 'Your sign-in ended. Enter your email address and confirm the code again.',
   // no answer
   offline: 'We could not reach Seduh Score. Check your connection and try again.',

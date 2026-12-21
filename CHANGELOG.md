@@ -7,6 +7,50 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.13.2 (Menglait), patch · 2026-12-21
+
+Carries PRs 726 to 734 from `dev`. Nothing here is a new capability anyone can use yet, so a patch:
+
+- **Billing, Pocket Pay (PRs 732, 734):** the Pocket Pay adapter, the hidden sandbox page at `#/billing-test` (linked from nowhere; checkout is still refused by the database unless the organisation is in `billing_config.test_orgs`), and branded receipt, failed-payment and Annual-reminder emails on the shared email frame. No plan or price is switched on. Runbook: `docs/runbooks/billing.md`.
+- **Seduh ID claim-link fix (PR 733):** a claim link can no longer be taken over by the organisation that issued it; migration `seduh_claim_claimant_binding`.
+- **Results-only hosting (PRs 726 to 731):** the database part, the entry validation and the printed sheet, with the admin review list door. Not routed to organisers yet.
+
+Migrations in this release, all already in the cloud project (checked against the cloud list 2026-12-21): `results_only_hosting`, `admin_list_results_only`, `seduh_claim_claimant_binding`. Edge Functions `billing-checkout`, `billing-callback`, `billing-refund` and `billing-reconcile` are deployed from `dev`; `billing-reconcile` needs a redeploy for the new email layout. Reviews: security-reviewer on PRs 732 and 734, no blocking findings.
+
+---
+
+## Results-only hosting, phase 1 · unreleased · 2026-12-20
+
+Status: unreleased. No version bump; the owner decides the release. Not final: the clean-DB e2e run (§11) is outstanding, see Open below. Phase 2 (screens and the admin review panel) is in flight on `claude/results-only-phase2`.
+
+Why: an organiser who ran a competition elsewhere wants the final placings on the public archive, with no roster, scoring or live surface. The placings are the organiser's word, so they are labelled **Organiser-reported** and never mixed with scored-live ("Verified") results. Brief: `docs/specs/RESULTS-ONLY-HOSTING-BRIEF.md` (owner-approved 2026-12-20).
+
+What shipped, all merged into `dev` except the last item:
+
+- **PR 726, docs:** the brief and the Codex prompt.
+- **PR 727 (Codex):** `src/formats/results-only/` (placings validation with ties and gaps kept, CSV parsing, payload, fixed wording, entry screen with 360px day and night previews). An Organiser-reported label on the archive row (`src/marketing/resultsScreen.js`). Not yet routed or connected to the database.
+- **PR 728, database:** `supabase/migrations/20261230100000_results_only_hosting.sql` (with a rollback block). Table `results_only_submissions`: members read their own organisation's rows, nobody writes it directly, and it keeps the event details as submitted. Doors: `submit_results_only`, `my_results_only_submissions`, `admin_review_results_only` (platform-admin gate, audited; takes the `submitted_at` the admin opened and refuses `submission_changed` if the row changed since). Guard trigger on `public_results`: a results-only event publishes only through the doors. The archive tick skips results-only events. Plan key `results_only_hosting` (free, unenforced). Names are always published; the organiser ticks a consent sentence, stored with who and when. Trust is per organisation: the first upload goes to the owner, and an organisation with one human-approved submission auto-publishes later ones. A rejection is not sticky. No notes on a results-only row in phase 1. Small edits outside `supabase/`, forced by existing contract tests: `src/admin/planFormat.js`, `src/admin/adminErrors*.js`.
+- **This branch, unmerged:** the printed results sheet (`src/marketing/resultsSheet.js`) prints an Organiser-reported sheet: a placings table (place, competitor, team, country), the kicker "Seduh Score · Organiser-reported results", and a note that placings were not scored on Seduh Score. Tests in `resultsSheet.test.js`. Phase 2 Codex prompt: `docs/specs/RESULTS-ONLY-HOSTING-CODEX-PROMPT-P2.md`.
+- **Docs (this entry):** `STATUS.md`, the root `CLAUDE.md` map and format link, `CONVENTIONS.md` ("Results-only hosting"), `docs/backlog/results-only.md`.
+
+Cloud: the migration was applied 2026-12-20 (owner report) as version `20261220040012`. The file name carries `20261230100000`. Do not rename the file (a pushed migration is never edited); confirm the cloud list shows the version above.
+
+Files touched (this entry, on `claude/results-only-phase2`): `src/marketing/resultsSheet.js`, `src/marketing/resultsSheet.test.js`, `docs/specs/RESULTS-ONLY-HOSTING-CODEX-PROMPT-P2.md`, `CHANGELOG.md`, `STATUS.md`, `CLAUDE.md`, `CONVENTIONS.md`, `docs/backlog/results-only.md`, `docs/backlog/README.md`. From PR 726 to 728: `docs/specs/RESULTS-ONLY-HOSTING-*.md`, `src/formats/results-only/*`, `src/marketing/resultsScreen.js`, `supabase/migrations/20261230100000_results_only_hosting.sql`, `supabase/tests/120_results_only_hosting.sql` plus matrix entries in `037`, `040`, `041`, `050`, `052`, `056`, `069`, `src/admin/planFormat.js`, `src/admin/adminErrors*.js` (and `adminErrors.test.js`).
+
+Decisions (the reasoning is in the migration header): trust is per organisation and "approved once", so a rejected submission can be resubmitted unchanged once the organisation has one human approval; an organiser may resubmit once their approved result has been unpublished. The `payload.format` and `payload.source` labels are written by the database only for a results-only event. `publish_event_results` accepts any payload for an ordinary event, so readers must key on the event's format, never on `payload.format` (CONVENTIONS).
+
+**Reviews** — `schema-guardian`: nothing blocking. `security-reviewer`, round 1: two real bugs, both fixed. The archive tick would stub an unreviewed results-only event after 24 hours; a placing with no `place` key was accepted. A fresh-context re-check (independent of the authors, gate findings): no blocking items; three nits, all fixed (approve could publish resubmitted content; a weaker text cleaner; an approved result unpublished by the organiser could not be resubmitted). The fix diff was checked again: clean. No reviewer has run on this branch's `resultsSheet.js` change; the owed reviews are `code-reviewer`, `test-auditor` and a 360px `ui-accessibility-reviewer` pass on the printed sheet. Local check on 2026-12-20: `vitest` on `resultsSheet.test.js` and `src/formats/results-only/`, 6 files, 101 tests, all pass.
+
+Open:
+
+- **Clean-DB e2e (DoD §11, not yet run):** the local run under the DB lock had one failure, `admin-console-seduh-id.spec.js:90` (merge-candidate order). The shared local DB held 17 leftover candidates; the same test fails on plain `dev` in that database. An earlier run on a clean DB passed all 246. A clean-DB run before any later merge settles it.
+- **Phase 2:** the organiser entry route and results-only event home; the admin review screen (needs a new `admin_list_results_only` door, not built); a line in the words file for the hint code `event_invalid` (bad date or over-long event field), which falls back to a generic message until then.
+- **Phase 3:** Seduh ID claim links and badge.
+- **D-A4 amendment:** the owner approved the owner's review of a first upload showing names and placings. Record it in `src/admin/CLAUDE.md` when the admin panel lands.
+- **Brief:** `docs/specs/RESULTS-ONLY-HOSTING-BRIEF.md` line 31 still shows the old 3-argument `submit_results_only` signature.
+
+---
+
 ## Behind the Seduh brought up to 5.13.0, README current · no version change · 2026-12-19
 
 Status: released as 5.13.1 (patch, because an `.html` file changed).

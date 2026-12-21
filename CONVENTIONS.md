@@ -528,6 +528,23 @@ owner-approved rollout step (T-ARC.7). Operating it: `select state, count(*) fro
 after the cause is fixed. Every state but `pending` is terminal and never revisited, which is what makes a Community organiser's unpublish
 stick. Tests call the tick directly (`066`); the skip-locked behaviour between two sessions is `supabase/tests/manual/archive-tick-concurrency.sh`.
 
+### Results-only hosting: the event, the door and the review (phase 1, 20261230100000, unreleased)
+
+- **The event is the key.** A results-only event is `events.format = 'results_only'`. Readers, the archive tick and the feed must
+  decide by the event's format. Never by `payload.format` or `payload.source` alone: `publish_event_results` accepts any payload for
+  an ordinary event, so those labels are self-declared there. Only the database writes the labels, and only for this format.
+- **One door to publish.** `trg_public_results_results_only_door` (guard `app.guard_results_only_publish`) on `public_results` refuses
+  every API write for a results-only event. The only writers are the doors: `submit_results_only`, which stores the submission and
+  auto-publishes only for an organisation with an earlier human-approved submission; and `admin_review_results_only`, which runs the
+  platform-admin gate and writes an audit row (`results_only.approve` or `results_only.reject`). Unpublish (a delete) stays allowed.
+- **Exact review version.** `admin_review_results_only(submission, decision, note, expected submitted_at)` refuses with
+  `submission_changed` when the row was resubmitted after the admin opened it. The admin screen must send back the `submitted_at`
+  string the database returned, with its microseconds. A JS `Date` drops them and would always fail the check.
+- **Text.** Placing names, teams, event fields and notes go through the stricter set (C1 controls, soft hyphen, variation selectors,
+  Unicode tag characters) before storage. Placings keep ties and gaps; a placing without a `place` is refused.
+- **Plan key.** `results_only_hosting` is free and unenforced, like every key. No call site branches on it yet.
+- **Tests:** pgTAP `120`, plus the matrices (`037`, `040`, `041`, `050`, `052`, `056`, `069`).
+
 ### Entitlement hooks (database checkpoints; T-GATE.B3, 054)
 
 Gating is enforced in the database, never only in the client. The rules a new hook or cap must follow (the
@@ -934,7 +951,7 @@ Closing hides the page at once (the profile door answers the empty shape), retir
 
 **Audit:** `app.seduh_claim_audit` (its own table, not the admin audit log: that one is admin-gated, the console reads it, and `047` pins its writers). Written by issue, revoke and claim in the same transaction; append-only by `ENABLE ALWAYS` triggers (the table owner could still drop them: the admin log's honest limit); ids and short codes only, never a token, an email or a phone (`app.admin_audit_detail_ok` refuses those key names); refusals write nothing. Read it as the owner: `select * from app.seduh_claim_audit order by id desc limit 50;`.
 
-**Security notes.** The link is a bearer secret: whoever holds it and reads a mailbox can claim, once, within 72 hours (an organiser sends it privately; a person who sees a name that is not theirs stops). The cloud OTP has Auth's own per-address frequency limit and verification rate limit, and each link allows six emailed codes. Links are identity-wide: if one identity is linked to people in two organisations, either organisation's issue or revoke replaces or cancels the other's open link (nothing is disclosed). Two parallel claims of one link make exactly one account (issue, revoke and claim all lock the identity row first: one lock order). `claim_seduh_id` never trusts a user id from the client: it uses `auth.uid()`.
+**Security notes.** Since F-01 (migration `20270101100000`) the claimant must be the person: `claim_seduh_id` refuses the issuer and any member of an organisation holding the person (`organiser_cannot_claim`), and, when a roster person has an email, requires the claimant's confirmed login email to match it (`email_mismatch`). Not closed: an organiser with a second mailbox for a person whose roster row has no email, or an email the organiser edits; the claim is audited and the owner's undo runbook reverses it. An organiser who is that person claims through the owner (owner SQL). Test `122`. Before F-01: whoever holds it and reads a mailbox can claim, once, within 72 hours (an organiser sends it privately; a person who sees a name that is not theirs stops). The cloud OTP has Auth's own per-address frequency limit and verification rate limit, and each link allows six emailed codes. Links are identity-wide: if one identity is linked to people in two organisations, either organisation's issue or revoke replaces or cancels the other's open link (nothing is disclosed). Two parallel claims of one link make exactly one account (issue, revoke and claim all lock the identity row first: one lock order). `claim_seduh_id` never trusts a user id from the client: it uses `auth.uid()`.
 
 ### Seduh ID handle watch list: who may not claim which handle (owner decision 2026-11-16, 20261121100000)
 

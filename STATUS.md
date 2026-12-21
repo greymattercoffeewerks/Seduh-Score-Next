@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-12-19, app version 5.13.1, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-21, app version 5.13.2, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
@@ -17,8 +17,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Throwdown redemption** (4.33.0), **story share** (4.32.0, phone check owed), **phone results**, **left menu** and **demo people** (4.31.x) are live.
 - **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. pgTAP 096 now plays solo cases (PC run owed).
 - **Demo data**: Cup Taster, Throwdown (4.38.0) and BTC v2 with 20 teams (4.42.0, #619); migrations in the cloud.
-- **Results note** (4.42.0, #623): migration in the cloud.
-- **BTC night dashboard** (4.30.0) and **Petrol Figma fixes** (4.29.0) are live.
+- **Results-only hosting** (unreleased, no bump): phase 1 in `dev`; printed sheet on `claude/results-only-phase2`. Not final until a clean-DB e2e and phase 2 land.
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is not started.
 - **Tenancy** (many organisations, one database) done 2026-10-14. **Admin console** live in the cloud since 2026-10-17.
 - **Gating:** three keys enforced for the Brunei organisation since 2026-11-02 (`cup_taster_participants`, `events_open`,
@@ -49,7 +48,7 @@ selectable. Registration opens January 2027. Round 2's by-results method is stro
 
 ## Handover (2026-11-08)
 
-BTC engine tasks and committee questions: [`docs/archive/status/handover-2026-11-08.md`](docs/archive/status/handover-2026-11-08.md).
+BTC engine and committee: [`docs/archive/status/handover-2026-11-08.md`](docs/archive/status/handover-2026-11-08.md).
 
 ## Where to find things (look up, do not read whole)
 
