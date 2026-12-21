@@ -337,7 +337,13 @@ describe('step 4, handle, 18+ and claim', () => {
     }
   });
   it('sends the person back to the email step when the login cannot claim, with the words', async () => {
-    for (const hint of ['account_exists', 'admin_cannot_claim', 'signed_out']) {
+    for (const hint of [
+      'account_exists',
+      'admin_cannot_claim',
+      'organiser_cannot_claim',
+      'email_mismatch',
+      'signed_out',
+    ]) {
       const m = mount(fakeApi({ claim: vi.fn(async () => ({ ok: false, hint })) }));
       await toHandle(m);
       m.root.querySelector('#claim-adult').checked = true;

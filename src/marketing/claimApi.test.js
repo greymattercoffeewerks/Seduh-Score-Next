@@ -141,6 +141,8 @@ describe('claim', () => {
       'adult_required',
       'account_exists',
       'admin_cannot_claim',
+      'organiser_cannot_claim',
+      'email_mismatch',
     ]) {
       const result = await apiFor(async () => ({
         data: null,
