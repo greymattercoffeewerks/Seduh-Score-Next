@@ -106,6 +106,8 @@ begin
       (e1.u(t, 91), e1.u(t, 100), e1.u(t, 1), 'heat', e1.u(t, 6), 'Unit ' || t, '[]'::jsonb);
     insert into app.judge_view_grants (id, org_id, event_id, pass_id, scope) values
       (e1.u(t, 92), e1.u(t, 100), e1.u(t, 1), e1.u(t, 90), 'event');
+    insert into app.judge_reopen_grants (id, org_id, event_id, pass_id) values
+      (e1.u(t, 93), e1.u(t, 100), e1.u(t, 1), e1.u(t, 90));
   end loop;
 end
 $fixture$;
@@ -194,6 +196,8 @@ insert into e1.rpc (name, sql, org_only) values
   ('judge_reopen_seat', 'select public.judge_reopen_seat(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',91), 1, ''a reason'')', false),
   ('judge_grant_head_view', 'select public.judge_grant_head_view(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90), ''event'', null, ''a reason'')', false),
   ('judge_revoke_head_view', 'select public.judge_revoke_head_view(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',92))', false),
+  ('judge_grant_head_reopen', 'select public.judge_grant_head_reopen(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90), ''a reason'')', false),
+  ('judge_revoke_head_reopen', 'select public.judge_revoke_head_reopen(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',93))', false),
   ('judge_unit_open', 'select public.judge_unit_open(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',1), ''heat'', gen_random_uuid(), ''A unit'', ''[]''::jsonb)', false),
   ('judge_unit_lock', 'select public.judge_unit_lock(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',91))', false),
   ('judge_unit_adopt', 'select public.judge_unit_adopt(e1.u(''@'',100), e1.u(''%'',91))', false),
@@ -228,13 +232,14 @@ update e1.rpc set own_expect = case name
   when 'clear_td_demo'               then 'P0001: clear_td_demo: this demo is only available for Throwdown events'
   when 'submit_results_only'         then 'P0001: submit_results_only: this event is not a results-only event'
   when 'judge_approve_device'        then 'P0001: judge_approve_device: device not found'
+  when 'judge_grant_head_reopen'     then 'P0001: judge_grant_head_reopen: this head judge already has the grant'
   when 'judge_config_save'           then 'P0001: judge_config_save: passes are already issued, so the setup is locked'
   when 'judge_issue_pass'            then '22023: judge_issue_pass: the seat, role or name is not valid'
   when 'judge_unit_open'             then '22023: judge_unit_open: the unit is not valid'
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 82, 'the matrix covers 82 RPCs');
+select is((select count(*)::int from e1.rpc), 84, 'the matrix covers 84 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

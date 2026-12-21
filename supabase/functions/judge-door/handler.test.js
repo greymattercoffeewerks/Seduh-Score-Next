@@ -330,6 +330,109 @@ describe('judge-door: what is sent to the database', () => {
   });
 });
 
+describe('judge-door: the head judge reopens a sheet', () => {
+  const reopen = (extra) =>
+    ok({
+      action: 'reopen',
+      operation_id: OP,
+      unit_id: UNIT,
+      subject_key: 'bean-7',
+      seat: 2,
+      reason: 'Re-taste the left cup',
+      ...extra,
+    });
+
+  it('passes exactly the named fields to the one database function', async () => {
+    const r = await run(reopen({ extra: 'ignored', p_target_seat: 9 }));
+    expect(r.res.status).toBe(200);
+    expect(r.calls.rpc).toEqual([
+      [
+        'judge_door_reopen_seat',
+        {
+          p_token_hash: hex(TOKEN),
+          p_device_hash: hex('judge-device:' + DEVICE),
+          p_operation_id: OP,
+          p_unit_id: UNIT,
+          p_subject_key: 'bean-7',
+          p_target_seat: 2,
+          p_reason: 'Re-taste the left cup',
+        },
+      ],
+    ]);
+  });
+
+  it.each([
+    ['a seat of 0', { seat: 0 }],
+    ['a seat of 10', { seat: 10 }],
+    ['a fractional seat', { seat: 1.5 }],
+    ['a seat as text', { seat: '2' }],
+    ['no seat', { seat: undefined }],
+    ['an empty reason', { reason: '' }],
+    ['a blank reason', { reason: '   ' }],
+    ['a reason that is not text', { reason: 5 }],
+    ['a reason of 201 characters', { reason: 'x'.repeat(201) }],
+    ['a malformed operation id', { operation_id: 'nope' }],
+    ['a malformed unit id', { unit_id: 'nope' }],
+    ['no subject', { subject_key: undefined }],
+    ['a subject over 40 characters', { subject_key: 's'.repeat(41) }],
+  ])('refuses %s with no database call', async (_name, extra) => {
+    const r = await run(reopen(extra));
+    expect(r.res.status).toBe(400);
+    expect(r.body).toEqual({ error: 'bad_request' });
+    expect(r.calls.rpc).toEqual([]);
+  });
+
+  it('accepts the boundary values: seats 1 and 9, a 40-character subject, a 200-character reason', async () => {
+    for (const extra of [
+      { seat: 1 },
+      { seat: 9 },
+      { subject_key: 's'.repeat(40) },
+      { reason: 'x'.repeat(200) },
+    ])
+      expect((await run(reopen(extra))).res.status).toBe(200);
+  });
+
+  it('counts the reason in characters, not bytes: 200 emoji pass, 201 do not', async () => {
+    expect((await run(reopen({ reason: '\u{1F600}'.repeat(200) }))).res.status).toBe(200);
+    expect((await run(reopen({ reason: '\u{1F600}'.repeat(201) }))).res.status).toBe(400);
+  });
+
+  it.each([
+    ['grant_required', 403],
+    ['device_not_approved', 403],
+    ['unit_confirmed', 409],
+    ['unit_not_found', 404],
+    ['subject_not_found', 404],
+    ['seat_not_found', 404],
+    ['sheet_not_found', 404],
+    ['reason_required', 400],
+  ])('the database answer %s is %i with only its name', async (hint, status) => {
+    const r = await run(reopen(), {
+      error: { code: 'P0001', hint, message: 'internal ' + CANARY, details: CANARY },
+    });
+    expect(r.res.status).toBe(status);
+    expect(r.body).toEqual({ error: hint });
+    expect(JSON.stringify(r.body)).not.toContain(CANARY);
+  });
+
+  it('an identity problem is still the one refusal, never a reopen answer', async () => {
+    const r = await run(reopen({ token: 'short' }));
+    expect(r.res.status).toBe(401);
+    expect(r.body).toEqual({ error: 'pass_unavailable' });
+    expect(r.calls.rpc).toEqual([]);
+  });
+
+  it('logs the action and a short code only, never the reason or the ids', async () => {
+    const { deps, calls } = makeDeps({
+      error: { code: 'P0001', hint: 'grant_required', message: CANARY },
+    });
+    await handleRequest(post(reopen({ reason: CANARY + ' reason' })), deps);
+    expect(JSON.stringify(calls.log)).not.toContain(CANARY);
+    expect(JSON.stringify(calls.log)).not.toContain(UNIT);
+    expect(JSON.stringify(calls.log)).not.toContain(OP);
+  });
+});
+
 describe('judge-door: the database refuses', () => {
   const refuse = (hint) => ({ error: { code: 'P0001', hint, message: 'internal ' + CANARY } });
   it.each([
