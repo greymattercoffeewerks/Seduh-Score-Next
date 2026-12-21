@@ -45,7 +45,11 @@ function receipt(o) {
   ]);
 }
 // Where checkout may send the browser: our own Billing page, or Pocket Pay's hosted payment page.
-const POCKET_PAGES = ['https://pocket-pay-test.threeg.asia/', 'https://pocket-pay.threeg.asia/'];
+const POCKET_PAGES = [
+  'https://pocket-pay-test.threeg.asia/',
+  'https://pocket-pay.threeg.asia/',
+  'https://payv2.threeg.asia/',
+];
 export const allowedRedirect = (url, origin = location.origin) =>
   typeof url === 'string' &&
   (url.startsWith(origin + '/app/#/billing') || POCKET_PAGES.some((h) => url.startsWith(h)));
