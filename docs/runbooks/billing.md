@@ -33,6 +33,10 @@ The adapter is `supabase/functions/_shared/payment/pocketpay.js`, written from "
 | `BILLING_CALLBACK_URL` | the public URL of the `billing-callback` function (https in live)   |
 | `BILLING_SCREEN_URL`   | exact app origin followed by `/app/#/billing`                       |
 
+Where the two URL secrets come from: `BILLING_CALLBACK_URL` is `https://<project-ref>.supabase.co/functions/v1/billing-callback` (project ref `wxzwanprluqmgoagbkpv`), and `BILLING_SCREEN_URL` is the app origin plus `/app/#/billing` (`https://www.seduhscore.com/app/#/billing`, or the local origin).
+
+The checkout buttons show only in a development build (`npm run dev`) with `VITE_PAYMENT_PROVIDER=pocketpay` (or `fake`) in `.env.local`, signed in as a member of a test organisation, with `VITE_SUPABASE_URL` pointing at the project whose functions carry the secrets. Production builds never show online checkout.
+
 Steps: set the secrets, deploy the four billing functions (callback with no JWT check, as in config.toml), keep `test_orgs` limited to one disposable organisation, then run the sandbox pass with the test card `4444 5555 6666 7777`, CVV `555`, expiry `01/35` (any other CVV simulates a failure): success, failure, closed tab, double callback, same-day void, and a forged callback (wrong `successIndicator`) that must grant nothing. A missing secret or wrong `PAYMENT_ENV` makes every billing function answer 503.
 
 How it behaves: order id comes from `/payments/getNewOrderId` (digits, kept exact) and is the stored provider reference and the callback `OrderId`. The browser lands on Billing after paying. The grant happens only when the unsigned callback or the 15-minute reconcile job sees `/payments/status` say Paid with the same amount, in BND. Pocket reports only Paid or Not Paid, so an unpaid order stays pending and expires after 24 hours. Same-day cancel calls `/payments/voidV3` and a refused cancel (HTTP 411) shows the "refund in the Pocket portal" message. Later refunds are done by hand in the Pocket Merchant Portal and only recorded in the console. Pocket sends no email to customers, so the receipt comes from our own queue.

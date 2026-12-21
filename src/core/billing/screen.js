@@ -51,7 +51,8 @@ export async function mountBilling(
     orgName,
     client,
     signal,
-    testMode = import.meta.env.DEV && import.meta.env.VITE_PAYMENT_PROVIDER === 'fake',
+    testMode = import.meta.env.DEV &&
+      ['fake', 'pocketpay'].includes(import.meta.env.VITE_PAYMENT_PROVIDER),
     navigate = (url) => location.assign(url),
   },
 ) {
