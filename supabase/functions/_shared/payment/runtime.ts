@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { fakeAdapter } from './fake.js';
+import { pocketPayAdapter } from './pocketpay.js';
 
 const env = (name: string) => Deno.env.get(name);
 const url = env('SUPABASE_URL')!;
@@ -12,7 +13,16 @@ function dependencies(req: Request, billing: string) {
   return {
     billing,
     mode,
-    adapter: fakeAdapter({ env: env('PAYMENT_ENV'), mode }),
+    adapter:
+      env('PAYMENT_PROVIDER') === 'pocketpay'
+        ? pocketPayAdapter({
+            env: env('PAYMENT_ENV'),
+            apiKey: env('POCKETPAY_API_KEY'),
+            salt: env('POCKETPAY_SALT'),
+            callbackUrl: env('BILLING_CALLBACK_URL'),
+            fetch,
+          })
+        : fakeAdapter({ env: env('PAYMENT_ENV'), mode }),
     scheduled: !!serviceKey && token === 'Bearer ' + serviceKey,
     service: createClient(url, serviceKey, { auth }),
     caller: createClient(url, env('SUPABASE_ANON_KEY')!, {
@@ -29,8 +39,17 @@ export function serve(
 ) {
   Deno.serve((req: Request) => {
     const billing = env('BILLING_SCREEN_URL');
-    if (!billing || env('PAYMENT_PROVIDER') !== 'fake' || env('PAYMENT_ENV') !== 'test')
+    const provider = env('PAYMENT_PROVIDER');
+    const mode = env('PAYMENT_ENV');
+    const ok =
+      (provider === 'fake' && mode === 'test') ||
+      (provider === 'pocketpay' && (mode === 'test' || mode === 'live'));
+    if (!billing || !ok) return new Response(null, { status: 503 });
+    try {
+      return handler(req, dependencies(req, billing));
+    } catch {
+      // A missing secret or a refused configuration answers 503 and never echoes a value.
       return new Response(null, { status: 503 });
-    return handler(req, dependencies(req, billing));
+    }
   });
 }

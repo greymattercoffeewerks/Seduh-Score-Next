@@ -99,6 +99,8 @@ describe('describeClaimHint: every refusal has its own plain words', () => {
     'adult_required',
     'account_exists',
     'admin_cannot_claim',
+    'organiser_cannot_claim',
+    'email_mismatch',
     'signed_out',
     'offline',
     'timeout',
