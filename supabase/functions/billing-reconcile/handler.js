@@ -1,34 +1,8 @@
 import { apply, rpc, post, logBillingError } from '../_shared/payment/http.js';
 import { FROM, RESEND_URL } from '../_shared/registrationEmail.js';
+import { billingEmail } from './emails.js';
 export function message(m, billing) {
-  const subject =
-    (m.test ? 'TEST · ' : '') +
-    (m.kind === 'paid'
-      ? 'Payment received'
-      : m.kind === 'failed'
-        ? 'Payment failed'
-        : 'Annual renewal reminder');
-  const r = m.receipt;
-  const text =
-    m.kind === 'paid'
-      ? [
-          r.seller,
-          r.registration,
-          'Receipt ' + m.number,
-          r.organisation,
-          r.name,
-          m.sku,
-          r.from + ' – ' + r.until,
-          'BND ' + (m.amount / 100).toFixed(2),
-        ]
-          .filter(Boolean)
-          .join('\n')
-      : m.kind === 'failed'
-        ? 'Retry payment in Billing.'
-        : 'Annual ends in ' +
-          m.kind.split('-')[1] +
-          ' days. Renew in Billing. No automatic charge.';
-  return { subject, text: [subject, text, billing].join('\n') };
+  return billingEmail(m, billing);
 }
 export const handleRequest = post(async (req, d) => {
   if (!d.scheduled) throw Error();
