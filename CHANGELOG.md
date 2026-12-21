@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.13.2 (Menglait), patch · 2026-12-21
+
+Carries PRs 726 to 734 from `dev`. Nothing here is a new capability anyone can use yet, so a patch:
+
+- **Billing, Pocket Pay (PRs 732, 734):** the Pocket Pay adapter, the hidden sandbox page at `#/billing-test` (linked from nowhere; checkout is still refused by the database unless the organisation is in `billing_config.test_orgs`), and branded receipt, failed-payment and Annual-reminder emails on the shared email frame. No plan or price is switched on. Runbook: `docs/runbooks/billing.md`.
+- **Seduh ID claim-link fix (PR 733):** a claim link can no longer be taken over by the organisation that issued it; migration `seduh_claim_claimant_binding`.
+- **Results-only hosting (PRs 726 to 731):** the database part, the entry validation and the printed sheet, with the admin review list door. Not routed to organisers yet.
+
+Migrations in this release, all already in the cloud project (checked against the cloud list 2026-12-21): `results_only_hosting`, `admin_list_results_only`, `seduh_claim_claimant_binding`. Edge Functions `billing-checkout`, `billing-callback`, `billing-refund` and `billing-reconcile` are deployed from `dev`; `billing-reconcile` needs a redeploy for the new email layout. Reviews: security-reviewer on PRs 732 and 734, no blocking findings.
+
+---
+
 ## Results-only hosting, phase 1 · unreleased · 2026-12-20
 
 Status: unreleased. No version bump; the owner decides the release. Not final: the clean-DB e2e run (§11) is outstanding, see Open below. Phase 2 (screens and the admin review panel) is in flight on `claude/results-only-phase2`.
