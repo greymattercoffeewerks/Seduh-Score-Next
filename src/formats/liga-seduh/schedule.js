@@ -9,6 +9,7 @@
 // cannot take them).
 
 import { seededShuffle } from '../../core/seededShuffle.js';
+import { partition as sizeGroups } from '../../core/partition.js';
 
 const MAX_ATTEMPTS = 400;
 const MAX_NODES = 20000;
@@ -27,8 +28,8 @@ export function maxRounds(n) {
 
 export function groupSizes(n) {
   if (n < 2) return [];
-  const duos = n % 3 === 0 ? 0 : n % 3 === 2 ? 1 : 2;
-  return [...Array(duos).fill(2), ...Array(n === 2 ? 0 : (n - duos * 2) / 3).fill(3)];
+  // core/partition's sizing (threes, with duos where the field needs them), duos first.
+  return sizeGroups(n, { target: 3, min: 2 }).sort((a, b) => a - b);
 }
 
 // Depth-first split of `ids` (already in shuffled order) into groups of the given sizes with no met pair inside a group.

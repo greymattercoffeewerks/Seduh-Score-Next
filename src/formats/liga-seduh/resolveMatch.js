@@ -29,7 +29,24 @@ export const POINTS = Object.freeze({ triad: [3, 1, 0], duo: [3, 1] });
 export const WALKOVER_POINTS = 3;
 export const WALKOVER_VOTES = 0;
 // How many votes a match takes in all.
-function voterCount(match) {
+// One brewer of a regular group of three who did not come to THIS match (they stay in the event and in later rounds).
+// The match is then a duo between the two who did, and the absent brewer scores 0. `absentId` is on the match; a Final,
+// a duo or a walkover cannot have one.
+export function asPresent(match) {
+  if (match.absentId == null) return match;
+  if (match.type !== 'triad' || match.isFinal || !match.brewerIds.includes(match.absentId))
+    throw new RangeError('resolveMatch: only a regular group of three can have one brewer absent');
+  return {
+    ...match,
+    type: 'duo',
+    brewerIds: match.brewerIds.filter((id) => id !== match.absentId),
+    absentId: null,
+    absentWas: match.absentId,
+  };
+}
+
+export function voterCount(match) {
+  match = asPresent(match);
   return match.brewerIds.length + (match.isFinal ? 2 : 0);
 }
 
@@ -72,8 +89,27 @@ function orderByRevote(pool, revoteCounts, needed) {
 
 const byCountDesc = (counts) => (a, b) => counts[b] - counts[a];
 
+// Which cups the second vote is between, once the first vote has a level place: after a sweep the two that got nothing, after a
+// deadlock's judge pick the other two, and the level pair when 1st-2nd or 2nd-3rd are level. null while none is needed (or not
+// yet known). The screen uses this to show the revote counter; the rules above decide what the revote does.
+export function revotePool(match) {
+  match = asPresent(match);
+  if (match.type !== 'triad') return null;
+  const { counts, total } = tally(match);
+  if (total < voterCount(match)) return null;
+  const ids = match.brewerIds;
+  const [top, mid, bot] = [...ids].sort(byCountDesc(counts));
+  if (counts[top] === voterCount(match)) return [mid, bot];
+  if (counts[top] === counts[mid] && counts[mid] === counts[bot])
+    return ids.includes(match.judgeVote) ? ids.filter((id) => id !== match.judgeVote) : null;
+  if (counts[top] === counts[mid]) return [top, mid];
+  if (counts[mid] === counts[bot]) return [mid, bot];
+  return null;
+}
+
 // What the match needs next: 'votes' | 'judge' | 'revote' | 'ready'. The Confirm button shows only at 'ready'.
 export function matchStage(match) {
+  match = asPresent(match);
   if (match.type === 'walkover') return 'ready';
   const needed = voterCount(match);
   const { counts, total: voted } = tally(match);
@@ -105,6 +141,8 @@ export function matchStage(match) {
 // { placements: [ids best first], points: {id: n}, votesRec: {id: n}, kind, judgeUsed }
 export function resolveMatch(match) {
   if (matchStage(match) !== 'ready') return null;
+  const absentId = match.absentId ?? null;
+  match = asPresent(match);
   const ids = match.brewerIds;
   if (match.type === 'walkover') {
     const [present, absent] = ids;
@@ -125,6 +163,7 @@ export function resolveMatch(match) {
     votesRec,
     kind,
     judgeUsed,
+    absent: absentId ? [absentId] : [],
   });
   if (match.type === 'duo') {
     const [a, b] = ids;

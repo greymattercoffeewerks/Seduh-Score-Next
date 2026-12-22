@@ -32,3 +32,11 @@ sign-off) rather than fork a second implementation the way v4.x forked its timer
 - The walkover value (3 points, 0 votes) lives only in `app.liga_walkover_rule()`.
 - A brewer who did not come to one group of three: `liga_mark_absent` sets `liga_matches.absent_entry_id` (only while no vote is in); the other two play a duo, the absent brewer scores 0 and the table counts a miss (`absences`), not a match played.
 - Plan keys `liga_participants` (Community cap 8) and `liga_devices` (Per-event) ship dark. `load_liga_demo` / `clear_liga_demo` fill a TEST event for trying the screens.
+
+**Stage 3, organiser screens (2026-12-22).** `eventScreen.js` mounts from the `liga_seduh` branch of the event-home dispatch in `main.js`; the format is not in the new-event list, so only an event made by hand or the demo reaches it.
+
+- Data: `data.js` reads the tables and writes only through the doors (named arguments, `p_operation_id`, outbox for votes, judge pick, confirm, reopen, absent, withdraw, late arrival, Final). `words.js` words each refusal by the database's stable hint.
+- Votes are counted per cup (`voteCounter.js`); a tap is laid over the server rows at once (`layPending`) so quick taps do not lose a vote. `matchCard.js` asks `resolveMatch` what is missing and previews the result; the database stays the authority.
+- One brewer absent from ONE match: `resolveMatch.asPresent` turns the group of three into a duo of the two who came; the screen offers "Someone didn't come" until a vote is in.
+- Before anything is scored a newcomer or a change of rounds is a REDRAW (the same button saves the rounds, then draws again: saving rounds does not redraw by itself); after the first confirmed match it is a late arrival. Withdrawal sends no draw: the database works out the changed groups.
+- Setup wizard and plan card follow Throwdown's; the demo card is the shared `core/demoData` card on TEST events. Browser test: `tests/e2e/liga-event.spec.js` (demo to a finished Final; runs on the PC, project `dev-throwdown`).
