@@ -170,6 +170,20 @@ export function buildPublishCard({
       const b = button('Publish results', () => {});
       b.disabled = true;
       parts.push(b);
+    } else if (blocker && published && !confirmingUnpublish) {
+      // published, then the Final was undone: the public podium may now be wrong
+      parts.push(
+        el('p', {
+          className: 'liga-note',
+          text: `${BLOCKER_WORDS[blocker]} Until then the published results may be out of date: unpublish them, or update once the Final is decided again.`,
+        }),
+        el('div', { className: 'liga-publish-actions' }, [
+          button(busy === 'unpublishing' ? 'Unpublishing…' : 'Unpublish', askUnpublish, {
+            key: 'unpublish',
+          }),
+          buildSheetLink(event.id),
+        ]),
+      );
     } else if (published && confirmingUnpublish) {
       parts.push(
         buildUnpublishNoteConfirm({
@@ -362,5 +376,13 @@ export function buildPublishCard({
       });
   }
 
-  return { card, ready: check() };
+  return {
+    card,
+    ready: check(),
+    // the screen hands over what it just loaded, so the not-ready words and the buttons follow an undone Final
+    setData(next) {
+      data = next;
+      render();
+    },
+  };
 }

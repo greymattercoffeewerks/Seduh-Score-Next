@@ -110,6 +110,28 @@ describe('buildLigaPayload', () => {
     expect(text).not.toMatch(/votes|counts|revote|phone|email|6738000000|example\.com/i);
   });
 
+  it('carries exactly the agreed keys and no others, in both scopes', () => {
+    const full = buildLigaPayload({ event, data: ready, scope: 'full' });
+    expect(Object.keys(full.standings[0]).sort()).toEqual(['cafe', 'name', 'place', 'points']);
+    expect(Object.keys(full.podium[0]).sort()).toEqual(['cafe', 'name', 'rank']);
+    const podiumOnly = buildLigaPayload({ event, data: ready, scope: 'podium' });
+    expect(Object.keys(podiumOnly.podium[0]).sort()).toEqual(['cafe', 'name', 'rank']);
+    expect(podiumOnly.standings).toBeUndefined();
+  });
+
+  it('a finalist who withdrew afterwards stays on the podium and in the standings', () => {
+    const podium = buildLigaPayload({ event, data: ready, scope: 'full' }).podium;
+    const finalistId = entries.find((e) => e.display_name === podium[0].name).id;
+    const withdrawn = data(ready.matches, {
+      brewers: brewers.map((b) =>
+        b.entry_id === finalistId ? { ...b, withdrawn_after_round: 2 } : b,
+      ),
+    });
+    const p = buildLigaPayload({ event, data: withdrawn, scope: 'full' });
+    expect(p.podium[0].name).toBe(podium[0].name);
+    expect(p.standings.map((r) => r.name)).toContain(podium[0].name);
+  });
+
   it('a brewer who withdrew is left out of the standings and counted, unless on the podium', () => {
     const withdrawn = data(ready.matches, {
       brewers: brewers.map((b) => (b.entry_id === 'e5' ? { ...b, withdrawn_after_round: 1 } : b)),

@@ -86,6 +86,7 @@ export function buildLigaPayload({ event, data, scope = 'podium' }) {
   const podium = placed
     .filter((p) => p.place <= 3)
     .map((p) => {
+      // the lint rule reads a literal `rank:` key as a stored rank; this is the public payload's own field
       const podiumRank = p.place;
       return { rank: podiumRank, name: p.name, cafe: p.cafe };
     });

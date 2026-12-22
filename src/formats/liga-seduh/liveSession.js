@@ -206,12 +206,15 @@ function intentFor(event, takeOver) {
 }
 
 // Persists the live-publish intent WITHOUT flushing: for a caller that must have it durable before its own flush, so the
-// publish queues behind the write it describes (data.js's after-enqueue hook). Never throws for a storage failure.
+// publish queues behind the write it describes (data.js's after-enqueue hook). Never throws for a storage failure; says
+// whether the intent really was queued, so a caller never skips its own fallback on the strength of a queue that failed.
 export async function enqueueLigaLive({ event }) {
   try {
     await enqueuePublishIntent(LIGA_LIVE_OPERATION, intentFor(event, false));
+    return true;
   } catch (error) {
     console.error('liga liveSession: could not queue the live-view publish', error);
+    return false;
   }
 }
 

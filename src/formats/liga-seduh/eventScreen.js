@@ -42,6 +42,7 @@ import {
   pendingSnapshot,
   withPending,
   setAfterEnqueueHook,
+  clearAfterEnqueueHook,
   LIGA_OPERATIONS,
 } from './data.js';
 import { loadDemo, clearDemo, describeLoaded, DEMO_INTRO, DEMO_WARNING } from './demo.js';
@@ -117,12 +118,13 @@ export async function mountLigaEventScreen(
   // changes nothing public until Confirm, so those queue nothing.
   const SILENT = new Set([LIGA_OPERATIONS.setVotes, LIGA_OPERATIONS.judgeVote]);
   if (handlers) {
-    setAfterEnqueueHook(async (type) => {
+    const ownHook = async (type) => {
       if (SILENT.has(type) || !state.event) return;
-      state.publishQueued = true;
-      await enqueueLigaLive({ event: state.event });
-    });
-    signal?.addEventListener('abort', () => setAfterEnqueueHook(null), { once: true });
+      // only a publish that really was queued excuses act()'s own fallback
+      if (await enqueueLigaLive({ event: state.event })) state.publishQueued = true;
+    };
+    setAfterEnqueueHook(ownHook);
+    signal?.addEventListener('abort', () => clearAfterEnqueueHook(ownHook), { once: true });
   }
   const started = () => state.data.matches.length > 0 || state.startQueued;
   const viewMatches = () => state.data.matches.map((m) => withPending(m, state.pending.get(m.id)));
@@ -1040,18 +1042,20 @@ export async function mountLigaEventScreen(
         );
         const fin = finalSection(matches, rows);
         if (fin) container.append(fin);
-        // Public results: offered once the Final is decided. One card instance is kept across renders (it owns its own state);
-        // an undone Final drops it, so a later Final builds a fresh one.
-        if (finalMatch?.confirmed) {
-          state.publishCard ??= buildPublishCard({
+        // Public results: offered once the Final is decided. One card instance is kept across renders (it owns its own state).
+        if (finalMatch?.confirmed && !state.publishCard) {
+          state.publishCard = buildPublishCard({
             event: state.event,
             data: state.data,
             client,
             signal,
-          }).card;
-          container.append(state.publishCard);
-        } else {
-          state.publishCard = null;
+          });
+        }
+        // Kept after a Final is undone, so an organiser who already published can still Unpublish (the card then says the
+        // Final is no longer decided); it is only dropped when nothing was ever published from it.
+        if (state.publishCard) {
+          state.publishCard.setData(state.data);
+          container.append(state.publishCard.card);
         }
         // Before anything is scored a newcomer or a change of rounds is a redraw (the database refuses a late arrival then);
         // once a match is confirmed it is a late arrival into the rounds not yet started.

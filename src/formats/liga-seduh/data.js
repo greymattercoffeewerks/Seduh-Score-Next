@@ -171,6 +171,10 @@ let afterEnqueueHook = null;
 export function setAfterEnqueueHook(fn) {
   afterEnqueueHook = typeof fn === 'function' ? fn : null;
 }
+// Clears the hook only if it is still the caller's own, so a screen torn down late cannot remove its successor's.
+export function clearAfterEnqueueHook(own) {
+  if (afterEnqueueHook === own) afterEnqueueHook = null;
+}
 
 async function submit(type, payload, handlers) {
   const operationId = crypto.randomUUID();
