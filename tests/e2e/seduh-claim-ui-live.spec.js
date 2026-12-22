@@ -132,7 +132,6 @@ test.describe('claiming a Seduh ID through the screens (real app, real local Sup
         org_id: orgId,
         display_name: displayName,
         phone: number,
-        ...(email ? { email } : {}),
       },
       headers: { prefer: 'return=representation' },
     });
