@@ -19,11 +19,12 @@ end $$;
 
 select set_config('test.ev',t138.buy(1,'per_event',t138.u(3))::text,true);
 select set_config('test.an',t138.buy(2,'annual',null)::text,true);
-select public.billing_apply_event(current_setting('test.ev')::uuid,'paid',null,null);
-select public.billing_apply_event(current_setting('test.an')::uuid,'paid',null,null);
+select public.billing_apply_event(current_setting('test.ev')::uuid,'paid',(select amount_minor from public.billing_orders where id=current_setting('test.ev')::uuid),(select currency from public.billing_orders where id=current_setting('test.ev')::uuid));
+select public.billing_apply_event(current_setting('test.an')::uuid,'paid',(select amount_minor from public.billing_orders where id=current_setting('test.an')::uuid),(select currency from public.billing_orders where id=current_setting('test.an')::uuid));
 
 select is((select m->>'event' from public.billing_mail(null,null) m where m->>'id'=current_setting('test.ev') and m->>'kind'='paid'),
  'Spring Cupping 138','a per-event receipt carries the event name');
+select is((select status from public.billing_orders where id=current_setting('test.ev')::uuid),'paid','the per-event order is paid');
 select ok((select (m->>'paidAt') is not null from public.billing_mail(null,null) m where m->>'id'=current_setting('test.ev') and m->>'kind'='paid'),
  'the receipt carries the date paid');
 select is((select (m->>'paidAt')::timestamptz from public.billing_mail(null,null) m where m->>'id'=current_setting('test.ev') and m->>'kind'='paid'),
