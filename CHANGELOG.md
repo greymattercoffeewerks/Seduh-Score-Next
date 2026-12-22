@@ -7,6 +7,17 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.14.0 (Menglait), minor · 2026-12-22
+
+Carries PR 730 and PR 736 from `dev`.
+
+- **Results-only hosting (PR 730), the minor:** organisers can now create a results-only event, submit final placings from a status screen, and the owner reviews them in a new admin panel; the printed sheet and archive row say Organiser-reported. No database change in this release: migrations `results_only_hosting` and `admin_list_results_only` are already in the cloud.
+- **Head-judge reopen (PR 736):** groundwork only. Migration `20270102100000_judging_head_reopen` and the `judge-door` change are NOT in the cloud and the `judge-door` function is not redeployed; no screen reaches them, so nothing changes for anyone. Nothing in this release depends on it.
+
+Left out on purpose: claim approval (PR 738) and Codex PRs 740 to 743.
+
+---
+
 ## Multi-device judging: head-judge reopen · unreleased · 2026-12-21
 
 Status: unreleased, not in the cloud. Migration `20270102100000_judging_head_reopen` is new (the judging migrations 105000 to 120000 are already in the cloud and untouched). Nothing is wired to a screen, and the `judge-door` function is not deployed yet.
