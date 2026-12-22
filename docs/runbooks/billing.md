@@ -80,3 +80,5 @@ Pocket Pay must confirm BND on the merchant account. The seller registration num
 - New Edge Function secret `BILLING_ALERT_EMAIL`: where the late-payment alert goes (the operator, never the buyer). Without it the alert stays queued and reconcile logs `Missing mail configuration` each run; the `billing.late_payment` audit row exists either way.
 - `billing-reconcile` must be redeployed after this merges (new handler and email code). Migration `20270112100000_billing_safety_nets` must be applied to the cloud first.
 - A late payment grants nothing: refund it in the Pocket portal, or grant the plan by hand in Admin.
+
+**API callers run under Supabase's safeupdate guard (22 Dec).** An `UPDATE` or `DELETE` with no `WHERE` inside any function the API reaches fails with SQLSTATE 21000, while pgTAP (no guard) passes. The receipt-counter update in `billing_apply_event` did exactly that, so the first sandbox payment could not be granted (fixed by migration `20270116100000`). Every function body needs a `WHERE` (use `where singleton` for `app.billing_config`); pgTAP 131 scans for it.
