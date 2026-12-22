@@ -47,6 +47,14 @@ describe('buildArchiveSnapshot', () => {
     expect(args.stageReports).toEqual([{ id: 's1' }, { id: 's2' }]);
   });
 
+  it('never asks for the analytics rows: results publishing must not depend on the analytics plan', async () => {
+    await buildArchiveSnapshot({ eventId: 'ev1' }, {});
+    expect(computeStageReport).toHaveBeenCalled();
+    for (const call of computeStageReport.mock.calls) {
+      expect(call[2]).toEqual({ withAnalytics: false });
+    }
+  });
+
   it('stages nothing when the podium is wider than the eight rows the archive accepts', async () => {
     buildResultsPayload.mockReturnValue({
       podium: Array.from({ length: 9 }, () => ({ name: 'x' })),

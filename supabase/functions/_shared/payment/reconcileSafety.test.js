@@ -1,9 +1,10 @@
 // @vitest-environment node
 // The reconcile loop's safety nets: a stuck void settles only from the provider's own answer, a closed order is
 // re-checked only for a payment, and the late-payment alert goes to the operator and never to the buyer.
-import { it, expect, vi } from 'vitest';
+import { it, expect, vi, describe } from 'vitest';
 import { handleRequest as reconcile } from '../../billing-reconcile/handler.js';
 import { billingEmail } from '../../billing-reconcile/emails.js';
+import { isScheduled } from './http.js';
 const billing = 'https://example.test/app/#/billing';
 const post = () => new Request('https://example.test', { method: 'POST', body: '{}' });
 function run({
@@ -131,4 +132,52 @@ it('keeps the buyer’s name and email out of the operator alert and marks test 
   const out = billingEmail({ ...alert, test: true, receipt: { name: 'Buyer Name' } }, billing);
   expect(out.subject).toMatch(/^TEST · /);
   expect(out.text + out.html).not.toMatch(/Buyer Name|buyer@example/);
+});
+
+// Why the 15-minute job answered 400 billing_unavailable on 22 Dec: the old gate compared the Authorization header
+// with the function's own service key, and that string is not guaranteed to equal the key the job sends.
+describe('scheduled gate', () => {
+  const SECRET = 'cron-secret-value-123';
+  const req = (headers = {}) => new Request('https://x.test/', { method: 'POST', headers });
+  const run = (scheduled) =>
+    reconcile(req(), {
+      scheduled,
+      service: { rpc: vi.fn(async () => ({ data: [] })) },
+      adapter: {},
+      billing: 'b',
+      fetch: vi.fn(),
+    });
+  it('reproduces the 400: a key that differs from the injected one is refused as billing_unavailable', async () => {
+    const injected = 'sb_secret_injected_value';
+    const sent = 'Bearer eyJ.legacy.jwt';
+    const oldGate = !!injected && sent === 'Bearer ' + injected;
+    expect(oldGate).toBe(false);
+    const res = await run(oldGate);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ hint: 'billing_unavailable' });
+  });
+  it('accepts only the exact secret in x-billing-cron', () => {
+    expect(isScheduled(req({ 'x-billing-cron': SECRET }), SECRET)).toBe(true);
+    expect(isScheduled(req({ 'x-billing-cron': SECRET + 'x' }), SECRET)).toBe(false);
+    expect(isScheduled(req({ 'x-billing-cron': 'short' }), SECRET)).toBe(false);
+    expect(isScheduled(req({ authorization: 'Bearer ' + SECRET }), SECRET)).toBe(false);
+    expect(isScheduled(req(), SECRET)).toBe(false);
+  });
+  it('refuses every call when the secret is missing or empty, even with an empty header', () => {
+    for (const secret of [undefined, null, '', 0])
+      for (const h of [{}, { 'x-billing-cron': '' }, { 'x-billing-cron': 'anything' }])
+        expect(isScheduled(req(h), secret)).toBe(false);
+  });
+  it('never logs the header or the secret', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = req({ 'x-billing-cron': 'WRONG-' + SECRET });
+    const res = await run(isScheduled(r, SECRET));
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(spy.mock.calls)).not.toContain(SECRET);
+    spy.mockRestore();
+  });
+  it('the granted path runs the job', async () => {
+    const res = await run(isScheduled(req({ 'x-billing-cron': SECRET }), SECRET));
+    expect(res.status).toBe(200);
+  });
 });

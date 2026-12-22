@@ -37,7 +37,29 @@ Where the two URL secrets come from: `BILLING_CALLBACK_URL` is `https://<project
 
 **Hidden sandbox page (no wiring).** `https://www.seduhscore.com/app/#/billing-test` runs the same Billing screen with checkout switched on. Nothing links to it. While trialling, set `BILLING_SCREEN_URL` to that address so the customer and the callback both land back on it. Checkout is still refused by the database unless the organisation is listed in `app.billing_config.test_orgs`; as the database owner run `update app.billing_config set test_orgs = array['<disposable org uuid>']::uuid[];` and empty it again afterwards. Remove the route before real payments are switched on, and re-point `BILLING_SCREEN_URL` at `/app/#/billing`.
 
-**Reconcile schedule (cloud, set up 21 Dec).** pg_cron job `billing-reconcile` runs every 15 minutes and posts to the function with the service key read from Vault. It needs one owner step, run in the SQL editor and never in chat: `select vault.create_secret('<service role key>', 'billing_cron_key');`. Until that exists the job sends an empty key and the function refuses it. Check `select * from cron.job_run_details order by start_time desc limit 5` and `net._http_response`.
+**Reconcile schedule (cloud).** pg_cron job `billing-reconcile` runs every 15 minutes. Supabase's own check needs a valid JWT in `Authorization` (the Vault key `billing_cron_key`, the legacy service_role JWT). The function itself then wants a separate secret in the `x-billing-cron` header and refuses every call when `BILLING_CRON_SECRET` is missing or empty. (Why: on 22 Dec the old check, which compared `Authorization` with the function's own injected service key, answered 400 `billing_unavailable` on every run, because those two strings are not guaranteed to match.) Set it up in this order; it is safe to stop after any step, because until step 4 the job simply keeps being refused, as it is today. The value never goes in chat, in a PR, or in a message:
+
+1. In the SQL editor run `select encode(gen_random_bytes(32), 'hex');` and copy the result. This is the secret. Do not paste it anywhere except steps 2 and 3.
+2. Supabase dashboard, Edge Functions, Secrets: add `BILLING_CRON_SECRET` with that value.
+3. SQL editor: `select vault.create_secret('PASTE_THE_SAME_VALUE_HERE', 'billing_cron_secret');`
+4. Redeploy `billing-reconcile` from `dev` (Claude does this on the owner's word), then replace the job so it sends the header:
+
+```sql
+select cron.alter_job((select jobid from cron.job where jobname = 'billing-reconcile'), command := $job$
+select net.http_post(
+  url := 'https://wxzwanprluqmgoagbkpv.supabase.co/functions/v1/billing-reconcile',
+  headers := jsonb_build_object(
+    'Content-Type', 'application/json',
+    'Authorization', 'Bearer ' || coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'billing_cron_key'), ''),
+    'x-billing-cron', coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'billing_cron_secret'), '')
+  ),
+  body := '{}'::jsonb,
+  timeout_milliseconds := 20000
+);
+$job$);
+```
+
+Check with `select * from cron.job_run_details order by start_time desc limit 5` and `net._http_response` (a 200 means it ran). Later this could let the job drop the legacy service_role key from Vault (the gateway check would then need the function's JWT verification switched off or a new-style key accepted); that is a separate change.
 
 The checkout buttons show in a development build (`npm run dev`) with `VITE_PAYMENT_PROVIDER=pocketpay` (or `fake`) in `.env.local`, signed in as a member of a test organisation, with `VITE_SUPABASE_URL` pointing at the project whose functions carry the secrets. Production builds never show online checkout.
 
