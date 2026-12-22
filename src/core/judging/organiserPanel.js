@@ -15,7 +15,7 @@ function action(text, name, callback) {
 
 export function organiserPanel(
   { isTest, rows, allIn, pinRequired, progress, showBanner = isTest },
-  { onApprove, onRevoke } = {},
+  { onApprove, onRevoke, onReprint } = {},
 ) {
   const root = el('section', { className: 'judging-panel' });
   if (showBanner) root.append(el('div', { className: 'is-test-banner', text: 'TEST EVENT' }));
@@ -66,6 +66,18 @@ export function organiserPanel(
           buttons.append(approve);
         } else buttons.append(action('Approve device', name, () => onApprove?.(seat)));
       }
+      if (onReprint)
+        buttons.append(
+          action('Reprint pass', name, async (event) => {
+            const confirmed = await confirmInPlace(event.currentTarget, {
+              title: 'Reprint the pass for ' + name + '?',
+              body: 'The old QR stops working at once and this judge’s phone must be approved again. Their submitted sheets are kept.',
+              confirmLabel: 'Reprint pass',
+              isTest,
+            });
+            if (confirmed) onReprint(seat);
+          }),
+        );
       buttons.append(
         action('Revoke pass', name, async (event) => {
           const confirmed = await confirmInPlace(event.currentTarget, {

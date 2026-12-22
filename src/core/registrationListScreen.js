@@ -385,6 +385,51 @@ export async function mountRegistrationListScreen(
       setFeedback(feedback, `Copy this link: ${link}`);
     }
   });
+  // Seed every ready registration, one after another, by the same rule as the single button (the database refuses a
+  // registration that is not ready or whose name is taken). A refusal skips that registration and the rest go on; the
+  // summary names each one skipped and why, so a clash can be fixed with Rename and seeded again.
+  const seedAll = seedRegistration
+    ? el('button', {
+        className: 'btn btn-primary',
+        text: 'Seed all ready',
+        attrs: { type: 'button' },
+      })
+    : null;
+  seedAll?.addEventListener('click', async () => {
+    if (seedAll.getAttribute('aria-busy') === 'true') return;
+    const ready = rows.filter((r) => canSeedToRoster(statusOf(r, settings, now()).status));
+    if (!ready.length) {
+      setFeedback(feedback, 'Nothing is ready to seed.');
+      return;
+    }
+    setBusyDisabled(seedAll, true);
+    let added = 0;
+    const skipped = [];
+    for (const row of ready) {
+      setFeedback(feedback, `Seeding ${added + skipped.length + 1} of ${ready.length}…`);
+      try {
+        await seedRegistration(row, event);
+        added += 1;
+      } catch (err) {
+        skipped.push(
+          `${registrantName(row, titleKey)} (${row.reference}): ${describeRegistrationError(err)}`,
+        );
+      }
+    }
+    try {
+      await reload();
+    } catch {
+      // the list is stale until a refresh; the summary below still says what happened
+    }
+    setBusyDisabled(seedAll, false);
+    const done = `Added ${added} of ${ready.length} to the roster.`;
+    setFeedback(
+      feedback,
+      skipped.length ? `${done} Skipped ${skipped.length}: ${skipped.join(' ')}` : done,
+      skipped.length ? 'error' : 'success',
+    );
+    draw();
+  });
   const exportBtn = el('button', {
     className: 'btn btn-outline',
     text: 'Download CSV',
@@ -429,6 +474,7 @@ export async function mountRegistrationListScreen(
           text: settings ? 'Registration setup' : 'Set up registration',
           attrs: { href: `#/events/${eventId}/registration/setup` },
         }),
+        seedAll,
         copy,
         spec ? exportBtn : null,
       ].filter(Boolean),

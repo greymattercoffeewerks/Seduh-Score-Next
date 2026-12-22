@@ -40,6 +40,7 @@ async function setup(rows = [pass], complete = false) {
         },
       };
     if (name === 'judge_issue_pass') return { data: { pass_id: 'new', token } };
+    if (name === 'judge_reprint_pass') return { data: { pass_id: 'p', token } };
     if (name === 'judge_grant_head_reopen') {
       grant = 'grant';
       return { data: { grant_id: 'grant' } };
@@ -196,4 +197,26 @@ it('approves a replacement phone that waits beside the approved one', async () =
     'judge_approve_device',
     expect.objectContaining({ p_pass_id: 'p', p_device_id: 'new-d' }),
   );
+});
+it('reprints a pass after a confirmation and shows the new link once, never in text', async () => {
+  const rpc = await setup([{ ...pass, device_state: 'approved' }]);
+  find('Reprint pass').click();
+  root.querySelector('[data-feedback-action=confirm]').click();
+  await vi.waitFor(() => expect(root.textContent).toContain('Pass reprinted'), { interval: 2 });
+  expect(rpc).toHaveBeenCalledWith('judge_reprint_pass', {
+    p_org_id: 'o',
+    p_pass_id: 'p',
+    p_operation_id: expect.any(String),
+  });
+  expect(root.textContent).toContain('Pass reprinted');
+  expect(root.textContent).not.toContain(token);
+  expect(root.outerHTML).not.toContain(token);
+  expect(localStorage.length).toBe(0);
+});
+it('does not reprint when the confirmation is cancelled', async () => {
+  const rpc = await setup([{ ...pass, device_state: 'approved' }]);
+  find('Reprint pass').click();
+  root.querySelector('[data-feedback-action=cancel]').click();
+  await Promise.resolve();
+  expect(rpc.mock.calls.some(([name]) => name === 'judge_reprint_pass')).toBe(false);
 });

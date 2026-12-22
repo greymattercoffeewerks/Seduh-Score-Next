@@ -19,6 +19,24 @@ Tests: pgTAP `133`, `134`, matrix `041` (two rows); vitest `analytics`, `reportS
 
 ---
 
+## Payment safety nets · unreleased · 2026-12-22
+
+Status: unreleased, no version bump (hidden payments page only). Migration `20270112100000_billing_safety_nets` (not yet in the cloud), pgTAP `130`, `reconcileSafety.test.js`. A late payment (provider took money for an order already closed) now writes one `billing.late_payment` audit row and queues one operator email, grants nothing and changes no status; reconcile re-checks recently closed orders. A void reservation stuck over 10 minutes is settled by reconcile from the provider's own status, and the provider's void is never called again. Receipt, failed and reminder emails already existed (5.13.2). Not built: releasing a founding code on a resolved dispute (no resolve action exists yet; backlog). New secret `BILLING_ALERT_EMAIL`. Reviews: security-reviewer, no blocking findings; nits fixed (rollback clears unsent operator mail; comments). Open: pgTAP 130 and the e2e suite not run here (no Docker); the stuck-void settle assumes a voided Pocket order reads as not paid, to be checked in the sandbox.
+
+---
+
+## Release 5.16.0 (Menglait), minor · 2026-12-22
+
+Carries PRs 747, 748, 750, 751 and 752 from `dev` (cut at 57a1a1e).
+
+- **Multi-device judging screens (PR 750), the minor:** organisers connect judge phones, see who has submitted, and the head judge can reopen a sheet. Needs migration `20270102100000_judging_head_reopen` and the `judge-door` redeploy in the cloud; until then the reopen control and the judge door changes do not work.
+- **Judging replay safety and pass list (PR 752):** replaying a judge's write after a reopen is safe; a pending phone and the grant id show in the pass list. Needs migration `20270109100000_judging_replay_and_list_reads`.
+- **One email, several BTC teams (PR 751):** registration accepts one email on more than one team. Needs migration `20270108100000_registration_same_email_other_team`; until it is applied the second team is still refused.
+- **Claim approval hint (PR 748):** the admin screen says where a waiting claim's email appears. Needs `20270107100000_admin_claim_email_hint`.
+- **Daily waiting notification (PR 747):** switched off; needs `20270105100000_waiting_digest` and `20270106100000_admin_attention_claims`, and the owner's runbook steps to switch on.
+
+---
+
 ## Daily phone notification of what is waiting · unreleased · 2026-12-22
 
 Status: PR into `dev`; not released, switched off. Migration `20270105100000_waiting_digest` is NOT yet in the cloud.
