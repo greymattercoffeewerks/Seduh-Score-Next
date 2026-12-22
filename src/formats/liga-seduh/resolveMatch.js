@@ -29,7 +29,7 @@ export const POINTS = Object.freeze({ triad: [3, 1, 0], duo: [3, 1] });
 export const WALKOVER_POINTS = 3;
 export const WALKOVER_VOTES = 0;
 // How many votes a match takes in all.
-function voterCount(match) {
+export function voterCount(match) {
   return match.brewerIds.length + (match.isFinal ? 2 : 0);
 }
 
@@ -71,6 +71,23 @@ function orderByRevote(pool, revoteCounts, needed) {
 }
 
 const byCountDesc = (counts) => (a, b) => counts[b] - counts[a];
+
+// Which cups the second vote is between, once the first vote has a level place: after a sweep the two that got nothing, after a
+// deadlock's judge pick the other two, and the level pair when 1st-2nd or 2nd-3rd are level. null while none is needed (or not
+// yet known). The screen uses this to show the revote counter; the rules above decide what the revote does.
+export function revotePool(match) {
+  if (match.type !== 'triad') return null;
+  const { counts, total } = tally(match);
+  if (total < voterCount(match)) return null;
+  const ids = match.brewerIds;
+  const [top, mid, bot] = [...ids].sort(byCountDesc(counts));
+  if (counts[top] === voterCount(match)) return [mid, bot];
+  if (counts[top] === counts[mid] && counts[mid] === counts[bot])
+    return ids.includes(match.judgeVote) ? ids.filter((id) => id !== match.judgeVote) : null;
+  if (counts[top] === counts[mid]) return [top, mid];
+  if (counts[mid] === counts[bot]) return [mid, bot];
+  return null;
+}
 
 // What the match needs next: 'votes' | 'judge' | 'revote' | 'ready'. The Confirm button shows only at 'ready'.
 export function matchStage(match) {

@@ -1,0 +1,125 @@
+import { describe, it, expect, vi } from 'vitest';
+import { renderMatchCard } from './matchCard.js';
+
+const NAMES = { a: 'Dewi', b: 'Eko', c: 'Nur Aisyah Binti Mohd Zulkifli' };
+const nameOf = (id) => NAMES[id];
+const triad = (counts, extra = {}) => ({
+  id: 'm1',
+  round: 1,
+  position: 1,
+  type: 'triad',
+  brewerIds: ['a', 'b', 'c'],
+  counts,
+  revoteCounts: {},
+  judgeVote: null,
+  confirmed: false,
+  ...extra,
+});
+const handlers = () => ({
+  setVotes: vi.fn(),
+  pickJudge: vi.fn(),
+  confirm: vi.fn(),
+  reopen: vi.fn(),
+});
+const mount = (match, extra = {}) => {
+  const h = handlers();
+  return { h, root: renderMatchCard(match, { nameOf, handlers: h, ...extra }) };
+};
+
+describe('renderMatchCard', () => {
+  it('short of votes: counter only, no Confirm', () => {
+    const { root } = mount(triad({ b: 2 }));
+    expect(root.dataset.stage).toBe('votes');
+    expect(root.textContent).toContain('2 of 3 votes in');
+    expect(root.textContent).not.toContain('Confirm result');
+  });
+  it('a clean 2-1-0 shows the preview and Confirm, which sends the placings it showed', () => {
+    const { root, h } = mount(triad({ b: 2, a: 1 }));
+    expect(root.dataset.stage).toBe('ready');
+    expect(root.querySelector('.liga-result').textContent).toContain('1st Eko');
+    [...root.querySelectorAll('button')].find((b) => b.textContent === 'Confirm result').click();
+    expect(h.confirm).toHaveBeenCalledWith(['b', 'a', 'c']);
+  });
+  it('a sweep asks for a revote between the other two before Confirm shows', () => {
+    const { root, h } = mount(triad({ b: 3 }));
+    expect(root.dataset.stage).toBe('revote');
+    expect(root.textContent).toContain('Revote');
+    expect(root.textContent).not.toContain('Confirm result');
+    root.querySelector('.liga-note-box [data-cup="a"]').click();
+    expect(h.setVotes).toHaveBeenCalledWith('revote', 'a', 1);
+  });
+  it('a 1-1-1 deadlock asks the judge first, then the revote', () => {
+    const { root, h } = mount(triad({ a: 1, b: 1, c: 1 }));
+    expect(root.dataset.stage).toBe('judge');
+    root.querySelector('[aria-label="The judge picks Eko"]').click();
+    expect(h.pickJudge).toHaveBeenCalledWith('b');
+    const after = mount(triad({ a: 1, b: 1, c: 1 }, { judgeVote: 'b' })).root;
+    expect(after.dataset.stage).toBe('revote');
+    expect(after.querySelector('[data-cup="c"]')).not.toBeNull();
+  });
+  it('a duo that is level (1-1) asks the judge', () => {
+    const { root } = mount({
+      id: 'm2',
+      round: 1,
+      position: 2,
+      type: 'duo',
+      brewerIds: ['a', 'b'],
+      counts: { a: 1, b: 1 },
+      revoteCounts: {},
+      judgeVote: null,
+      confirmed: false,
+    });
+    expect(root.dataset.stage).toBe('judge');
+    expect(root.textContent).toContain('tiebreaker judge');
+  });
+  it('a walkover shows who won and the points, and can be confirmed', () => {
+    const { root } = mount({
+      id: 'm3',
+      round: 1,
+      position: 3,
+      type: 'walkover',
+      brewerIds: ['a', 'b'],
+      counts: {},
+      revoteCounts: {},
+      judgeVote: null,
+      confirmed: false,
+    });
+    expect(root.textContent).toContain('Dewi wins by walkover (Eko did not come)');
+    expect(root.textContent).toContain('Confirm result');
+  });
+  it('confirmed: counters are inert, Undo asks for a second tap, and locks away once the Final started', () => {
+    const m = triad({ b: 2, a: 1 }, { confirmed: true });
+    const { root, h } = mount(m);
+    root.querySelector('[data-cup="a"]').click();
+    expect(h.setVotes).not.toHaveBeenCalled();
+    [...root.querySelectorAll('button')].find((b) => b.textContent === 'Undo result').click();
+    expect(h.reopen).toHaveBeenCalledWith(['b', 'a', 'c']);
+    expect(mount(m, { reopenArmed: true }).root.textContent).toContain('Tap again');
+    expect(
+      [...mount(m, { locked: true }).root.querySelectorAll('button')].some((b) =>
+        /Undo/.test(b.textContent),
+      ),
+    ).toBe(false);
+  });
+  it('a rest is a brewer sitting a round out: no counter, no Confirm', () => {
+    const { root } = mount({
+      id: 'm4',
+      round: 2,
+      position: 4,
+      type: 'rest',
+      brewerIds: ['c'],
+      counts: {},
+      revoteCounts: {},
+      judgeVote: null,
+      confirmed: false,
+    });
+    expect(root.textContent).toContain('rests this round');
+    expect(root.querySelector('button')).toBeNull();
+  });
+  it('speaks a long name in full to a screen reader', () => {
+    const { root } = mount(triad({}));
+    expect(root.querySelector('[data-cup="c"]').getAttribute('aria-label')).toContain(
+      'Nur Aisyah Binti Mohd Zulkifli',
+    );
+  });
+});

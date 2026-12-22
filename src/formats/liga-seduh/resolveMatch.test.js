@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { matchStage, resolveMatch, WALKOVER_POINTS } from './resolveMatch.js';
+import {
+  matchStage,
+  resolveMatch,
+  revotePool,
+  voterCount,
+  WALKOVER_POINTS,
+} from './resolveMatch.js';
 
 const triad = (counts, extra = {}) => ({
   type: 'triad',
@@ -120,5 +126,30 @@ describe('Final (5 votes: 3 brewers + 2 external judges simply add to the total)
     const f = { type: 'duo', isFinal: true, brewerIds: ['a', 'b'], counts: { a: 2, b: 2 } };
     expect(matchStage(f)).toBe('judge');
     expect(resolveMatch({ ...f, judgeVote: 'a' }).placements).toEqual(['a', 'b']);
+  });
+});
+
+describe('revotePool (who the second vote is between)', () => {
+  it('none for a clean 2-1-0, a short total, or a duo', () => {
+    expect(revotePool(triad({ b: 2, a: 1 }))).toBeNull();
+    expect(revotePool(triad({ b: 2 }))).toBeNull();
+    expect(revotePool(duo({ a: 1, b: 1 }))).toBeNull();
+  });
+  it('a sweep: the two cups that got nothing', () => {
+    expect(revotePool(triad({ b: 3 })).sort()).toEqual(['a', 'c']);
+  });
+  it('a deadlock: nothing until the judge picks, then the other two', () => {
+    expect(revotePool(triad({ a: 1, b: 1, c: 1 }))).toBeNull();
+    expect(revotePool(triad({ a: 1, b: 1, c: 1 }, { judgeVote: 'c' })).sort()).toEqual(['a', 'b']);
+  });
+  it('the level pair, at the top or the bottom (Final too)', () => {
+    expect(revotePool(final({ a: 2, b: 2, c: 1 })).sort()).toEqual(['a', 'b']);
+    expect(revotePool(final({ a: 3, b: 1, c: 1 })).sort()).toEqual(['b', 'c']);
+  });
+  it('voterCount: triad 3, duo 2, Final 5, two-brewer Final 4', () => {
+    expect(voterCount(triad({}))).toBe(3);
+    expect(voterCount(duo({}))).toBe(2);
+    expect(voterCount(final({}))).toBe(5);
+    expect(voterCount({ type: 'duo', isFinal: true, brewerIds: ['a', 'b'] })).toBe(4);
   });
 });
