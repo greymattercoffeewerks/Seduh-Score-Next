@@ -55,6 +55,8 @@ export function describeAuditEntry(entry) {
       return 'Seduh ID: a person unlinked';
     case 'dispute.decide':
       return 'Seduh ID: disputed result decided';
+    case 'billing.late_payment':
+      return 'Late payment: money taken for a closed order, nothing granted';
     case 'privacy.request_record':
       return 'Privacy request recorded';
     case 'privacy.request_acknowledge':

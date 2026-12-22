@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(186);
+select plan(192);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -190,6 +190,7 @@ insert into e1.rpc (name, sql, org_only) values
   ('judge_issue_pass', 'select public.judge_issue_pass(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',1), 2, ''technical'', ''Judge Two'')', false),
   ('judge_revoke_pass', 'select public.judge_revoke_pass(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90))', false),
   ('judge_list_passes', 'select public.judge_list_passes(e1.u(''@'',100), e1.u(''%'',1))', false),
+  ('judge_reprint_pass', 'select public.judge_reprint_pass(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90))', false),
   ('judge_approve_device', 'select public.judge_approve_device(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90), gen_random_uuid(), false)', false),
   ('judge_progress', 'select public.judge_progress(e1.u(''@'',100), e1.u(''%'',91))', false),
   ('judge_review_sheets', 'select public.judge_review_sheets(e1.u(''@'',100), e1.u(''%'',91))', false),
@@ -203,9 +204,11 @@ insert into e1.rpc (name, sql, org_only) values
   ('judge_unit_adopt', 'select public.judge_unit_adopt(e1.u(''@'',100), e1.u(''%'',91))', false),
   ('submit_results_only', 'select public.submit_results_only(e1.u(''@'',100), e1.u(''%'',1), ''{"name":"Final"}''::jsonb, ''[{"place":1,"name":"Ana"}]''::jsonb, true)', false),
   ('my_results_only_submissions', 'select * from public.my_results_only_submissions(e1.u(''@'',100))', true),
+  ('cup_taster_require_report', 'select public.cup_taster_require_report(e1.u(''%'',1))', false),
+  ('cup_taster_analytics_rows', 'select public.cup_taster_analytics_rows(e1.u(''%'',3))', false),
   ('judge_unit_mark_confirmed', 'select public.judge_unit_mark_confirmed(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',91))', false);
 
-update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link', 'event_set_banner', 'event_clear_banner', 'event_set_sponsors', 'event_clear_sponsors');
+update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link', 'event_set_banner', 'event_clear_banner', 'event_set_sponsors', 'event_clear_sponsors', 'cup_taster_require_report', 'cup_taster_analytics_rows');
 -- Where the organisation's own call is stopped by a LATER rule of the function (the fixture is a pending heat, an
 -- unscored cupper, a bracket that exists, ...), the rule is named here, so the own call is shown to pass the
 -- organisation check and stop at exactly that rule, not for some unrelated reason.
@@ -239,7 +242,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 84, 'the matrix covers 84 RPCs');
+select is((select count(*)::int from e1.rpc), 87, 'the matrix covers 87 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

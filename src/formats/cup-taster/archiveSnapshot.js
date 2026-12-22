@@ -25,7 +25,7 @@ export async function buildArchiveSnapshot(intent, client = getSupabase()) {
   const stages = await listStagesForEvent(intent.eventId, client);
   const stageReports = [];
   for (const stage of stages) {
-    stageReports.push(await computeStageReport(stage.id, client));
+    stageReports.push(await computeStageReport(stage.id, client, { withAnalytics: false }));
   }
   const summary = computeEventSummary(stageReports);
   if (summary.length === 0) return null;

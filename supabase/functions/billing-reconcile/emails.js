@@ -101,6 +101,28 @@ export function billingEmail(m, billing) {
       why: 'You received this because a payment was attempted for your organisation on Seduh Score.',
     });
   }
+  if (m.kind === 'late-operator') {
+    return build({
+      m,
+      subject: 'Late payment needs a decision',
+      preheader: `${bnd(m.amount)} arrived after the order closed. Nothing was granted.`,
+      title: 'A payment arrived after its order closed',
+      paras: [
+        'The provider reports a payment for an order that was already closed here. No plan was granted and the order was not changed. Decide whether to refund it in the Pocket portal or grant the plan by hand.',
+      ],
+      details: [
+        ['Order', String(m.id)],
+        ['Organisation', m.org],
+        ['Order status', m.orderStatus],
+        ['Plan', planLabel(m.sku)],
+        ['Order amount', bnd(m.amount)],
+      ].filter(([, v]) => v),
+      mutedParas: [
+        'This alert is sent once per order. The same event is in the admin audit log as billing.late_payment.',
+      ],
+      why: 'You received this because you operate Seduh Score payments.',
+    });
+  }
   const days = String(m.kind).split('-')[1];
   return build({
     m,

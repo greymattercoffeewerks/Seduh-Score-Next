@@ -911,6 +911,11 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
     const complete = await isEventComplete(eventId, client);
     if (!complete) return { event, complete };
 
+    // The plan check for the report and its CSV/print exports: the database refuses an organisation whose
+    // plan lacks cup_taster_report (describeError shows the plan message). Always allowed while the key is off.
+    const access = await client.rpc('cup_taster_require_report', { p_event_id: eventId });
+    if (access?.error) throw access.error;
+
     const stages = await listStagesForEvent(eventId, client);
     const stageReports = [];
     // Sequential, not Promise.all'd — each computeStageReport call is
