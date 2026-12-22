@@ -2,7 +2,7 @@
 -- and the confirmation-email counters. The cross-organisation matrices (040 tables, 041 RPCs) and the window lock
 -- (056) cover these tables and functions too; this file is the behaviour.
 begin;
-select plan(109);
+select plan(113);
 
 create schema t105;
 grant usage on schema t105 to anon, authenticated, service_role;
@@ -199,6 +199,19 @@ select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000
   t105.team(4), true, '') $$, 'a BTC team of four adults registers');
 reset role;
 select is((select jsonb_array_length(members) from event_registrations where email = 'team@x.bn'), 4, 'with its four members stored');
+
+-- one email, several teams: the same email with ANOTHER team name registers; the same team name again does not
+set local role service_role;
+select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
+  jsonb_build_object('teamName', 'Other Team', 'email', 'team@x.bn', 'phone', '+6737123456', 'country', 'BN'),
+  t105.team(4), true, '') $$, 'the same email registers a second BTC team under another name');
+select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
+  jsonb_build_object('teamName', '  BEAN team ', 'email', 'TEAM@x.bn', 'phone', '+6737123456', 'country', 'BN'),
+  t105.team(4), true, '') $$), 'registration_already_registered', 'the same email and the same team name (any case, padded) is refused');
+reset role;
+select is((select count(*)::int from event_registrations where email = 'team@x.bn'), 2, 'two teams are stored under the one email');
+delete from event_registrations where email = 'team@x.bn' and contact ->> 'teamName' = 'Other Team';
+select is((select count(*)::int from event_registrations where email = 'team@x.bn'), 1, 'the extra team is removed so later checks see one row');
 
 -- ============ who reads what ============
 set local role authenticated;
