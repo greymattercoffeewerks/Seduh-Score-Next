@@ -37,31 +37,11 @@ export async function isEventComplete(eventId, client = getSupabase()) {
 // independent of PostgREST's embed syntax, trivially testable with a fake
 // client.
 async function fetchNormalHeatResults(stageId, client) {
-  const { data: normalHeats, error: heatsError } = await client
-    .from('ct_heats')
-    .select('id')
-    .eq('stage_id', stageId)
-    .eq('kind', 'normal');
-  if (heatsError) throw heatsError;
-  const heatIds = normalHeats.map((heat) => heat.id);
-
-  const { data: heatEntries, error: entriesError } =
-    heatIds.length === 0
-      ? { data: [], error: null }
-      : await client.from('ct_heat_entries').select('id, entry_id').in('heat_id', heatIds);
-  if (entriesError) throw entriesError;
-  const heatEntryIds = heatEntries.map((entry) => entry.id);
-
-  const { data: results, error: resultsError } =
-    heatEntryIds.length === 0
-      ? { data: [], error: null }
-      : await client
-          .from('ct_results')
-          .select('heat_entry_id, set_id, correct')
-          .in('heat_entry_id', heatEntryIds);
-  if (resultsError) throw resultsError;
-
-  return { heatEntries, results };
+  // One server door instead of three table reads: it applies the organisation's plan check
+  // (cup_taster_analytics) and refuses a non-member. A refusal throws like any other read error.
+  const { data, error } = await client.rpc('cup_taster_analytics_rows', { p_stage_id: stageId });
+  if (error) throw error;
+  return { heatEntries: data?.heat_entries ?? [], results: data?.results ?? [] };
 }
 
 // Pure. The actual per-set aggregation, split out from computeSetDifficulty
@@ -191,15 +171,24 @@ export function computeScoreDistribution(ranked, setCount) {
 // `finalPosition`/`source`/`positionNote` through), difficulty, distribution,
 // and the per-cupper set grid together — the one call the report screen
 // makes per stage.
-export async function computeStageReport(stageId, client = getSupabase()) {
+export async function computeStageReport(
+  stageId,
+  client = getSupabase(),
+  { withAnalytics = true } = {},
+) {
   const { stage, ranked } = await fetchStandingsForStage(stageId, client);
+  const distribution = computeScoreDistribution(ranked, stage.set_count);
+  // `withAnalytics: false` is for callers that only need standings and provenance (the archive snapshot): they
+  // never touch the analytics door, so a plan without cup_taster_analytics cannot stop results publishing.
+  if (!withAnalytics) {
+    return { stage, ranked, difficulty: [], distribution, setGrid: new Map() };
+  }
   // ONE shared fetch of the normal-heat population, reused for both
   // difficulty and the set grid below — see computeSetDifficultyFromResults'
   // own comment for why this replaced two independent fetches.
   const sets = await listSetsForStage(stageId, client);
   const { heatEntries, results } = await fetchNormalHeatResults(stageId, client);
   const difficulty = computeSetDifficultyFromResults(sets, results);
-  const distribution = computeScoreDistribution(ranked, stage.set_count);
   const setGrid = computeCupperSetGridFromResults(sets, heatEntries, results);
   return { stage, ranked, difficulty, distribution, setGrid };
 }

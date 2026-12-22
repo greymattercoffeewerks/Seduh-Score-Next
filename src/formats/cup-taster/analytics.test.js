@@ -21,6 +21,19 @@ function fakeClient({ tables = {} } = {}) {
 
   return {
     calls,
+    // The analytics door (cup_taster_analytics_rows) returns the normal-heat rows in one call. The
+    // heat filter itself lives in SQL and is pinned by pgTAP 133; here the fixture rows ARE that answer.
+    rpc(name, args) {
+      calls.push(['rpc', name, args]);
+      if (tables.__rpcError) return Promise.resolve({ data: null, error: tables.__rpcError });
+      return Promise.resolve({
+        data: {
+          heat_entries: tables.ct_heat_entries?.data ?? [],
+          results: tables.ct_results?.data ?? [],
+        },
+        error: null,
+      });
+    },
     from(table) {
       const queue = queues[table] ?? [{ data: null, error: null }];
       const resolve = () => (queue.length > 1 ? queue.shift() : queue[0]);
@@ -110,6 +123,16 @@ describe('isEventComplete', () => {
 // fiat.
 function filteringClient(db) {
   return {
+    // Mirrors the SQL door's own filter (normal heats of the stage only); pgTAP 133 pins the real one.
+    rpc(name, { p_stage_id: stageId }) {
+      const heatIds = db.ct_heats
+        .filter((h) => h.stage_id === stageId && h.kind === 'normal')
+        .map((h) => h.id);
+      const heatEntries = db.ct_heat_entries.filter((he) => heatIds.includes(he.heat_id));
+      const ids = heatEntries.map((he) => he.id);
+      const results = db.ct_results.filter((r) => ids.includes(r.heat_entry_id));
+      return Promise.resolve({ data: { heat_entries: heatEntries, results }, error: null });
+    },
     from(table) {
       const filters = [];
       const builder = {
@@ -202,11 +225,9 @@ describe('computeSetDifficulty', () => {
       { setId: 'set2', position: 2, label: null, sampleSize: 2, avgCorrect: 1 },
     ]);
 
-    const heatsEq = client.calls.find(
-      ([action, table, col, val]) =>
-        action === 'eq' && table === 'ct_heats' && col === 'kind' && val === 'normal',
-    );
-    expect(heatsEq).toBeTruthy();
+    expect(client.calls).toContainEqual(['rpc', 'cup_taster_analytics_rows', { p_stage_id: 's1' }]);
+    // The old per-table reads are gone: the door is the only way the rows are fetched.
+    expect(client.calls.some(([, table]) => table === 'ct_results')).toBe(false);
   });
 
   it('reports null, not 0, for a set with no results yet — honest "no data" rather than a misleading 0%', async () => {
@@ -225,18 +246,20 @@ describe('computeSetDifficulty', () => {
     expect(difficulty[0].sampleSize).toBe(0);
   });
 
-  it('never queries ct_heat_entries or ct_results when the stage has no normal heats', async () => {
+  it('surfaces a plan refusal from the door instead of returning an empty report', async () => {
     const sets = [{ id: 'set1', stage_id: 's1', position: 1, label: null }];
+    const refusal = {
+      code: '42501',
+      message: 'entitlement_required',
+      hint: 'entitlement_required',
+    };
     const client = fakeClient({
-      tables: {
-        ct_sets: { data: sets, error: null },
-        ct_heats: { data: [], error: null },
-      },
+      tables: { ct_sets: { data: sets, error: null }, __rpcError: refusal },
     });
 
-    await computeSetDifficulty('s1', client);
-    expect(client.calls.some(([, table]) => table === 'ct_heat_entries')).toBe(false);
-    expect(client.calls.some(([, table]) => table === 'ct_results')).toBe(false);
+    await expect(computeSetDifficulty('s1', client)).rejects.toMatchObject({
+      hint: 'entitlement_required',
+    });
   });
 });
 
