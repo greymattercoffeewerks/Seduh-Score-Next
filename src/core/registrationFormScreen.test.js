@@ -5,6 +5,7 @@ import {
   mountRegistrationForm,
   buildSubmission,
   latestAdultBirthDate,
+  formatWhen,
   SEDUH_ID_THANKS,
 } from './registrationFormScreen.js';
 import { PERSON_SPEC } from './registrationEngine.js';
@@ -377,5 +378,15 @@ describe('buildSubmission', () => {
         { orgSlug: 's', eventId: 'e' },
       ),
     ).toBeNull();
+  });
+});
+
+describe('formatWhen', () => {
+  it('reads a moment in Brunei time whatever the visitor’s own clock, and says so', () => {
+    // 09:00 UTC is 17:00 in Brunei (UTC+8), on the same day.
+    expect(formatWhen('2027-01-22T09:00:00Z')).toBe('22 Jan 2027, 17:00 (Brunei time)');
+  });
+  it('gives nothing for a value that is not a date', () => {
+    expect(formatWhen('nope')).toBe('');
   });
 });

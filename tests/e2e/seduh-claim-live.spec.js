@@ -22,7 +22,7 @@ const DENIED = [401, 403];
 const w = {};
 let seq = 0;
 
-async function addPerson(token, orgId, name) {
+async function addPerson(token, orgId, name, email = undefined) {
   const phone = `+673962${digits(seq++)}`;
   const { status, body } = await rest('people?select=id', {
     method: 'POST',
@@ -36,7 +36,9 @@ async function addPerson(token, orgId, name) {
     `insert into app.seduh_identities (phone_e164, display_name, source) values ('${phone}', '${name}', 'archive');` +
       `select set_config('app.seduh_link_write', 'on', false);` +
       `update public.people p set global_person_id = i.id from app.seduh_identities i where p.id = '${body[0].id}' and i.phone_e164 = p.phone;` +
-      `select set_config('app.seduh_link_write', '', false);`,
+      `select set_config('app.seduh_link_write', '', false);` +
+      // the roster email arrives by a path with no signed-in person (registration intake / import): an email an organiser types is review-only
+      (email ? `update public.people set email = '${email}' where id = '${body[0].id}';` : ''),
   );
   return body[0].id;
 }
@@ -105,7 +107,8 @@ test.beforeAll(async () => {
   w.b = await createTenant({ label: 'clmb', live: false, grant: false });
   w.tokenA = (await signInPassword(w.a)).token;
   w.tokenB = (await signInPassword(w.b)).token;
-  w.person = await addPerson(w.tokenA, w.a.orgId, `Claimant ${tag}`);
+  // the roster holds the address the person will use: a claim nothing backs waits for the operator (migration 20270103100000)
+  w.person = await addPerson(w.tokenA, w.a.orgId, `Claimant ${tag}`, `claim-${tag}-1@local.test`);
 });
 
 test('an organiser issues a link; a person with no login redeems it by emailed code and claims a handle', async () => {
@@ -135,7 +138,13 @@ test('an organiser issues a link; a person with no login redeems it by emailed c
   expect(done.body.handle).toBe(handle);
   expect(done.body.founding_number).toBeGreaterThanOrEqual(2);
   expect(done.body.profile_path).toBe(`/id/${handle}/`);
-  expect(Object.keys(done.body).sort()).toEqual(['founding_number', 'handle', 'profile_path']);
+  expect(Object.keys(done.body).sort()).toEqual([
+    'founding_number',
+    'handle',
+    'profile_path',
+    'status',
+  ]);
+  expect(done.body.status).toBe('claimed');
 
   // the door the public page reads
   const profile = await rpc('public_seduh_profile', { p_handle: handle }, { token: null });
@@ -287,7 +296,7 @@ test('the organiser doors refuse another organisation, a stranger and anon; the 
   expect(noId.body.hint).toBe('no_identity');
 });
 
-test('two parallel claims of one link make exactly one account; a second account for one login is refused', async () => {
+test('two parallel claims of one link make exactly one waiting claim (no roster email: the operator decides)', async () => {
   const person = await addPerson(w.tokenA, w.a.orgId, `Parallel ${tag}`);
   const token = await issue(w.tokenA, person);
   const one = await createLoneUser('claim-par1');
@@ -298,18 +307,31 @@ test('two parallel claims of one link make exactly one account; a second account
   const results = await Promise.all(
     users.map((session, i) => claim(session, token, `parallel-${i}-${tag}`)),
   );
+  // one login's retries all see the same waiting claim; the other login is told someone else is waiting
   const ok = results.filter((r) => r.status === 200);
   const refused = results.filter((r) => r.status !== 200);
-  expect(ok, JSON.stringify(results.map((r) => r.body))).toHaveLength(1);
-  expect(refused).toHaveLength(7);
-  for (const r of refused) expect(['link_used', 'account_exists']).toContain(r.body.hint);
-  expect((await statusOf(w.tokenA, person)).state).toBe('claimed');
+  expect(ok.length, JSON.stringify(results.map((r) => r.body))).toBeGreaterThanOrEqual(1);
+  for (const r of ok) expect(r.body.status).toBe('pending');
+  expect(new Set(ok.map((r) => r.body.handle)).size).toBe(1);
+  expect(ok.length + refused.length).toBe(8);
+  for (const r of refused) expect(['claim_pending', 'link_used']).toContain(r.body.hint);
+  // no account exists yet, and the link is still open for the operator to decide
+  expect((await statusOf(w.tokenA, person)).state).toBe('link_open');
+});
 
-  // the winner's login already holds an account: a link for ANOTHER person is refused with account_exists, and stays open
-  const winner = users[results.findIndex((r) => r.status === 200)];
+test('a login that already holds a Seduh ID is refused a second one, and the link stays open', async () => {
+  const lone = await createLoneUser('claim-acct');
+  const first = await addPerson(w.tokenA, w.a.orgId, `First ${tag}`, lone.email);
+  const firstToken = await issue(w.tokenA, first);
+  const session = (await signInPassword(lone)).token;
+  const won = await claim(session, firstToken, `first-${tag}`);
+  expect(won.status, JSON.stringify(won.body)).toBe(200);
+  expect(won.body.status).toBe('claimed');
+  expect((await statusOf(w.tokenA, first)).state).toBe('claimed');
+
   const other = await addPerson(w.tokenA, w.a.orgId, `Second ${tag}`);
   const otherToken = await issue(w.tokenA, other);
-  const second = await claim(winner, otherToken, `second-${tag}`);
+  const second = await claim(session, otherToken, `second-${tag}`);
   expect(second.status).toBe(400);
   expect(second.body.hint).toBe('account_exists');
   expect((await statusOf(w.tokenA, other)).state).toBe('link_open');

@@ -165,7 +165,7 @@ describe('Behind the Seduh: the reader', () => {
     expect(window.location.hash).toBe('#ms-kiarong-throwdown');
   });
 
-  it('keyboard focus survives the rebuild: a chapter button keeps it, older moves it to the heading', () => {
+  it('chapter selection and older both move focus to the chapter heading', () => {
     // A new place starts with one chapter, so open the first cycle that has two.
     for (const cycle of root.querySelectorAll('a.bts-cycle')) {
       if (root.querySelectorAll('.bts-ch').length >= 2) break;
@@ -175,10 +175,109 @@ describe('Behind the Seduh: the reader', () => {
     const id = second.dataset.chapter;
     second.focus();
     second.click();
-    expect(document.activeElement.dataset.chapter).toBe(id);
+    expect(document.activeElement).toBe(
+      document.getElementById(id).querySelector('.bts-chapter-title'),
+    );
+    expect(document.activeElement.getAttribute('tabindex')).toBe('-1');
     root.querySelector('.bts-pg.is-older').click();
     expect(document.activeElement.classList.contains('bts-chapter-title')).toBe(true);
     expect(document.activeElement.closest('.bts-chapter').hidden).toBe(false);
+  });
+
+  it('provides a working first skip link, named chapter navigation and unbroken heading levels', () => {
+    expect(root.querySelectorAll('main')).toHaveLength(1);
+    expect(root.querySelectorAll('h1')).toHaveLength(1);
+    expect(root.querySelector('nav[aria-label="Chapters"] .bts-toc-list')).toBeTruthy();
+    const first = root.querySelector('a,button,input');
+    expect(first.textContent).toContain('Skip to');
+    expect(root.querySelector(first.hash).getAttribute('tabindex')).toBe('-1');
+    let level = 0;
+    for (const node of root.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
+      expect(Number(node.tagName[1])).toBeLessThanOrEqual(level + 1);
+      level = Number(node.tagName[1]);
+    }
+    for (const link of root.querySelectorAll('a')) {
+      expect(link.textContent.trim()).not.toMatch(/^$|click here/i);
+    }
+    for (const image of root.querySelectorAll('img,svg')) {
+      if (image.tagName === 'IMG') expect(image.hasAttribute('alt')).toBe(true);
+      else expect(image.closest('[aria-hidden=true]') || image.querySelector('title')).toBeTruthy();
+    }
+  });
+  it('numbers chapters within each cycle, marks a single current chapter and announces the position once', () => {
+    const region = root.querySelector('[role=status][aria-live=polite]');
+    expect(root.querySelectorAll('[role=status]')).toHaveLength(1);
+    const observer = new MutationObserver(() => {});
+    observer.observe(region, { childList: true, subtree: true });
+    for (const cycle of root.querySelectorAll('a.bts-cycle')) {
+      cycle.click();
+      expect(document.activeElement.classList.contains('bts-chapter-title')).toBe(true);
+      const buttons = [...root.querySelectorAll('.bts-ch')];
+      expect(buttons.filter((b) => b.getAttribute('aria-current') === 'true')).toHaveLength(1);
+      buttons.forEach((button, index) => {
+        const name = button.getAttribute('aria-label');
+        expect(name).toContain('Chapter ' + (index + 1) + ' of ' + buttons.length);
+        expect(name).toContain(
+          document
+            .getElementById(button.dataset.chapter)
+            .querySelector('.bts-chapter-title')
+            .textContent.trim(),
+        );
+      });
+      expect(observer.takeRecords()).toHaveLength(1);
+      expect(region.textContent).toContain('Chapter 1 of ' + buttons.length);
+      expect(region.textContent).not.toContain(document.activeElement.textContent.trim());
+      reader.render();
+      expect(observer.takeRecords()).toHaveLength(0);
+    }
+    observer.disconnect();
+  });
+  it('reveals clipped focus at either edge without moving the selected chapter', () => {
+    const rail = root.querySelector('.bts-toc-list');
+    const current = rail.querySelector('[aria-current=true]');
+    Object.defineProperties(rail, { scrollWidth: { value: 1000 }, clientWidth: { value: 320 } });
+    rail.getBoundingClientRect = () => ({ left: 20, right: 340 });
+    const end = rail.querySelector('li:last-child button');
+    end.getBoundingClientRect = () => ({ left: 280, right: 496 });
+    end.focus();
+    expect(rail.scrollLeft).toBeGreaterThanOrEqual(156);
+    const right = rail.scrollLeft;
+    current.getBoundingClientRect = () => ({ left: -50, right: 166 });
+    current.focus();
+    expect(rail.scrollLeft).toBeLessThanOrEqual(right - 70);
+    expect(current.getAttribute('aria-current')).toBe('true');
+  });
+  it('associates each receipt button with its own text and entry through both states', () => {
+    const folded = root.querySelectorAll('.bts-ship-v.is-folded');
+    expect(folded.length).toBeGreaterThan(0);
+    for (const text of folded) {
+      const entry = text.closest('.bts-entry');
+      const toggle = entry.querySelector('button[aria-expanded=false]');
+      expect(document.getElementById(toggle.getAttribute('aria-controls'))).toBe(text);
+      expect(document.getElementById(toggle.getAttribute('aria-describedby'))).toBe(
+        entry.querySelector('.bts-entry-name'),
+      );
+      toggle.click();
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      toggle.click();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    }
+  });
+  it('moves to the heading without smooth scrolling under reduced motion', () => {
+    const button = root.querySelector('.bts-ch');
+    const heading = root.querySelector('.bts-chapter:not([hidden]) .bts-chapter-title');
+    let behaviour;
+    heading.scrollIntoView = (options) => {
+      behaviour = options.behavior;
+    };
+    const previous = window.matchMedia;
+    try {
+      window.matchMedia = () => ({ matches: true });
+      button.click();
+      expect(behaviour).toBe('auto');
+    } finally {
+      window.matchMedia = previous;
+    }
   });
 
   it('the chapter being read is marked in the list by more than colour, hidden from screen readers', () => {

@@ -7,12 +7,24 @@ import { previewShape, comparePreviews } from './bracketPreview.js';
 import { MAX_FEED_ROUND, MAX_CAP } from './redemption.js';
 import { BYE_STYLES, BYE_STYLE_WORDS, byeStyleOf } from './soloRound.js';
 
+// Compare only. No setup field or persisted preference.
+const COMPARE_FINAL_OF_THREE = false;
+const COMPARE_PLAY_IN = false;
 export const MAX_PREVIEW_ENTRANTS = 64;
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // One sentence for a flag from previewShape (stable codes in, words out).
 export function flagWords(flag) {
+  if (flag.code === 'play_in')
+    return {
+      title: 'Play-in first round',
+      text: `Round 1 has ${plural(flag.matches, 'match', 'matches')} and ${plural(flag.byes, 'bye')}.`,
+    };
+  if (flag.code === 'final_of_three')
+    return { title: 'Final of three', text: 'Three brewers meet in one final.' };
+  if (flag.code === 'third_place_skipped' && flag.reason === 'final_of_three')
+    return { title: 'No separate 3rd place match', text: 'All three finalists compete together.' };
   if (flag.code === 'repeat_bye') {
     return flag.certain
       ? {
@@ -65,6 +77,7 @@ export function summaryWords(plan) {
 }
 
 const DIFF_WORDS = {
+  finalSize: (d) => `final size ${d.from} to ${d.to}`,
   rounds: (d) => `rounds ${d.from} to ${d.to}`,
   matches: (d) => `matches ${d.from} to ${d.to}`,
   byes: (d) => `byes ${d.from} to ${d.to}`,
@@ -79,6 +92,8 @@ export const diffWords = (diffs) => diffs.map((d) => DIFF_WORDS[d.key](d));
 // A byeStyle what-if is one of BYE_STYLES; `solo` (a prop) is the setup form's own solo round form (null = a true bye).
 export function createBracketPreviewCard({
   rosterCount,
+  finalOfThree = COMPARE_FINAL_OF_THREE,
+  playIn = COMPARE_PLAY_IN,
   thirdPlace,
   redemption = null,
   solo = null,
@@ -334,6 +349,28 @@ export function createBracketPreviewCard({
           ),
         ),
       );
+      function compareAlternative(options, code, title) {
+        const alternative = previewShape({
+          entrants,
+          thirdPlace: third,
+          redemption: effRed,
+          solo: effSolo,
+          ...options,
+        });
+        const flag = alternative.flags.find((f) => f.code === code);
+        const changes = diffWords(comparePreviews(shape, alternative));
+        panel.push(
+          el('p', {
+            className: 'td-note',
+            text: flag
+              ? `${title}. ${flagWords(flag).text} ${alternative.rounds.map((r) => r.enter).join(' → ')} → 1. ${changes.join(', ') || 'Same totals'}.`
+              : `${title} would change nothing here.`,
+          }),
+        );
+      }
+      if (finalOfThree)
+        compareAlternative({ finalOfThree: true }, 'final_of_three', 'Final of three');
+      if (playIn) compareAlternative({ playIn: true }, 'play_in', 'Play-in first round');
       // what a 3rd place change would do, against the other choice
       const other = previewShape({ entrants, thirdPlace: !third, solo: effSolo });
       const diffs = diffWords(comparePreviews(shape, other));

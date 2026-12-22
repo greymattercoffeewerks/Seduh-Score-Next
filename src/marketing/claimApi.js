@@ -87,6 +87,10 @@ export function createClaimApi({ client } = {}) {
         );
         if (error) return { ok: false, hint: hintFromRpcError(error) };
         const claimedHandle = text(data?.handle, 30);
+        // a claim nothing independent backs waits for the operator: no number yet
+        if (data?.status === 'pending' && claimedHandle) {
+          return { ok: true, pending: true, handle: claimedHandle };
+        }
         const number = Number.isInteger(data?.founding_number) ? data.founding_number : null;
         if (!claimedHandle || number === null) return { ok: false, hint: 'server_error' };
         return { ok: true, handle: claimedHandle, foundingNumber: number };

@@ -19,6 +19,8 @@
 --   * ACL AND CATALOG: who may execute what; every new public function is SECURITY DEFINER with search_path pinned; the rollback
 --     block removes everything it added.
 begin;
+-- these tests prove the claim itself; the operator-approval step has its own file (123)
+update app.seduh_claim_settings set review_mode = 'off';
 select plan(140);
 
 create schema t082;
@@ -263,8 +265,8 @@ reset role;
 select is(current_setting('t082.res1')::jsonb ->> 'handle', 'happy-82', 'the claim returns the (normalised) handle');
 select ok((current_setting('t082.res1')::jsonb ->> 'founding_number')::int >= 2, 'and a founding number from the sequence (2 or more)');
 select is(current_setting('t082.res1')::jsonb ->> 'profile_path', '/id/happy-82/', 'and the profile path');
-select is((select string_agg(k, ',' order by k) from jsonb_object_keys(current_setting('t082.res1')::jsonb) k), 'founding_number,handle,profile_path',
-  'the claim response has exactly those three keys');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(current_setting('t082.res1')::jsonb) k), 'founding_number,handle,profile_path,status',
+  'the claim response has exactly those four keys');
 select is(position(current_setting('t082.tok1b') in current_setting('t082.res1')), 0, 'and does not contain the token');
 select is((select count(*)::int from app.seduh_accounts where identity_id = t082.u(8301) and user_id = t082.u(8204) and handle = 'happy-82'
              and claim_method = 'organiser_link' and adult_attested_at is not null and closed_at is null), 1, 'the account exists, attested, via organiser_link');

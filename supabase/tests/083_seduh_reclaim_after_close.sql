@@ -11,6 +11,8 @@
 --   * #0001: a reserved identity that is closed and re-claimed gets a sequence number, never 1 again.
 --   * the rollback block restores the plain unique (and refuses, on purpose, once an identity has two rows).
 begin;
+-- these tests prove the claim itself; the operator-approval step has its own file (123)
+update app.seduh_claim_settings set review_mode = 'off';
 select plan(35);
 
 create schema t083;

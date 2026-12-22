@@ -1,6 +1,8 @@
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = (value, max = 40) =>
   typeof value === 'string' && value.length > 0 && [...value].length <= max;
+const validWeight = (value) =>
+  Number.isFinite(value) && value > 0 && value <= 1000 && Number(value.toFixed(4)) === value;
 const whole = Number.isInteger;
 
 // Mirror app.judge_definition_problems. Each line and its options share a one-based path.
@@ -8,8 +10,11 @@ export function validateDefinition(def) {
   const problems = [];
   const issue = (code, path) => problems.push({ code, path });
   function weight(item, path) {
-    if (record(item) && Object.hasOwn(item, 'weight') && item.weight !== 1)
-      issue('weight_unsupported', path);
+    if (record(item) && Object.hasOwn(item, 'weight') && !validWeight(item.weight)) {
+      issue('weight_invalid', path);
+      return false;
+    }
+    return true;
   }
   function choices(options, path) {
     if (!Array.isArray(options) || options.length < 2 || options.length > 20) {
@@ -18,7 +23,7 @@ export function validateDefinition(def) {
     }
     const seen = new Set();
     for (const option of options) {
-      weight(option, path);
+      if (!weight(option, path)) continue;
       if (!record(option) || !text(option.key) || !whole(option.points) || seen.has(option.key)) {
         issue('choice_option_invalid', path);
         break;
@@ -38,8 +43,22 @@ export function validateDefinition(def) {
   )
     issue('roles_invalid', 'roles');
   weight(def, 'weight');
-  const sections = Array.isArray(def.sections) ? def.sections : [];
-  for (const section of sections) weight(section, 'sections');
+  if (
+    Object.hasOwn(def, 'role_weights') &&
+    (!record(def.role_weights) ||
+      Object.entries(def.role_weights).some(
+        ([key, value]) =>
+          !Array.isArray(def.roles) || !def.roles.includes(key) || !validWeight(value),
+      ))
+  )
+    issue('weight_invalid', 'role_weights');
+  if (Object.hasOwn(def, 'max_basis') && !['raw', 'weighted'].includes(def.max_basis))
+    issue('max_basis_invalid', 'max_basis');
+  if (
+    Object.hasOwn(def, 'rounding') &&
+    (!whole(def.rounding) || def.rounding < 0 || def.rounding > 4)
+  )
+    issue('rounding_invalid', 'rounding');
   if (!Array.isArray(def.lines) || !def.lines.length || def.lines.length > 60) {
     issue('lines_invalid', 'lines');
     return { ok: false, problems };
@@ -79,10 +98,33 @@ export function validateDefinition(def) {
         issue('line_kind_invalid', path);
     }
   }
-  for (const section of sections) {
-    const refs = section?.line_keys ?? section?.lines;
-    if (Array.isArray(refs) && refs.some((key) => !keys.has(key)))
-      issue('section_line_unknown', 'sections');
+  if (Object.hasOwn(def, 'sections')) {
+    if (!Array.isArray(def.sections) || def.sections.length > 30)
+      issue('sections_invalid', 'sections');
+    else {
+      const assigned = new Set();
+      for (const [index, section] of def.sections.entries()) {
+        const path = 'sections.' + (index + 1);
+        if (!record(section)) {
+          issue('sections_invalid', path);
+          continue;
+        }
+        weight(section, path);
+        const refs = section.line_keys;
+        if (!Array.isArray(refs) || !refs.length || refs.some((key) => !keys.has(key)))
+          issue('section_line_unknown', path);
+        if (!Array.isArray(refs)) continue;
+        // SQL compares the text of each reference and excludes nulls from count(distinct).
+        const names = refs.map(String);
+        if (
+          refs.includes(null) ||
+          new Set(names).size !== refs.length ||
+          names.some((key) => assigned.has(key))
+        )
+          issue('section_line_duplicate', path);
+        for (const key of refs) if (typeof key === 'string') assigned.add(key);
+      }
+    }
   }
   return { ok: !problems.length, problems };
 }
