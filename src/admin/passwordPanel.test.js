@@ -93,6 +93,7 @@ describe('U-1 the registry', () => {
       'billing',
       'plan',
       'seduh-id',
+      'results-review',
       'audit',
       'admins',
       'password',

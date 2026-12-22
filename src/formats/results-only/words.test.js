@@ -37,3 +37,15 @@ it('keeps forbidden vocabulary out of all copy and source comments', () => {
   for (const source of Object.values(sources))
     expect(source.toLowerCase()).not.toContain('tri' + 'o');
 });
+it('explains invalid details, locked submissions, wrong format and test data', () => {
+  expect(
+    ['event_invalid', 'submission_locked', 'not_results_only', 'test_event'].map((hint) =>
+      words.submitErrorWords(hint),
+    ),
+  ).toEqual([
+    'Check the event name, date and other details.',
+    'This submission can no longer be edited. Check its current status.',
+    'This event does not accept externally reported results.',
+    'Test events cannot publish results.',
+  ]);
+});

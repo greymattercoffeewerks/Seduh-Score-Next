@@ -7,6 +7,33 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.14.0 (Menglait), minor · 2026-12-22
+
+Carries PR 730 and PR 736 from `dev`.
+
+- **Results-only hosting (PR 730), the minor:** organisers can now create a results-only event, submit final placings from a status screen, and the owner reviews them in a new admin panel; the printed sheet and archive row say Organiser-reported. No database change in this release: migrations `results_only_hosting` and `admin_list_results_only` are already in the cloud.
+- **Head-judge reopen (PR 736):** groundwork only. Migration `20270102100000_judging_head_reopen` and the `judge-door` change are NOT in the cloud and the `judge-door` function is not redeployed; no screen reaches them, so nothing changes for anyone. Nothing in this release depends on it.
+
+Left out on purpose: claim approval (PR 738) and Codex PRs 740 to 743.
+
+---
+
+## Multi-device judging: head-judge reopen · unreleased · 2026-12-21
+
+Status: unreleased, not in the cloud. Migration `20270102100000_judging_head_reopen` is new (the judging migrations 105000 to 120000 are already in the cloud and untouched). Nothing is wired to a screen, and the `judge-door` function is not deployed yet.
+
+Why: owner decision, 19 Dec. The head judge may reopen a sheet once every judge has scored every subject, for the recalibration conference; before that an organiser unlocks it with a logged, revocable grant.
+
+What: `app.judge_reopen_grants`, `app.judge_event_scored` (the finish line: every live seat has submitted every subject of every unit at least once, so a reopen does not move it), organiser doors `judge_grant_head_reopen` / `judge_revoke_head_reopen`, phone door `judge_door_reopen_seat` (service role only) and a `reopen` action in `judge-door`. One sheet is superseded (kept), a locked unit opens again, the judge's own answers are seeded into their draft, and one `seat.reopen` audit row names the head judge. A non-head pass and a head before the finish line get the same `grant_required`. A confirmed unit is never reopened.
+
+Tests: pgTAP `123` (66), `041` (84 RPCs) and `050` updated; 57 handler tests. Rollback run and re-applied on a scratch Postgres 16.
+
+Reviews: security-reviewer clean; schema-guardian clean (one observation: revoking a pass leaves its reopen grant row, harmless because a revoked pass cannot reach the door); code-reviewer five nits, all fixed (device-approval test, replay-by-another-pass test, boundary tests, a comment, the spec's grant signature).
+
+Open: PC checks (`npm run db:test`, e2e), then the cloud push of this migration on the owner's word.
+
+---
+
 ## Release 5.13.3 (Menglait), patch · 2026-12-22
 
 Carries PR 737 only. The first Pocket Pay sandbox checkout failed because Pocket's hosted payment page is on `payv2.threeg.asia`, not the API host: the adapter and the Billing screen's redirect check now accept that one exact host (https, trailing slash, lookalikes refused). A patch: no new capability, no migration. Edge Functions `billing-checkout`, `billing-callback`, `billing-refund` and `billing-reconcile` are redeployed from the same code. Reviews: security-reviewer, no findings. The production payment page host is not yet confirmed; if it differs, live checkout fails closed.

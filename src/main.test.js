@@ -443,11 +443,29 @@ describe('mountApp routing', () => {
       ['cup_taster', 'Cup Taster'],
       ['btc', 'BTC'],
       ['throwdown', 'Throwdown'],
+      ['results_only', 'Results only'],
     ]);
     for (const option of props.formatOptions) expect(option.description).toBeTruthy();
     expect(props.describeEvent).toBeTypeOf('function');
+    expect(props.describeEvent({ format: 'results_only' }, { entries_active: 4 })).toBeNull();
   });
 
+  it('mounts a separate results entry', async () => {
+    location.hash = '#/events/new/results-only';
+    const { root } = await startApp();
+    expect(root.textContent).toContain('Report results');
+    expect(findEvent).not.toHaveBeenCalled();
+  });
+  it('routes a results-only event to status instead of a live dashboard', async () => {
+    stubScreen(mountEventsScreen, 'EVENTS_SCREEN');
+    const { root } = await startApp();
+    const event = { id: 'ev1', name: 'External Cup', format: 'results_only', is_test: true };
+    findEvent.mockResolvedValueOnce(event).mockResolvedValueOnce(event);
+    location.hash = '#/events/ev1';
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(root.textContent).toContain('TEST EVENT — results cannot be published.');
+    expect(mountEventDashboardScreen).not.toHaveBeenCalled();
+  });
   it('#/events/new mounts the new-event screen (and not an event called "new") with the formats, behind the sign-in gate', async () => {
     stubScreen(mountNewEventScreen, 'NEW_EVENT_SCREEN');
     stubScreen(mountEventDashboardScreen, 'EVENT_DASHBOARD');
@@ -458,6 +476,9 @@ describe('mountApp routing', () => {
     const props = mountNewEventScreen.mock.calls[0][1];
     expect(props.orgId).toBe('org1');
     expect(props.defaultFormat).toBe('cup_taster');
+    expect(props.extraLinks).toEqual([
+      { label: 'Results only (competition run elsewhere)', href: '#/events/new/results-only' },
+    ]);
     expect(props.formatOptions.map((option) => option.value)).toEqual([
       'cup_taster',
       'btc',
@@ -466,14 +487,18 @@ describe('mountApp routing', () => {
     expect(props.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('#/events/new is behind the sign-in gate', async () => {
-    stubScreen(mountLoginScreen, 'LOGIN_SCREEN');
-    stubScreen(mountNewEventScreen, 'NEW_EVENT_SCREEN');
-    location.hash = '#/events/new';
-    const { root } = await startApp({ client: fakeClient({ session: null }) });
-    expect(root.textContent).toContain('LOGIN_SCREEN');
-    expect(mountNewEventScreen).not.toHaveBeenCalled();
-  });
+  it.each(['#/events/new', '#/events/new/results-only'])(
+    '%s is behind the sign-in gate',
+    async (hash) => {
+      stubScreen(mountLoginScreen, 'LOGIN_SCREEN');
+      stubScreen(mountNewEventScreen, 'NEW_EVENT_SCREEN');
+      location.hash = hash;
+      const { root } = await startApp({ client: fakeClient({ session: null }) });
+      expect(root.textContent).not.toContain('Report results');
+      expect(root.textContent).toContain('LOGIN_SCREEN');
+      expect(mountNewEventScreen).not.toHaveBeenCalled();
+    },
+  );
 
   it('#/events/:eventId/btc/setup routes to the BTC setup screen with the right param', async () => {
     stubScreen(mountEventsScreen, 'EVENTS_SCREEN');

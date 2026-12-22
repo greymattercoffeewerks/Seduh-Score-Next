@@ -2,23 +2,25 @@
 //
 // A judge opens their personal link (https://<host>/judge/#/<token>). The page sends the token plus a device secret the
 // phone made and keeps; this function hashes both and calls ONE of the five service-role-only database functions
-// (judge_door_claim, _me, _save_draft, _submit, _head_view). The database does every check and builds every answer:
+// (judge_door_claim, _me, _save_draft, _submit, _head_view; the head judge's _reopen_seat is the sixth). The database does every check and builds every answer:
 // this file only checks the SHAPE of the request, limits how fast it can be asked, hashes the secrets, and turns the
 // database's refusals into HTTP statuses. It never reshapes a successful answer.
 //
 // Contract (POST, JSON, at most 16 KB; the gateway verifies the project's anon key):
-//   { action: 'claim' | 'me' | 'save_draft' | 'submit' | 'head_view', token, device_secret, ...per action }
+//   { action: 'claim' | 'me' | 'save_draft' | 'submit' | 'head_view' | 'reopen', token, device_secret, ...per action }
 //   claim:      { device_label? }                                     -> the judge's view (state waiting_for_approval | ready)
 //   me:         {}                                                    -> the judge's own view
 //   save_draft: { operation_id, unit_id, subject_key, client_seq, answers }  -> { saved, client_seq }
 //   submit:     { operation_id, unit_id, subject_key, answers }       -> { submitted, version }
 //   head_view:  { unit_id? }                                          -> { sheets: [...] } (head judge only, granted or event ended)
+//   reopen:     { operation_id, unit_id, subject_key, seat, reason }  -> { ok } (head judge only, at the finish line or granted)
 // Errors are { error, ... }:
 //   400 bad_request | sheet_invalid (with problems [{ code, path }])      405 not POST        413 body too large
 //   401 pass_unavailable  - for EVERY identity problem: a token or device secret that is malformed, unknown, expired,
 //                           revoked, on a finished or locked event. The same body, never a reason.
 //   403 device_not_approved | grant_required   (only after the pass itself is proved)
-//   409 already_submitted | unit_not_open      429 rate_limited      500 server_error
+//   409 already_submitted | unit_not_open | unit_confirmed      429 rate_limited      500 server_error
+//   404 unit_not_found | subject_not_found | seat_not_found | sheet_not_found   (reopen only, after the head judge is proved)
 // Logging: the action name and a short code only. NEVER the body, the token, the device secret, answers or names (the
 // tests assert this).
 //
@@ -41,7 +43,7 @@ const MAX_INT32 = 2147483647; // the database column is an integer
 const WINDOW_MS = 60_000;
 const LIMIT_PER_IP = 60;
 const LIMIT_PER_PASS = 30;
-const ACTIONS = ['claim', 'me', 'save_draft', 'submit', 'head_view'];
+const ACTIONS = ['claim', 'me', 'save_draft', 'submit', 'head_view', 'reopen'];
 
 const DEFAULT_HITS = new Map(); // key -> timestamps within the window (per isolate); tests pass their own
 
@@ -136,6 +138,35 @@ function build(action, body, tokenHash, deviceHash) {
         },
       };
     }
+    case 'reopen': {
+      if (!UUID_RE.test(body.operation_id ?? '') || !UUID_RE.test(body.unit_id ?? '')) return null;
+      if (
+        !subjectKey(body.subject_key) ||
+        !Number.isSafeInteger(body.seat) ||
+        body.seat < 1 ||
+        body.seat > 9
+      )
+        return null;
+      // the reason is counted in characters (code points), as the database counts them; the check is a little stricter than the
+      // database (it trims every kind of white space and bounds the untrimmed text), never looser
+      if (
+        typeof body.reason !== 'string' ||
+        [...body.reason.trim()].length < 1 ||
+        [...body.reason].length > 200
+      )
+        return null;
+      return {
+        rpc: 'judge_door_reopen_seat',
+        args: {
+          ...base,
+          p_operation_id: body.operation_id,
+          p_unit_id: body.unit_id,
+          p_subject_key: body.subject_key,
+          p_target_seat: body.seat,
+          p_reason: body.reason,
+        },
+      };
+    }
     case 'head_view': {
       if (body.unit_id !== undefined && body.unit_id !== null && !UUID_RE.test(body.unit_id))
         return null;
@@ -165,6 +196,13 @@ const STATUS_BY_HINT = {
   grant_required: [403, 'grant_required'],
   already_submitted: [409, 'already_submitted'],
   unit_not_open: [409, 'unit_not_open'],
+  // the head judge's reopen: named only after the pass, the phone AND the head's right to reopen were proved
+  unit_confirmed: [409, 'unit_confirmed'],
+  reason_required: [400, 'reason_required'],
+  unit_not_found: [404, 'unit_not_found'],
+  subject_not_found: [404, 'subject_not_found'],
+  seat_not_found: [404, 'seat_not_found'],
+  sheet_not_found: [404, 'sheet_not_found'],
 };
 
 export async function handleRequest(request, deps) {
