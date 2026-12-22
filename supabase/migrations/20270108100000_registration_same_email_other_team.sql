@@ -1,11 +1,13 @@
 -- Competitor registration: one email may register more than one BTC team in an event (owner decision, 2026-12-22).
--- Before: a second registration with the same email was refused (registration_already_registered) for every format.
--- Now: for BTC the refusal is the same email AND the same team name (case-insensitive, trimmed); a different team name
--- under the same email is accepted. Cup Taster and Throwdown keep one registration per email. Only a registration that
--- still holds a place counts, as before. Nothing else in submit_registration changes (same signature, same grants:
--- service role only), and no table, index or policy changes. pgTAP 105 covers both sides.
+-- Before: one live registration per email in an event, for every format. Now, for BTC, a clash is the same email AND the
+-- same team name (case-insensitive, trimmed); a different team name under the same email is fine. Cup Taster and
+-- Throwdown keep one live registration per email. Only a registration that still holds a place counts, as before.
+-- The rule lives in three functions and all three change together, so the organiser can restore a withdrawn team or tick
+-- a late fee on an auto-released one exactly when a new registration of it would be accepted:
+--   public.submit_registration, public.set_registration_withdrawn (restore), public.set_registration_fee (late tick).
+-- Nothing else in them changes (same signatures, same grants), and no table, index or policy changes. pgTAP 105 covers it.
 --
--- rollback (restores the 20261213100000 body):
+-- rollback (restores the 20261213100000 bodies):
 -- create or replace function public.submit_registration(
 --   p_org_slug text, p_event_id uuid, p_contact jsonb, p_members jsonb, p_consent boolean, p_website text
 -- )
@@ -124,6 +126,83 @@
 -- -- database cannot do), so nobody can skip the challenge by calling the database directly.
 -- revoke all on function public.submit_registration(text, uuid, jsonb, jsonb, boolean, text) from public, anon, authenticated;
 -- grant execute on function public.submit_registration(text, uuid, jsonb, jsonb, boolean, text) to service_role;
+--
+-- create or replace function public.set_registration_fee(p_org_id uuid, p_registration_id uuid, p_received_on date, p_note text)
+-- returns void
+-- language plpgsql
+-- volatile
+-- security definer
+-- set search_path = ''
+-- as $$
+-- begin
+--   perform app.registration_guard('set_registration_fee', p_org_id,
+--     (select r.event_id from public.event_registrations r where r.id = p_registration_id));
+--   if p_received_on is not null and (p_received_on > current_date + 1 or p_received_on < date '2020-01-01') then
+--     raise exception 'set_registration_fee: the date is not a real payment date' using errcode = '22023', hint = 'registration_fee_date';
+--   end if;
+--   -- A late tick on a registration whose place was auto-released gives it a place back: like a restore, it must still fit
+--   -- (the place limit, and one live registration per email), checked under the same lock as a new registration.
+--   if p_received_on is not null and not coalesce(app.registration_holds_place(p_registration_id), true)
+--      and (select r.withdrawn_at from public.event_registrations r where r.id = p_registration_id) is null then
+--     perform 1 from public.registration_settings s
+--       where s.event_id = (select r.event_id from public.event_registrations r where r.id = p_registration_id) for update;
+--     if exists (select 1 from public.event_registrations r
+--                  join public.event_registrations me on me.id = p_registration_id
+--                 where r.event_id = me.event_id and r.email = me.email and r.id <> me.id and app.registration_holds_place(r.id)) then
+--       raise exception 'set_registration_fee: this email has another live registration'
+--         using errcode = 'P0001', hint = 'registration_already_registered';
+--     end if;
+--     if (select s.place_limit from public.registration_settings s join public.event_registrations me on me.event_id = s.event_id
+--          where me.id = p_registration_id)
+--        <= (select count(*) from public.event_registrations r join public.event_registrations me on me.event_id = r.event_id
+--             where me.id = p_registration_id and app.registration_holds_place(r.id)) then
+--       raise exception 'set_registration_fee: every place is taken' using errcode = 'P0001', hint = 'registration_full';
+--     end if;
+--   end if;
+--   update public.event_registrations
+--      set fee_received_on = p_received_on, fee_note = nullif(btrim(coalesce(p_note, '')), '')
+--    where id = p_registration_id;
+-- end;
+-- $$;
+-- revoke all on function public.set_registration_fee(uuid, uuid, date, text) from public, anon;
+-- grant execute on function public.set_registration_fee(uuid, uuid, date, text) to authenticated;
+--
+-- create or replace function public.set_registration_withdrawn(p_org_id uuid, p_registration_id uuid, p_withdrawn boolean)
+-- returns void
+-- language plpgsql
+-- volatile
+-- security definer
+-- set search_path = ''
+-- as $$
+-- begin
+--   perform app.registration_guard('set_registration_withdrawn', p_org_id,
+--     (select r.event_id from public.event_registrations r where r.id = p_registration_id));
+--   if p_withdrawn is null then
+--     raise exception 'set_registration_withdrawn: say withdrawn or not' using errcode = '22023', hint = 'registration_bad_request';
+--   end if;
+--   if not p_withdrawn then
+--     -- a restore must still fit: the place limit and one live registration per email (someone may have taken the place)
+--     perform 1 from public.registration_settings s where s.event_id = (select event_id from public.event_registrations where id = p_registration_id) for update;
+--     if exists (select 1 from public.event_registrations r
+--                  join public.event_registrations me on me.id = p_registration_id
+--                 where r.event_id = me.event_id and r.email = me.email and r.id <> me.id and app.registration_holds_place(r.id))
+--        and (select withdrawn_at from public.event_registrations where id = p_registration_id) is not null then
+--       raise exception 'set_registration_withdrawn: this email has another live registration' using errcode = 'P0001', hint = 'registration_already_registered';
+--     end if;
+--     if (select withdrawn_at from public.event_registrations where id = p_registration_id) is not null
+--        and (select s.place_limit from public.registration_settings s join public.event_registrations me on me.event_id = s.event_id
+--              where me.id = p_registration_id) <= (select count(*) from public.event_registrations r join public.event_registrations me
+--              on me.event_id = r.event_id where me.id = p_registration_id and app.registration_holds_place(r.id)) then
+--       raise exception 'set_registration_withdrawn: every place is taken' using errcode = 'P0001', hint = 'registration_full';
+--     end if;
+--   end if;
+--   update public.event_registrations
+--      set withdrawn_at = case when p_withdrawn then coalesce(withdrawn_at, now()) end
+--    where id = p_registration_id;
+-- end;
+-- $$;
+-- revoke all on function public.set_registration_withdrawn(uuid, uuid, boolean) from public, anon;
+-- grant execute on function public.set_registration_withdrawn(uuid, uuid, boolean) to authenticated;
 
 create or replace function public.submit_registration(
   p_org_slug text, p_event_id uuid, p_contact jsonb, p_members jsonb, p_consent boolean, p_website text
@@ -248,3 +327,88 @@ $$;
 -- database cannot do), so nobody can skip the challenge by calling the database directly.
 revoke all on function public.submit_registration(text, uuid, jsonb, jsonb, boolean, text) from public, anon, authenticated;
 grant execute on function public.submit_registration(text, uuid, jsonb, jsonb, boolean, text) to service_role;
+
+create or replace function public.set_registration_fee(p_org_id uuid, p_registration_id uuid, p_received_on date, p_note text)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  perform app.registration_guard('set_registration_fee', p_org_id,
+    (select r.event_id from public.event_registrations r where r.id = p_registration_id));
+  if p_received_on is not null and (p_received_on > current_date + 1 or p_received_on < date '2020-01-01') then
+    raise exception 'set_registration_fee: the date is not a real payment date' using errcode = '22023', hint = 'registration_fee_date';
+  end if;
+  -- A late tick on a registration whose place was auto-released gives it a place back: like a restore, it must still fit
+  -- (the place limit, and one live registration per email), checked under the same lock as a new registration.
+  if p_received_on is not null and not coalesce(app.registration_holds_place(p_registration_id), true)
+     and (select r.withdrawn_at from public.event_registrations r where r.id = p_registration_id) is null then
+    perform 1 from public.registration_settings s
+      where s.event_id = (select r.event_id from public.event_registrations r where r.id = p_registration_id) for update;
+    if exists (select 1 from public.event_registrations r
+                 join public.event_registrations me on me.id = p_registration_id
+                 join public.events ev on ev.id = me.event_id
+                where r.event_id = me.event_id and r.email = me.email and r.id <> me.id and app.registration_holds_place(r.id)
+                  and (ev.format <> 'btc'
+                       or lower(app.registration_trim(r.contact ->> 'teamName'))
+                          = lower(app.registration_trim(me.contact ->> 'teamName')))) then
+      raise exception 'set_registration_fee: this email has another live registration'
+        using errcode = 'P0001', hint = 'registration_already_registered';
+    end if;
+    if (select s.place_limit from public.registration_settings s join public.event_registrations me on me.event_id = s.event_id
+         where me.id = p_registration_id)
+       <= (select count(*) from public.event_registrations r join public.event_registrations me on me.event_id = r.event_id
+            where me.id = p_registration_id and app.registration_holds_place(r.id)) then
+      raise exception 'set_registration_fee: every place is taken' using errcode = 'P0001', hint = 'registration_full';
+    end if;
+  end if;
+  update public.event_registrations
+     set fee_received_on = p_received_on, fee_note = nullif(btrim(coalesce(p_note, '')), '')
+   where id = p_registration_id;
+end;
+$$;
+revoke all on function public.set_registration_fee(uuid, uuid, date, text) from public, anon;
+grant execute on function public.set_registration_fee(uuid, uuid, date, text) to authenticated;
+
+create or replace function public.set_registration_withdrawn(p_org_id uuid, p_registration_id uuid, p_withdrawn boolean)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  perform app.registration_guard('set_registration_withdrawn', p_org_id,
+    (select r.event_id from public.event_registrations r where r.id = p_registration_id));
+  if p_withdrawn is null then
+    raise exception 'set_registration_withdrawn: say withdrawn or not' using errcode = '22023', hint = 'registration_bad_request';
+  end if;
+  if not p_withdrawn then
+    -- a restore must still fit: the place limit and one live registration per email (someone may have taken the place)
+    perform 1 from public.registration_settings s where s.event_id = (select event_id from public.event_registrations where id = p_registration_id) for update;
+    if exists (select 1 from public.event_registrations r
+                 join public.event_registrations me on me.id = p_registration_id
+                 join public.events ev on ev.id = me.event_id
+                where r.event_id = me.event_id and r.email = me.email and r.id <> me.id and app.registration_holds_place(r.id)
+                  and (ev.format <> 'btc'
+                       or lower(app.registration_trim(r.contact ->> 'teamName'))
+                          = lower(app.registration_trim(me.contact ->> 'teamName'))))
+       and (select withdrawn_at from public.event_registrations where id = p_registration_id) is not null then
+      raise exception 'set_registration_withdrawn: this email has another live registration' using errcode = 'P0001', hint = 'registration_already_registered';
+    end if;
+    if (select withdrawn_at from public.event_registrations where id = p_registration_id) is not null
+       and (select s.place_limit from public.registration_settings s join public.event_registrations me on me.event_id = s.event_id
+             where me.id = p_registration_id) <= (select count(*) from public.event_registrations r join public.event_registrations me
+             on me.event_id = r.event_id where me.id = p_registration_id and app.registration_holds_place(r.id)) then
+      raise exception 'set_registration_withdrawn: every place is taken' using errcode = 'P0001', hint = 'registration_full';
+    end if;
+  end if;
+  update public.event_registrations
+     set withdrawn_at = case when p_withdrawn then coalesce(withdrawn_at, now()) end
+   where id = p_registration_id;
+end;
+$$;
+revoke all on function public.set_registration_withdrawn(uuid, uuid, boolean) from public, anon;
+grant execute on function public.set_registration_withdrawn(uuid, uuid, boolean) to authenticated;
