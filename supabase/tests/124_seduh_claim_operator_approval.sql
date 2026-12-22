@@ -163,9 +163,11 @@ select is(t123.val('admin', $$select string_agg(display_name || '/' || org_name 
 select is(pg_get_function_result('public.admin_claim_requests()'::regprocedure),
   'TABLE(id bigint, display_name text, org_name text, handle text, reason text, requested_at timestamp with time zone, email_hint text)', 'and nothing else (no phone, email or user; the hint is a word, never the email)');
 -- the email hint: a registration for the claimant's login email at an event of the claim's organisation; a roster email; or neither
+select t123.claims(t123.u(1), 'aal1');  -- the event insert checks membership of its organisation
 insert into events (id, org_id, format, name) values ('00000000-0000-0000-0000-000000123e01', t123.u(10), 'cup_taster', 'T123 event');
 insert into event_registrations (event_id, reference, contact, email) values
   ('00000000-0000-0000-0000-000000123e01', 'SS-2345-6789', '{"name": "Reg"}'::jsonb, 'one@t123.seduh-next');
+select t123.claims(null, null);
 select is(t123.val('admin', $$select string_agg(handle || '=' || email_hint, ',' order by handle) from public.admin_claim_requests()$$),
   'one-123=registration,three-123=roster', 'the hint says where the claimant''s email appears: a registration, or the roster');
 update event_registrations set withdrawn_at = now() where event_id = '00000000-0000-0000-0000-000000123e01';
