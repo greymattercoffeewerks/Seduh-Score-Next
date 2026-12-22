@@ -476,11 +476,13 @@ export async function mountLigaEventScreen(
   // ---------- setup wizard (before the draw) ----------
   function currentRounds(n) {
     const playable = playableRounds(n);
-    const chosen = state.rounds ?? Math.min(3, playable || 1);
+    const chosen = state.rounds ?? state.data.settings?.rounds ?? Math.min(3, playable || 1);
     return Math.max(1, Math.min(chosen, Math.max(playable, 1)));
   }
 
-  function setupCard() {
+  // redraw: the draw exists but nothing is scored, so brewers and rounds can still change. Saving the rounds does not redraw
+  // by itself, so the same button saves them and draws again (a redraw clears any votes already entered).
+  function setupCard({ redraw = false } = {}) {
     const n = activeEntries().length;
     const rounds = currentRounds(n);
     const plan = planSetup({ brewers: n, rounds });
@@ -513,7 +515,7 @@ export async function mountLigaEventScreen(
       render();
     });
     const start = button(
-      state.startQueued ? 'Starting…' : 'Start the draw',
+      state.startQueued ? 'Starting…' : redraw ? 'Redraw the rounds' : 'Start the draw',
       () => {
         const ids = activeEntries().map((e) => e.id);
         const seed = newSeed();
@@ -543,7 +545,18 @@ export async function mountLigaEventScreen(
         attrs: { 'data-tour': 'liga-plan', 'aria-labelledby': 'liga-setup-h' },
       },
       [
-        el('h2', { id: 'liga-setup-h', text: 'Set up the Liga' }),
+        el('h2', {
+          id: 'liga-setup-h',
+          text: redraw ? 'Add a brewer or change the rounds' : 'Set up the Liga',
+        }),
+        ...(redraw
+          ? [
+              el('p', {
+                className: 'liga-note',
+                text: 'Nothing is scored yet, so you can still add brewers or change the rounds. Redrawing replaces the matches and clears any votes already entered.',
+              }),
+            ]
+          : []),
         el('ol', { className: 'liga-steps' }, stepItems),
         labeledField('Rounds', select),
         el('p', { text: words.headline }),
@@ -849,6 +862,10 @@ export async function mountLigaEventScreen(
       id: 'liga-j2',
       attrs: { type: 'text', maxlength: '60', autocomplete: 'off' },
     });
+    // the names saved at setup (the demo saves two) pre-fill the boxes, until the organiser types their own
+    const savedJudge = (slot) => (state.data.judges ?? []).find((j) => j.slot === slot)?.name ?? '';
+    if (!fp.judge1) fp.judge1 = savedJudge(1);
+    if (!fp.judge2) fp.judge2 = savedJudge(2);
     j1.value = fp.judge1;
     j2.value = fp.judge2;
     j1.addEventListener('input', () => {
@@ -967,8 +984,12 @@ export async function mountLigaEventScreen(
         );
         const fin = finalSection(matches, rows);
         if (fin) container.append(fin);
-        const late = finalMatch ? null : lateArrivalCard(matches);
+        // Before anything is scored a newcomer or a change of rounds is a redraw (the database refuses a late arrival then);
+        // once a match is confirmed it is a late arrival into the rounds not yet started.
+        const scoring = matches.some((m) => !m.isFinal && m.confirmed);
+        const late = finalMatch || !scoring ? null : lateArrivalCard(matches);
         container.append(brewersCard());
+        if (!finalMatch && !scoring) container.append(addBrewerForm(), setupCard({ redraw: true }));
         if (late) container.append(late);
         if (state.event.is_test) container.append(demoCard());
       }

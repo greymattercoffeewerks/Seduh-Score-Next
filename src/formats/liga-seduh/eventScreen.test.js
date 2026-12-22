@@ -76,10 +76,10 @@ const playing = (confirmed = true) => ({
     },
   ],
   liga_seats: [
-    { match_id: 'm1', entry_id: 'eAna', seat: 1 },
-    { match_id: 'm1', entry_id: 'eBima', seat: 2 },
-    { match_id: 'm1', entry_id: 'eCitra', seat: 3 },
-    { match_id: 'm2', entry_id: 'eDewi', seat: 1 },
+    { match_id: 'm1', entry_id: 'eAna', position: 1 },
+    { match_id: 'm1', entry_id: 'eBima', position: 2 },
+    { match_id: 'm1', entry_id: 'eCitra', position: 3 },
+    { match_id: 'm2', entry_id: 'eDewi', position: 1 },
   ],
   liga_vote_counts: [
     { match_id: 'm1', stage: 'first', cup_entry_id: 'eBima', votes: 2 },
@@ -205,5 +205,19 @@ describe('the Liga Seduh organiser screen: regressions found in review', () => {
     root.querySelector('[data-match="m1"] [data-cup="eAna"]').click();
     await waitUntil(() => false, 150);
     expect(root.querySelector('details').open).toBe(false);
+  });
+
+  it('before anything is scored a newcomer is a redraw (saving rounds does not redraw by itself); after, a late arrival', async () => {
+    const fresh = await mount(playing(false));
+    expect(fresh.root.textContent).toContain('Add a brewer or change the rounds');
+    expect(fresh.root.textContent).not.toContain('Late arrival');
+    [...fresh.root.querySelectorAll('button')]
+      .find((b) => b.textContent === 'Redraw the rounds')
+      .click();
+    await waitUntil(() => fresh.client.calls.some(([n]) => n === 'liga_start_event'));
+    const names = fresh.client.calls.map(([n]) => n);
+    expect(names.indexOf('liga_save_settings')).toBeLessThan(names.indexOf('liga_start_event'));
+    const scored = await mount(playing(true));
+    expect(scored.root.textContent).not.toContain('Add a brewer or change the rounds');
   });
 });

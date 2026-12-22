@@ -62,7 +62,7 @@ export async function loadLiga(eventId, client = getSupabase()) {
     await Promise.all([
       client.from('liga_settings').select('*').eq('event_id', eventId).maybeSingle(),
       // one row per draw, redraw or late arrival (history kept); the newest is the seed in force
-      readAll(client, 'liga_draws', 'id, seed, created_at', eventId, 'created_at'),
+      readAll(client, 'liga_draws', 'id, seq, seed, created_at', eventId, 'seq'),
       readAll(
         client,
         'liga_brewers',
@@ -72,10 +72,10 @@ export async function loadLiga(eventId, client = getSupabase()) {
       readAll(
         client,
         'liga_matches',
-        'id, round, position, type, is_final, judge_vote_entry_id, confirmed_at',
+        'id, round, position, type, is_final, judge_vote_entry_id, absent_entry_id, confirmed_at',
         eventId,
       ),
-      readAll(client, 'liga_seats', 'match_id, entry_id, seat, device', eventId, 'match_id'),
+      readAll(client, 'liga_seats', 'match_id, entry_id, position, device', eventId, 'match_id'),
       readAll(
         client,
         'liga_vote_counts',
@@ -112,14 +112,14 @@ export async function loadLiga(eventId, client = getSupabase()) {
 }
 
 // A match in the shape resolveMatch.js takes: { type, isFinal, brewerIds, counts, revoteCounts, judgeVote } plus the
-// database's ids for the screen. Seats sort by seat number: in a walkover seat 1 came and seat 2 did not, so `brewerIds` is
+// database's ids for the screen. Seats sort by position: in a walkover position 1 came and seat 2 did not, so `brewerIds` is
 // [present, absent] as resolveMatch expects. A 'rest' match is one brewer sitting a round out.
 export function assembleMatches(matches, seats, counts) {
   const seatsBy = Map.groupBy(seats, (s) => s.match_id);
   const countsBy = Map.groupBy(counts, (c) => c.match_id);
   return matches
     .map((m) => {
-      const own = [...(seatsBy.get(m.id) ?? [])].sort((a, b) => a.seat - b.seat);
+      const own = [...(seatsBy.get(m.id) ?? [])].sort((a, b) => a.position - b.position);
       const tally = (stage) =>
         Object.fromEntries(
           (countsBy.get(m.id) ?? [])
@@ -230,7 +230,13 @@ export const markAbsent = ({ orgId, matchId, entryId, absent }, handlers) =>
 export const withdrawBrewer = ({ orgId, eventId, entryId }, handlers) =>
   submit(
     LIGA_OPERATIONS.withdraw,
-    { p_org_id: orgId, p_event_id: eventId, p_entry_id: entryId, p_after_round: 0, p_draw: null },
+    {
+      p_org_id: orgId,
+      p_event_id: eventId,
+      p_entry_id: entryId,
+      p_after_round: null,
+      p_draw: null,
+    },
     handlers,
   );
 
