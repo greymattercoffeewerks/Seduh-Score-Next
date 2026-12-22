@@ -262,6 +262,7 @@ const NOT_FOR_THE_CONSOLE = {
   not_all_in: 'multi-device judging (judge phone and organiser panel)',
   not_head: 'multi-device judging (judge phone and organiser panel)',
   pass_invalid: 'multi-device judging (judge phone and organiser panel)',
+  pass_not_found: 'multi-device judging (judge phone and organiser panel)',
   pass_unavailable: 'multi-device judging (judge phone and organiser panel)',
   pin_not_confirmed: 'multi-device judging (judge phone and organiser panel)',
   role_map_invalid: 'multi-device judging (judge phone and organiser panel)',
