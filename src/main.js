@@ -618,6 +618,7 @@ function mountEventHomeScreen(
         client,
         signal,
         handlers: allOutboxHandlers(client),
+        audienceLinks,
       });
     }
     return mountEventDashboardScreen(outlet, { eventId, client, signal });

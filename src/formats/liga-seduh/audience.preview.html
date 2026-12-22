@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Liga Seduh audience screens — preview</title>
+    <link rel="stylesheet" href="/src/ui/tokens/index.css" />
+    <link rel="stylesheet" href="/src/ui/tokens/components.css" />
+    <link rel="stylesheet" href="/src/core/viewer-shell.css" />
+    <link rel="stylesheet" href="/src/core/stageDisplay.css" />
+    <link rel="stylesheet" href="/src/core/stageSurface.css" />
+    <link rel="stylesheet" href="/src/core/stageMoments.css" />
+    <link rel="stylesheet" href="/src/core/stageVocabulary.css" />
+    <link rel="stylesheet" href="/src/core/rankMotion.css" />
+    <link rel="stylesheet" href="/src/core/brandSlot.css" />
+    <link rel="stylesheet" href="/src/formats/liga-seduh/audience.css" />
+    <style>
+      /* Demo-harness-only layout. */
+      body {
+        margin: 0;
+      }
+      .demo-controls {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 12px;
+        background: rgba(0, 0, 0, 0.85);
+        font-family: var(--font-body);
+      }
+      .demo-controls button {
+        min-height: 36px;
+        padding: 4px 10px;
+        border: 1px solid #8fa7a9;
+        background: #16393a;
+        color: #f2f7f6;
+        font-family: var(--font-body);
+        font-size: 13px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Demo-only harness for Liga Seduh's audience screens (same role as every other *.preview.html). It mounts the REAL
+      projector body or phone body on payloads built by the REAL assembler (liveSession.js). `?s=<scenario>`,
+      `?view=phone` for the phone body, `?page=N` holds the projector loop on page N so a screenshot needs no waiting.
+    -->
+    <div class="demo-controls" id="controls"></div>
+    <div id="root" class="stage-surface" data-surface="stage">
+      <div class="viewer-shell">
+        <div class="viewer-shell-body" id="body"></div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const hold = new URLSearchParams(location.search).get('page');
+        if (hold === null) return;
+        let left = Number(hold);
+        const real = window.setTimeout.bind(window);
+        window.setTimeout = (fn, delay, ...rest) => {
+          if (delay === 10000) {
+            if (left > 0) {
+              left -= 1;
+              return real(fn, 0, ...rest);
+            }
+            return 0;
+          }
+          return real(fn, delay, ...rest);
+        };
+      })();
+    </script>
+    <script type="module">
+      import { createLigaProjectorBody } from './projectorBody.js';
+      import { createLigaViewerBody } from './viewerBody.js';
+      import { assembleLigaPayload } from './liveSession.js';
+
+      const long = 'Muhammad Abdul-Rahman bin Haji Mohd Yusof al-Brunei';
+      const names = ['Alya', 'Bima', 'Citra', 'Dewi', 'Eko', 'Farah', 'Galih', 'Nur A.'];
+      const entriesOf = (list) =>
+        list.map((display_name, i) => ({ id: `e${i + 1}`, display_name }));
+      const brewersOf = (entries) =>
+        entries.map((e) => ({ entry_id: e.id, withdrawn_after_round: null }));
+      const m = (id, round, position, type, brewerIds, counts, extra = {}) => ({
+        id,
+        round,
+        position,
+        type,
+        brewerIds,
+        counts,
+        confirmed: counts !== null,
+        ...extra,
+      });
+      const event = { name: 'Liga Seduh Demo', is_test: true };
+      // two rounds of eight: a clean match, a sweep, a deadlock, a no-show and a tie at the cut
+      const roundOne = [
+        m('a1', 1, 1, 'triad', ['e1', 'e2', 'e3'], { e1: 2, e2: 1 }),
+        m('a2', 1, 2, 'triad', ['e4', 'e5', 'e6'], { e4: 3 }, { revoteCounts: { e5: 2, e6: 1 } }),
+        m('a3', 1, 3, 'duo', ['e7', 'e8'], { e7: 1, e8: 1 }, { judgeVote: 'e7' }),
+      ];
+      const roundTwo = [
+        m('b1', 2, 1, 'triad', ['e1', 'e4', 'e7'], { e1: 2, e4: 1 }),
+        m('b2', 2, 2, 'triad', ['e2', 'e3', 'e5'], { e3: 2, e2: 1 }, { absentId: null }),
+        m('b3', 2, 3, 'walkover', ['e6', 'e8'], {}),
+      ];
+      const build = (list, matches, extra = {}) => {
+        const entries = entriesOf(list);
+        return assembleLigaPayload({
+          event,
+          entries,
+          brewers: brewersOf(entries),
+          matches,
+          judges: [{ name: 'Judge A' }, { name: 'Judge B' }],
+          settlements: [],
+          ...extra,
+        });
+      };
+      const openRound = [
+        m('b1', 2, 1, 'triad', ['e1', 'e4', 'e7'], { e1: 2, e4: 1 }),
+        m('b2', 2, 2, 'triad', ['e2', 'e3', 'e5'], null, { counts: { e3: 1 }, confirmed: false }),
+        m('b3', 2, 3, 'duo', ['e6', 'e8'], null, { counts: {}, confirmed: false }),
+      ];
+      const fin = (confirmed) =>
+        m('f', 3, 1, 'triad', ['e1', 'e4', 'e3'], confirmed ? { e4: 3, e1: 1, e3: 1 } : null, {
+          isFinal: true,
+          ...(confirmed ? { revoteCounts: { e1: 3, e3: 2 } } : { counts: {}, confirmed: false }),
+        });
+      const settle = {
+        settlements: [
+          {
+            method: 'coin_toss',
+            tied_entry_ids: ['e2', 'e5'],
+            through_entry_ids: ['e5'],
+            places: 1,
+          },
+        ],
+      };
+
+      const scenarios = {
+        setup: () => build(names, []),
+        'Round 2 under way': () => build(names, [...roundOne, ...openRound]),
+        'Level at the cut': () => build(names, [...roundOne, ...roundTwo]),
+        'Tie settled': () => build(names, [...roundOne, ...roundTwo], settle),
+        'Walkover and absent': () =>
+          build(names, [
+            ...roundOne,
+            m('b1', 2, 1, 'triad', ['e1', 'e4', 'e7'], { e1: 2 }, { absentId: 'e7' }),
+            m('b3', 2, 3, 'walkover', ['e6', 'e8'], {}),
+          ]),
+        'Long names': () => build([long, ...names.slice(1)], [...roundOne, ...openRound]),
+        'The Final': () => build(names, [...roundOne, ...roundTwo, fin(false)], settle),
+        Champion: () => build(names, [...roundOne, ...roundTwo, fin(true)], settle),
+      };
+
+      const params = new URLSearchParams(location.search);
+      const phone = params.get('view') === 'phone';
+      if (phone) document.getElementById('root').removeAttribute('data-surface');
+      const body = phone ? createLigaViewerBody() : createLigaProjectorBody();
+      const bodyEl = document.getElementById('body');
+      const controls = document.getElementById('controls');
+      for (const name of Object.keys(scenarios)) {
+        const b = document.createElement('button');
+        b.textContent = name;
+        b.addEventListener('click', () => {
+          const page = params.get('page');
+          location.search = `?s=${encodeURIComponent(name)}${phone ? '&view=phone' : ''}${
+            page === null ? '' : `&page=${page}`
+          }`;
+        });
+        controls.append(b);
+      }
+      const chosen = params.get('s') ?? 'Level at the cut';
+      bodyEl.replaceChildren();
+      body.renderBody(bodyEl, scenarios[chosen]());
+    </script>
+  </body>
+</html>
