@@ -208,6 +208,38 @@ describe('the results review attention kind', () => {
   });
 });
 
+describe('the claims attention kind', () => {
+  const row = (extra) => ({
+    kind: 'claims',
+    ref_id: null,
+    org_id: null,
+    opened_at: null,
+    due_at: null,
+    ...extra,
+  });
+  it('reads a count and a date, and refuses a count that is not a whole number', () => {
+    expect(readAttention([row({ count: 2, opened_at: '2026-12-20T00:00:00Z' })])).toEqual([
+      { kind: 'claims', count: 2, openedAt: '2026-12-20T00:00:00Z' },
+    ]);
+    expect(readAttention([row({ count: -1 })])).toBeNull();
+  });
+  it('draws a row into the Seduh ID screen with no name', async () => {
+    mount({
+      admin_attention_list: {
+        data: [row({ count: 2, opened_at: new Date(Date.now() - 86400000).toISOString() })],
+        error: null,
+      },
+    });
+    await flush();
+    expect(text()).toContain('2 Seduh ID claims waiting for approval');
+    expect(text()).toContain('oldest requested 1 day ago');
+    const labels = [...host.querySelectorAll('a[href="#/seduh-id"]')].map((a) =>
+      a.getAttribute('aria-label'),
+    );
+    expect(labels).toContain('Approve: 2 Seduh ID claims waiting for approval');
+  });
+});
+
 describe('the screen', () => {
   it('draws the four figures, what needs a decision (with the organisation named), and the weeks', async () => {
     mount();

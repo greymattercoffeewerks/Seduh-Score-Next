@@ -13,7 +13,9 @@ Status: PR into `dev`; not released, switched off. Migration `20270105100000_wai
 
 A Cloudflare Cron Trigger (00:00 UTC = 08:00 Brunei) asks a new database door, `public.waiting_digest()`, for seven counts (Seduh ID claims, access requests, Seduh ID podiums to review, possible duplicates, privacy requests, disputes, results submissions) and posts one ntfy notification when any is above zero; a tap opens the admin overview. Numbers only. The door is anon-callable but answers only with a secret key header whose hash the owner stores, and only while the owner has set `enabled`; the admin gate is untouched. Switching it on (key, topic, secrets, phone app): `docs/runbooks/waiting-digest.md`.
 
-Tests: pgTAP `126`; vitest `worker/waitingDigest.test.js`.
+The overview's "Needs your decision" list also gains waiting claims (migration `20270106100000_admin_attention_claims`: a count and the oldest request date, a button to `#/seduh-id`).
+
+Tests: pgTAP `126` and `127`; vitest `worker/waitingDigest.test.js` and `overviewPanel.test.js`.
 
 ---
 
