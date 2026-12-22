@@ -2,7 +2,7 @@
 -- and the confirmation-email counters. The cross-organisation matrices (040 tables, 041 RPCs) and the window lock
 -- (056) cover these tables and functions too; this file is the behaviour.
 begin;
-select plan(109);
+select plan(118);
 
 create schema t105;
 grant usage on schema t105 to anon, authenticated, service_role;
@@ -199,6 +199,43 @@ select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000
   t105.team(4), true, '') $$, 'a BTC team of four adults registers');
 reset role;
 select is((select jsonb_array_length(members) from event_registrations where email = 'team@x.bn'), 4, 'with its four members stored');
+
+-- one email, several teams: the same email with ANOTHER team name registers; the same team name again does not
+set local role service_role;
+select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
+  jsonb_build_object('teamName', 'Other Team', 'email', 'team@x.bn', 'phone', '+6737123456', 'country', 'BN'),
+  t105.team(4), true, '') $$, 'the same email registers a second BTC team under another name');
+select is(t105.hint($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
+  jsonb_build_object('teamName', '  BEAN team ', 'email', 'TEAM@x.bn', 'phone', '+6737123456', 'country', 'BN'),
+  t105.team(4), true, '') $$), 'registration_already_registered', 'the same email and the same team name (any case, padded) is refused');
+reset role;
+select is((select count(*)::int from event_registrations where email = 'team@x.bn'), 2, 'two teams are stored under the one email');
+-- the organiser's restore follows the same rule: another team under the email does not block it, the same name does
+create temp table t105_bean as select id from event_registrations where email = 'team@x.bn' and contact ->> 'teamName' = 'Bean Team';
+grant select on t105_bean to public;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select lives_ok($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
+  (select id from t105_bean), true) $$, 'the organiser withdraws the first team');
+select lives_ok($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
+  (select id from t105_bean), false) $$, 'and restores it although the same email holds another team under another name');
+select lives_ok($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
+  (select id from t105_bean), true) $$, 'withdrawn again');
+reset role;
+set local role service_role;
+select lives_ok($$ select public.submit_registration('reg-org-a', '00000000-0000-0000-0105-000000000e02',
+  jsonb_build_object('teamName', 'Bean Team', 'email', 'team@x.bn', 'phone', '+6737123456', 'country', 'BN'),
+  t105.team(4), true, '') $$, 'the team name is free again once its registration is withdrawn, so it registers anew');
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000105a1';
+select is(t105.hint($$ select public.set_registration_withdrawn('00000000-0000-0000-0105-00000000000a',
+  (select id from t105_bean), false) $$), 'registration_already_registered',
+  'restoring the old registration is refused while the same email and team name is live');
+reset role;
+delete from event_registrations where email = 'team@x.bn' and id not in (select id from t105_bean);
+update event_registrations set withdrawn_at = null where id in (select id from t105_bean);
+select is((select count(*)::int from event_registrations where email = 'team@x.bn'), 1, 'the extra team is removed so later checks see one row');
 
 -- ============ who reads what ============
 set local role authenticated;
