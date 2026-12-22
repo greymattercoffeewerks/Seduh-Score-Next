@@ -84,6 +84,8 @@ export default defineConfig({
         // token files instead of carrying copies. Static HTML; src/marketing/btsMain.js adds the reader.
         bts: fileURLToPath(new URL('./bts/index.html', import.meta.url)),
         start: fileURLToPath(new URL('./start/index.html', import.meta.url)),
+        // /judge/ (multi-device judging): a judge's phone, opened from the personal QR link. Noindexed, no app rail.
+        judge: fileURLToPath(new URL('./judge/index.html', import.meta.url)),
         pricing: fileURLToPath(new URL('./pricing/index.html', import.meta.url)),
         // /results/ (2026-09-17) — the public results archive. Reads real
         // data via core/publicResults.js (an organiser publishes via
