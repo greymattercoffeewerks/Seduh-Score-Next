@@ -9,7 +9,7 @@
 --     audit rows); reject revokes the link and makes nothing; a decided request is closed; a late approval revokes the link;
 --   * the switch (review_mode off) restores the immediate claim; nobody can reach the tables or helpers through the API.
 begin;
-select plan(50);
+select plan(53);
 
 create schema t123;
 grant usage on schema t123 to anon, authenticated, service_role;
@@ -161,7 +161,18 @@ select is(t123.run_as('admin_stale', $$select * from public.admin_claim_requests
 select is(t123.val('admin', $$select string_agg(display_name || '/' || org_name || '/' || handle || '/' || reason, ',' order by handle) from public.admin_claim_requests()$$),
   'T123 Person 1/T123 Alpha/one-123/no_roster_email,T123 Person 3/T123 Alpha/three-123/email_edited', 'the list names the person, the organisation, the handle and the reason');
 select is(pg_get_function_result('public.admin_claim_requests()'::regprocedure),
-  'TABLE(id bigint, display_name text, org_name text, handle text, reason text, requested_at timestamp with time zone)', 'and nothing else (no phone, email or user)');
+  'TABLE(id bigint, display_name text, org_name text, handle text, reason text, requested_at timestamp with time zone, email_hint text)', 'and nothing else (no phone, email or user; the hint is a word, never the email)');
+-- the email hint: a registration for the claimant's login email at an event of the claim's organisation; a roster email; or neither
+insert into events (id, org_id, format, name) values ('00000000-0000-0000-0000-000000123e01', t123.u(10), 'cup_taster', 'T123 event');
+insert into event_registrations (event_id, reference, contact, email) values
+  ('00000000-0000-0000-0000-000000123e01', 'SS-2345-6789', '{"name": "Reg"}'::jsonb, 'one@t123.seduh-next');
+select is(t123.val('admin', $$select string_agg(handle || '=' || email_hint, ',' order by handle) from public.admin_claim_requests()$$),
+  'one-123=registration,three-123=roster', 'the hint says where the claimant''s email appears: a registration, or the roster');
+update event_registrations set withdrawn_at = now() where event_id = '00000000-0000-0000-0000-000000123e01';
+select is(t123.val('admin', $$select email_hint from public.admin_claim_requests() where handle = 'one-123'$$), 'none', 'a withdrawn registration is no hint');
+insert into event_registrations (event_id, reference, contact, email) values
+  ('00000000-0000-0000-0000-000000123e01', 'SS-2345-6788', '{"name": "Other"}'::jsonb, 'unrelated@x.bn');
+select is(t123.val('admin', $$select email_hint from public.admin_claim_requests() where handle = 'one-123'$$), 'none', 'a registration with another email is no hint');
 
 -- ============ deciding ============
 select is(t123.run_as('admin', format($$select public.admin_claim_decide(%s, 'maybe', 'x')$$, (select id from app.seduh_claim_requests where identity_id = t123.u(301)))), '22023|outcome_invalid', 'an unknown outcome is refused');

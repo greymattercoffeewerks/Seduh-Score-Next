@@ -248,6 +248,16 @@ describe('Seduh ID open items', () => {
     expect(host.textContent).toContain(ADMIN_ERROR_COPY.identity_account_open);
   });
 
+  it('a waiting claim shows where its email appears, as a hint that never says it is proof', async () => {
+    mount({ admin_claim_requests: [{ ...CLAIM, email_hint: 'registration' }] });
+    await flush();
+    expect(host.textContent).toContain('matches a registration for this organiser');
+    expect(host.textContent).toContain('does not prove it is them');
+    mount({ admin_claim_requests: [CLAIM] });
+    await flush();
+    expect(host.textContent).toContain('appears nowhere on the organiser');
+  });
+
   it('a waiting claim needs a note, then approves through the one database function', async () => {
     const callAdmin = mount();
     await flush();
