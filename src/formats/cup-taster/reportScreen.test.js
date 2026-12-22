@@ -35,12 +35,23 @@ function fakeClient({ tables = {}, rpc: rpcResults = {} } = {}) {
   }
   const calls = [];
 
-  return {
+  function baseRpc(name, payload) {
+    calls.push(['rpc', name, payload]);
+    if (rpcResults[name]) return Promise.resolve(rpcResults[name]);
+    // The analytics door returns the normal-heat rows in one call (the heat filter is SQL, pgTAP 133);
+    // the fixture's own heat-entry and result rows are that answer.
+    if (name === 'cup_taster_analytics_rows') {
+      const rows = (table) => queues[table]?.[0]?.data ?? [];
+      return Promise.resolve({
+        data: { heat_entries: rows('ct_heat_entries'), results: rows('ct_results') },
+        error: null,
+      });
+    }
+    return Promise.resolve({ data: null, error: null });
+  }
+
+  const client = {
     calls,
-    rpc(name, payload) {
-      calls.push(['rpc', name, payload]);
-      return Promise.resolve(rpcResults[name] ?? { data: null, error: null });
-    },
     from(table) {
       const queue = queues[table] ?? [{ data: null, error: null }];
       const resolve = () => (queue.length > 1 ? queue.shift() : queue[0]);
@@ -68,6 +79,21 @@ function fakeClient({ tables = {}, rpc: rpcResults = {} } = {}) {
       return builder;
     },
   };
+  // A test may replace client.rpc to stall or fail one door (publish, dispute pack...). The analytics door
+  // stays answered from the fixture whatever the replacement is, so the report itself still loads.
+  let customRpc = null;
+  Object.defineProperty(client, 'rpc', {
+    configurable: true,
+    enumerable: true,
+    get: () => (name, payload) =>
+      customRpc && !['cup_taster_analytics_rows', 'cup_taster_require_report'].includes(name)
+        ? customRpc(name, payload)
+        : baseRpc(name, payload),
+    set: (fn) => {
+      customRpc = fn;
+    },
+  });
+  return client;
 }
 
 describe('describeOutcome', () => {
@@ -1180,6 +1206,44 @@ describe('mountReportScreen', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
 
+    it('checks the report plan with the event id, and shows the plan message instead of a report when refused', async () => {
+      const root = document.createElement('div');
+      const refusal = {
+        code: '42501',
+        message: 'entitlement_required',
+        hint: 'entitlement_required',
+        details: 'cup_taster_report',
+      };
+      const client = fakeClient({
+        tables: completeEventTables(),
+        rpc: { cup_taster_require_report: { data: null, error: refusal } },
+      });
+      await mountReportScreen(root, { eventId: 'ev1', client });
+      expect(client.calls).toContainEqual([
+        'rpc',
+        'cup_taster_require_report',
+        { p_event_id: 'ev1' },
+      ]);
+      expect(root.textContent).toContain('report and CSV export need Per-event or Annual');
+      expect(root.querySelector('.report-actions')).toBeNull();
+    });
+
+    it('shows the plan message when the analytics door refuses', async () => {
+      const root = document.createElement('div');
+      const refusal = {
+        code: '42501',
+        message: 'entitlement_required',
+        hint: 'entitlement_required',
+        details: 'cup_taster_analytics',
+      };
+      const client = fakeClient({
+        tables: completeEventTables(),
+        rpc: { cup_taster_analytics_rows: { data: null, error: refusal } },
+      });
+      await mountReportScreen(root, { eventId: 'ev1', client });
+      expect(root.textContent).toContain('analytics need Per-event or Annual');
+    });
+
     it('on an is_test event offers only a TEST DATA preview and never Publish', async () => {
       const root = document.createElement('div');
       const client = fakeClient({
@@ -1258,7 +1322,11 @@ describe('mountReportScreen', () => {
       root.querySelector('.report-public-results button').click();
       await flush();
 
-      const [, rpcName, rpcPayload] = client.calls.find(([kind]) => kind === 'rpc');
+      const [, rpcName, rpcPayload] = client.calls.find(
+        ([kind, name]) =>
+          kind === 'rpc' &&
+          !['cup_taster_analytics_rows', 'cup_taster_require_report'].includes(name),
+      );
       expect(rpcName).toBe('publish_event_results');
       expect(rpcPayload.p_org_id).toBe('org1');
       expect(rpcPayload.p_event_id).toBe('ev1');
@@ -1287,7 +1355,11 @@ describe('mountReportScreen', () => {
       await flush();
       root.querySelector('.report-public-results button').click();
       await flush();
-      const [, rpcName, rpcPayload] = client.calls.find(([kind]) => kind === 'rpc');
+      const [, rpcName, rpcPayload] = client.calls.find(
+        ([kind, name]) =>
+          kind === 'rpc' &&
+          !['cup_taster_analytics_rows', 'cup_taster_require_report'].includes(name),
+      );
       expect(rpcName).toBe('publish_event_results');
       expect(rpcPayload.p_org_id).toBe('org9');
     });
@@ -1308,7 +1380,11 @@ describe('mountReportScreen', () => {
       await flush();
       root.querySelector('.report-public-results button').click();
       await flush();
-      const [, rpcName, rpcPayload] = client.calls.find(([kind]) => kind === 'rpc');
+      const [, rpcName, rpcPayload] = client.calls.find(
+        ([kind, name]) =>
+          kind === 'rpc' &&
+          !['cup_taster_analytics_rows', 'cup_taster_require_report'].includes(name),
+      );
       expect(rpcName).toBe('unpublish_event_results');
       expect(rpcPayload.p_org_id).toBe('org9');
     });
@@ -1329,7 +1405,11 @@ describe('mountReportScreen', () => {
         input.dispatchEvent(new Event('change', { bubbles: true }));
       };
       const publishedPayload = (client) => {
-        const rpcCall = client.calls.find(([kind]) => kind === 'rpc');
+        const rpcCall = client.calls.find(
+          ([kind, name]) =>
+            kind === 'rpc' &&
+            !['cup_taster_analytics_rows', 'cup_taster_require_report'].includes(name),
+        );
         return rpcCall[2].p_payload;
       };
       const buttonLabelled = (root, label) =>
@@ -1858,7 +1938,11 @@ describe('mountReportScreen', () => {
       root.querySelector('.report-public-results button').click();
       await flush();
 
-      const [, rpcName, rpcPayload] = client.calls.find(([kind]) => kind === 'rpc');
+      const [, rpcName, rpcPayload] = client.calls.find(
+        ([kind, name]) =>
+          kind === 'rpc' &&
+          !['cup_taster_analytics_rows', 'cup_taster_require_report'].includes(name),
+      );
       expect(rpcName).toBe('unpublish_event_results');
       expect(rpcPayload.p_org_id).toBe('org1');
       expect(rpcPayload.p_event_id).toBe('ev1');
