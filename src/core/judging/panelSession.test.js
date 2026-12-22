@@ -19,8 +19,16 @@ const wait = () =>
   vi.waitFor(() => expect(root.textContent).not.toContain('Updating…'), { interval: 2 });
 async function setup(rows = [pass], complete = false) {
   document.body.append(root);
+  let grant = null;
   const rpc = vi.fn(async (name) => {
-    if (name === 'judge_list_passes') return { data: { rows } };
+    if (name === 'judge_list_passes')
+      return {
+        data: {
+          rows: rows.map((r) =>
+            r.role_key === 'head' ? { ...r, reopen_grant_id: grant ?? r.reopen_grant_id } : r,
+          ),
+        },
+      };
     if (name === 'judge_progress')
       return {
         data: {
@@ -32,7 +40,11 @@ async function setup(rows = [pass], complete = false) {
         },
       };
     if (name === 'judge_issue_pass') return { data: { pass_id: 'new', token } };
-    if (name === 'judge_grant_head_reopen') return { data: { grant_id: 'grant' } };
+    if (name === 'judge_grant_head_reopen') {
+      grant = 'grant';
+      return { data: { grant_id: 'grant' } };
+    }
+    if (name === 'judge_revoke_head_reopen') grant = null;
     return { data: { ok: true } };
   });
   await mountOrganiserPanel(root, {
@@ -92,7 +104,7 @@ it('asks before revoking and sends the pass id only after confirmation', async (
     }),
   );
 });
-it('grants and revokes early access for the head using the returned receipt', async () => {
+it('grants and revokes early access for the head using the grant id the list returns', async () => {
   const rpc = await setup();
   find('Grant early access').click();
   await wait();
@@ -153,4 +165,35 @@ it('requires a fresh roster after a lost issue response', async () => {
   find('Refresh panel').click();
   await wait();
   expect(find('Issue pass')).toBeTruthy();
+});
+it('revokes an early-access grant that another browser made, from the listed id', async () => {
+  const rpc = await setup([{ ...pass, reopen_grant_id: 'theirs' }]);
+  find('Revoke early access').click();
+  await wait();
+  expect(rpc).toHaveBeenCalledWith('judge_revoke_head_reopen', {
+    p_org_id: 'o',
+    p_grant_id: 'theirs',
+    p_operation_id: expect.any(String),
+  });
+  expect(localStorage.length).toBe(0);
+});
+it('approves a replacement phone that waits beside the approved one', async () => {
+  const rpc = await setup([
+    {
+      ...pass,
+      device_state: 'approved',
+      pending_device_id: 'new-d',
+      pending_device_label: 'Phone 654321',
+    },
+  ]);
+  expect(root.textContent).toContain('Phone 654321');
+  const pin = root.querySelector('.judge-pin input');
+  pin.checked = true;
+  pin.dispatchEvent(new Event('change'));
+  find('Approve device').click();
+  await wait();
+  expect(rpc).toHaveBeenCalledWith(
+    'judge_approve_device',
+    expect.objectContaining({ p_pass_id: 'p', p_device_id: 'new-d' }),
+  );
 });

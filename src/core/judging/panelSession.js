@@ -81,7 +81,6 @@ export async function mountOrganiserPanel(
   shell.append(notice, ticket, refresh, view);
   root.replaceChildren(shell);
   let busy = false;
-  const grants = new Map();
   async function rpc(name, args) {
     const { data, error } = await client.rpc(name, { p_org_id: orgId, ...args });
     if (error || !data) throw error;
@@ -121,23 +120,8 @@ export async function mountOrganiserPanel(
     });
   }
   function headAccess(pass) {
-    // The list has no grant id. Remember this non-secret receipt for revocation.
-    const key = 'judge.reopen.' + pass.pass_id;
-    let grant = grants.get(key);
-    try {
-      grant ??= localStorage.getItem(key);
-    } catch {
-      /* session only */
-    }
-    const save = (id) => {
-      grants.set(key, id);
-      try {
-        if (id) localStorage.setItem(key, id);
-        else localStorage.removeItem(key);
-      } catch {
-        /* session only */
-      }
-    };
+    // The list returns the live grant id, so any browser can revoke it.
+    const grant = pass.reopen_grant_id;
     return el('section', { className: 'judge-controls card' }, [
       el('h3', { text: 'Head judge · ' + pass.judge_name }),
       el('p', {
@@ -145,14 +129,10 @@ export async function mountOrganiserPanel(
       }),
       grant
         ? button('Revoke early access', () =>
-            change('judge_revoke_head_reopen', { p_grant_id: grant }, () => save(null)),
+            change('judge_revoke_head_reopen', { p_grant_id: grant }),
           )
         : button('Grant early access', () =>
-            change(
-              'judge_grant_head_reopen',
-              { p_pass_id: pass.pass_id, p_reason: null },
-              (result) => save(result.grant_id),
-            ),
+            change('judge_grant_head_reopen', { p_pass_id: pass.pass_id, p_reason: null }),
           ),
     ]);
   }
@@ -166,8 +146,9 @@ export async function mountOrganiserPanel(
       name: p.judge_name,
       roleLabel: p.role_key,
       passState: p.status,
-      deviceState: p.device_state,
-      deviceLabel: p.device_label,
+      // A replacement phone waits beside the approved one: show and approve that one.
+      deviceState: p.pending_device_id ? 'pending' : p.device_state,
+      deviceLabel: p.pending_device_id ? p.pending_device_label : p.device_label,
       submitted: progress.seats.some((s) => s.seat === p.seat && s.submitted === true),
     }));
     const at = (seat) => passes.find((p) => p.seat === seat);
@@ -177,7 +158,7 @@ export async function mountOrganiserPanel(
         onApprove: (seat, pin = false) =>
           change('judge_approve_device', {
             p_pass_id: at(seat).pass_id,
-            p_device_id: at(seat).device_id,
+            p_device_id: at(seat).pending_device_id ?? at(seat).device_id,
             p_pin_confirmed: pin,
           }),
         onRevoke: (seat) =>
