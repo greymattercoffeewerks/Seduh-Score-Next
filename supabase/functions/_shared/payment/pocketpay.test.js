@@ -98,6 +98,22 @@ it('rejects a non-BND currency and a payment url on another host', async () => {
   });
   await expect(bad.adapter.createCheckout(input)).rejects.toThrow('provider_error');
 });
+it('accepts the sandbox payment page host (payv2) and nothing else', async () => {
+  const page = (url) =>
+    make({
+      ...happy,
+      '/payments/create': reply(200, JSON.stringify({ payment_url: url, success_indicator: 'I' })),
+    });
+  await expect(
+    page('https://payv2.threeg.asia/pay?x=1').adapter.createCheckout(input),
+  ).resolves.toMatchObject({ redirectUrl: 'https://payv2.threeg.asia/pay?x=1' });
+  for (const bad of [
+    'https://payv2.threeg.asia.evil.test/',
+    'http://payv2.threeg.asia/',
+    'https://evil.test/payv2.threeg.asia/',
+  ])
+    await expect(page(bad).adapter.createCheckout(input)).rejects.toThrow('provider_error');
+});
 it('never leaks the key, salt or response text in errors', async () => {
   const { adapter } = make({
     '/payments/getNewOrderId': reply(500, 'api_key=' + KEY + ' salt=' + SALT),
