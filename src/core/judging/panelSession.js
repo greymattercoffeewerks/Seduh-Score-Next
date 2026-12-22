@@ -136,6 +136,14 @@ export async function mountOrganiserPanel(
           ),
     ]);
   }
+  // The one place a token is shown: in a card that holds it in a closure (never the roster, storage or printable text).
+  function showPass(person, result, message = 'Pass issued.') {
+    const url = buildPassUrl(location.origin, result?.token);
+    if (!url) return 'The link cannot be shown again. Reprint the pass to get a new one.';
+    ticket.replaceChildren(passCard(person, url, isTest, notice));
+    ticket.querySelector('button').focus();
+    return message;
+  }
   async function load() {
     const [{ rows: passes }, progress] = await Promise.all([
       rpc('judge_list_passes', { p_event_id: eventId }),
@@ -161,6 +169,14 @@ export async function mountOrganiserPanel(
             p_device_id: at(seat).pending_device_id ?? at(seat).device_id,
             p_pin_confirmed: pin,
           }),
+        onReprint: (seat) =>
+          change('judge_reprint_pass', { p_pass_id: at(seat).pass_id }, (result) =>
+            showPass(
+              { name: at(seat).judge_name, seat, role: at(seat).role_key },
+              result,
+              'Pass reprinted. The old QR no longer works; approve the judge’s phone when they scan this one.',
+            ),
+          ),
         onRevoke: (seat) =>
           change('judge_revoke_pass', { p_pass_id: at(seat).pass_id }, () => {
             ticket.replaceChildren();
@@ -186,14 +202,7 @@ export async function mountOrganiserPanel(
             p_judge_name: person.name,
             p_judge_ref: null,
           },
-          (result) => {
-            const url = buildPassUrl(location.origin, result.token);
-            if (!url)
-              return 'The link cannot be shown again. Revoke the pass before issuing another.';
-            ticket.replaceChildren(passCard(person, url, isTest, notice));
-            ticket.querySelector('button').focus();
-            return 'Pass issued.';
-          },
+          (result) => showPass(person, result),
         );
       }),
     );
