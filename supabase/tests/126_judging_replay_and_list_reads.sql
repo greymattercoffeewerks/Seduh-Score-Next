@@ -138,13 +138,14 @@ select is(t126.list(t126.u(1), 'jsonb_typeof(l -> ''rows'' -> 1 -> ''pending_dev
 -- ============ the early-access grant id ============
 select is(t126.list(t126.u(1), 'jsonb_typeof(l -> ''rows'' -> 0 -> ''reopen_grant_id'')'), 'null', 'no grant: reopen_grant_id is null');
 select is(t126.as_user(t126.u(1), format('select public.judge_grant_head_reopen(%L, gen_random_uuid(), %L, null)', t126.u(100), (select pass_id from pass where seat = 1))) like '{"grant_id": %', true, 'the organiser grants early access');
-select is(t126.list(t126.u(1), '(l -> ''rows'' -> 0 ->> ''reopen_grant_id'')::uuid = (select id from app.judge_reopen_grants where revoked_at is null)'), 'true', 'the list returns the live grant id');
+-- the grants table is closed to API roles, so the expected id is read here and spliced in, not selected inside the user's statement
+select is(t126.list(t126.u(1), format('(l -> ''rows'' -> 0 ->> ''reopen_grant_id'')::uuid = %L::uuid', (select id from app.judge_reopen_grants where revoked_at is null))), 'true', 'the list returns the live grant id');
 select is(t126.as_user(t126.u(1), format('select public.judge_revoke_head_reopen(%L, gen_random_uuid(), %L)', t126.u(100), (select id from app.judge_reopen_grants where revoked_at is null))),
   '{"ok": true}', 'it is revoked with that id');
 select is(t126.list(t126.u(1), 'jsonb_typeof(l -> ''rows'' -> 0 -> ''reopen_grant_id'')'), 'null', 'after the revoke the id is gone');
 
 -- ============ the same walls as before ============
-select is(t126.list(t126.u(1), '(l::text like ''%tok-%'')'), 'false', 'the list never carries a token');
+select is(t126.list(t126.u(1), '(l::text ~* ''token|secret|device_hash'')'), 'false', 'the list never carries a token, secret or device hash');
 select is(t126.list(t126.u(2), 'l::text'), 'ERR|P0001||judge_list_passes: event not found', 'a member of another organisation is refused as before');
 select is(t126.try_role('anon', format('select public.judge_list_passes(%L, %L)', t126.u(100), t126.u(300))), '42501', 'anon cannot call it');
 
