@@ -81,7 +81,7 @@ Supabase is retiring the legacy `anon` / `service_role` keys (its guide says the
 
 1. Dashboard, Settings, API Keys, "Publishable and secret API keys": click **Create new API keys** if offered (adds keys; the legacy ones keep working). Then add a second secret key named `billing`, so billing can be rotated without touching anything else.
 2. Edge Functions, Secrets: confirm `SUPABASE_SECRET_KEYS` and `SUPABASE_PUBLISHABLE_KEYS` are listed (Supabase injects them; you add nothing).
-3. Ask Claude to redeploy the four billing functions from `dev`. This applies `verify_jwt = false` and starts using the new keys. Then run one test checkout on `/app/#/billing-test`, and check the function logs show no `Invalid JWT`. If anything fails, redeploy the previous version (the legacy keys still work, nothing else changed).
+3. Ask Claude to redeploy the billing functions from `dev` (in the full plan this is Step 1 of legacy-key-exit.md, which redeploys every function at once). This applies `verify_jwt = false` and starts using the new keys. Then run one test checkout on `/app/#/billing-test`, and check the function logs show no `Invalid JWT`. If anything fails, redeploy the previous version (the legacy keys still work, nothing else changed).
 4. Replace the reconcile job so it no longer sends the legacy key (the function ignores `Authorization` now and trusts only `x-billing-cron`):
 
 ```sql
@@ -100,15 +100,7 @@ $job$);
 
 After a 200 in `net._http_response`, delete the Vault secret `billing_cron_key` (the legacy service_role JWT). Do this only after step 3, because until the function is redeployed the gateway still demands that header. 5. Only when every other function and the app are off the legacy keys (next paragraph), deactivate the legacy keys in the dashboard. Re-activating is possible if something breaks.
 
-**What this does NOT cover (found while checking, same dependency).** The browser app (`VITE_SUPABASE_ANON_KEY` is the legacy anon JWT) and these functions still use the legacy keys and keep `verify_jwt = true`, so they break the day the legacy keys are switched off. They are a separate piece of work, not billing:
-
-| Function                                                                    | Caller                      | What needs to change                                                                                                                                               |
-| --------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `judge-door`, `registration-submit`, `org-signup`, `seduh-claim`            | anonymous people's browsers | They send the legacy anon JWT, which `verify_jwt` accepts. A publishable key is not a JWT: needs `verify_jwt = false` plus an in-code check of the `apikey` header |
-| `registration-email`, `team-accounts`, `admin-accounts`, `branding-promote` | signed-in users             | User tokens still pass; swap the injected key reads to the new variables                                                                                           |
-| the web app (`VITE_SUPABASE_ANON_KEY`), Android widget, e2e/manual scripts  | everyone                    | Swap to the publishable key (a build variable change, takes effect on the next production build)                                                                   |
-
-Also note a signed-in user's token is still a JWT, but Supabase is moving projects to asymmetric JWT signing keys; the billing functions no longer depend on the gateway for that.
+**Everything else (other functions, the web app, the Worker, the widget)** is in [legacy-key-exit.md](legacy-key-exit.md), which holds the one ordered checklist with rollback; this section is the billing part of it.
 
 ## Go-live blockers
 

@@ -413,44 +413,53 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
-# The owner-only team-accounts function (create / reset a team member's login). The gateway checks
-# the caller's JWT; the function then asks the database whether they own the org.
+# EVERY function has verify_jwt = false (legacy-key exit, 22 Dec 2026). Supabase's built-in check only understands the
+# legacy JWT keys, so it cannot be the gate once publishable/secret keys are used. Each function proves its caller itself:
+#  - public doors (judge-door, registration-submit, registration-email, org-signup, seduh-claim): the caller must send one
+#    of the project's public keys (_shared/keys.js requireProjectKey, constant-time), then the function's own checks
+#    (token, device secret, Turnstile, rate limit, the database) decide the rest. Preflight (OPTIONS) passes.
+#  - signed-in callers (team-accounts, admin-accounts, branding-promote, billing-checkout, billing-refund): the caller's
+#    session token is verified with auth.getUser() or by the database gate that runs as the caller; no token, no work.
+#  - billing-reconcile: the x-billing-cron secret. billing-callback: public by design, re-checks the provider's status.
+# The cloud applies this at deploy time (deploy_edge_function's verify_jwt), not from this file.
+
+# The owner-only team-accounts function (create / reset a team member's login): asks the database whether they own the org.
 [functions.team-accounts]
-verify_jwt = true
+verify_jwt = false
 
-# The platform-admin console's one login-creating function (T-ADM.C2). The gateway checks the caller's JWT; the
-# function then asks the database (admin_can_provision) whether they are a platform admin at aal2 with a fresh TOTP.
+# The platform-admin console's one login-creating function (T-ADM.C2): asks the database (admin_can_provision) whether
+# they are a platform admin at aal2 with a fresh TOTP.
 [functions.admin-accounts]
-verify_jwt = true
+verify_jwt = false
 
-# Seduh ID claiming (T-ID2.B3a): step one for a person with no login yet. The gateway checks the caller holds the project's key;
-# the function checks the claim token with the database BEFORE any email is sent (see its handler.js).
+# Seduh ID claiming (T-ID2.B3a): step one for a person with no login yet. Public door; checks the claim token with the
+# database BEFORE any email is sent (see its handler.js).
 [functions.seduh-claim]
-verify_jwt = true
+verify_jwt = false
 
-# Multi-device judging (J3a): the one public door a judge's phone talks to. The gateway checks the caller holds the project's
-# key; the function checks the shape and rate, then the database proves the pass (see its handler.js).
+# Multi-device judging (J3a): the one public door a judge's phone talks to. Checks the shape and rate, then the database
+# proves the pass (see its handler.js).
 [functions.judge-door]
-verify_jwt = true
+verify_jwt = false
 
-# Competitor registration (phase 3): the confirmation email through Resend. The gateway checks the caller holds the
-# project key; the database decides who may be sent what (registration_email_first_begin / _resend_begin).
+# Competitor registration (phase 3): the confirmation email through Resend. Public door; the database decides who may be
+# sent what (registration_email_first_begin / _resend_begin).
 [functions.registration-email]
-verify_jwt = true
+verify_jwt = false
 
 # The public registration form's one way in: checks Cloudflare Turnstile (secret TURNSTILE_SECRET_KEY), then calls
 # submit_registration with the service role (the only role that may), then sends the confirmation.
 [functions.registration-submit]
-verify_jwt = true
+verify_jwt = false
 
-# Public requests use the project JWT. Decisions also require the live owner-admin gate.
+# Public requests; decisions also require the live owner-admin gate.
 [functions.org-signup]
-verify_jwt = true
+verify_jwt = false
 
-# Organiser branding (BR-C1): checks an uploaded image and publishes it. The gateway checks the caller's JWT; the
-# function then asks the database (branding_can_promote) whether they may publish for that organisation or event.
+# Organiser branding (BR-C1): checks an uploaded image and publishes it. Asks the database (branding_can_promote)
+# whether the caller may publish for that organisation or event.
 [functions.branding-promote]
-verify_jwt = true
+verify_jwt = false
 
 [analytics]
 # Off locally (2026-11-18): the analytics container took ~550 MB of Docker's memory and its log shipper (vector) was in a
