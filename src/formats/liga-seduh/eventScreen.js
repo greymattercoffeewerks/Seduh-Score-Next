@@ -226,8 +226,9 @@ export async function mountLigaEventScreen(
       const dropped = outcome?.result ? droppedErrorFor(outcome.result, outcome.operationId) : null;
       if (dropped)
         state.feedback = { tone: 'error', text: describeLigaError(dropped), error: dropped };
-      else if (handlers && state.isLive)
-        await publishLigaLive({ event: state.event, takeOver: false }, handlers);
+      // Never gated on the cached live flag: a failed or stale "is it live" check would leave a confirmed result unpublished.
+      // The intent is onlyIfLive, and the handler re-checks at flush time, so for an event that is not live it is a no-op.
+      else if (handlers) await publishLigaLive({ event: state.event, takeOver: false }, handlers);
     } catch (err) {
       state.feedback = {
         tone: 'error',

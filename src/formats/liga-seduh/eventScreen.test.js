@@ -6,6 +6,7 @@ import { _resetOutboxOwnerForTests } from '../../core/outbox.js';
 import { endActiveTour } from '../../core/tour.js';
 import { mountLigaEventScreen } from './eventScreen.js';
 import { dataHandlers } from './data.js';
+import { LIGA_LIVE_OPERATION } from './liveSession.js';
 
 const EVENT = { id: 'ev', org_id: 'org', format: 'liga_seduh', name: 'Liga night', is_test: true };
 
@@ -133,6 +134,25 @@ describe('the Liga Seduh organiser screen: setup', () => {
     expect(start.p_draw[0].round).toBe(1);
     const ids = start.p_draw[0].groups.flatMap((g) => g.entry_ids).sort();
     expect(ids).toEqual(['eAna', 'eBima', 'eCitra', 'eDewi']);
+  });
+});
+
+describe('the Liga Seduh organiser screen: the live display', () => {
+  it('a write queues a live publish even when "is it live" could not be checked', async () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const client = clientWith({ events: [EVENT], event_entries: entries }, EVENT);
+    const published = [];
+    const handlers = {
+      ...dataHandlers(client),
+      [LIGA_LIVE_OPERATION]: async (payload) => {
+        published.push(payload);
+      },
+    };
+    await mountLigaEventScreen(root, { eventId: 'ev', client, handlers });
+    [...root.querySelectorAll('button')].find((b) => b.textContent === 'Start the draw').click();
+    await waitUntil(() => published.length > 0);
+    expect(published[0]).toMatchObject({ eventId: 'ev', format: 'liga_seduh', onlyIfLive: true });
   });
 });
 
