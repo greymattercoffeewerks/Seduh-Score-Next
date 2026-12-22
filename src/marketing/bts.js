@@ -78,6 +78,9 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
         'aria-controls': text.id,
         text: 'Read the whole receipt',
       });
+      const entryName = entry.querySelector('.bts-entry-name');
+      entryName.id ||= 'bts-name-' + folds;
+      toggle.setAttribute('aria-describedby', entryName.id);
       toggle.addEventListener('click', () => {
         const open = text.classList.toggle('is-folded') === false;
         toggle.setAttribute('aria-expanded', String(open));
@@ -87,15 +90,39 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
     }
   }
 
+  // A browser may leave a partly visible button clipped on Tab. Leave room
+  // for the focus ring and pan the horizontal rail independently.
+  function reveal(list, item) {
+    if (!item || !list) return;
+    const inset = 4;
+    const bounds = item.getBoundingClientRect();
+    if (
+      item === doc.activeElement &&
+      (bounds.top < inset || bounds.bottom > win.innerHeight - inset)
+    ) {
+      item.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+    if (list.scrollWidth <= list.clientWidth) return;
+    const box = list.getBoundingClientRect();
+    const rect = item.getBoundingClientRect();
+    if (rect.left < box.left + inset) list.scrollLeft += rect.left - box.left - inset;
+    else if (rect.right > box.right - inset) list.scrollLeft += rect.right - box.right + inset;
+  }
+
   // ---- the rail picks a cycle (plain links marked aria-current, not an ARIA tab set: no arrow keys needed) ----
   const cycleLinks = [...root.querySelectorAll('a.bts-cycle[data-cycle]')];
   const rail = root.querySelector('.bts-rail');
   for (const link of cycleLinks) {
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      const first = chapters.find((c) => cycleOf(c) === link.dataset.cycle);
-      if (first) go(first.id, false);
-    });
+    link.addEventListener('focus', () => reveal(rail, link), { signal });
+    link.addEventListener(
+      'click',
+      (event) => {
+        event.preventDefault();
+        const first = chapters.find((c) => cycleOf(c) === link.dataset.cycle);
+        if (first) go(first.id, true, 'heading');
+      },
+      { signal },
+    );
   }
 
   // ---- tools: search, topics, live now ----
@@ -150,9 +177,24 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
     tocList,
   ]);
   reader.prepend(toc);
+  tocList.addEventListener('focusin', (event) => reveal(tocList, event.target.closest('.bts-ch')), {
+    signal,
+  });
+  const positions = new Map();
+  for (const group of groups) {
+    const list = group.querySelectorAll('.bts-chapter');
+    list.forEach((chapter, index) =>
+      positions.set(chapter, `Chapter ${index + 1} of ${list.length}`),
+    );
+  }
 
   // ---- status line (filter mode) and pager ----
-  const result = make(doc, 'div', { className: 'bts-result', role: 'status' });
+  const result = make(doc, 'div', {
+    className: 'bts-result',
+    role: 'status',
+    'aria-live': 'polite',
+    'aria-atomic': 'true',
+  });
   const empty = make(doc, 'div', { className: 'empty', hidden: '', 'data-kind': 'no-results' }, [
     make(doc, 'p', { className: 'empty-title', text: 'Nothing matches.' }),
     make(doc, 'p', {
@@ -228,11 +270,12 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
               type: 'button',
               className: 'bts-ch',
               'data-chapter': c.id,
+              'aria-label': `${positions.get(c)}. ${titleOf(c)}. ${[...meta.children].map((part) => part.textContent).join(', ')}`,
               'aria-current': String(!filtering() && c.id === state.chapter),
             },
             [meta, chTitle(c)],
           );
-          button.addEventListener('click', () => go(c.id, false, 'toc'));
+          button.addEventListener('click', () => go(c.id, true, 'heading'));
           return make(doc, 'li', {}, [button]);
         }),
     );
@@ -292,8 +335,9 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
       return;
     }
 
-    // One chapter. The status region stays in the tree (empty), so its next text is announced.
-    result.replaceChildren();
+    // Leave the position announcement in place until it changes.
+    if (result.querySelector('button')) result.replaceChildren();
+    reveal(tocList, tocList.querySelector('[aria-current="true"]'));
     empty.hidden = true;
     for (const group of groups) {
       group.hidden = group.dataset.cycle !== cycle;
@@ -324,8 +368,6 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
     pager.hidden = false;
   }
 
-  // render() rebuilds the chapter list and the pager, so the control that was pressed is gone afterwards. `focus`
-  // says where keyboard focus lands instead: the same chapter in the list, the new chapter's heading, or search.
   function go(id, scroll, focus) {
     const target = byId.get(ALIASES[id] || id);
     if (!target) return;
@@ -342,17 +384,19 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
         // A sandboxed frame can refuse; the page still works without the address changing.
       }
     }
-    const build = root.querySelector('#bts-build') || reader;
-    if (scroll && typeof build.scrollIntoView === 'function') {
-      build.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
-    }
-    if (focus === 'toc') {
-      const again = tocList.querySelector(`[data-chapter="${target.id}"]`);
-      if (again) again.focus({ preventScroll: true });
-    } else if (focus === 'heading') {
+    if (focus === 'heading') {
       const heading = target.querySelector('.bts-chapter-title');
       heading.setAttribute('tabindex', '-1');
-      heading.focus({ preventScroll: Boolean(scroll) });
+      heading.focus({ preventScroll: true });
+      if (scroll)
+        heading.scrollIntoView?.({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+      // The heading speaks the title. Announce only the position in the cycle.
+      const message =
+        target.querySelector('.bts-chapter-meta span').textContent.trim() +
+        ', ' +
+        positions.get(target);
+      if (result.textContent !== message)
+        result.replaceChildren(make(doc, 'span', { className: 'sr-only', text: message }));
     } else if (focus === 'search') {
       search.focus({ preventScroll: true });
     }
@@ -374,7 +418,7 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
 
   const fromHash = () => {
     const id = win && win.location ? win.location.hash.slice(1) : '';
-    if (byId.has(ALIASES[id] || id)) go(id, false);
+    if (byId.has(ALIASES[id] || id)) go(id, true, 'heading');
     else render();
   };
   if (win) win.addEventListener('hashchange', fromHash, { signal });

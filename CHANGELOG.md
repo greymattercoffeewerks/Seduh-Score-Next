@@ -7,6 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World: results reviews in "Needs your decision" · unreleased · 2026-12-22
+
+Status: PR into `dev`; not released. Migration `20270104100000_admin_attention_results_review` is NOT yet in the cloud (apply after merge, then check the cloud list).
+
+The overview's "Needs your decision" list (and its "Needs you" figure) already showed access requests, the Seduh ID feed queue, possible duplicates, open privacy requests, disputes and Per-event windows ending. It now also shows results-only submissions waiting for review: "N results submissions waiting for review", how long the oldest has waited, and a Review button to `#/results-review`. `admin_attention_list()` gains the kind `results_review`: a count and the oldest submitted time, no organisation, event, placing or person. Everything else in the list is unchanged. The claims waiting for approval (PR 738) join the list once that PR is in.
+
+Tests: pgTAP `125` (gate, count, oldest date, keys, no names, reviewed ones not counted, no audit row); vitest `overviewPanel.test.js`.
+---
+
 ## Release 5.14.0 (Menglait), minor · 2026-12-22
 
 Carries PR 730 and PR 736 from `dev`.

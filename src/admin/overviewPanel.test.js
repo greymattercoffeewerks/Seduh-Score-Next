@@ -176,6 +176,38 @@ describe('the Seduh ID attention kinds (W8)', () => {
   });
 });
 
+describe('the results review attention kind', () => {
+  const row = (extra) => ({
+    kind: 'results_review',
+    ref_id: null,
+    org_id: null,
+    opened_at: null,
+    due_at: null,
+    ...extra,
+  });
+  it('reads a count and a date, and refuses a count that is not a whole number', () => {
+    expect(readAttention([row({ count: 2, opened_at: '2026-12-20T00:00:00Z' })])).toEqual([
+      { kind: 'results_review', count: 2, openedAt: '2026-12-20T00:00:00Z' },
+    ]);
+    expect(readAttention([row({ count: -1 })])).toBeNull();
+    expect(readAttention([row({ count: 1.5 })])).toBeNull();
+  });
+  it('draws a row with a Review button to the results review screen and no name', async () => {
+    mount({
+      admin_attention_list: {
+        data: [row({ count: 3, opened_at: new Date(Date.now() - 2 * 86400000).toISOString() })],
+        error: null,
+      },
+    });
+    await flush();
+    expect(text()).toContain('3 results submissions waiting for review');
+    expect(text()).toContain('oldest submitted 2 days ago');
+    const link = host.querySelector('a[href="#/results-review"]');
+    expect(link.textContent).toBe('Review');
+    expect(link.getAttribute('aria-label')).toBe('Review: results submissions');
+  });
+});
+
 describe('the screen', () => {
   it('draws the four figures, what needs a decision (with the organisation named), and the weeks', async () => {
     mount();
