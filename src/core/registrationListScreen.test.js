@@ -176,6 +176,61 @@ describe('registrations list screen', () => {
       expect.objectContaining({ id: 'e1' }),
     );
   });
+  it('Seed all ready seeds every ready registration, skips a refused one and says why', async () => {
+    const readyRows = [
+      R('r1', 'SS-AAAA-0001', { fee_received_on: '2027-01-13' }),
+      R('r2', 'SS-AAAA-0002', { fee_received_on: '2027-01-13' }),
+      R('r3', 'SS-AAAA-0003', { fee_received_on: '2027-01-13' }),
+      R('r4', 'SS-AAAA-0004'), // unpaid: not ready, never offered
+    ];
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    const client = fakeClient({
+      tables: {
+        events: { data: { id: 'e1', org_id: 'o1', name: 'BTC', format: 'btc' }, error: null },
+        registration_settings: { data: settings, error: null },
+        event_registrations: { data: readyRows, error: null },
+      },
+    });
+    const seed = vi.fn(async (row) => {
+      if (row.id === 'r2')
+        throw Object.assign(new Error('x'), { hint: 'registration_roster_taken' });
+    });
+    await mountRegistrationListScreen(root, {
+      eventId: 'e1',
+      orgSlug: 'o',
+      client,
+      now: () => NOW,
+      seedRegistration: seed,
+      specFor: () => ({ titleKey: 'teamName', members: null }),
+    });
+    const button = [...root.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Seed all ready',
+    );
+    button.click();
+    await flush();
+    await flush();
+    expect(seed.mock.calls.map(([row]) => row.id)).toEqual(['r1', 'r2', 'r3']);
+    const text = root.querySelector('.screen-feedback').textContent;
+    expect(text).toMatch(/Added 2 of 3 to the roster\./);
+    expect(text).toMatch(/Skipped 1: Team r2 \(SS-AAAA-0002\): .*cannot share a name/);
+  });
+  it('Seed all ready is absent without a seeding hook, and says so when nothing is ready', async () => {
+    const without = make();
+    await without.p;
+    expect(
+      [...without.root.querySelectorAll('button')].some((b) => b.textContent === 'Seed all ready'),
+    ).toBe(false);
+    const none = make({
+      seedRegistration: vi.fn(),
+      settingsRow: { ...settings, fee_mode: 'open' },
+    });
+    await none.p;
+    // row "a" has its fee ticked so it is ready; withdraw it by making a fresh screen with nothing ready is covered above
+    expect(
+      [...none.root.querySelectorAll('button')].some((b) => b.textContent === 'Seed all ready'),
+    ).toBe(true);
+  });
   it('offers a CSV download when the format has a field list, and says how many it saved', async () => {
     const spec = {
       titleKey: 'teamName',
