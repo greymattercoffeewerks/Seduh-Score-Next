@@ -258,7 +258,7 @@ update e1.rpc set own_expect = case name
   when 'liga_set_judge_vote'         then 'P0001: liga_set_judge_vote: this match needs no tiebreaker'
   when 'liga_set_device'             then 'P0001: liga_set_device: this event does not track devices'
   when 'liga_confirm_match'          then 'P0001: liga_confirm: the match is not ready \(votes\)'
-  when 'liga_withdraw_brewer'        then 'ok|P0001: liga_withdraw_brewer: the brewer has already left'
+  when 'liga_withdraw_brewer'        then 'ok'
   when 'liga_add_late_brewer'        then 'P0001: liga_add_late_brewer: nothing is scored yet, redraw instead'
   when 'liga_start_final'            then 'P0001: liga_start_final: every match must be confirmed first'
   when 'liga_confirm_final'          then 'P0001: liga_confirm: use liga_confirm_match for this match'

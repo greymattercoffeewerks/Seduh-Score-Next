@@ -587,7 +587,7 @@ grant execute on function app.liga_points(text, int) to authenticated;
 grant execute on function app.liga_order_revote(uuid, uuid[], int) to authenticated;
 grant execute on function app.liga_resolve(uuid) to authenticated;
 
-revoke all on liga_match_results, liga_standings from anon, authenticated;
+revoke all on liga_match_results, liga_standings, liga_final_judges from anon, authenticated;
 grant select on liga_match_results to authenticated;
 grant select on liga_standings to authenticated;
 grant select on liga_final_judges to authenticated;

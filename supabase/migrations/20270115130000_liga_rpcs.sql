@@ -142,6 +142,9 @@ declare
 begin
   perform app.liga_guard('liga_save_settings', p_org_id, p_event_id);
   perform pg_advisory_xact_lock(hashtext('liga:' || p_event_id::text));
+  if p_operation_id is not null and exists (select 1 from public.processed_operations where id = p_operation_id) then
+    return;
+  end if;
 
   if p_rounds is null or p_rounds not between 1 and 15 then
     raise exception 'liga_save_settings: rounds must be between 1 and 15' using hint = 'liga_rounds_invalid';
@@ -187,6 +190,9 @@ begin
   -- a device that is no longer offered is taken off the seats that carried it
   update public.liga_seats s set device = null
    where s.event_id = p_event_id and s.device is not null and s.device <> all (v_devices);
+  if p_operation_id is not null then
+    insert into public.processed_operations (id, org_id, kind) values (p_operation_id, p_org_id, 'liga_save_settings');
+  end if;
 end;
 $$;
 revoke all on function public.liga_save_settings(uuid, uuid, int, boolean, text[], uuid) from public, anon;
@@ -206,6 +212,9 @@ declare
 begin
   perform app.liga_guard('liga_set_final_judges', p_org_id, p_event_id);
   perform pg_advisory_xact_lock(hashtext('liga:' || p_event_id::text));
+  if p_operation_id is not null and exists (select 1 from public.processed_operations where id = p_operation_id) then
+    return;
+  end if;
   if exists (select 1 from public.liga_matches m where m.event_id = p_event_id and m.is_final) then
     raise exception 'liga_set_final_judges: the Final has started' using hint = 'final_started';
   end if;
@@ -215,6 +224,9 @@ begin
   end if;
   insert into public.liga_settings (event_id, final_judges) values (p_event_id, v_judges)
   on conflict (event_id) do update set final_judges = excluded.final_judges;
+  if p_operation_id is not null then
+    insert into public.processed_operations (id, org_id, kind) values (p_operation_id, p_org_id, 'liga_set_final_judges');
+  end if;
 end;
 $$;
 revoke all on function public.liga_set_final_judges(uuid, uuid, text, text, uuid) from public, anon;
@@ -407,6 +419,11 @@ begin
   end if;
   if p_stage = 'revote' then
     v_res := app.liga_resolve(p_match_id);
+    if v_res -> 'pool' is null and p_votes = 0 then
+      -- clearing a revote count that is already gone (a first-stage edit cleared it): the end state holds
+      insert into public.processed_operations (id, org_id, kind) values (p_operation_id, p_org_id, 'liga_set_votes');
+      return;
+    end if;
     if v_res -> 'pool' is null then
       raise exception 'liga_set_votes: there is nothing to revote yet' using hint = 'liga_revote_not_needed';
     end if;
@@ -590,6 +607,10 @@ begin
   end if;
   -- already decided (a double tap with a fresh operation id): nothing to do
   if m.confirmed_at is not null then
+    if p_expected is not null
+       and array(select x::uuid from jsonb_array_elements_text(app.liga_resolve(p_match_id) -> 'placements') x) is distinct from p_expected then
+      raise exception 'liga_confirm: the result changed since you looked' using hint = 'liga_result_changed';
+    end if;
     return;
   end if;
   v_res := app.liga_resolve(p_match_id);
@@ -657,6 +678,7 @@ begin
   select * into m from public.liga_matches x where x.id = p_match_id;
   -- not decided (a double tap with a fresh operation id): nothing to undo
   if m.confirmed_at is null then
+    insert into public.processed_operations (id, org_id, kind) values (p_operation_id, p_org_id, 'liga_reopen_match');
     return;
   end if;
   if not m.is_final and exists (select 1 from public.liga_matches f where f.event_id = v_event and f.is_final) then
@@ -1000,6 +1022,7 @@ begin
   end if;
   select * into m from public.liga_matches x where x.event_id = p_event_id and x.is_final;
   if not found then
+    insert into public.processed_operations (id, org_id, kind) values (p_operation_id, p_org_id, 'liga_undo_final');
     return;
   end if;
   v_res := case when m.confirmed_at is not null then app.liga_resolve(m.id) end;

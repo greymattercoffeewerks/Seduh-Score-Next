@@ -12,7 +12,7 @@
 --     field that is not the table's, ends the event; undo the Final before a regular match can be reopened;
 --   * the plan key (Community eight brewers) and the Per-event window lock.
 begin;
-select plan(136);
+select plan(145);
 
 create schema t136;
 grant usage on schema t136 to anon, authenticated;
@@ -168,7 +168,8 @@ $$;
 
 select t136.contains(t136.start(110, 'seed-1', (t136.draw_json() #- '{1,groups,0}') || '[]'::jsonb), '%liga_draw_%',
   'a round with a missing group is refused');
-select t136.contains(t136.start(110, 'seed-1', jsonb_set(t136.draw_json(), '{1,groups,0,entry_ids}', jsonb_build_array(t136.x(1), t136.x(2), t136.x(3)))),
+select t136.contains(t136.start(110, 'seed-1', jsonb_set(jsonb_set(t136.draw_json(), '{1,groups,0,entry_ids}', jsonb_build_array(t136.x(1), t136.x(2), t136.x(6))),
+    '{1,groups,1,entry_ids}', jsonb_build_array(t136.x(3), t136.x(4), t136.x(7)))),
   '%liga_draw_repeat_pair%', 'a round that makes the same two brewers meet again is refused');
 select t136.contains(t136.start(110, 'seed-1', jsonb_set(t136.draw_json(), '{0,groups,0,entry_ids}', jsonb_build_array(t136.x(1), t136.u(9999)))),
   '%liga_draw_unknown_brewer%', 'a brewer who is not on the roster is refused');
@@ -189,6 +190,7 @@ select is(t136.count_as(t136.u(2), 'liga_vote_counts') + t136.count_as(t136.u(2)
 select is(t136.door(format('select public.liga_start_event(%L, %L, ''seed-2'', %L, %L)', t136.u(100), t136.u(110), t136.draw_json(), t136.u(9001))), 'ok', 'a redraw before any match is decided is fine');
 select is(t136.door(format('select public.liga_start_event(%L, %L, ''seed-3'', %L, %L)', t136.u(100), t136.u(110), t136.draw_json(), t136.u(9001))), 'ok', 'the same operation again is accepted...');
 select is((select count(*)::int from liga_draws where event_id = t136.u(110)), 2, '...and records no third draw');
+select is((select seed from liga_draws where event_id = t136.u(110) order by seq desc limit 1), 'seed-2', '...and the draw in force is still seed-2');
 
 -- ============ votes are a count per cup ============
 select is(t136.vote(t136.mid(110, 1, 2), 'first', t136.x(3), 4) ~ 'liga_votes_too_many', true, 'a first-stage total above the three voters is refused');
@@ -328,7 +330,30 @@ select is((select withdrawn_after_round::text from liga_brewers where entry_id =
 -- ============ a late arrival: only after scoring, between rounds ============
 select is(t136.door(format('select public.liga_save_settings(%L, %L, 1, false, null, null)', t136.u(100), t136.u(113))), 'ok', 'setup for the late-arrival event');
 select t136.contains(t136.door(format('select public.liga_add_late_brewer(gen_random_uuid(), %L, %L, %L, 1, ''[]'')', t136.u(100), t136.u(113), t136.u(6304))),
-  '%liga_use_redraw%', 'before anything is scored a late brewer is a redraw, not a late arrival');
+  '%liga_use_redraw%', 'before anything is scored a late brewer is a redraw, not a late arrival'); 
+select is(t136.door(format('select public.liga_save_settings(%L, %L, 2, false, null, null)', t136.u(100), t136.u(113))), 'ok', 'two rounds for the late-arrival event');
+select is(t136.door(format('select public.liga_start_event(%L, %L, ''l'', %L, gen_random_uuid())', t136.u(100), t136.u(113),
+   jsonb_build_array(
+     jsonb_build_object('round', 1, 'groups', jsonb_build_array(
+       jsonb_build_object('position', 1, 'type', 'duo', 'entry_ids', jsonb_build_array(t136.u(6301), t136.u(6302))),
+       jsonb_build_object('position', 2, 'type', 'duo', 'entry_ids', jsonb_build_array(t136.u(6303), t136.u(6304))))),
+     jsonb_build_object('round', 2, 'groups', jsonb_build_array(
+       jsonb_build_object('position', 1, 'type', 'duo', 'entry_ids', jsonb_build_array(t136.u(6301), t136.u(6303))),
+       jsonb_build_object('position', 2, 'type', 'duo', 'entry_ids', jsonb_build_array(t136.u(6302), t136.u(6304)))))))), 'ok', 'drawn: two rounds of two duos');
+insert into event_entries (id, event_id, display_name) values (t136.u(6305), t136.u(113), 'L5');
+create function t136.late(p_draw jsonb) returns text language sql as $$
+  select t136.door(format('select public.liga_add_late_brewer(gen_random_uuid(), %L, %L, %L, 2, %L)', t136.u(100), t136.u(113), t136.u(6305), p_draw)) $$;
+select is(t136.vote(t136.mid(113, 1, 1), 'first', t136.u(6301), 2) || t136.confirm(t136.mid(113, 1, 1)), 'okok', 'one round-1 match decided, the other still open');
+select t136.contains(t136.late('[]'), '%liga_mid_round%', 'a late brewer is refused in the middle of a round');
+select is(t136.vote(t136.mid(113, 1, 2), 'first', t136.u(6303), 2) || t136.confirm(t136.mid(113, 1, 2)), 'okok', 'round 1 finished');
+select is(t136.late(jsonb_build_array(jsonb_build_object('round', 2, 'groups', jsonb_build_array(
+    jsonb_build_object('position', 1, 'type', 'triad', 'entry_ids', jsonb_build_array(t136.u(6301), t136.u(6303), t136.u(6305))),
+    jsonb_build_object('position', 2, 'type', 'duo', 'entry_ids', jsonb_build_array(t136.u(6302), t136.u(6304))))))), 'ok',
+  'between rounds the newcomer is drawn into round 2');
+select is((select string_agg(m.type || ':' || (select count(*) from liga_seats s where s.match_id = m.id), ' ' order by m.round, m.position)
+             from liga_matches m where m.event_id = t136.u(113)), 'duo:2 duo:2 triad:3 duo:2', 'round 1 is untouched and round 2 is a triad and a duo');
+select is((select count(*)::int from liga_brewers where event_id = t136.u(113)), 5, 'the newcomer is on the league''s list');
+
 
 -- ============ one brewer did not come to a group of three (owner rule, 22 Dec) ============
 select is(t136.door(format('select public.liga_save_settings(%L, %L, 1, false, null, null)', t136.u(100), t136.u(114))), 'ok', 'a three-brewer league for the no-show');
