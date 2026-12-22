@@ -1,0 +1,41 @@
+.judge-page {
+  margin: 0 auto;
+  max-width: 42rem;
+  padding: var(--space-4);
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+.judge-page > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.judge-page h1 {
+  font-size: var(--text-xl);
+  margin: 0;
+}
+.judge-controls {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.judge-controls :is(p, h2, h3) {
+  margin: 0;
+}
+.judge-controls :is(input, select, button, .form-field) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+.judge-controls :focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .judge-controls * {
+    transition: none;
+  }
+}

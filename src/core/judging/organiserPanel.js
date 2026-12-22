@@ -13,9 +13,12 @@ function action(text, name, callback) {
   return button;
 }
 
-export function organiserPanel({ isTest, rows, allIn }, { onApprove, onRevoke } = {}) {
+export function organiserPanel(
+  { isTest, rows, allIn, pinRequired, progress, showBanner = isTest },
+  { onApprove, onRevoke } = {},
+) {
   const root = el('section', { className: 'judging-panel' });
-  if (isTest) root.append(el('div', { className: 'is-test-banner', text: 'TEST EVENT' }));
+  if (showBanner) root.append(el('div', { className: 'is-test-banner', text: 'TEST EVENT' }));
   const done = rows.filter((row) => row.submitted === true).length;
   root.append(
     el('p', { className: 'panel-kicker', text: 'Organiser' }),
@@ -26,11 +29,11 @@ export function organiserPanel({ isTest, rows, allIn }, { onApprove, onRevoke } 
         ? 'No judges have been issued a pass yet'
         : allIn
           ? 'All judges submitted'
-          : 'Submitted ' + done + ' of ' + rows.length,
+          : 'Submitted ' + (progress?.done ?? done) + ' of ' + (progress?.total ?? rows.length),
     }),
   );
   const list = el('ul');
-  for (const { seat, name, roleLabel, passState, deviceState, submitted } of rows) {
+  for (const { seat, name, roleLabel, passState, deviceState, deviceLabel, submitted } of rows) {
     const row = el('li', { className: 'card' }, [
       el('p', { className: 'panel-seat', text: 'Seat ' + seat + ' · ' + roleLabel }),
       el('h3', { text: name }),
@@ -40,13 +43,28 @@ export function organiserPanel({ isTest, rows, allIn }, { onApprove, onRevoke } 
     if (passState === 'issued' || passState === 'claimed') {
       const buttons = el('div', { className: 'panel-actions' });
       if (passState === 'claimed' && deviceState === 'pending') {
+        if (deviceLabel) row.append(el('strong', { text: deviceLabel }));
         row.append(
           el('p', {
             className: 'form-field-hint',
             text: 'Approve only when this person shows you their device.',
           }),
         );
-        buttons.append(action('Approve device', name, () => onApprove?.(seat)));
+        if (pinRequired) {
+          const pin = el('input', { attrs: { type: 'checkbox' } });
+          row.append(
+            el('label', { className: 'judge-pin' }, [
+              pin,
+              el('span', { text: 'I checked the judge’s PIN' }),
+            ]),
+          );
+          const approve = action('Approve device', name, () => onApprove?.(seat, pin.checked));
+          approve.disabled = true;
+          pin.onchange = () => {
+            approve.disabled = !pin.checked;
+          };
+          buttons.append(approve);
+        } else buttons.append(action('Approve device', name, () => onApprove?.(seat)));
       }
       buttons.append(
         action('Revoke pass', name, async (event) => {
