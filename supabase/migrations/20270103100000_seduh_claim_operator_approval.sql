@@ -1,6 +1,14 @@
 -- Seduh Score Next · F-01 follow-up: operator approval of Seduh ID claims that nothing independent backs
 -- (owner decision 2026-12-21: "close it"; PR 733 closed the lazy attack, this closes the second-mailbox one).
 --
+-- DO NOT ADD A "TRUSTED EMAIL" ROUTE (decision 2026-12-22). Today NO path in the app marks a roster email as trusted: roster
+-- emails come only through signed-in organiser writes (the registry, update_roster_entry), and a competitor's registration lands in
+-- event_registrations, not people. The only unmarked writes are owner SQL and the service role, which the end-to-end tests use to
+-- stand in for "an email nobody typed". Do not make registration or import trusted: a Seduh ID is linked to a person by PHONE
+-- NUMBER and no phone is verified, so someone could register with another person's phone and their own email, be added to the
+-- roster, and then claim that person's Seduh ID with a "trusted" email. Every claim without a trusted email waits for the operator,
+-- and that is the intended steady state.
+--
 -- THE RULE. A claim completes at once only when the claimant's confirmed login email matches an email the organiser's roster
 -- held for that person AND that email has never been edited (it came in with the person: registration or import).
 -- Everything else waits for the platform operator:
@@ -8,6 +16,7 @@
 --   email_edited      the matching roster email was added or changed after the person was created
 -- A claim that waits makes a row in app.seduh_claim_requests (status pending) and answers {status: 'pending'}. The operator
 -- approves (the account is made exactly as an ordinary claim makes it) or rejects (the link is revoked) in the admin console.
+-- (Read the DO NOT note above before changing what counts as trusted.)
 -- A claim whose login email differs from an email the roster HAS is still refused outright (email_mismatch, PR 733).
 --
 -- WHAT THIS ADDS

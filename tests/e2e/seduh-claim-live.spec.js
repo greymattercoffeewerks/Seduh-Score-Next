@@ -329,7 +329,7 @@ test('a login that already holds a Seduh ID is refused a second one, and the lin
   expect(won.body.status).toBe('claimed');
   expect((await statusOf(w.tokenA, first)).state).toBe('claimed');
 
-  const other = await addPerson(w.tokenA, w.a.orgId, `Second ${tag}`, lone.email);
+  const other = await addPerson(w.tokenA, w.a.orgId, `Second ${tag}`);
   const otherToken = await issue(w.tokenA, other);
   const second = await claim(session, otherToken, `second-${tag}`);
   expect(second.status).toBe(400);
