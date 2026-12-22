@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Payment safety nets · unreleased · 2026-12-22
+
+Status: unreleased, no version bump (hidden payments page only). Migration `20270112100000_billing_safety_nets` (not yet in the cloud), pgTAP `130`, `reconcileSafety.test.js`. A late payment (provider took money for an order already closed) now writes one `billing.late_payment` audit row and queues one operator email, grants nothing and changes no status; reconcile re-checks recently closed orders. A void reservation stuck over 10 minutes is settled by reconcile from the provider's own status, and the provider's void is never called again. Receipt, failed and reminder emails already existed (5.13.2). Not built: releasing a founding code on a resolved dispute (no resolve action exists yet; backlog). New secret `BILLING_ALERT_EMAIL`. Reviews: security-reviewer, no blocking findings; nits fixed (rollback clears unsent operator mail; comments). Open: pgTAP 130 and the e2e suite not run here (no Docker); the stuck-void settle assumes a voided Pocket order reads as not paid, to be checked in the sandbox.
+
+---
+
 ## Release 5.16.0 (Menglait), minor · 2026-12-22
 
 Carries PRs 747, 748, 750, 751 and 752 from `dev` (cut at 57a1a1e).

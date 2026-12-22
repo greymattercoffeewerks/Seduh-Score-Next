@@ -52,3 +52,9 @@ Backlog before live (docs/backlog): late-payment alert, stuck-void reaper, a dis
 ## Go-live blockers
 
 Pocket Pay must confirm BND on the merchant account. The seller registration number must be set and the owner must confirm tax treatment. Credentials are held only in Edge secrets (see Pocket Pay sandbox above). The owner and reviewer must complete the sandbox pass covering success, failure, closed tab, duplicate callbacks and same-day void. Prove a forged indicator grants nothing. Only the owner enables live credentials after all reviews and checks.
+
+## Payment safety nets (2026-12-22)
+
+- New Edge Function secret `BILLING_ALERT_EMAIL`: where the late-payment alert goes (the operator, never the buyer). Without it the alert stays queued and reconcile logs `Missing mail configuration` each run; the `billing.late_payment` audit row exists either way.
+- `billing-reconcile` must be redeployed after this merges (new handler and email code). Migration `20270112100000_billing_safety_nets` must be applied to the cloud first.
+- A late payment grants nothing: refund it in the Pocket portal, or grant the plan by hand in Admin.

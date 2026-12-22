@@ -279,6 +279,9 @@ describe('describeAuditEntry (from the organisation detail tests)', () => {
       describeAuditEntry({ action: 'member.role_set', detail: { from: 'organiser', to: 'owner' } }),
     ).toBe('Role changed from Organiser to Owner');
     expect(describeAuditEntry({ action: 'account.create' })).toBe('Login created');
+    expect(describeAuditEntry({ action: 'billing.late_payment', detail: { minor: 50000 } })).toBe(
+      'Late payment: money taken for a closed order, nothing granted',
+    );
   });
 
   it('shows an action it does not know by its name, and survives a missing detail', () => {
