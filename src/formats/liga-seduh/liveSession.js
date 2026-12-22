@@ -18,7 +18,11 @@
 import { getSupabase } from '../../core/supabaseClient.js';
 import { findEvent } from '../../core/events.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
-import { publishIntentHandler, submitPublishIntent } from '../../core/publishIntent.js';
+import {
+  publishIntentHandler,
+  submitPublishIntent,
+  enqueuePublishIntent,
+} from '../../core/publishIntent.js';
 import { loadLiga } from './data.js';
 import { resolveMatch } from './resolveMatch.js';
 import { deriveStandings } from './standings.js';
@@ -199,6 +203,16 @@ function intentFor(event, takeOver) {
     isTest: event.is_test,
     onlyIfLive: takeOver !== true,
   };
+}
+
+// Persists the live-publish intent WITHOUT flushing: for a caller that must have it durable before its own flush, so the
+// publish queues behind the write it describes (data.js's after-enqueue hook). Never throws for a storage failure.
+export async function enqueueLigaLive({ event }) {
+  try {
+    await enqueuePublishIntent(LIGA_LIVE_OPERATION, intentFor(event, false));
+  } catch (error) {
+    console.error('liga liveSession: could not queue the live-view publish', error);
+  }
 }
 
 export async function publishLigaLive({ event, takeOver }, handlers) {
