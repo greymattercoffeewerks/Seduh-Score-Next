@@ -55,6 +55,8 @@ const NOT_FOR_THE_CONSOLE = {
   // admin_record_account_create (service role only): the Edge Function logs these and answers account_record_failed.
   account_not_new: 'logged by admin-accounts, surfaced as account_record_failed',
   already_recorded: 'logged by admin-accounts, surfaced as account_record_failed',
+  // The daily notification door (20270105100000): raised only to the scheduled Worker that holds the key.
+  waiting_key_required: 'waiting_digest, the scheduled Worker; not an admin console call',
   // The anonymous public-results door.
   payload_too_large: 'public results publishing, not the console',
   entitlement_required:

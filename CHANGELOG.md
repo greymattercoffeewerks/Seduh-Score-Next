@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Daily phone notification of what is waiting · unreleased · 2026-12-22
+
+Status: PR into `dev`; not released, switched off. Migration `20270105100000_waiting_digest` is NOT yet in the cloud.
+
+A Cloudflare Cron Trigger (00:00 UTC = 08:00 Brunei) asks a new database door, `public.waiting_digest()`, for seven counts (Seduh ID claims, access requests, Seduh ID podiums to review, possible duplicates, privacy requests, disputes, results submissions) and posts one ntfy notification when any is above zero; a tap opens the admin overview. Numbers only. The door is anon-callable but answers only with a secret key header whose hash the owner stores, and only while the owner has set `enabled`; the admin gate is untouched. Switching it on (key, topic, secrets, phone app): `docs/runbooks/waiting-digest.md`.
+
+The overview's "Needs your decision" list also gains waiting claims (migration `20270106100000_admin_attention_claims`: a count and the oldest request date, a button to `#/seduh-id`).
+
+Tests: pgTAP `126` and `127`; vitest `worker/waitingDigest.test.js` and `overviewPanel.test.js`.
+
+---
+
 ## Release 5.15.0 (Menglait), minor · 2026-12-22
 
 Carries PRs 738, 740, 741, 742, 743, 745 and 746 from `dev` (cut at c85c33d).
@@ -1126,22 +1138,3 @@ The three screens on top of the 5.1.0 backend. **Public form** `#/register/<org>
   - `ui-accessibility-reviewer`: 🔴 native `disabled` dropped focus during save, fixed. 🟡 error placed beside the hint, fixed; 🟡 stale success line, fixed. Re-check: 🟡 busy country select visibly changed, fixed (it snaps back); 🟡 error does not clear while typing, left. 🟣 the registration write has no timeout; 🟣 Cup Taster's registration form still uses native `disabled`.
   - `test-auditor`: three Important gaps (unreadable phone at screen level, dependence on country, `event_id` scoping in the fake), all fixed; re-check clean. 🟡 literal message assertion added; 🟡 double-submit guard not exercised by a test, left.
 - **Open follow-up.** The 🟡/🟣 items left above are not yet in `docs/backlog/`. Owed: the two Playwright specs green in CI; the owner's check of a real registration and link before 27 Nov. The decision that a phone is required for Throwdown (D16) is not a new row; it follows Cup Taster.
-
-## Throwdown scoresheet rounds, stage 2: console, outbox and live surfaces · 4.23.0 · 2026-11-20
-
-**Status: done** except the owner's real-tablet check below. Branch `claude/td-scoresheet-s2-da45fa`, one PR into `dev` (stacks on #524, stage 1, already merged). **No version bump, no cloud push** (stage 1's migrations are still to be pushed after the release). No new migration. Spec: `THROWDOWN-SCORESHEET-SPEC.md` section 5 (local only).
-
-- **What changed.** A Throwdown event can turn on "Scoresheet rounds" at setup (preset, cups per round role; default Final 2, 3rd place 1). A scored match has no tap buttons: "Sheets in: n of m", a judge-seat by competitor grid, and a paper-sheet form (whole-number inputs 0..max, numeric keypad, live cup total, Save only validates on press and says what is missing). A saved sheet can be reopened and replaced until confirm. Confirm needs every sheet; it shows the winner and the rule (console only); a level match makes the organiser pick, and the copy says it is recorded as their decision. A read-only per-judge, per-cup audit is on the decided match and on the results page. Saves and confirm go through the shared outbox. The live payload carries only `judging: true` while a scored match runs and the winner flag once decided; no score, total, judge count or rule. Module off leaves no trace (tests).
-- **New files.** `scoredMatch.js`, `scoreEntry.js`, `scoreAudit.js` (console only; `scoreBoundary.test.js` pins that no public surface imports them), `tests/e2e/throwdown-scoresheet.spec.js`.
-- **Stage 1 touched.** None of its files. `bracket.js` gained a `scores` arm (winner read from `td_match_results`) and `roundPhase`/`roundSize` per match; `words.js` gained the new hint wording and the `words.test.js` migration filter now includes `td_score*`. `td_score_standings` is not read (totals and the rule come from `core/scoresheet.js`; the database re-checks at confirm).
-- **Reviews.** `ui-accessibility-reviewer`: two 🔴 fixed (Save was inert while incomplete so its error never showed; focus ids used `side.position`, which does not exist), nits fixed except the Start-button error placement (logged as is). `offline-sync-auditor`: no 🔴; one nit fixed (grid and Save blocked while a confirm is in flight). `module-boundary-checker`: clean; one unused helper removed. `test-auditor`: four Important test gaps; fixed all but a payload-level boundary test (the regex boundary test stays). `code-reviewer`: no 🔴; nits fixed.
-- **Checks.** Lint, Prettier, `vitest` (296 files, 7675 tests), pgTAP (93 files) green. Playwright: `dev-throwdown` (both specs) passes; the full suite passed through `dev-tenancy`; the admin MFA setup failed once locally with a GoTrue 500 (passed on a rerun); two archive e2e checks failed locally on shared-database counts and a 1280px panel check, untouched code, left to CI. `countryScreen.test.js` flakes under parallel load and passes alone (not touched).
-- **Owed.** The owner's check on a real tablet: typing a sheet with the numeric keypad at 360px, caret behaviour after Save while the screen reloads, and the Final and 3rd place flow on the projector and phone.
-
-## Throwdown scoresheet rounds, stage 1: backend and pure scoring · 4.23.0 · 2026-11-19
-
-**Status: done.** PR #524 into `dev` (merged), released with stage 2 as **4.23.0** (minor: a Throwdown event can now decide chosen rounds by judges' scoresheets). Spec: `THROWDOWN-SCORESHEET-SPEC.md` (local only). Logged at release; the stage 1 session wrote its record in the PR body.
-
-- **What changed.** `src/core/scoresheet.js` (format-agnostic: `latte_art_v1` preset, sheet validation, totals, the winner rule: highest total, then more judges, then an organiser pick). `src/formats/throwdown/roundRole.js` and the `scoresheet` module entry. Migrations `20261127100000_td_scoresheet_registry.sql` (key `throwdown_scoresheet`, unenforced; registry; settings check) and `20261127110000_td_score_sheets.sql` (`td_score_sheets`, `td_score_decisions`, result kind `scores`, the `scores` arm of `td_match_results`, taps refused on a scored match, `td_score_standings`, writers `td_save_score_sheet` and `td_confirm_scored_match`). pgTAP `091` plus `040`/`041`/`052`/`056`/`069`; JS and SQL parity on `supabase/tests/fixtures/scoresheet-parity.json`.
-- **Reviews.** schema-guardian, security-reviewer, scoring-auditor clean (two scoring nits left). code-reviewer: one nit fixed, one left (`td_match_not_scored` errcode differs between writers and triggers, hint identical). module-boundary-checker's 🔴 "preset lives in core" judged intentional (the spec puts presets in core as data). test-auditor's five gaps fixed. CI's first run failed on Prettier formatting of the parity fixture only; fixed.
-- **Cloud.** Both migrations to be pushed with the 4.23.0 release.
