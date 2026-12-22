@@ -458,6 +458,23 @@ test.describe('the admin surface under attack (HTTP, real local stack)', () => {
     }
   });
 
+  test('THE DAILY NOTIFICATION DOOR (waiting_digest): no key, or a wrong one, gets nothing, whoever asks', async () => {
+    // public.waiting_digest() is anon-callable for the scheduled Worker; only the secret header opens it (off by default here)
+    for (const headers of [{}, { 'x-seduh-waiting-key': 'w'.repeat(40) }]) {
+      refused(await rpc('waiting_digest', {}, { token: undefined, headers }), {
+        label: 'anonymous waiting_digest',
+        status: 401,
+        hint: 'waiting_key_required',
+      });
+      for (const token of [organiserAal1, adminAal2]) {
+        refused(await rpc('waiting_digest', {}, { token, headers }), {
+          label: 'signed-in waiting_digest',
+          message: noRightToFunction('waiting_digest'),
+        });
+      }
+    }
+  });
+
   test('GRAPHQL IS NOT A SECOND DOOR: the extension is not enabled, so no admin or platform field exists to ask for', async () => {
     // If pg_graphql is ever enabled, every function executable by authenticated would become a field and this fails:
     // that is the moment to decide what the admin functions look like there.

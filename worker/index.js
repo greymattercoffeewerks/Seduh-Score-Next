@@ -8,6 +8,7 @@
 // it did before this Worker existed (a redirect or Cloudflare's own 404).
 import { handleFx, isFxPath } from './fxRoute.js';
 import { handleApprove, isApprovePath } from './adminApi.js';
+import { sendWaitingDigest } from './waitingDigest.js';
 import {
   aliasRedirectFor,
   CLAIM_SHELL_PATH,
@@ -19,6 +20,15 @@ import {
 } from './idRoute.js';
 
 export default {
+  // The daily phone notification (Cron Trigger in wrangler.jsonc); see worker/waitingDigest.js.
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(
+      sendWaitingDigest(env).then((result) => {
+        console.log('waiting digest:', result); // one word, never a count or a key
+        return result;
+      }),
+    );
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (isApprovePath(url.pathname)) return handleApprove(request, env);
