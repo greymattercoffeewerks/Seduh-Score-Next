@@ -21,6 +21,10 @@ import { findMatchEventId } from './formats/btc/matches.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from './core/timeout.js';
 import { mountEventsScreen } from './core/eventsScreen.js';
 import { mountNewEventScreen } from './core/newEventScreen.js';
+import {
+  mountResultsOnlyEntry,
+  mountResultsOnlyStatus,
+} from './formats/results-only/statusScreen.js';
 import { FORMAT_OPTIONS, describeEventForHome } from './organiserHome.js';
 import { mountLoginScreen } from './core/loginScreen.js';
 import { mountSetPasswordScreen } from './core/setPasswordScreen.js';
@@ -568,7 +572,10 @@ function requireAuth(
 // accepted redundant read rather than restructuring that already-shipped, already-
 // reviewed screen to accept a pre-fetched event; same tradeoff requireAuth() below
 // already makes with its own extra getSession() hop.
-function mountEventHomeScreen(outlet, { eventId, client, signal, audienceLinks = null }) {
+function mountEventHomeScreen(
+  outlet,
+  { orgId, orgName, eventId, client, signal, audienceLinks = null },
+) {
   async function attempt() {
     let event;
     try {
@@ -579,6 +586,9 @@ function mountEventHomeScreen(outlet, { eventId, client, signal, audienceLinks =
       return renderRetryableError(outlet, message, attempt);
     }
     if (signal?.aborted) return undefined;
+    if (event.format === 'results_only') {
+      return mountResultsOnlyStatus(outlet, { event, orgId, orgName, eventId, client, signal });
+    }
     if (event.format === 'btc') {
       return mountBtcEventDashboardScreen(outlet, {
         eventId,
@@ -933,7 +943,14 @@ export function buildRoutes({
             subscribeOrgLinks: subscribeTeamOwner,
             newEventHref: '#/events/new',
             client,
-            formatOptions: FORMAT_OPTIONS,
+            formatOptions: [
+              ...FORMAT_OPTIONS,
+              {
+                value: 'results_only',
+                label: 'Results only',
+                description: 'Competition run elsewhere.',
+              },
+            ],
             describeEvent: describeEventForHome,
             // Only Cup Taster has a manual publish (its report screen); other formats get no "Publish now" link.
             archivePublishHrefFor: (event) =>
@@ -954,10 +971,20 @@ export function buildRoutes({
             client,
             formatOptions: FORMAT_OPTIONS,
             defaultFormat: 'cup_taster',
+            extraLinks: [
+              {
+                label: 'Results only (competition run elsewhere)',
+                href: '#/events/new/results-only',
+              },
+            ],
             signal,
           }),
         auth,
       ),
+    },
+    {
+      pattern: '/events/new/results-only',
+      mount: requireAuth((outlet, props) => mountResultsOnlyEntry(outlet, props), auth),
     },
     {
       pattern: '/team',
@@ -1005,8 +1032,10 @@ export function buildRoutes({
     {
       pattern: '/events/:eventId',
       mount: requireAuth(
-        (outlet, { eventId, client, signal, orgSlug }) =>
+        (outlet, { eventId, client, signal, orgSlug, orgId, orgName }) =>
           mountEventHomeScreen(outlet, {
+            orgId,
+            orgName,
             eventId,
             client,
             signal,

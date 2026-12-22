@@ -267,6 +267,8 @@ const NOT_FOR_THE_CONSOLE = {
   role_map_invalid: 'multi-device judging (judge phone and organiser panel)',
   seat_not_found: 'multi-device judging (judge phone and organiser panel)',
   sheet_invalid: 'multi-device judging (judge phone and organiser panel)',
+  sheet_not_found: 'multi-device judging (judge phone and organiser panel)',
+  subject_not_found: 'multi-device judging (judge phone and organiser panel)',
   unit_confirmed: 'multi-device judging (judge phone and organiser panel)',
   unit_invalid: 'multi-device judging (judge phone and organiser panel)',
   unit_not_found: 'multi-device judging (judge phone and organiser panel)',
@@ -328,4 +330,15 @@ describe('describeAdminError', () => {
       expect(text).not.toMatch(/\b(42501|22023|23505|P0001|app\.|public\.|auth\.|rpc)\b/);
     }
   });
+});
+
+it.each([
+  [
+    'submission_changed',
+    'That submission was changed after you opened it. Open it again and review the new version.',
+  ],
+  ['already_reviewed', 'That results-only submission was already reviewed.'],
+  ['submission_not_found', 'That results-only submission no longer exists.'],
+])('explains %s safely', (hint, message) => {
+  expect(describeAdminError({ hint, message: 'private' })).toBe(message);
 });
