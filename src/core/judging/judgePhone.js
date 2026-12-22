@@ -83,12 +83,13 @@ function field(line, value, locked) {
   return { line, input, label, read, error, setError };
 }
 
-function subjectForm(subject, def, answers, status, onSubmit) {
-  const locked = status === 'submitted';
+function subjectForm(subject, def, answers, status, { onSubmit, onDraft, onSave }) {
+  const locked = ['submitted', 'locked', 'pending'].includes(status);
   const state = el('span', {
     className: 'status',
-    attrs: { 'data-state': locked ? 'done' : 'queued' },
-    text: judgeWord(status),
+    attrs: { 'data-state': status === 'submitted' ? 'done' : 'queued' },
+    text:
+      status === 'locked' ? 'Locked' : status === 'pending' ? 'Not sent yet' : judgeWord(status),
   });
   const form = el('form', { className: 'card judge-sheet', attrs: { novalidate: '' } }, [
     el('header', {}, [el('h3', { text: subject.label }), state]),
@@ -120,20 +121,33 @@ function subjectForm(subject, def, answers, status, onSubmit) {
     text: 'Submit',
     attrs: { type: 'submit' },
   });
-  form.append(message, submit);
-  form.oninput = () => {
-    state.textContent = judgeWord('draft');
-    message.textContent = '';
-  };
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    if (submit.disabled) return;
+  function readAnswers() {
     const values = groups.map((fields) =>
       Object.fromEntries(
         fields.map((f) => [f.line.key, f.read()]).filter(([, v]) => v !== undefined),
       ),
     );
-    const payload = cups === 1 ? values[0] : Object.fromEntries(values.map((v, i) => [i + 1, v]));
+    return cups === 1 ? values[0] : Object.fromEntries(values.map((v, i) => [i + 1, v]));
+  }
+  if (onSave) {
+    const save = el('button', {
+      className: 'btn btn-outline tap-target',
+      text: 'Save draft',
+      attrs: { type: 'button' },
+    });
+    save.onclick = () => onSave({ subjectKey: subject.key, answers: readAnswers() });
+    form.append(save);
+  }
+  form.append(message, submit);
+  form.oninput = () => {
+    state.textContent = judgeWord('draft');
+    onDraft?.({ subjectKey: subject.key, answers: readAnswers() });
+    message.textContent = '';
+  };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const payload = readAnswers();
     const { problems } = validateAnswers(def, payload);
     let first;
     for (const [i, fields] of groups.entries()) {
@@ -167,7 +181,7 @@ function subjectForm(subject, def, answers, status, onSubmit) {
 // both fields are keyed by subject, as in the judge's own unit response.
 export function judgePhone(
   { isTest, judgeName, roleLabel, unitTitle, subjects, definition, answers, status },
-  { onSubmit } = {},
+  actions = {},
 ) {
   const root = el('section', { className: 'judge-phone' });
   if (isTest) root.append(el('div', { className: 'is-test-banner', text: 'TEST EVENT' }));
@@ -187,7 +201,7 @@ export function judgePhone(
   for (const subject of subjects) {
     const own = subjects.length === 1 ? answers : answers?.[subject.key];
     const state = typeof status === 'string' ? status : status?.[subject.key];
-    root.append(subjectForm(subject, definition, own, state ?? 'none', onSubmit));
+    root.append(subjectForm(subject, definition, own, state ?? 'none', actions));
   }
   return root;
 }
