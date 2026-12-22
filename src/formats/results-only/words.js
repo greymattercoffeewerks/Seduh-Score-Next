@@ -14,12 +14,17 @@ export function statusWords(status) {
 }
 
 const errors = {
+  event_invalid: 'Check the event name, date and other details.',
+  submission_locked: 'This submission can no longer be edited. Check its current status.',
+  not_results_only: 'This event does not accept externally reported results.',
+  test_event: 'Test events cannot publish results.',
   consent_required: 'Confirm that the competitors agreed to publication.',
   placings_invalid: 'Check the placings and try again.',
   placings_too_many: 'Submit no more than 64 placings.',
   name_required: 'Enter the missing name before submitting.',
 };
-export function submitErrorWords(hint) {
+export function submitErrorWords(hint, code) {
+  if (code === '42501') return 'Organisation not found.';
   return Object.hasOwn(errors, hint)
     ? errors[hint]
     : 'We could not submit these results. Please try again.';

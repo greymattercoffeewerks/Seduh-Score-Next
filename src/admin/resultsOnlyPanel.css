@@ -1,0 +1,46 @@
+.adm-results-review {
+  max-width: 38rem;
+  overflow-wrap: anywhere;
+}
+.adm-results-review.review-stack,
+.adm-results-review .review-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.adm-results-review :is(h1, h2, p, ol) {
+  margin: 0;
+}
+.adm-results-review .card {
+  padding: var(--space-4);
+}
+.adm-results-review ol {
+  list-style: none;
+  padding: 0;
+}
+.adm-results-review li {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+.adm-results-review strong {
+  color: var(--color-accent);
+}
+.adm-results-review :is(small, p) {
+  display: block;
+  color: var(--color-text-secondary);
+}
+.adm-results-review :focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.adm-results-review .tap-target {
+  min-height: var(--tap-target-min);
+}
+@media (prefers-reduced-motion: reduce) {
+  .adm-results-review .btn {
+    transition: none;
+  }
+}

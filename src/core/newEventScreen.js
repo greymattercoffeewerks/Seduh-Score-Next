@@ -217,6 +217,7 @@ export async function mountNewEventScreen(
     // [{ value, label, kind?, description? }]; with more than one the cards are drawn.
     formatOptions,
     defaultFormat,
+    extraLinks = [],
     eventsHref = '#/events',
     signal,
     // Where to go once the event exists (its own home, where its setup starts). A test passes its own.
@@ -296,6 +297,11 @@ export async function mountNewEventScreen(
       }),
     );
 
+    for (const { label, href } of extraLinks) {
+      container.append(
+        el('a', { text: label, attrs: { href }, className: 'btn btn-outline tap-target' }),
+      );
+    }
     const feedback = el('div', {
       className: 'screen-feedback',
       attrs: { role: 'status', 'aria-live': 'polite', tabindex: '-1' },
