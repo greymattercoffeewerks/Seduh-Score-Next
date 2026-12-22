@@ -48,9 +48,6 @@ import { publishLigaLive } from './liveSession.js';
 import { buildLiveCard } from '../../core/liveCard.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
 
-const TAKE_OVER_WAIT_MS = 8000;
-const NOT_SENT_MESSAGE =
-  'Not on the displays yet. It is saved on this device and sends when the connection returns.';
 import { SETUP_TOUR_ID, setupTourSteps } from './tours.js';
 import { buildSchedule, addLateBrewer as planLateBrewer } from './schedule.js';
 import { planSetup, planWords, playableRounds, MIN_BREWERS } from './plan.js';
@@ -67,6 +64,10 @@ import { pickFinalists, validateSettlement, SETTLEMENT_METHODS, finalField } fro
 import { resolveMatch } from './resolveMatch.js';
 import { renderMatchCard } from './matchCard.js';
 import { renderStandingsCard } from './standingsCard.js';
+
+const TAKE_OVER_WAIT_MS = 8000;
+const NOT_SENT_MESSAGE =
+  'Not on the displays yet. It is saved on this device and sends when the connection returns.';
 
 const LABELS = { displayName: 'Name', cafe: 'Café or team' };
 const blankDraft = () => ({ displayName: '', phone: '', phoneCountry: DEFAULT_COUNTRY, cafe: '' });
@@ -999,7 +1000,7 @@ export async function mountLigaEventScreen(
       if (state.feedback?.tone) feedbackEl.dataset.tone = state.feedback.tone;
       else delete feedbackEl.dataset.tone;
       container.append(feedbackEl, announceEl);
-      if (started()) container.append(liveCard());
+      container.append(liveCard());
 
       if (!started()) {
         container.append(brewersCard(), addBrewerForm(), setupCard());

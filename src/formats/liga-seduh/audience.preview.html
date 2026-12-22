@@ -159,7 +159,11 @@
 
       const params = new URLSearchParams(location.search);
       const phone = params.get('view') === 'phone';
-      if (phone) document.getElementById('root').removeAttribute('data-surface');
+      if (phone) {
+        const root = document.getElementById('root');
+        root.removeAttribute('data-surface');
+        root.classList.remove('stage-surface');
+      }
       const body = phone ? createLigaViewerBody() : createLigaProjectorBody();
       const bodyEl = document.getElementById('body');
       const controls = document.getElementById('controls');

@@ -26,7 +26,8 @@ import { matchKindWords, placeWord } from './words.js';
 export const hasLigaProjectorContent = hasLigaPublicContent;
 export const PAGE_DWELL_MS = 10_000;
 export const ROWS_PER_PAGE = 8;
-export const MATCHES_PER_PAGE = 6;
+// Four cards (two rows of two): a long name wraps to two lines and six cards then ran under the footer.
+export const MATCHES_PER_PAGE = 4;
 
 export function ligaBand(payload) {
   const section =

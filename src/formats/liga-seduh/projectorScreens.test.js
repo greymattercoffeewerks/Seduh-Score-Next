@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   selectLigaScreen,
   hasLigaProjectorContent,
@@ -8,6 +8,25 @@ import {
 } from './projectorScreens.js';
 import { createLigaViewerBody, cutWords } from './viewerBody.js';
 import { describeProjectorContract } from '../../core/stageProjector.testkit.js';
+
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+// What a room actually sees: the screen mounted, the footer included (page.render() alone leaves the footer out).
+function shown(payload, steps = 0) {
+  vi.useFakeTimers();
+  const host = document.createElement('div');
+  document.body.append(host);
+  selectLigaScreen(payload).mount(host, payload);
+  const seen = [host.textContent];
+  for (let i = 0; i < steps; i += 1) {
+    vi.advanceTimersByTime(10_000);
+    seen.push(host.textContent);
+  }
+  return seen.join('\n');
+}
 
 const longName = 'Muhammad Abdul-Rahman bin Haji Mohd Yusof al-Brunei the Third';
 
@@ -78,7 +97,7 @@ describe('Liga projector pages', () => {
     expect(text).toContain('1st Alya');
     expect(text).toContain('3 pts');
     expect(text).toContain('Being decided');
-    expect(text).not.toMatch(/vote/i);
+    expect(text).not.toMatch(/\d+\s*votes?\b/i);
   });
 
   it('says in words that two brewers are level for the last Final place', () => {
@@ -97,6 +116,26 @@ describe('Liga projector pages', () => {
       nowPlaying: [matchOf(1, { kind: 'walkover', absent: 'Bima', brewers: ['Alya', 'Bima'] })],
     });
     expect(text).toContain('Walkover: Bima did not come');
+  });
+
+  it('the room sees the cut note in words on the projector, and how it was settled', () => {
+    expect(shown(live)).toContain('Level for the last Final place: Citra, Dewi.');
+    const settled = {
+      ...live,
+      cut: { ...live.cut, settled: { method: 'coin_toss', through: ['Dewi'] } },
+    };
+    expect(shown(settled)).toContain('Dewi goes through (Coin toss)');
+  });
+
+  it('the projector names the champion', () => {
+    const done = {
+      ...live,
+      phase: 'complete',
+      champion: { name: 'Bima', runnerUp: 'Alya', thirdPlace: 'Citra' },
+    };
+    const text = shown(done);
+    expect(text).toContain('Bima');
+    expect(text).toContain('Runner-up Alya');
   });
 
   it('a decided Final goes to the champion screen', () => {
@@ -132,7 +171,17 @@ describe('Liga phone body', () => {
     expect(text).toContain('The table');
     expect(text).toContain('Round 2');
     expect(text).toContain('Level for the last Final place');
-    expect(text).not.toMatch(/vote/i);
+    expect(text).not.toMatch(/\d+\s*votes?\b/i);
+  });
+
+  it('shows how a tie at the cut was settled, and who did not come', () => {
+    const text = mount({
+      ...live,
+      cut: { ...live.cut, settled: { method: 'coin_toss', through: ['Dewi'] } },
+      nowPlaying: [matchOf(1, { absent: 'Citra', brewers: ['Alya', 'Bima'] })],
+    });
+    expect(text).toContain('Dewi goes through (Coin toss)');
+    expect(text).toContain('Citra did not come: 0 points');
   });
 
   it('shows the champion with runner-up and 3rd place', () => {
@@ -142,6 +191,7 @@ describe('Liga phone body', () => {
       champion: { name: 'Bima', runnerUp: 'Alya', thirdPlace: 'Citra' },
     });
     expect(text).toContain('Champion');
+    expect(text).toContain('Bima');
     expect(text).toContain('Runner-up: Alya');
     expect(text).toContain('3rd place: Citra');
   });

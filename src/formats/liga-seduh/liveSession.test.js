@@ -32,7 +32,7 @@ describe('assembleLigaPayload', () => {
   it('shows places and points only for a CONFIRMED match, and never a vote count', () => {
     const p = build([
       match('m1', 1, 1, 'duo', ['e1', 'e2'], { e1: 2 }),
-      match('m2', 1, 2, 'duo', ['e3', 'e4'], null, { counts: { e3: 1 }, confirmed: false }),
+      match('m2', 1, 2, 'duo', ['e3', 'e4'], null, { counts: { e3: 2 }, confirmed: false }),
     ]);
     const done = p.nowPlaying.find((m) => m.id === 'm1');
     expect(done.places).toEqual([
@@ -40,6 +40,7 @@ describe('assembleLigaPayload', () => {
       { name: 'Bima', place: 2, points: 1 },
     ]);
     const open = p.nowPlaying.find((m) => m.id === 'm2');
+    // a COMPLETE tally that is not yet confirmed must not reach the room either
     expect(open.places).toBeNull();
     expect(open.decided).toBe(false);
     const text = JSON.stringify(p);

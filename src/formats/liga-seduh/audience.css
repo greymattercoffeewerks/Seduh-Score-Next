@@ -54,7 +54,7 @@
 }
 
 .liga-aud-out {
-  opacity: var(--opacity-disabled);
+  color: var(--color-text-secondary);
 }
 
 .liga-aud-match + .liga-aud-match {

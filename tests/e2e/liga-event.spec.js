@@ -100,6 +100,7 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
     const champion = (await page.locator('.liga-champion').innerText())
       .replace(/^Champion:\s*/, '')
       .trim();
+    expect(champion).toMatch(/\S/);
     await page.getByRole('button', { name: 'Show this event' }).click();
     await expect(page.getByText(/Live now on/)).toBeVisible();
     // anonymous, in their own contexts, as a real audience is
