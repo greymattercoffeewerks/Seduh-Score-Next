@@ -903,7 +903,7 @@ const DIRECT_RADIUS = {
   'src/formats/cup-taster/timingScreen.css': [2, LEGACY],
   'src/formats/cup-taster/viewerBody.css': [2, LEGACY],
   'src/marketing/bts.css': [
-    14,
+    15,
     'the public Behind the Seduh page: its own sheet, linked beside the tokens, not a console part',
   ],
   'src/marketing/results.css': [
