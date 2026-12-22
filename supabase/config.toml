@@ -480,14 +480,20 @@ enabled = true
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
 
+# Billing functions (legacy-key exit, 22 Dec 2026). Supabase's built-in verify_jwt only understands the legacy JWT keys,
+# so none of these rely on it: each proves its caller in its own code.
+#  - checkout: auth.getUser() on the caller's own session token, else refused.
+#  - refund: the database's admin_billing_refund gate (platform admin, aal2, fresh TOTP) runs as the caller.
+#  - reconcile: refuses unless the x-billing-cron header matches BILLING_CRON_SECRET (constant-time compare).
+#  - callback: unauthenticated by design; the adapter re-checks the provider's own status before granting.
 [functions.billing-checkout]
-verify_jwt = true
+verify_jwt = false
 
 [functions.billing-callback]
 verify_jwt = false
 
 [functions.billing-reconcile]
-verify_jwt = true
+verify_jwt = false
 
 [functions.billing-refund]
-verify_jwt = true
+verify_jwt = false
