@@ -58,8 +58,10 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
     await expect(page.getByText(/Demo loaded: 8 brewers/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Standings' })).toBeVisible();
 
-    // the walkover and the no-show are on screen
+    // what the demo is for: a walkover (the no-show), a sweep and a deadlock are all on screen
     await expect(page.getByText(/wins by walkover/)).toBeVisible();
+    await expect(page.getByText(/a sweep, then a revote/).first()).toBeVisible();
+    await expect(page.getByText(/a deadlock, settled by the judge/).first()).toBeVisible();
 
     // the table has brewers level at the cut: the Final will not start until the tie is settled
     const start = page.getByRole('button', { name: 'Start the Final' });

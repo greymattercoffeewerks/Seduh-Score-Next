@@ -56,7 +56,9 @@ describe('renderMatchCard', () => {
     expect(h.pickJudge).toHaveBeenCalledWith('b');
     const after = mount(triad({ a: 1, b: 1, c: 1 }, { judgeVote: 'b' })).root;
     expect(after.dataset.stage).toBe('revote');
-    expect(after.querySelector('[data-cup="c"]')).not.toBeNull();
+    // the revote is between the two level cups only (a and c), never the judge's pick
+    const pool = [...after.querySelectorAll('.liga-note-box [data-cup]')].map((n) => n.dataset.cup);
+    expect(pool.sort()).toEqual(['a', 'c']);
   });
   it('a duo that is level (1-1) asks the judge', () => {
     const { root } = mount({

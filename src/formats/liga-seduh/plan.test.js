@@ -6,7 +6,7 @@ describe('planSetup', () => {
     const p = planSetup({ brewers: 9, rounds: 3 });
     expect(p).toMatchObject({ ok: true, triads: 3, duos: 0, matchesPerRound: 3, matches: 9 });
   });
-  it('8 brewers: two duos and two groups of three; the duo sentence says why', () => {
+  it('10 brewers: two duos and two groups of three; the duo sentence says why', () => {
     const p = planSetup({ brewers: 8, rounds: 3 });
     expect(p).toMatchObject({ ok: true, triads: 2, duos: 1 });
     expect(planWords(p, 8).notes.join(' ')).toMatch(/duo/);

@@ -203,21 +203,62 @@ describe('the Liga Seduh organiser screen: regressions found in review', () => {
     round.dispatchEvent(new Event('toggle'));
     // a vote tap re-renders (the cup is in a closed round, so click it through the DOM)
     root.querySelector('[data-match="m1"] [data-cup="eAna"]').click();
-    await waitUntil(() => false, 150);
+    expect(
+      root.querySelector('[data-match="m1"] [data-cup="eAna"] .liga-cup-count').textContent,
+    ).toContain('1');
     expect(root.querySelector('details').open).toBe(false);
   });
 
-  it('before anything is scored a newcomer is a redraw (saving rounds does not redraw by itself); after, a late arrival', async () => {
+  it('before anything is scored a newcomer is a redraw; changing the rounds alone sends nothing', async () => {
     const fresh = await mount(playing(false));
     expect(fresh.root.textContent).toContain('Add a brewer or change the rounds');
     expect(fresh.root.textContent).not.toContain('Late arrival');
+    const select = fresh.root.querySelector('#liga-rounds');
+    select.value = select.options[0].value;
+    select.dispatchEvent(new Event('change'));
+    await waitUntil(() => false, 100);
+    expect(fresh.client.calls.some(([n]) => n === 'liga_start_event')).toBe(false);
     [...fresh.root.querySelectorAll('button')]
       .find((b) => b.textContent === 'Redraw the rounds')
       .click();
     await waitUntil(() => fresh.client.calls.some(([n]) => n === 'liga_start_event'));
     const names = fresh.client.calls.map(([n]) => n);
     expect(names.indexOf('liga_save_settings')).toBeLessThan(names.indexOf('liga_start_event'));
-    const scored = await mount(playing(true));
-    expect(scored.root.textContent).not.toContain('Add a brewer or change the rounds');
+  });
+  it('once a match is confirmed a newcomer is a late arrival into the next round, not a redraw', async () => {
+    const tables = playing(true);
+    tables.event_entries = [...entries, { id: 'eEko', display_name: 'Eko', withdrawn: false }];
+    tables.liga_matches = [
+      ...tables.liga_matches,
+      {
+        id: 'm3',
+        round: 2,
+        position: 1,
+        type: 'triad',
+        is_final: false,
+        judge_vote_entry_id: null,
+        confirmed_at: null,
+      },
+      {
+        id: 'm4',
+        round: 2,
+        position: 2,
+        type: 'rest',
+        is_final: false,
+        judge_vote_entry_id: null,
+        confirmed_at: null,
+      },
+    ];
+    tables.liga_seats = [
+      ...tables.liga_seats,
+      { match_id: 'm3', entry_id: 'eAna', position: 1 },
+      { match_id: 'm3', entry_id: 'eBima', position: 2 },
+      { match_id: 'm3', entry_id: 'eCitra', position: 3 },
+      { match_id: 'm4', entry_id: 'eDewi', position: 1 },
+    ];
+    const { root } = await mount(tables);
+    expect(root.textContent).toContain('Late arrival');
+    expect(root.textContent).toContain('Join Eko from round 2');
+    expect(root.textContent).not.toContain('Add a brewer or change the rounds');
   });
 });
