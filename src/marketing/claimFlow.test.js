@@ -87,6 +87,7 @@ describe('describeClaimHint: every refusal has its own plain words', () => {
     'link_expired',
     'identity_unavailable',
     'identity_claimed',
+    'claim_pending',
     'bad_email',
     'too_many_codes',
     'email_rate_limited',
@@ -143,6 +144,7 @@ describe('which hints end the flow and which send the person back', () => {
   it('ends the flow for the link-level refusals only', () => {
     expect([...TERMINAL_HINTS].sort()).toEqual(
       [
+        'claim_pending',
         'identity_claimed',
         'identity_unavailable',
         'link_expired',

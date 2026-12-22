@@ -18,6 +18,8 @@
 --   * the migration's own rollback block, run here, removes everything.
 -- Not claimed: the owner role can still disable the triggers (stated in the migration); the Phase B functions are not here.
 begin;
+-- these tests prove the claim itself; the operator-approval step has its own file (123)
+update app.seduh_claim_settings set review_mode = 'off';
 select plan(143);
 
 create schema t079;
@@ -403,6 +405,7 @@ drop table if exists app.seduh_reserved_numbers;
 drop table if exists app.seduh_claim_audit;
 alter table app.seduh_claim_links drop column if exists last_code_sent_at;
 alter table app.seduh_claim_links drop column if exists code_sends;
+drop table if exists app.seduh_claim_requests; -- a later migration's table: out of the way of the block below
 savepoint rollback_block;
 drop table if exists app.seduh_claim_links;
 drop table if exists app.seduh_profile_settings;
