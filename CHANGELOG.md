@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.13.3 (Menglait), patch · 2026-12-22
+
+Carries PR 737 only. The first Pocket Pay sandbox checkout failed because Pocket's hosted payment page is on `payv2.threeg.asia`, not the API host: the adapter and the Billing screen's redirect check now accept that one exact host (https, trailing slash, lookalikes refused). A patch: no new capability, no migration. Edge Functions `billing-checkout`, `billing-callback`, `billing-refund` and `billing-reconcile` are redeployed from the same code. Reviews: security-reviewer, no findings. The production payment page host is not yet confirmed; if it differs, live checkout fails closed.
+
+---
+
 ## Release 5.13.2 (Menglait), patch · 2026-12-21
 
 Carries PRs 726 to 734 from `dev`. Nothing here is a new capability anyone can use yet, so a patch:
