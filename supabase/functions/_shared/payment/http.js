@@ -1,8 +1,19 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Cache-Control': 'no-store',
 };
+// The scheduled job proves itself with its own secret in the x-billing-cron header (Supabase's own check of the
+// Authorization JWT still runs first). A missing or empty secret refuses everything, and the value is never logged.
+// It is not compared with the injected service key: that value is not guaranteed to match the key the job holds.
+export function isScheduled(req, secret) {
+  if (typeof secret !== 'string' || secret.length === 0) return false;
+  const sent = req.headers.get('x-billing-cron') || '';
+  if (sent.length === 0) return false;
+  const digest = (v) => createHash('sha256').update(v).digest();
+  return timingSafeEqual(digest(sent), digest(secret));
+}
 export async function rpc(client, name, args) {
   const { data, error } = await client.rpc(name, args);
   if (error) throw error;
