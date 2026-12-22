@@ -43,7 +43,7 @@ export function resultLines(result, nameOf) {
 }
 
 // match: the shape resolveMatch.js takes (with `id`, `round`, `position`, `confirmed`), already laid over with queued taps.
-// handlers: { setVotes(stage, cupId, n), pickJudge(id), confirm(), reopen() } (all return nothing; the screen queues writes).
+// handlers: { setVotes(stage, cupId, n), pickJudge(id), confirmResult(placings), reopen(placings) } (all return nothing; the screen queues writes).
 export function renderMatchCard(
   match,
   { nameOf, busy = false, locked = false, reopenArmed = false, handlers, label = null },
@@ -171,7 +171,7 @@ export function renderMatchCard(
     if (busy || locked) ok.setAttribute('aria-disabled', 'true');
     ok.addEventListener('click', () => {
       if (busy || locked) return;
-      handlers.confirm(result.placements);
+      handlers.confirmResult(result.placements);
     });
     card.append(ok);
   }

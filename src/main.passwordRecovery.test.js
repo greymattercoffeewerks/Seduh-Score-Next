@@ -39,6 +39,10 @@ vi.mock('./formats/throwdown/outboxHandlers.js', () => ({
   throwdownOutboxHandlers: () => ({}),
   throwdownOperationLabels: {},
 }));
+vi.mock('./formats/liga-seduh/outboxHandlers.js', () => ({
+  ligaOutboxHandlers: () => ({}),
+  ligaOperationLabels: {},
+}));
 vi.mock('./core/team.js', () => ({ canManageTeam: () => Promise.resolve(false) }));
 // The real client is built lazily by getSupabase(); this records what the address bar held at that moment
 // (only the one test that gives mountApp no client of its own uses it).

@@ -18,7 +18,7 @@ const triad = (counts, extra = {}) => ({
 const handlers = () => ({
   setVotes: vi.fn(),
   pickJudge: vi.fn(),
-  confirm: vi.fn(),
+  confirmResult: vi.fn(),
   reopen: vi.fn(),
 });
 const mount = (match, extra = {}) => {
@@ -38,7 +38,7 @@ describe('renderMatchCard', () => {
     expect(root.dataset.stage).toBe('ready');
     expect(root.querySelector('.liga-result').textContent).toContain('1st Eko');
     [...root.querySelectorAll('button')].find((b) => b.textContent === 'Confirm result').click();
-    expect(h.confirm).toHaveBeenCalledWith(['b', 'a', 'c']);
+    expect(h.confirmResult).toHaveBeenCalledWith(['b', 'a', 'c']);
   });
   it('a sweep asks for a revote between the other two before Confirm shows', () => {
     const { root, h } = mount(triad({ b: 3 }));

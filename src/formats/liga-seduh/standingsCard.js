@@ -35,7 +35,7 @@ export function renderStandingsCard(rows, { nameOf, size = FINAL_SIZE, contested
       [
         el('td', { text: String(row.position) }),
         el('th', { attrs: { scope: 'row' } }, [
-          nameOf(row.id),
+          document.createTextNode(nameOf(row.id)),
           ...(marks.length
             ? [el('span', { className: 'liga-mark', text: ` (${marks.join(', ')})` })]
             : []),
