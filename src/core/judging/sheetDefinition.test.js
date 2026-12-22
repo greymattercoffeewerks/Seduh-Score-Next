@@ -10,21 +10,21 @@ it('accepts all kinds, default cups, boundary lengths and unit weights', () => {
       ...def,
       cups: 3,
       weight: 1,
-      sections: [{ weight: 1 }],
+      sections: [{ weight: 1, line_keys: ['a'.repeat(40)] }],
       lines: [{ ...note, key: 'a'.repeat(40), max_length: 500, weight: 1, required: false }],
     }).ok,
   ).toBe(true);
 });
 it.each([
-  ['weight', { weight: 2 }],
-  ['sections', { sections: [{ weight: 2 }] }],
-  ['lines.1', { lines: [{ ...points, weight: 2 }] }],
+  ['weight', { weight: 1000.5 }],
+  ['sections.1', { sections: [{ weight: -1, line_keys: ['body'] }] }],
+  ['lines.1', { lines: [{ ...points, weight: 0 }] }],
   ['weight', { weight: null }],
   ['weight', { weight: 0 }],
-])('rejects unsupported %s', (path, patch) => {
+])('rejects invalid %s', (path, patch) => {
   expect(check({ ...def, ...patch })).toEqual({
     ok: false,
-    problems: [{ code: 'weight_unsupported', path }],
+    problems: [{ code: 'weight_invalid', path }],
   });
 });
 for (const { definition, problems = [] } of parity)
@@ -87,8 +87,8 @@ it.each([
     { ...choice, options: [choice.options[0], o] },
   ]),
   [
-    'weight_unsupported',
-    { ...choice, options: [choice.options[0], { ...choice.options[1], weight: 2 }] },
+    'weight_invalid',
+    { ...choice, options: [choice.options[0], { ...choice.options[1], weight: -2 }] },
   ],
   ['flag_points_invalid', { ...flag, points_if_yes: -0.5 }],
   ...[0, 501].map((max_length) => ['note_length_invalid', { ...note, max_length }]),
