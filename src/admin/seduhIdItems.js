@@ -438,6 +438,14 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
     email_edited: 'The organiser added or changed their email after creating the person.',
   };
 
+  const CLAIM_HINT = {
+    registration:
+      "Hint: their login email matches a registration for this organiser. Anyone can register with another person's phone, so this does not prove it is them.",
+    roster:
+      'Hint: their login email matches an email on the roster. It is not proof; confirm with the organiser or the person.',
+    none: "Hint: their login email appears nowhere on the organiser's registrations or roster.",
+  };
+
   function claimRow(c) {
     const about = `${c.name ?? 'A person'} (${c.handle})`;
     const note = el('input', { attrs: { type: 'text', maxlength: '200' } });
@@ -468,6 +476,7 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
         text: `${c.orgName} · ${c.requestedAt ? `asked ${formatDateTime(c.requestedAt)}` : 'asked'}`,
       }),
       el('span', { text: CLAIM_WHY[c.reason] }),
+      el('span', { className: 'adm-muted', text: CLAIM_HINT[c.emailHint] ?? CLAIM_HINT.none }),
       field('Note (how you checked)', note, `adm-claim-note-${c.id}`),
       el('div', { className: 'adm-actions-row' }, [
         button('Approve', decide('approve', 'Approved: the Seduh ID is theirs.'), {
