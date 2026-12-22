@@ -14,6 +14,16 @@ Status: PR into `dev`; not released. Migration `20270104100000_admin_attention_r
 The overview's "Needs your decision" list (and its "Needs you" figure) already showed access requests, the Seduh ID feed queue, possible duplicates, open privacy requests, disputes and Per-event windows ending. It now also shows results-only submissions waiting for review: "N results submissions waiting for review", how long the oldest has waited, and a Review button to `#/results-review`. `admin_attention_list()` gains the kind `results_review`: a count and the oldest submitted time, no organisation, event, placing or person. Everything else in the list is unchanged. The claims waiting for approval (PR 738) join the list once that PR is in.
 
 Tests: pgTAP `125` (gate, count, oldest date, keys, no names, reviewed ones not counted, no audit row); vitest `overviewPanel.test.js`.
+---
+
+## Release 5.14.0 (Menglait), minor · 2026-12-22
+
+Carries PR 730 and PR 736 from `dev`.
+
+- **Results-only hosting (PR 730), the minor:** organisers can now create a results-only event, submit final placings from a status screen, and the owner reviews them in a new admin panel; the printed sheet and archive row say Organiser-reported. No database change in this release: migrations `results_only_hosting` and `admin_list_results_only` are already in the cloud.
+- **Head-judge reopen (PR 736):** groundwork only. Migration `20270102100000_judging_head_reopen` and the `judge-door` change are NOT in the cloud and the `judge-door` function is not redeployed; no screen reaches them, so nothing changes for anyone. Nothing in this release depends on it.
+
+Left out on purpose: claim approval (PR 738) and Codex PRs 740 to 743.
 
 ---
 
