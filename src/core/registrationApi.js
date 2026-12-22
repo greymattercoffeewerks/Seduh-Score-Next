@@ -23,7 +23,7 @@ const HINT_WORDS = {
   registration_not_ready:
     'Only a registration with its place confirmed (fee received, or no fee due) can go on the roster.',
   registration_roster_taken:
-    'Another registration is already on the roster under this team or entry (two teams cannot share a name). Resolve that first.',
+    'Another registration is already on the roster under this name (two teams cannot share a name). Use Rename on this registration, then seed it again.',
   registration_name_taken:
     'That name is already taken in this event (a team on the roster or another registration). Pick a different one.',
   registration_roster_ref: 'That roster entry is not in this event.',
