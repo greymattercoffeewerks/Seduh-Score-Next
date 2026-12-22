@@ -66,3 +66,24 @@ it('explains an empty panel', () => {
     'No judges have been issued a pass yet',
   );
 });
+it('offers a reprint only to a handler, only for a live pass, by seat only, after a confirmation', async () => {
+  expect(organiserPanel({ isTest: false, rows: [row], allIn: false }).textContent).not.toContain(
+    'Reprint pass',
+  );
+  const onReprint = vi.fn();
+  const root = organiserPanel(
+    { isTest: false, rows: [row, { ...row, seat: 2, passState: 'revoked' }], allIn: false },
+    { onReprint },
+  );
+  document.body.append(root);
+  const reprints = [...root.querySelectorAll('button')].filter(
+    (b) => b.textContent === 'Reprint pass',
+  );
+  expect(reprints).toHaveLength(1);
+  reprints[0].click();
+  expect(onReprint).not.toHaveBeenCalled();
+  root.querySelector('[data-feedback-action=confirm]').click();
+  await Promise.resolve();
+  root.remove();
+  expect(onReprint.mock.calls).toEqual([[1]]);
+});
