@@ -212,6 +212,6 @@ Built: the "Forgot password?" request screen, the screen a recovery link opens, 
 
 Deferred from [PR #702](https://github.com/greymattercoffeewerks/Seduh-Score-Next/pull/702). Complete all three before wiring the provider.
 
-- **Late-payment alert.** Alert the operator when verified payment arrives after the order has closed. Keep the status and grant protected against replay.
-- **Stuck void recovery.** Detect stale void reservations and reconcile the provider outcome before clearing or completing them. Never repeat an uncertain money movement.
-- **Disputed founding codes.** Release the reservation when a dispute is resolved without payment. Test that a consumed code cannot be reused.
+- **Late-payment alert. BUILT 2026-12-22 (migration `20270112100000`, pgTAP 130).** A verified paid report for a closed order writes one `billing.late_payment` audit row and queues one operator email (`BILLING_ALERT_EMAIL` secret, sent by reconcile); no status change, no grant. Reconcile re-checks orders created in the last 3 days and since closed. Corner: no alert email if the buyer's login has no email (the audit row remains).
+- **Stuck void recovery. BUILT 2026-12-22 (same migration).** Reservations older than 10 minutes are settled by reconcile from the provider's own `fetchStatus`: still paid releases it, not paid completes it; an unreadable answer changes nothing; the provider's void is never called again. **Check in the Pocket sandbox before relying on it:** that a voided order reads `status_id` 0 afterwards (if Pocket keeps it at 1 the reservation is released and an admin could retry the void).
+- **Disputed founding codes. STILL OPEN.** A disputed order keeps its founding code reserved and there is no action that resolves a dispute. Needs an admin function (disputed to cancelled, release the code, audit), a console button, and entries in 041, 049, 050 and the adversarial e2e list. Test that a consumed code cannot be reused.

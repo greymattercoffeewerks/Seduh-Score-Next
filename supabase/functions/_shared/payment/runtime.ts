@@ -30,6 +30,7 @@ function dependencies(req: Request, billing: string) {
       global: { headers: { Authorization: token } },
     }),
     resend: env('RESEND_API_KEY'),
+    operator: env('BILLING_ALERT_EMAIL'),
     fetch,
   };
 }
