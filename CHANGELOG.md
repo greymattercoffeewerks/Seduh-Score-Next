@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Judging practice run (pgTAP 138) · unreleased · 2026-12-22
+
+Test only, no bump. `supabase/tests/138_judging_full_event.sql` plays one whole judged event with nine pretend judges (1 head, 4 sensory, 4 technical): setup, QRs, device approval, privacy between judges, the all-in gate, head-judge reopen at the finish line, review, adopt, confirm, and every pass refused after the event. Finding: the database side holds, but no screen or format calls `judge_config_save`, `judge_unit_open`, `judge_unit_adopt` or `judge_unit_mark_confirmed`, and nothing turns confirmed sheets into published results. Reviews: `test-auditor` found one vacuous check (fixed) and three loose patterns (tightened).
+
 ## Release 5.17.0 (Menglait), minor · 2026-12-22
 
 Carries PRs 754, 755, 756, 757 and 758 from `dev` (cut at 164f9a1).
