@@ -1,0 +1,10 @@
+.claim-hero .console-surface-switch {
+  margin-block-end: var(--space-4);
+}
+.start-consent {
+  display: block;
+  min-block-size: var(--tap-target-min);
+}
+.start-consent .claim-link {
+  min-inline-size: var(--tap-target-min);
+}

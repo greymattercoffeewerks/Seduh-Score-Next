@@ -1,3 +1,4 @@
+import { mountStartSurface } from './startSurface.js';
 import { createClient } from '@supabase/supabase-js';
 import { el } from '../core/dom.js';
 import { invokeEdgeFunction } from '../core/edgeFunction.js';
@@ -15,12 +16,8 @@ const main = el('main', { className: 'claim-body' }, [
 ]);
 const page = el('div', { className: 'claim-page' }, [buildPublicHeader({}), main]);
 page.querySelector('header').dataset.surface = 'stage';
-const night = matchMedia('(prefers-color-scheme: dark)');
-function theme() {
-  page.dataset.surface = night.matches ? 'stage' : 'paper';
-}
-theme();
-night.addEventListener('change', theme);
+const unmountSurface = mountStartSurface(main.querySelector('.claim-hero'));
+if (import.meta.hot) import.meta.hot.dispose(unmountSurface);
 document.querySelector('#app').append(page);
 const sitekey = getTurnstileSiteKey();
 if (!sitekey || !import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
@@ -94,10 +91,14 @@ function mount(client) {
   field('plan', 'Plan interest (no purchase)', {}, ['Community', 'Per-event', 'Annual']);
   field('message', 'Message (optional)', { maxlength: 1500 }).required = false;
   form.append(
-    el('label', {}, [
+    el('label', { className: 'start-consent' }, [
       el('input', { attrs: { name: 'consent', type: 'checkbox', required: '' } }),
       document.createTextNode(' I am 18 or older and agree to the '),
-      el('a', { text: 'terms', attrs: { href: '/terms/', target: '_blank', rel: 'noopener' } }),
+      el('a', {
+        className: 'claim-link',
+        text: 'terms',
+        attrs: { href: '/terms/', target: '_blank', rel: 'noopener' },
+      }),
     ]),
   );
   const widget = el('div');
