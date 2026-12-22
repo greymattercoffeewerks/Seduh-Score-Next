@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Server-side plan checks for the report and analytics · unreleased · 2026-12-22
+
+Status: PR into `dev`; not released. Migration `20270114100000_report_analytics_plan_checks` is NOT yet in the cloud. Both keys stay `enforced = false`, so every organisation behaves exactly as before.
+
+Two narrow `authenticated` doors: `public.cup_taster_require_report(p_event_id)` (key `cup_taster_report`, called once when the report screen loads, so the report, its CSV and print are covered) and `public.cup_taster_analytics_rows(p_stage_id)` (key `cup_taster_analytics`, returns the normal-heat entries and results the analytics are computed from; `analytics.js` now fetches them through it, one call instead of three table reads). Both derive the organisation from the event or stage, give a non-member or unknown id the same 42501 with no plan hint, and a missing plan 42501 / `entitlement_required` with the key as detail (the organiser copy already existed in `errors.js`). The archive snapshot calls `computeStageReport(..., { withAnalytics: false })`, so results publishing never depends on the analytics plan.
+
+Known limit, on purpose: the raw `ct_*` tables stay readable by members (the scoring screens need them), so this stops the product path, not a determined member computing figures by hand. Turning a key on also needs the existing organisations' grants first (owner, by hand).
+
+Tests: pgTAP `133`, `134`, matrix `041` (two rows); vitest `analytics`, `reportScreen`, `archiveSnapshot`. Reviews: see the PR.
+
+---
+
 ## Payment safety nets · unreleased · 2026-12-22
 
 Status: unreleased, no version bump (hidden payments page only). Migration `20270112100000_billing_safety_nets` (not yet in the cloud), pgTAP `130`, `reconcileSafety.test.js`. A late payment (provider took money for an order already closed) now writes one `billing.late_payment` audit row and queues one operator email, grants nothing and changes no status; reconcile re-checks recently closed orders. A void reservation stuck over 10 minutes is settled by reconcile from the provider's own status, and the provider's void is never called again. Receipt, failed and reminder emails already existed (5.13.2). Not built: releasing a founding code on a resolved dispute (no resolve action exists yet; backlog). New secret `BILLING_ALERT_EMAIL`. Reviews: security-reviewer, no blocking findings; nits fixed (rollback clears unsent operator mail; comments). Open: pgTAP 130 and the e2e suite not run here (no Docker); the stuck-void settle assumes a voided Pocket order reads as not paid, to be checked in the sandbox.
