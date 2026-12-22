@@ -88,6 +88,9 @@ export function readAttention(data) {
     } else if (row?.kind === 'disputes') {
       if (!whole(row.count)) return null;
       items.push({ kind: 'disputes', count: row.count, openedAt: row.opened_at ?? null });
+    } else if (row?.kind === 'claims') {
+      if (!whole(row.count)) return null;
+      items.push({ kind: 'claims', count: row.count, openedAt: row.opened_at ?? null });
     } else if (row?.kind === 'results_review') {
       if (!whole(row.count)) return null;
       items.push({ kind: 'results_review', count: row.count, openedAt: row.opened_at ?? null });
@@ -222,6 +225,12 @@ function needsList(items, nameOf) {
           plural(item.count, 'open privacy request'),
           `oldest: ${clockEnds(item.dueAt)}`,
           'Handle',
+        );
+      if (item.kind === 'claims')
+        return seduhRow(
+          `${plural(item.count, 'Seduh ID claim')} waiting for approval`,
+          item.openedAt ? waitedFor(item.openedAt).replace('queued', 'requested') : '',
+          'Approve',
         );
       if (item.kind === 'results_review')
         return el('li', { className: 'adm-member' }, [

@@ -28,6 +28,8 @@
   // stays at its default ("none"): a single-page fallback would turn every real 404 on the site into a 200.
   // /admin/api/* also runs the Worker first: it is the Seduh ID Approve route (worker/adminApi.js), under /admin so Cloudflare Access covers it.
   "main": "worker/index.js",
+  // 00:00 UTC is 08:00 in Brunei: the daily "what is waiting for you" notification (worker/waitingDigest.js).
+  "triggers": { "crons": ["0 0 * * *"] },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
