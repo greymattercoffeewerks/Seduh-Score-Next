@@ -955,3 +955,37 @@ a.bts-cycle:hover {
     margin-left: 0;
   }
 }
+
+.bts-skip {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 1;
+  background: var(--color-surface);
+  padding: var(--space-3);
+}
+.bts-skip:not(:focus) {
+  clip-path: inset(50%);
+}
+.bts-board-latest a,
+.bts-moment a,
+.bts-why a,
+.bts-skip {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target-min);
+  max-width: 100%;
+}
+.bts-chapter-title,
+#bts-build-h {
+  scroll-margin-block-start: var(--space-4);
+}
+.bts-chip[aria-pressed='true'],
+.bts-cycle[aria-current='true'] .bts-cycle-place {
+  text-decoration: underline;
+}
+
+.bts-ch,
+.bts-cycle {
+  scroll-margin-block: var(--space-2);
+}
