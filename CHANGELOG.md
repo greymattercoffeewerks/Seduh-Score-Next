@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.16.0 (Menglait), minor · 2026-12-22
+
+Carries PRs 747, 748, 750, 751 and 752 from `dev` (cut at 57a1a1e).
+
+- **Multi-device judging screens (PR 750), the minor:** organisers connect judge phones, see who has submitted, and the head judge can reopen a sheet. Needs migration `20270102100000_judging_head_reopen` and the `judge-door` redeploy in the cloud; until then the reopen control and the judge door changes do not work.
+- **Judging replay safety and pass list (PR 752):** replaying a judge's write after a reopen is safe; a pending phone and the grant id show in the pass list. Needs migration `20270109100000_judging_replay_and_list_reads`.
+- **One email, several BTC teams (PR 751):** registration accepts one email on more than one team. Needs migration `20270108100000_registration_same_email_other_team`; until it is applied the second team is still refused.
+- **Claim approval hint (PR 748):** the admin screen says where a waiting claim's email appears. Needs `20270107100000_admin_claim_email_hint`.
+- **Daily waiting notification (PR 747):** switched off; needs `20270105100000_waiting_digest` and `20270106100000_admin_attention_claims`, and the owner's runbook steps to switch on.
+
+---
+
 ## Daily phone notification of what is waiting · unreleased · 2026-12-22
 
 Status: PR into `dev`; not released, switched off. Migration `20270105100000_waiting_digest` is NOT yet in the cloud.
