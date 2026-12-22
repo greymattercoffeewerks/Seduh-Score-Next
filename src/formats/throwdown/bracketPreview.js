@@ -42,9 +42,17 @@ export function roundName(number, matches) {
 // seat a SOLO ROUND instead (the brewer brews alone; with elimination the organiser can mark them out). The bracket's shape
 // is the same either way, because the odd brewer still goes through; only a failed solo round (never known in advance)
 // would take a brewer out, so the plan says so as a flag and the counts are the best case.
-export function previewShape({ entrants, thirdPlace = true, redemption = null, solo = null } = {}) {
+export function previewShape({
+  entrants,
+  thirdPlace = true,
+  redemption = null,
+  solo = null,
+  finalOfThree = false,
+  playIn = false,
+} = {}) {
   if (!Number.isInteger(entrants) || entrants < MIN_ENTRANTS) return { problem: 'too_few' };
   const red = redemptionOf(redemption);
+  const finalSize = finalOfThree && entrants >= 3 ? 3 : 2;
   const rounds = [];
   const flags = [];
   let enter = entrants;
@@ -58,15 +66,28 @@ export function previewShape({ entrants, thirdPlace = true, redemption = null, s
   const soloRounds = [];
 
   while (enter > 1) {
-    const matches = Math.floor(enter / 2);
-    const odd = enter % 2;
-    // the odd seat is a true bye, or (solo module) a solo round: either way the brewer goes through
-    const byes = solo ? 0 : odd;
-    const solos = solo ? odd : 0;
-    const through = matches + odd;
+    // Preview only. A field of four must lose just one brewer to leave three finalists.
+    const threeWay = finalSize === 3 && enter === 3;
+    const target = 2 ** Math.floor(Math.log2(enter));
+    const opening = playIn && number === 1 && target < enter && !threeWay;
+    let matches = opening ? enter - target : Math.floor(enter / 2);
+    if (finalSize === 3 && enter === 4) matches = 1;
+    const unpaired = threeWay ? 0 : enter - 2 * matches;
+    if (opening) flags.push({ code: 'play_in', matches, byes: unpaired });
+    if (threeWay) flags.push({ code: 'final_of_three' });
+    // the unpaired seat is a true bye, or (solo module) a solo round: either way the brewer goes through
+    const byes = solo && !opening ? 0 : unpaired;
+    const solos = solo && !opening ? unpaired : 0;
+    const through = matches + unpaired;
     const row = {
       number,
-      label: roundName(number, matches + odd),
+      label: threeWay
+        ? 'Final of three'
+        : opening
+          ? 'Play-in'
+          : finalSize === 3
+            ? 'Round ' + number
+            : roundName(number, matches + unpaired),
       enter,
       matches,
       byes,
@@ -112,11 +133,11 @@ export function previewShape({ entrants, thirdPlace = true, redemption = null, s
 
     if (through === 2 && matches === 2 && next === 2) {
       // the round before the Final
-      if (thirdPlace && odd === 0) thirdPlaceMatch = true;
-      else if (thirdPlace) thirdPlaceReason = solo ? 'solo' : 'bye';
-    } else if (through === 2 && matches === 1 && odd === 1 && thirdPlace) {
+      if (thirdPlace && unpaired === 0) thirdPlaceMatch = true;
+      else if (thirdPlace) thirdPlaceReason = solos ? 'solo' : 'bye';
+    } else if (through === 2 && matches === 1 && unpaired === 1 && thirdPlace) {
       // 3 brewers left: a match and a bye (or solo round), then the Final
-      thirdPlaceReason = solo ? 'solo' : 'bye';
+      thirdPlaceReason = solos ? 'solo' : 'bye';
     }
     rounds.push(row);
     enter = next;
@@ -134,6 +155,7 @@ export function previewShape({ entrants, thirdPlace = true, redemption = null, s
     thirdPlaceReason = solo ? 'solo' : 'bye';
   // a two-brewer event is only a Final: no semi-finals, so no 3rd place
   if (thirdPlace && !thirdPlaceMatch && rounds.length === 1) thirdPlaceReason = 'no_semifinals';
+  if (thirdPlace && finalSize === 3) thirdPlaceReason = 'final_of_three';
   if (thirdPlace && !thirdPlaceMatch) {
     flags.push({ code: 'third_place_skipped', reason: thirdPlaceReason });
   }
@@ -155,7 +177,7 @@ export function previewShape({ entrants, thirdPlace = true, redemption = null, s
       byes: byesTotal,
       solos: solosTotal,
       redemptionMatches,
-      finalSize: 2,
+      finalSize,
     },
     thirdPlace: {
       setting: Boolean(thirdPlace),
@@ -172,6 +194,7 @@ export function comparePreviews(a, b) {
   const add = (key, from, to) => {
     if (from !== to) diffs.push({ key, from, to });
   };
+  add('finalSize', a.totals.finalSize, b.totals.finalSize);
   add('rounds', a.totals.rounds, b.totals.rounds);
   add('matches', a.totals.matches, b.totals.matches);
   add('byes', a.totals.byes, b.totals.byes);
