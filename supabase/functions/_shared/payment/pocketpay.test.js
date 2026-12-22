@@ -198,3 +198,57 @@ it('callback: wrong indicator never grants, right indicator needs paid status an
     p_currency: 'BND',
   });
 });
+
+it('callback: a server POST (JSON, form or query) grants once, a forged or malformed one never does', async () => {
+  const { adapter } = make({
+    '/payments/status': reply(200, '{"status_id":1,"final_amount":"25.00","order_ref":"9"}'),
+  });
+  const row = { id: 'one', ref: '42', indicator: 'RIGHT', created: new Date().toISOString() };
+  const rpc = vi.fn(async (name) => ({ data: name === 'billing_pending' ? [row] : [] }));
+  const d = { service: { rpc }, billing: 'https://x.test/#/billing', adapter };
+  const applied = () => rpc.mock.calls.filter(([n]) => n === 'billing_apply_event').length;
+  const post = (body, type, url = 'https://x.test/') =>
+    callback(new Request(url, { method: 'POST', body, headers: { 'content-type': type } }), d);
+
+  const forged = await post('{"OrderId":"42","successIndicator":"WRONG"}', 'application/json');
+  expect(forged.status).toBe(200);
+  expect(applied()).toBe(0);
+  for (const bad of ['not json{', '[1,2]', '', 'OrderId', '{"OrderId":{"a":1}}'])
+    expect((await post(bad, 'application/json')).status).toBe(200);
+  expect(applied()).toBe(0);
+
+  const json = await post(
+    '{"successIndicator":"RIGHT","Message":"Successful Payment","OrderId":42}',
+    'application/json',
+  );
+  expect(json.status).toBe(200);
+  expect(applied()).toBe(1);
+  // Pocket may send the same callback again, and by another encoding: the database applies it once.
+  await post('OrderId=42&successIndicator=RIGHT', 'application/x-www-form-urlencoded');
+  await post('', 'text/plain', 'https://x.test/?OrderId=42&successIndicator=RIGHT');
+  const grants = rpc.mock.calls.filter(([n]) => n === 'billing_apply_event');
+  expect(grants.length).toBeGreaterThanOrEqual(1);
+  for (const g of grants) expect(g[1]).toMatchObject({ p_id: 'one', p_kind: 'paid' });
+});
+it('callback: an oversized body is refused before it is read, a bad method gets 405 and a browser GET still redirects', async () => {
+  const { adapter } = make({});
+  const rpc = vi.fn(async () => ({ data: [] }));
+  const d = { service: { rpc }, billing: 'https://x.test/#/billing', adapter };
+  const big = JSON.stringify({ OrderId: '42', pad: 'x'.repeat(10000) });
+  const huge = await callback(
+    new Request('https://x.test/', {
+      method: 'POST',
+      body: big,
+      headers: { 'content-type': 'application/json' },
+    }),
+    d,
+  );
+  expect(huge.status).toBe(413);
+  expect(rpc).not.toHaveBeenCalled();
+  expect(
+    (await callback(new Request('https://x.test/', { method: 'PUT', body: '{}' }), d)).status,
+  ).toBe(405);
+  const get = await callback(new Request('https://x.test/?OrderId=42'), d);
+  expect(get.status).toBe(302);
+  expect(get.headers.get('location')).toBe('https://x.test/#/billing');
+});
