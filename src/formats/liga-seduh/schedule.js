@@ -18,7 +18,10 @@ export const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 // The legacy ceiling: each triad uses two new opponents per brewer, so a league of triads fits floor((n - 1) / 2) rounds.
 // Deliberately conservative for fields with duos (four brewers could meet three times in pairs); it is also not a promise:
 // the draw's own answer ('no_valid_draw') decides, because 5 to 7 brewers cannot actually draw two rounds.
+// One exception, the coordinator's call (22 Dec, easy to change): exactly 4 brewers play 3 rounds of two duos and meet
+// everyone once. Every other size keeps the cautious rule.
 export function maxRounds(n) {
+  if (n === 4) return 3;
   return n < 3 ? (n === 2 ? 1 : 0) : Math.floor((n - 1) / 2);
 }
 
@@ -42,7 +45,8 @@ function partition(ids, sizes, met, budget) {
     }
     for (let i = start; i < rest.length; i += 1) {
       const candidate = rest[i];
-      if (met.has(pairKey(first, candidate)) || picked.some((p) => met.has(pairKey(p, candidate)))) continue;
+      if (met.has(pairKey(first, candidate)) || picked.some((p) => met.has(pairKey(p, candidate))))
+        continue;
       const found = choose(i + 1, [...picked, candidate]);
       if (found) return found;
       if (budget.nodes < 0) return null;
@@ -66,30 +70,48 @@ function drawRound(ids, met, duoCounts, seed) {
   const byFewest = [...order].sort((a, b) => (duoCounts[a] || 0) - (duoCounts[b] || 0));
   const duoMembers = byFewest.slice(0, duoCount * 2);
   const duoSet = new Set(duoMembers);
-  const duos = partition(duoMembers, sizes.filter((s) => s === 2), met, budget);
+  const duos = partition(
+    duoMembers,
+    sizes.filter((s) => s === 2),
+    met,
+    budget,
+  );
   if (!duos) return null;
   const triadIds = order.filter((id) => !duoSet.has(id));
-  const triads = partition(triadIds, sizes.filter((s) => s === 3), met, budget);
+  const triads = partition(
+    triadIds,
+    sizes.filter((s) => s === 3),
+    met,
+    budget,
+  );
   if (!triads) return null;
-  return [...duos.map((g) => ({ type: 'duo', brewerIds: g })), ...triads.map((g) => ({ type: 'triad', brewerIds: g }))];
+  return [
+    ...duos.map((g) => ({ type: 'duo', brewerIds: g })),
+    ...triads.map((g) => ({ type: 'triad', brewerIds: g })),
+  ];
 }
 
 function addPairs(groups, met) {
   for (const g of groups) {
     const ids = g.brewerIds;
     if (g.type === 'rest' || g.type === 'walkover') continue;
-    for (let i = 0; i < ids.length; i += 1) for (let j = i + 1; j < ids.length; j += 1) met.add(pairKey(ids[i], ids[j]));
+    for (let i = 0; i < ids.length; i += 1)
+      for (let j = i + 1; j < ids.length; j += 1) met.add(pairKey(ids[i], ids[j]));
   }
 }
 
 // buildSchedule({ brewerIds, rounds, seed, playedPairs = [], duoCounts = {} })
 //   -> { ok: true, seed, rounds: [[group]], duoCounts } | { ok: false, reason, maxRounds }
 export function buildSchedule({ brewerIds, rounds, seed, playedPairs = [], duoCounts = {} }) {
-  if (typeof seed !== 'string' || !seed) throw new TypeError('buildSchedule: a text seed is required');
-  if (new Set(brewerIds).size !== brewerIds.length) throw new RangeError('buildSchedule: duplicate brewer ids');
-  if (!groupSizes(brewerIds.length).length) return { ok: false, reason: 'too_few_brewers', maxRounds: 0 };
+  if (typeof seed !== 'string' || !seed)
+    throw new TypeError('buildSchedule: a text seed is required');
+  if (new Set(brewerIds).size !== brewerIds.length)
+    throw new RangeError('buildSchedule: duplicate brewer ids');
+  if (!groupSizes(brewerIds.length).length)
+    return { ok: false, reason: 'too_few_brewers', maxRounds: 0 };
   const ceiling = maxRounds(brewerIds.length);
-  if (!playedPairs.length && rounds > ceiling) return { ok: false, reason: 'too_many_rounds', maxRounds: ceiling };
+  if (!playedPairs.length && rounds > ceiling)
+    return { ok: false, reason: 'too_many_rounds', maxRounds: ceiling };
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const met = new Set(playedPairs);
     const counts = { ...duoCounts };
@@ -102,7 +124,8 @@ export function buildSchedule({ brewerIds, rounds, seed, playedPairs = [], duoCo
         break;
       }
       addPairs(groups, met);
-      for (const g of groups) if (g.type === 'duo') for (const id of g.brewerIds) counts[id] = (counts[id] || 0) + 1;
+      for (const g of groups)
+        if (g.type === 'duo') for (const id of g.brewerIds) counts[id] = (counts[id] || 0) + 1;
       out.push(groups);
     }
     if (!failed) return { ok: true, seed, rounds: out, duoCounts: counts };
@@ -119,7 +142,9 @@ export function validateSchedule({ brewerIds, rounds, playedPairs = [] }) {
     const seen = new Set();
     for (const g of groups) {
       const ids = g.brewerIds;
-      const okSize = (g.type === 'triad' && ids.length === 3) || ((g.type === 'duo' || g.type === 'walkover') && ids.length === 2) ||
+      const okSize =
+        (g.type === 'triad' && ids.length === 3) ||
+        ((g.type === 'duo' || g.type === 'walkover') && ids.length === 2) ||
         (g.type === 'rest' && ids.length === 1);
       if (!okSize) problems.push(`round ${r + 1}: a ${g.type} has ${ids.length} brewers`);
       for (const id of ids) {
@@ -137,7 +162,8 @@ export function validateSchedule({ brewerIds, rounds, playedPairs = [] }) {
         }
       }
     }
-    for (const id of brewerIds) if (!seen.has(id)) problems.push(`round ${r + 1}: ${id} has no match`);
+    for (const id of brewerIds)
+      if (!seen.has(id)) problems.push(`round ${r + 1}: ${id} has no match`);
   });
   return problems;
 }
@@ -155,7 +181,10 @@ export function withdrawBrewer(rounds, brewerId, fromRound) {
       } else if (g.type === 'triad') {
         next.push({ type: 'duo', brewerIds: g.brewerIds.filter((id) => id !== brewerId) });
       } else if (g.type === 'duo') {
-        next.push({ type: 'walkover', brewerIds: [g.brewerIds.find((id) => id !== brewerId), brewerId] });
+        next.push({
+          type: 'walkover',
+          brewerIds: [g.brewerIds.find((id) => id !== brewerId), brewerId],
+        });
       } else if (g.type === 'walkover' && g.brewerIds[1] === brewerId) {
         next.push(g); // already the absent one: nothing more to change
       }
@@ -168,27 +197,53 @@ export function withdrawBrewer(rounds, brewerId, fromRound) {
 
 // A late arrival joins between rounds: the unplayed rounds are redrawn for the bigger field with `playedPairs` locked.
 // A round that cannot take the newcomer is drawn without them and they REST that round (the app says so).
-export function addLateBrewer({ brewerIds, newBrewerId, remainingRounds, seed, playedPairs, duoCounts = {} }) {
+export function addLateBrewer({
+  brewerIds,
+  newBrewerId,
+  remainingRounds,
+  seed,
+  playedPairs,
+  duoCounts = {},
+}) {
   const field = [...brewerIds, newBrewerId];
-  const whole = buildSchedule({ brewerIds: field, rounds: remainingRounds, seed, playedPairs, duoCounts });
+  const whole = buildSchedule({
+    brewerIds: field,
+    rounds: remainingRounds,
+    seed,
+    playedPairs,
+    duoCounts,
+  });
   if (whole.ok) return { ok: true, rounds: whole.rounds, rested: [] };
   const met = new Set(playedPairs);
   const counts = { ...duoCounts };
   const rounds = [];
   const rested = [];
   for (let r = 0; r < remainingRounds; r += 1) {
-    let one = buildSchedule({ brewerIds: field, rounds: 1, seed: `${seed}:late:${r}`, playedPairs: [...met], duoCounts: counts });
+    let one = buildSchedule({
+      brewerIds: field,
+      rounds: 1,
+      seed: `${seed}:late:${r}`,
+      playedPairs: [...met],
+      duoCounts: counts,
+    });
     let groups;
     if (one.ok) {
       groups = one.rounds[0];
     } else {
-      one = buildSchedule({ brewerIds, rounds: 1, seed: `${seed}:late:${r}`, playedPairs: [...met], duoCounts: counts });
+      one = buildSchedule({
+        brewerIds,
+        rounds: 1,
+        seed: `${seed}:late:${r}`,
+        playedPairs: [...met],
+        duoCounts: counts,
+      });
       if (!one.ok) return { ok: false, reason: 'no_valid_draw' };
       groups = [...one.rounds[0], { type: 'rest', brewerIds: [newBrewerId] }];
       rested.push(r);
     }
     addPairs(groups, met);
-    for (const g of groups) if (g.type === 'duo') for (const id of g.brewerIds) counts[id] = (counts[id] || 0) + 1;
+    for (const g of groups)
+      if (g.type === 'duo') for (const id of g.brewerIds) counts[id] = (counts[id] || 0) + 1;
     rounds.push(groups);
   }
   return { ok: true, rounds, rested };

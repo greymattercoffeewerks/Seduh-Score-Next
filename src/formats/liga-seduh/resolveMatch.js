@@ -29,8 +29,10 @@ function tally(match) {
   const counts = Object.fromEntries(match.brewerIds.map((id) => [id, 0]));
   const voters = new Set(voterIds(match));
   for (const [voter, cup] of Object.entries(match.votes || {})) {
-    if (!voters.has(voter)) throw new RangeError(`resolveMatch: ${voter} is not a voter in this match`);
-    if (!(cup in counts)) throw new RangeError(`resolveMatch: ${voter} voted for ${cup}, who is not in this match`);
+    if (!voters.has(voter))
+      throw new RangeError(`resolveMatch: ${voter} is not a voter in this match`);
+    if (!(cup in counts))
+      throw new RangeError(`resolveMatch: ${voter} voted for ${cup}, who is not in this match`);
     counts[cup] += 1;
   }
   return counts;
@@ -52,7 +54,8 @@ function orderByRevote(pool, revote, voters) {
     counts[cup] += 1;
   }
   const ordered = [...pool].sort((a, b) => counts[b] - counts[a]);
-  for (let i = 1; i < ordered.length; i += 1) if (counts[ordered[i]] === counts[ordered[i - 1]]) return null;
+  for (let i = 1; i < ordered.length; i += 1)
+    if (counts[ordered[i]] === counts[ordered[i - 1]]) return null;
   return ordered;
 }
 
@@ -72,14 +75,17 @@ export function matchStage(match) {
   const sorted = [...ids].sort(byCountDesc(counts));
   const [top, mid, bot] = sorted;
   const total = voters.length;
-  if (counts[top] === total) return orderByRevote([mid, bot], match.revote, voters) ? 'ready' : 'revote';
+  if (counts[top] === total)
+    return orderByRevote([mid, bot], match.revote, voters) ? 'ready' : 'revote';
   if (counts[top] === counts[mid] && counts[mid] === counts[bot]) {
     if (!ids.includes(match.judgeVote)) return 'judge';
     const rest = ids.filter((id) => id !== match.judgeVote);
     return orderByRevote(rest, match.revote, voters) ? 'ready' : 'revote';
   }
-  if (counts[top] === counts[mid]) return orderByRevote([top, mid], match.revote, voters) ? 'ready' : 'revote';
-  if (counts[mid] === counts[bot]) return orderByRevote([mid, bot], match.revote, voters) ? 'ready' : 'revote';
+  if (counts[top] === counts[mid])
+    return orderByRevote([top, mid], match.revote, voters) ? 'ready' : 'revote';
+  if (counts[mid] === counts[bot])
+    return orderByRevote([mid, bot], match.revote, voters) ? 'ready' : 'revote';
   return 'ready';
 }
 
@@ -117,7 +123,12 @@ export function resolveMatch(match) {
     }
     const winner = match.judgeVote;
     const loser = ids.find((id) => id !== winner);
-    return build([winner, loser], { [winner]: counts[winner] + 1, [loser]: counts[loser] }, 'judge', true);
+    return build(
+      [winner, loser],
+      { [winner]: counts[winner] + 1, [loser]: counts[loser] },
+      'judge',
+      true,
+    );
   }
   const sorted = [...ids].sort(byCountDesc(counts));
   const [top, mid, bot] = sorted;
@@ -128,8 +139,16 @@ export function resolveMatch(match) {
   }
   if (counts[top] === counts[mid] && counts[mid] === counts[bot]) {
     const winner = match.judgeVote;
-    const rest = orderByRevote(ids.filter((id) => id !== winner), match.revote, voters);
-    const votesRec = { [winner]: counts[winner] + 1, [rest[0]]: counts[rest[0]], [rest[1]]: counts[rest[1]] };
+    const rest = orderByRevote(
+      ids.filter((id) => id !== winner),
+      match.revote,
+      voters,
+    );
+    const votesRec = {
+      [winner]: counts[winner] + 1,
+      [rest[0]]: counts[rest[0]],
+      [rest[1]]: counts[rest[1]],
+    };
     return build([winner, ...rest], votesRec, 'judge', true);
   }
   const record = Object.fromEntries(ids.map((id) => [id, counts[id]]));

@@ -6,7 +6,13 @@
 
 import { byTable } from './standings.js';
 
-export const SETTLEMENT_METHODS = Object.freeze(['rock_paper_scissors', 'coin_toss', 'play_off', 'organiser_call', 'other']);
+export const SETTLEMENT_METHODS = Object.freeze([
+  'rock_paper_scissors',
+  'coin_toss',
+  'play_off',
+  'organiser_call',
+  'other',
+]);
 export const FINAL_SIZE = 3;
 
 // rows: derived standings (deriveStandings). Returns { locked: [ids], contested: [ids], places, settled, short }.
@@ -49,5 +55,8 @@ export function validateSettlement(pick, settlement) {
 // The Final field: locked brewers plus the settled ones, in table order.
 export function finalField(rows, pick, settlement) {
   const ids = new Set([...pick.locked, ...(settlement?.wentThrough || [])]);
-  return rows.filter((r) => ids.has(r.id)).sort(byTable).map((r) => r.id);
+  return rows
+    .filter((r) => ids.has(r.id))
+    .sort(byTable)
+    .map((r) => r.id);
 }

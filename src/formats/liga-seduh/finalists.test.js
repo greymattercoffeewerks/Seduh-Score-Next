@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { pickFinalists, validateSettlement, finalField } from './finalists.js';
 
-const row = (id, points, wins = 0, votes = 0, extra = {}) => ({ id, points, wins, votes, withdrawn: false, ...extra });
+const row = (id, points, wins = 0, votes = 0, extra = {}) => ({
+  id,
+  points,
+  wins,
+  votes,
+  withdrawn: false,
+  ...extra,
+});
 
 describe('pickFinalists', () => {
   it('a clean top three is locked in with nothing to settle', () => {
@@ -11,7 +18,12 @@ describe('pickFinalists', () => {
 
   it('3rd and 4th level: the contested pair is offered and ONE place is open (legacy demanded three ticks)', () => {
     const p = pickFinalists([row('a', 9), row('b', 7), row('c', 5), row('d', 5)]);
-    expect(p).toMatchObject({ locked: ['a', 'b'], contested: ['c', 'd'], places: 1, settled: false });
+    expect(p).toMatchObject({
+      locked: ['a', 'b'],
+      contested: ['c', 'd'],
+      places: 1,
+      settled: false,
+    });
   });
 
   it('2nd to 4th level: 1st stays locked in (legacy dropped it) and two places are open among three', () => {
@@ -27,7 +39,13 @@ describe('pickFinalists', () => {
   });
 
   it('a withdrawn brewer never reaches the Final: the next in the table takes the place', () => {
-    const p = pickFinalists([row('a', 9), row('b', 8, 0, 0, { withdrawn: true }), row('c', 7), row('d', 6), row('e', 5)]);
+    const p = pickFinalists([
+      row('a', 9),
+      row('b', 8, 0, 0, { withdrawn: true }),
+      row('c', 7),
+      row('d', 6),
+      row('e', 5),
+    ]);
     expect(p.locked).toEqual(['a', 'c', 'd']);
   });
 

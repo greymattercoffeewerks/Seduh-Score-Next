@@ -1,9 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { matchStage, resolveMatch, WALKOVER_POINTS } from './resolveMatch.js';
 
-const triad = (votes, extra = {}) => ({ type: 'triad', brewerIds: ['a', 'b', 'c'], votes, ...extra });
+const triad = (votes, extra = {}) => ({
+  type: 'triad',
+  brewerIds: ['a', 'b', 'c'],
+  votes,
+  ...extra,
+});
 const duo = (votes, extra = {}) => ({ type: 'duo', brewerIds: ['a', 'b'], votes, ...extra });
-const final = (votes, extra = {}) => ({ type: 'triad', isFinal: true, brewerIds: ['a', 'b', 'c'], votes, ...extra });
+const final = (votes, extra = {}) => ({
+  type: 'triad',
+  isFinal: true,
+  brewerIds: ['a', 'b', 'c'],
+  votes,
+  ...extra,
+});
 
 describe('triad', () => {
   it('2-1-0 is clean: placings follow votes, points 3/1/0', () => {
@@ -95,7 +106,12 @@ describe('Final (5 votes: 3 brewers + 2 external judges)', () => {
     expect(matchStage(final(votes, { revote: { a: 'c', b: 'c', c: 'b' } }))).toBe('revote');
   });
   it('a two-brewer Final (4 votes): 2-2 goes to the tiebreaker judge', () => {
-    const f = { type: 'duo', isFinal: true, brewerIds: ['a', 'b'], votes: { a: 'a', b: 'b', ...J('a', 'b') } };
+    const f = {
+      type: 'duo',
+      isFinal: true,
+      brewerIds: ['a', 'b'],
+      votes: { a: 'a', b: 'b', ...J('a', 'b') },
+    };
     expect(matchStage(f)).toBe('judge');
     expect(resolveMatch({ ...f, judgeVote: 'a' }).placements).toEqual(['a', 'b']);
   });

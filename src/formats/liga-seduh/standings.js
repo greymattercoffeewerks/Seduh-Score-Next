@@ -18,8 +18,18 @@ export function deriveStandings(brewers, matches) {
   const rows = new Map(
     brewers.map((b) => [
       b.id,
-      { ...b, played: 0, wins: 0, seconds: 0, thirds: 0, votes: 0, points: 0, walkoversWon: 0, walkoversMissed: 0,
-        withdrawn: b.withdrawnAfterRound != null },
+      {
+        ...b,
+        played: 0,
+        wins: 0,
+        seconds: 0,
+        thirds: 0,
+        votes: 0,
+        points: 0,
+        walkoversWon: 0,
+        walkoversMissed: 0,
+        withdrawn: b.withdrawnAfterRound != null,
+      },
     ]),
   );
   for (const match of matches) {
