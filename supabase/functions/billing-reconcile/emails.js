@@ -2,8 +2,19 @@
 // signup emails so they look and read alike: branded header, light and dark, seller in the footer, escaped values.
 // Each returns { subject, text, html }. Amounts are BND only (no USD estimate on mail). Test orders are marked
 // at the top of the subject and the body.
-import { frame, para, muted, heading, button, footerText, SELLER } from '../_shared/emailLayout.js';
-import { escapeHtml } from '../_shared/registrationEmail.js';
+import {
+  frame,
+  para,
+  muted,
+  heading,
+  button,
+  footerText,
+  detailTable,
+  amountPanel,
+  notice,
+  eyebrow,
+  SELLER,
+} from '../_shared/emailLayout.js';
 
 const PLAN = {
   annual: 'Annual',
@@ -23,36 +34,45 @@ function day(iso, endExclusive = false) {
     year: 'numeric',
   }).format(new Date(endExclusive ? t - 1 : t));
 }
-function rows(list) {
-  const cell =
-    'padding:8px 0;border-bottom:1px solid #dfe4e2;font-size:14px;line-height:1.45;vertical-align:top';
-  return (
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;border-collapse:collapse">' +
-    list
-      .map(
-        ([k, v]) =>
-          `<tr><td style="${cell};color:#3a4448;width:38%">${escapeHtml(k)}</td><td style="${cell};font-weight:600">${escapeHtml(v)}</td></tr>`,
-      )
-      .join('') +
-    '</table>'
-  );
-}
-function build({ m, subject, preheader, title, paras, details, link, mutedParas = [], why }) {
-  const testNote = m.test ? 'TEST PAYMENT: this is a rehearsal. No real money was taken.' : '';
+const TEST_NOTE = ['TEST PAYMENT', 'This is a rehearsal. No real money was taken.'];
+
+// One layout for every billing email: [test notice] eyebrow, heading, text, [amount panel], [detail rows], [button],
+// small print. `panel` is { label, amount, note }; `details` is a list of [label, value] pairs (empty values are dropped).
+function build({
+  m,
+  subject,
+  preheader,
+  eyebrowText,
+  title,
+  paras,
+  panel,
+  details,
+  link,
+  mutedParas = [],
+  why,
+}) {
+  const rowsList = (details ?? []).filter(([, v]) => v);
   const bodyHtml =
-    (testNote ? `<p style="margin:0 0 14px"><strong>${escapeHtml(testNote)}</strong></p>` : '') +
+    (m.test ? notice(...TEST_NOTE) : '') +
+    eyebrow(eyebrowText) +
     heading(title) +
     paras.map(para).join('') +
-    (details ? rows(details) : '') +
+    (panel ? amountPanel(panel.label, panel.amount, panel.note) : '') +
+    (rowsList.length ? detailTable(rowsList) : '') +
     (link ? button(link.label, link.href) : '') +
     mutedParas.map(muted).join('');
   const text =
-    (testNote ? testNote + '\n\n' : '') +
+    (m.test ? TEST_NOTE.join(': ') + '\n\n' : '') +
+    eyebrowText.toUpperCase() +
+    '\n' +
     title +
     '\n\n' +
     paras.join('\n\n') +
     '\n\n' +
-    (details ? details.map(([k, v]) => k + ': ' + v).join('\n') + '\n\n' : '') +
+    (panel
+      ? panel.label + ': ' + panel.amount + (panel.note ? ' (' + panel.note + ')' : '') + '\n\n'
+      : '') +
+    (rowsList.length ? rowsList.map(([k, v]) => k + ': ' + v).join('\n') + '\n\n' : '') +
     (link ? link.label + ': ' + link.href + '\n\n' : '') +
     mutedParas.join('\n\n') +
     '\n' +
@@ -68,18 +88,21 @@ export function billingEmail(m, billing) {
       m,
       subject: `Receipt ${m.number}: payment received`,
       preheader: `${bnd(m.amount)} received for ${planLabel(m.sku)}.`,
+      eyebrowText: 'Receipt ' + m.number,
       title: 'Payment received',
       paras: ['Thank you. Your payment was received and your plan is active.'],
+      panel: { label: 'Amount paid', amount: bnd(m.amount), note: planLabel(m.sku) + ' plan' },
       details: [
         ['Receipt number', String(m.number)],
-        ['Seller', r.seller || SELLER],
-        ...(r.registration ? [['Registration', r.registration]] : []),
+        ['Date paid', m.paidAt ? day(m.paidAt) : ''],
+        ['Plan', planLabel(m.sku)],
+        ['Event', m.event],
+        ['Covers', r.from ? day(r.from) + ' to ' + day(r.until, true) : ''],
         ['Organisation', r.organisation],
         ['Billed to', r.name],
-        ['Plan', planLabel(m.sku)],
-        ['Covers', day(r.from) + ' to ' + day(r.until, true)],
-        ['Amount paid', bnd(m.amount)],
-      ].filter(([, v]) => v),
+        ['Seller', r.seller || SELLER],
+        ['Registration no.', r.registration],
+      ],
       link: { label: 'Open Billing', href: billing },
       mutedParas: [
         'Keep this email as your receipt. You can also print it from Billing. There is no automatic renewal.',
@@ -93,9 +116,15 @@ export function billingEmail(m, billing) {
       m,
       subject: 'Payment not completed',
       preheader: 'Nothing was charged. You can try again in Billing.',
+      eyebrowText: 'Payment',
       title: 'Your payment was not completed',
       paras: [
-        'The payment did not go through, so your plan has not changed. You can try again at any time.',
+        'The payment did not go through, so nothing was charged and your plan has not changed. You can try again at any time.',
+      ],
+      details: [
+        ['Plan', m.sku ? planLabel(m.sku) : ''],
+        ['Amount', m.amount ? bnd(m.amount) : ''],
+        ['Organisation', m.org || r.organisation],
       ],
       link: { label: 'Retry payment in Billing', href: billing },
       why: 'You received this because a payment was attempted for your organisation on Seduh Score.',
@@ -106,6 +135,7 @@ export function billingEmail(m, billing) {
       m,
       subject: 'Late payment needs a decision',
       preheader: `${bnd(m.amount)} arrived after the order closed. Nothing was granted.`,
+      eyebrowText: 'Operator alert',
       title: 'A payment arrived after its order closed',
       paras: [
         'The provider reports a payment for an order that was already closed here. No plan was granted and the order was not changed. Decide whether to refund it in the Pocket portal or grant the plan by hand.',
@@ -116,7 +146,7 @@ export function billingEmail(m, billing) {
         ['Order status', m.orderStatus],
         ['Plan', planLabel(m.sku)],
         ['Order amount', bnd(m.amount)],
-      ].filter(([, v]) => v),
+      ],
       mutedParas: [
         'This alert is sent once per order. The same event is in the admin audit log as billing.late_payment.',
       ],
@@ -128,9 +158,15 @@ export function billingEmail(m, billing) {
     m,
     subject: 'Annual renewal reminder',
     preheader: `Your Annual plan ends in ${days} days.`,
+    eyebrowText: 'Renewal',
     title: `Your Annual plan ends in ${days} days`,
     paras: [
       'Renew in Billing to keep your plan running without a break. We never charge automatically.',
+    ],
+    details: [
+      ['Plan', planLabel(m.sku)],
+      ['Ends', r.until ? day(r.until, true) : ''],
+      ['Organisation', r.organisation],
     ],
     link: { label: 'Open Billing', href: billing },
     why: 'You received this because your organisation has an Annual plan on Seduh Score.',
