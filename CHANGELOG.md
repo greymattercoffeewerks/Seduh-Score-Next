@@ -27,6 +27,18 @@ Left out on purpose: claim approval (PR 738) and Codex PRs 740 to 743.
 
 ---
 
+## Multi-device judging: replay safety and two organiser reads · unreleased · 2026-12-22
+
+Status: unreleased, not in the cloud. Migration `20270109100000_judging_replay_and_list_reads` (create or replace of two functions, no table or grant change).
+
+Why: found reviewing PR 750 (the judge screens). A repeated submit operation id answered "submitted" even after the head judge had reopened that sheet, so a judge whose reply was lost would never resubmit. `judge_list_passes` also hid a judge's replacement phone (the organiser could not approve it) and did not return the early-access grant id (only the browser that granted it could revoke).
+
+What: a replay is the first answer only while its sheet is still `submitted`, else `unit_not_open`; `judge_list_passes` adds `pending_device_id`, `pending_device_label` and `reopen_grant_id`. pgTAP `126`.
+
+Reviews: see the PR.
+
+---
+
 ## Multi-device judging: head-judge reopen · unreleased · 2026-12-21
 
 Status: unreleased, not in the cloud. Migration `20270102100000_judging_head_reopen` is new (the judging migrations 105000 to 120000 are already in the cloud and untouched). Nothing is wired to a screen, and the `judge-door` function is not deployed yet.
