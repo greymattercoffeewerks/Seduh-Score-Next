@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(188);
+select plan(220);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -108,6 +108,20 @@ begin
       (e1.u(t, 92), e1.u(t, 100), e1.u(t, 1), e1.u(t, 90), 'event');
     insert into app.judge_reopen_grants (id, org_id, event_id, pass_id) values
       (e1.u(t, 93), e1.u(t, 100), e1.u(t, 1), e1.u(t, 90));
+    -- Liga Seduh (stage 2): one league with a duo match (event 120, seats 125/126), and a second for the withdrawal,
+    -- late-arrival and Final doors so those cannot disturb the first (event 122, entries 123/124)
+    insert into events (id, org_id, format, name) values
+      (e1.u(t, 120), e1.u(t, 100), 'liga_seduh', 'Liga ' || t), (e1.u(t, 122), e1.u(t, 100), 'liga_seduh', 'Liga two ' || t);
+    insert into event_entries (id, event_id, display_name) values
+      (e1.u(t, 121), e1.u(t, 120), 'Brewer one ' || t), (e1.u(t, 127), e1.u(t, 120), 'Brewer two ' || t),
+      (e1.u(t, 123), e1.u(t, 122), 'Brewer three ' || t), (e1.u(t, 124), e1.u(t, 122), 'Brewer four ' || t);
+    insert into liga_matches (id, event_id, round, position, type) values
+      (e1.u(t, 125), e1.u(t, 120), 1, 1, 'duo'), (e1.u(t, 128), e1.u(t, 122), 1, 1, 'duo');
+    insert into liga_seats (event_id, match_id, position, entry_id) values
+      (e1.u(t, 120), e1.u(t, 125), 1, e1.u(t, 121)), (e1.u(t, 120), e1.u(t, 125), 2, e1.u(t, 127)),
+      (e1.u(t, 122), e1.u(t, 128), 1, e1.u(t, 123)), (e1.u(t, 122), e1.u(t, 128), 2, e1.u(t, 124));
+    insert into liga_brewers (event_id, entry_id) values
+      (e1.u(t, 120), e1.u(t, 121)), (e1.u(t, 120), e1.u(t, 127)), (e1.u(t, 122), e1.u(t, 123)), (e1.u(t, 122), e1.u(t, 124));
   end loop;
 end
 $fixture$;
@@ -164,6 +178,22 @@ insert into e1.rpc (name, sql, org_only) values
   ('stage_archive_payload', 'select public.stage_archive_payload(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',1), ''{"podium":[{"name":"A"}]}''::jsonb)', false),
   ('set_archive_listing', 'select public.set_archive_listing(e1.u(''@'',100), e1.u(''%'',1), true)', false),
   ('archive_event_status', 'select * from public.archive_event_status(e1.u(''@'',100), array[e1.u(''%'',1)])', false),
+  ('liga_save_settings', 'select public.liga_save_settings(e1.u(''@'',100), e1.u(''%'',120), 2, false, null, null)', false),
+  ('liga_set_final_judges', 'select public.liga_set_final_judges(e1.u(''@'',100), e1.u(''%'',120), ''Judge A'', ''Judge B'', null)', false),
+  ('liga_start_event', 'select public.liga_start_event(e1.u(''@'',100), e1.u(''%'',120), ''seed'', jsonb_build_array(jsonb_build_object(''round'', 1, ''groups'', jsonb_build_array(jsonb_build_object(''position'', 1, ''type'', ''duo'', ''entry_ids'', jsonb_build_array(e1.u(''%'',121), e1.u(''%'',127)))))), gen_random_uuid())', false),
+  ('liga_set_votes', 'select public.liga_set_votes(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125), ''first'', e1.u(''%'',121), 1)', false),
+  ('liga_mark_absent', 'select public.liga_mark_absent(e1.u(''@'',100), e1.u(''%'',125), e1.u(''%'',121), true, gen_random_uuid())', false),
+  ('liga_set_judge_vote', 'select public.liga_set_judge_vote(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125), e1.u(''%'',121))', false),
+  ('liga_set_device', 'select public.liga_set_device(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125), e1.u(''%'',121), ''D1'')', false),
+  ('liga_confirm_match', 'select public.liga_confirm_match(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125))', false),
+  ('liga_reopen_match', 'select public.liga_reopen_match(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125))', false),
+  ('liga_withdraw_brewer', 'select public.liga_withdraw_brewer(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',122), e1.u(''%'',123))', false),
+  ('liga_add_late_brewer', 'select public.liga_add_late_brewer(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',122), e1.u(''%'',123), 1, ''[]''::jsonb)', false),
+  ('liga_start_final', 'select public.liga_start_final(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',122), null, null)', false),
+  ('liga_confirm_final', 'select public.liga_confirm_final(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125))', false),
+  ('liga_undo_final', 'select public.liga_undo_final(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',122))', false),
+  ('load_liga_demo', 'select public.load_liga_demo(e1.u(''@'',100), e1.u(''%'',120))', false),
+  ('clear_liga_demo', 'select public.clear_liga_demo(e1.u(''@'',100), e1.u(''%'',120))', false),
   ('td_save_settings', 'select public.td_save_settings(e1.u(''@'',100), e1.u(''%'',70), 3, true, ''random'', ''{}''::jsonb)', false),
   ('td_start_event', 'select public.td_start_event(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',70), ''random'', ''seed'', 2, jsonb_build_array(jsonb_build_array(e1.u(''%'',71), e1.u(''%'',72))))', false),
   ('td_cast_vote', 'select public.td_cast_vote(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',62), e1.u(''%'',63))', false),
@@ -221,6 +251,17 @@ update e1.rpc set own_expect = case name
   when 'record_btc_seeding_tiebreak' then 'P0001: record_btc_seeding_tiebreak: the bracket already exists, so the seeds are fixed'
   when 'record_btc_tiebreak'         then 'P0001: record_btc_tiebreak: a tie-break applies to knockout matches only'
   when 'record_heat_time'            then 'P0002: CONFLICT: heat .* is pending now, expected timing'
+  when 'liga_start_event'            then 'P0001: liga_start_event: the draw does not have the rounds set up'
+  when 'liga_mark_absent'            then 'P0001: liga_mark_absent: only a regular group of three can have a brewer absent'
+  when 'liga_set_judge_vote'         then 'P0001: liga_set_judge_vote: this match needs no tiebreaker'
+  when 'liga_set_device'             then 'P0001: liga_set_device: this event does not track devices'
+  when 'liga_confirm_match'          then 'P0001: liga_confirm: the match is not ready \(votes\)'
+  when 'liga_withdraw_brewer'        then 'ok|P0001: liga_withdraw_brewer: the brewer has already left'
+  when 'liga_add_late_brewer'        then 'P0001: liga_add_late_brewer: nothing is scored yet, redraw instead'
+  when 'liga_start_final'            then 'P0001: liga_start_final: every match must be confirmed first'
+  when 'liga_confirm_final'          then 'P0001: liga_confirm: use liga_confirm_match for this match'
+  when 'load_liga_demo'              then 'P0001: load_liga_demo: demo data can only be loaded into a test event'
+  when 'clear_liga_demo'             then 'P0001: clear_liga_demo: demo data can only be loaded into a test event'
   when 'td_confirm_match'            then 'P0001: td_confirm_match: the votes are level'
   when 'set_results_note'            then 'P0001: set_results_note: results for event .* are not published'
   when 'td_confirm_solo'             then 'P0001: td_confirm_solo: this match is not a solo round'
@@ -240,7 +281,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 85, 'the matrix covers 85 RPCs');
+select is((select count(*)::int from e1.rpc), 101, 'the matrix covers 101 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

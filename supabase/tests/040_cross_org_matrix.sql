@@ -32,7 +32,7 @@
 --   * the privileges `anon` holds on tables and columns are exactly the pinned list below.
 -- (org_id immutability on every table that carries the column is pinned separately by 033.)
 begin;
-select plan(254);
+select plan(299);
 
 -- ============ helpers (rolled back with the rest) ============
 
@@ -185,6 +185,25 @@ begin
     -- the record of an undone result (td_reopen_match, 20261129100000)
     insert into td_match_reopens (id, event_id, match_id, round_position, round_phase, match_position, previous_result_kind,
                                   previous_confirmed_at) values (e1.u(t, 69), e1.u(t, 60), e1.u(t, 62), 1, 'main', 1, 'votes', now());
+    -- a Liga Seduh event in play (stage 2): setup, a draw, two brewers, one duo with its seats, a vote count, its log entry,
+    -- a tie settlement and the record of a reopened match
+    insert into events (id, org_id, format, name) values (e1.u(t, 120), e1.u(t, 100), 'liga_seduh', 'Liga ' || t);
+    insert into event_entries (id, event_id, display_name) values
+      (e1.u(t, 121), e1.u(t, 120), 'Brewer one ' || t), (e1.u(t, 122), e1.u(t, 120), 'Brewer two ' || t);
+    insert into liga_settings (event_id, rounds) values (e1.u(t, 120), 2);
+    insert into liga_draws (event_id, seq, reason, seed, field) values (e1.u(t, 120), 1, 'draw', 'seed ' || t, array[e1.u(t, 121), e1.u(t, 122)]);
+    insert into liga_brewers (id, event_id, entry_id) values (e1.u(t, 130), e1.u(t, 120), e1.u(t, 121));
+    insert into liga_matches (id, event_id, round, position, type) values (e1.u(t, 124), e1.u(t, 120), 1, 1, 'duo');
+    insert into liga_seats (id, event_id, match_id, position, entry_id) values
+      (e1.u(t, 125), e1.u(t, 120), e1.u(t, 124), 1, e1.u(t, 121)), (e1.u(t, 131), e1.u(t, 120), e1.u(t, 124), 2, e1.u(t, 122));
+    insert into liga_vote_counts (id, event_id, match_id, stage, cup_entry_id, votes) values
+      (e1.u(t, 127), e1.u(t, 120), e1.u(t, 124), 'first', e1.u(t, 121), 1);
+    insert into liga_vote_log (id, event_id, match_id, field, cup_entry_id, old_value, new_value) values
+      (e1.u(t, 128), e1.u(t, 120), e1.u(t, 124), 'first', e1.u(t, 121), null, '1');
+    insert into liga_tie_settlements (event_id, method, tied_entry_ids, through_entry_ids, places, recorded_by) values
+      (e1.u(t, 120), 'coin_toss', array[e1.u(t, 121), e1.u(t, 122)], array[e1.u(t, 121)], 1, e1.u(t, 140));
+    insert into liga_match_reopens (id, event_id, match_id, action, round, match_position, match_type) values
+      (e1.u(t, 129), e1.u(t, 120), e1.u(t, 124), 'reopen', 1, 1, 'duo');
     -- seeding tiebreaks are only writable while the event has NO bracket slots, so they live on an event of their
     -- own without one (otherwise the table's lock, not its organisation check, would refuse every write)
     insert into events (id, org_id, format, name) values (e1.u(t, 30), e1.u(t, 100), 'cup_taster', 'Seeding event ' || t);
@@ -299,6 +318,15 @@ insert into e1.spec (tbl, filter, set_col, member_read, member_update, read_rule
   ('results_only_submissions', 'id = e1.u(''@'', 71)',     'status',        true,  false, 'members', 'update public.results_only_submissions set org_id = e1.u(''#'', 100) where id = e1.u(''@'', 71)'),
   ('registration_settings',  'event_id = e1.u(''@'', 1)',    'fee_mode',      true,  false, 'members', 'update public.registration_settings set event_id = e1.u(''#'', 1) where event_id = e1.u(''@'', 1)'),
   ('event_registrations',    'id = e1.u(''@'', 80)',        'email',         true,  false, 'members', 'update public.event_registrations set event_id = e1.u(''#'', 1) where id = e1.u(''@'', 80)'),
+  ('liga_settings',         'event_id = e1.u(''@'', 120)',  'rounds',        true,  false, 'members', 'update public.liga_settings set event_id = e1.u(''#'', 120) where event_id = e1.u(''@'', 120)'),
+  ('liga_draws',            'event_id = e1.u(''@'', 120)',  'reason',        true,  false, 'members', 'update public.liga_draws set event_id = e1.u(''#'', 120) where event_id = e1.u(''@'', 120)'),
+  ('liga_brewers',          'id = e1.u(''@'', 130)',        'joined_from_round', true, false, 'members', 'update public.liga_brewers set event_id = e1.u(''#'', 120) where id = e1.u(''@'', 130)'),
+  ('liga_matches',          'id = e1.u(''@'', 124)',        'type',          true,  false, 'members', 'update public.liga_matches set event_id = e1.u(''#'', 120) where id = e1.u(''@'', 124)'),
+  ('liga_seats',            'id = e1.u(''@'', 125)',        'position',      true,  false, 'members', 'update public.liga_seats set match_id = e1.u(''#'', 124) where id = e1.u(''@'', 125)'),
+  ('liga_vote_counts',      'id = e1.u(''@'', 127)',        'votes',         true,  false, 'members', 'update public.liga_vote_counts set match_id = e1.u(''#'', 124) where id = e1.u(''@'', 127)'),
+  ('liga_vote_log',         'id = e1.u(''@'', 128)',        'field',         true,  false, 'members', 'update public.liga_vote_log set event_id = e1.u(''#'', 120) where id = e1.u(''@'', 128)'),
+  ('liga_tie_settlements',  'event_id = e1.u(''@'', 120)',  'method',        true,  false, 'members', 'update public.liga_tie_settlements set event_id = e1.u(''#'', 120) where event_id = e1.u(''@'', 120)'),
+  ('liga_match_reopens',    'id = e1.u(''@'', 129)',        'action',        true,  false, 'members', 'update public.liga_match_reopens set event_id = e1.u(''#'', 120) where id = e1.u(''@'', 129)'),
   ('org_person_affiliations', 'id = e1.u(''@'', 21)',        'relationship',  true,  true,  'members', 'update public.org_person_affiliations set org_id = e1.u(''#'', 100) where id = e1.u(''@'', 21)');
 
 -- a caller may insert only these columns of this table (recorded_by / recorded_at are set by the database), so a copy
@@ -319,7 +347,7 @@ update e1.spec set insert_cols = 'org_id, person_id, relationship, started_on, e
 -- an update where default privileges grant one; either way only the owning organisation's members may
 update e1.spec set update_env = true where tbl = 'processed_operations';
 
-select is((select count(*)::int from e1.spec), 45, 'the matrix covers 45 tenant tables');
+select is((select count(*)::int from e1.spec), 54, 'the matrix covers 54 tenant tables');
 
 -- one captured row per table and organisation, so a copy of it can be INSERTed by someone it does not belong to
 create table e1.fx (tbl text, org text, doc jsonb);
