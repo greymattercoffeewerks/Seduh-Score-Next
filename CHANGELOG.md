@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Admin World: results reviews in "Needs your decision" · unreleased · 2026-12-22
+
+Status: PR into `dev`; not released. Migration `20270104100000_admin_attention_results_review` is NOT yet in the cloud (apply after merge, then check the cloud list).
+
+The overview's "Needs your decision" list (and its "Needs you" figure) already showed access requests, the Seduh ID feed queue, possible duplicates, open privacy requests, disputes and Per-event windows ending. It now also shows results-only submissions waiting for review: "N results submissions waiting for review", how long the oldest has waited, and a Review button to `#/results-review`. `admin_attention_list()` gains the kind `results_review`: a count and the oldest submitted time, no organisation, event, placing or person. Everything else in the list is unchanged. The claims waiting for approval (PR 738) join the list once that PR is in.
+
+Tests: pgTAP `125` (gate, count, oldest date, keys, no names, reviewed ones not counted, no audit row); vitest `overviewPanel.test.js`.
+
+---
+
 ## Multi-device judging: head-judge reopen · unreleased · 2026-12-21
 
 Status: unreleased, not in the cloud. Migration `20270102100000_judging_head_reopen` is new (the judging migrations 105000 to 120000 are already in the cloud and untouched). Nothing is wired to a screen, and the `judge-door` function is not deployed yet.

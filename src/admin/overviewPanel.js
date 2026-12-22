@@ -88,6 +88,9 @@ export function readAttention(data) {
     } else if (row?.kind === 'disputes') {
       if (!whole(row.count)) return null;
       items.push({ kind: 'disputes', count: row.count, openedAt: row.opened_at ?? null });
+    } else if (row?.kind === 'results_review') {
+      if (!whole(row.count)) return null;
+      items.push({ kind: 'results_review', count: row.count, openedAt: row.opened_at ?? null });
     }
   }
   return items;
@@ -220,6 +223,22 @@ function needsList(items, nameOf) {
           `oldest: ${clockEnds(item.dueAt)}`,
           'Handle',
         );
+      if (item.kind === 'results_review')
+        return el('li', { className: 'adm-member' }, [
+          el('span', {
+            className: 'adm-member-email',
+            text: `${plural(item.count, 'results submission')} waiting for review`,
+          }),
+          el('span', {
+            className: 'adm-muted',
+            text: item.openedAt ? waitedFor(item.openedAt).replace('queued', 'submitted') : '',
+          }),
+          el('a', {
+            className: 'btn btn-outline tap-target',
+            text: 'Review',
+            attrs: { href: '#/results-review', 'aria-label': 'Review: results submissions' },
+          }),
+        ]);
       if (item.kind === 'disputes')
         return seduhRow(
           `${plural(item.count, 'disputed result')} waiting for you`,
