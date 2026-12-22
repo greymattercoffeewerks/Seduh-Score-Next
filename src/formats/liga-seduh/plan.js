@@ -4,7 +4,6 @@
 import { buildSchedule, groupSizes, maxRounds } from './schedule.js';
 
 export const MIN_BREWERS = 2;
-export const COMMUNITY_CAP = 8;
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -22,14 +21,13 @@ export function playableRounds(n, seed = 'plan') {
   return 0;
 }
 
-export function planSetup({ brewers, rounds, cap = null }) {
+export function planSetup({ brewers, rounds }) {
   const sizes = groupSizes(brewers);
   const triads = sizes.filter((s) => s === 3).length;
   const duos = sizes.filter((s) => s === 2).length;
   const flags = [];
   if (brewers < MIN_BREWERS)
     return { ok: false, reason: 'too_few', triads: 0, duos: 0, playable: 0, flags: [] };
-  if (cap !== null && brewers > cap) flags.push({ code: 'over_cap', cap });
   if (duos) flags.push({ code: 'duos', duos, brewers: duos * 2 });
   const playable = playableRounds(brewers);
   if (rounds > playable)
@@ -51,10 +49,9 @@ export function planSetup({ brewers, rounds, cap = null }) {
 export function planWords(plan, brewers) {
   if (plan.reason === 'too_few')
     return { headline: 'Add at least 2 brewers to plan the event.', notes: [] };
-  const notes = plan.flags.map((f) =>
-    f.code === 'over_cap'
-      ? `The Community plan allows up to ${f.cap} brewers. More needs a paid plan.`
-      : `${plural(f.brewers, 'brewer')} play in ${plural(f.duos, 'duo')} each round, because ${brewers} does not divide by 3. A duo scores 3 and 1 points.`,
+  const notes = plan.flags.map(
+    (f) =>
+      `${plural(f.brewers, 'brewer')} play in ${plural(f.duos, 'duo')} each round, because ${brewers} does not divide by 3. A duo scores 3 and 1 points.`,
   );
   if (plan.reason === 'too_many_rounds')
     return {

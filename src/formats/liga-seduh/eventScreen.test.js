@@ -179,3 +179,31 @@ describe('the Liga Seduh organiser screen: play', () => {
     expect(done.root.textContent).toContain('Start the Final');
   });
 });
+
+describe('the Liga Seduh organiser screen: regressions found in review', () => {
+  it('two quick taps on one cup send 1 then 2 (the second reads the first, no vote is lost)', async () => {
+    const tables = playing(false);
+    tables.liga_vote_counts = [];
+    const { root, client } = await mount(tables);
+    const cup = () => root.querySelector('[data-match="m1"] [data-cup="eAna"]');
+    cup().click();
+    cup().click();
+    await waitUntil(() => client.calls.filter(([n]) => n === 'liga_set_votes').length >= 2);
+    expect(client.calls.filter(([n]) => n === 'liga_set_votes').map(([, a]) => a.p_votes)).toEqual([
+      1, 2,
+    ]);
+  });
+  it('a round the organiser closed stays closed when a tap re-renders the screen', async () => {
+    const tables = playing(false);
+    tables.liga_vote_counts = [];
+    const { root } = await mount(tables);
+    const round = root.querySelector('details');
+    expect(round.open).toBe(true);
+    round.open = false;
+    round.dispatchEvent(new Event('toggle'));
+    // a vote tap re-renders (the cup is in a closed round, so click it through the DOM)
+    root.querySelector('[data-match="m1"] [data-cup="eAna"]').click();
+    await waitUntil(() => false, 150);
+    expect(root.querySelector('details').open).toBe(false);
+  });
+});

@@ -12,7 +12,6 @@ const REFUSALS = {
   liga_setup_locked: 'Setup is locked because the first match has started.',
   liga_draw_invalid: 'That draw is not valid (someone would meet twice). Try again.',
   liga_not_enough_brewers: 'Add at least 2 brewers first.',
-  liga_cap_reached: 'This plan allows up to 8 brewers. More needs a paid plan.',
   liga_tie_unsettled:
     'Brewers are level at the cut. Choose who goes through and how it was settled.',
   liga_withdrawn_in_final: 'A brewer who withdrew cannot be in the Final.',

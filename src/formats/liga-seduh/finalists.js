@@ -4,6 +4,8 @@
 // but demanded three ticks, so a 3rd/4th tie could never be confirmed and a 2nd-4th tie dropped 1st place.
 // Withdrawn brewers never reach the Final: the next brewer in the table takes the place.
 
+import { rank } from '../../core/ranking.js';
+import { computeAdvancement } from '../../core/advancement.js';
 import { byTable } from './standings.js';
 
 export const SETTLEMENT_METHODS = Object.freeze([
@@ -17,23 +19,22 @@ export const FINAL_SIZE = 3;
 
 // rows: derived standings (deriveStandings). Returns { locked: [ids], contested: [ids], places, settled, short }.
 export function pickFinalists(rows, { size = FINAL_SIZE } = {}) {
-  const eligible = rows.filter((r) => !r.withdrawn).sort(byTable);
-  const groups = [];
-  for (const row of eligible) {
-    const last = groups[groups.length - 1];
-    if (last && byTable(last[0], row) === 0) last.push(row);
-    else groups.push([row]);
-  }
-  const locked = [];
-  for (const group of groups) {
-    if (locked.length === size) break;
-    if (locked.length + group.length <= size) {
-      locked.push(...group.map((r) => r.id));
-      continue;
-    }
-    const places = size - locked.length;
-    return { locked, contested: group.map((r) => r.id), places, settled: false, short: false };
-  }
+  // The cut is core/advancement's: whole groups of brewers level on every table key advance while they fit, and the one
+  // group that straddles the cut is contested.
+  const ranked = rank(
+    rows.filter((r) => !r.withdrawn),
+    byTable,
+  );
+  const { advancing, tiedAtBorder } = computeAdvancement(ranked, size);
+  const locked = advancing.map((e) => e.item.id);
+  if (tiedAtBorder.length)
+    return {
+      locked,
+      contested: tiedAtBorder.map((e) => e.item.id),
+      places: size - locked.length,
+      settled: false,
+      short: false,
+    };
   return { locked, contested: [], places: 0, settled: true, short: locked.length < size };
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planSetup, planWords, playableRounds, COMMUNITY_CAP } from './plan.js';
+import { planSetup, planWords, playableRounds } from './plan.js';
 
 describe('planSetup', () => {
   it('9 brewers: three groups of three a round, no duos', () => {
@@ -19,10 +19,6 @@ describe('planSetup', () => {
   });
   it('under 2 brewers there is nothing to plan', () => {
     expect(planSetup({ brewers: 1, rounds: 1 }).reason).toBe('too_few');
-  });
-  it('flags a field over the plan cap', () => {
-    const p = planSetup({ brewers: COMMUNITY_CAP + 1, rounds: 1, cap: COMMUNITY_CAP });
-    expect(p.flags.some((f) => f.code === 'over_cap')).toBe(true);
   });
   it('4 brewers can play 3 rounds (everyone meets once)', () => {
     expect(playableRounds(4)).toBe(3);

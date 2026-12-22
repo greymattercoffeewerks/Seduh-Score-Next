@@ -57,7 +57,12 @@ export function renderMatchCard(
   });
   card.append(
     el('div', { className: 'liga-match-head' }, [
-      el('h3', { className: 'liga-match-title', text: title }),
+      el('h3', {
+        className: 'liga-match-title',
+        id: `m-${match.id}-title`,
+        text: title,
+        attrs: { tabindex: '-1' },
+      }),
       el('span', { className: `liga-tag liga-tag-${stage}`, text: STAGE_WORDS[stage] }),
     ]),
     el('p', {
@@ -175,7 +180,8 @@ export function renderMatchCard(
     });
     card.append(ok);
   }
-  if (confirmed && !locked) {
+  // The Final is undone with the screen's own "Undo the Final" (the database refuses liga_reopen_match once it exists).
+  if (confirmed && !locked && !match.isFinal) {
     const undo = el('button', {
       className: 'btn btn-outline tap-target',
       text: reopenArmed ? 'Tap again to undo this result' : 'Undo result',

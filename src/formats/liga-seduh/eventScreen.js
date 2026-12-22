@@ -88,6 +88,7 @@ export async function mountLigaEventScreen(
     addError: null,
     rounds: null, // the rounds the organiser chose (null = the default)
     reopenArmed: null,
+    roundOpen: new Map(), // round -> the organiser's own open/closed choice (kept across renders)
     finalPick: {
       through: new Set(),
       method: SETTLEMENT_METHODS[0],
@@ -104,6 +105,31 @@ export async function mountLigaEventScreen(
   const orgId = () => state.event.org_id;
   const started = () => state.data.matches.length > 0 || state.startQueued;
   const viewMatches = () => state.data.matches.map((m) => withPending(m, state.pending.get(m.id)));
+
+  // ONE polite live region for what a tap did ("Dewi 2 votes", "Result confirmed"): the counter nodes are rebuilt on every
+  // render, which a screen reader does not announce, so the words go here instead.
+  const announceEl = el('div', {
+    className: 'sr-only',
+    attrs: { role: 'status', 'aria-live': 'polite' },
+  });
+  let announceFlip = false;
+  function announce(text) {
+    announceFlip = !announceFlip;
+    announceEl.textContent = announceFlip ? text : `${text}\u200b`;
+  }
+
+  // A tap shows at once: lay it over the server's rows now, so a second quick tap reads the new count (the write is
+  // absolute, so two taps on one stale count would otherwise both send the same number and one vote would be lost).
+  function layPending(matchId, patch) {
+    const m = state.pending.get(matchId) ?? {
+      counts: new Map(),
+      judge: null,
+      decisionQueued: false,
+      reopenQueued: false,
+    };
+    patch(m);
+    state.pending.set(matchId, m);
+  }
 
   const feedbackEl = el('div', {
     className: 'screen-feedback',
@@ -528,26 +554,51 @@ export async function mountLigaEventScreen(
 
   // ---------- play ----------
   const matchHandlers = (m) => ({
-    setVotes: (stage, cupEntryId, votes) =>
-      tapAct(() => setVotes({ orgId: orgId(), matchId: m.id, stage, cupEntryId, votes }, handlers)),
-    pickJudge: (entryId) =>
-      tapAct(() => setJudgeVote({ orgId: orgId(), matchId: m.id, entryId }, handlers)),
+    setVotes: (stage, cupEntryId, votes) => {
+      layPending(m.id, (p) => p.counts.set(`${stage}:${cupEntryId}`, votes));
+      announce(`${nameOf(cupEntryId)}: ${votes} ${votes === 1 ? 'vote' : 'votes'}`);
+      render();
+      return tapAct(() =>
+        setVotes({ orgId: orgId(), matchId: m.id, stage, cupEntryId, votes }, handlers),
+      );
+    },
+    pickJudge: (entryId) => {
+      layPending(m.id, (p) => {
+        p.judge = entryId;
+      });
+      announce(`The judge picks ${nameOf(entryId)}`);
+      render();
+      return tapAct(() => setJudgeVote({ orgId: orgId(), matchId: m.id, entryId }, handlers));
+    },
     confirmResult: (placements) =>
-      act(() =>
-        (m.isFinal ? confirmFinal : confirmMatch)(
+      act(async () => {
+        const out = await (m.isFinal ? confirmFinal : confirmMatch)(
           { orgId: orgId(), matchId: m.id, expectedPlacements: placements },
           handlers,
-        ),
-      ),
+        );
+        if (!droppedErrorFor(out.result, out.operationId)) {
+          announce('Result confirmed.');
+          state.focusTarget = `m-${m.id}-title`; // the Confirm button is gone: keep focus on the card
+        }
+        return out;
+      }),
     reopen: (placements) => {
       if (state.reopenArmed !== m.id) {
         state.reopenArmed = m.id;
         render();
         return;
       }
-      act(() =>
-        reopenMatch({ orgId: orgId(), matchId: m.id, expectedPlacements: placements }, handlers),
-      );
+      act(async () => {
+        const out = await reopenMatch(
+          { orgId: orgId(), matchId: m.id, expectedPlacements: placements },
+          handlers,
+        );
+        if (!droppedErrorFor(out.result, out.operationId)) {
+          announce('Result undone.');
+          state.focusTarget = `m-${m.id}-title`;
+        }
+        return out;
+      });
     },
   });
 
@@ -559,7 +610,8 @@ export async function mountLigaEventScreen(
       .map(([round, list]) => {
         const done = list.every((m) => m.confirmed || m.type === 'rest');
         const details = el('details', { className: 'liga-card' });
-        if (round === open) details.open = true;
+        details.open = state.roundOpen.has(round) ? state.roundOpen.get(round) : round === open;
+        details.addEventListener('toggle', () => state.roundOpen.set(round, details.open));
         details.append(
           el('summary', { text: `Round ${round}${done ? ' (done)' : ''}` }),
           ...list.map((m) =>
@@ -810,10 +862,11 @@ export async function mountLigaEventScreen(
         'Start the Final',
         () =>
           act(async () => {
-            await setFinalJudges(
+            const named = await setFinalJudges(
               { orgId: orgId(), eventId, judge1: fp.judge1.trim(), judge2: fp.judge2.trim() },
               handlers,
             );
+            if (droppedErrorFor(named.result, named.operationId)) return named; // do not start a Final with no judges named
             return startFinal(
               {
                 orgId: orgId(),
@@ -883,7 +936,7 @@ export async function mountLigaEventScreen(
       feedbackEl.textContent = state.feedback?.text ?? '';
       if (state.feedback?.tone) feedbackEl.dataset.tone = state.feedback.tone;
       else delete feedbackEl.dataset.tone;
-      container.append(feedbackEl);
+      container.append(feedbackEl, announceEl);
 
       if (!started()) {
         container.append(brewersCard(), addBrewerForm(), setupCard());

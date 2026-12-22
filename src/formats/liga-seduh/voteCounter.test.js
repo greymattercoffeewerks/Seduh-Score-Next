@@ -53,4 +53,15 @@ describe('renderVoteCounter', () => {
     make({ a: 1 }, onSet, { disabled: true }).querySelector('[data-cup="a"]').click();
     expect(onSet).not.toHaveBeenCalled();
   });
+  it('totals only the cups on show: a stale count for a cup that left the pool does not fill it', () => {
+    const root = renderVoteCounter({
+      idPrefix: 't',
+      cups: [cups[0], cups[1]],
+      counts: { c: 2, a: 1 },
+      need: 3,
+      onSet: () => {},
+    });
+    expect(root.querySelector('.liga-progress').textContent).toBe('1 of 3 votes in');
+    expect(root.querySelector('[data-cup="a"]').getAttribute('aria-disabled')).toBeNull();
+  });
 });

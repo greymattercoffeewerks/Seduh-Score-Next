@@ -101,6 +101,12 @@ describe('renderMatchCard', () => {
       ),
     ).toBe(false);
   });
+  it('a confirmed Final has no Undo result: it is undone with Undo the Final', () => {
+    const { root } = mount(triad({ a: 3, b: 2 }, { confirmed: true, isFinal: true }));
+    expect([...root.querySelectorAll('button')].some((b) => /Undo/.test(b.textContent))).toBe(
+      false,
+    );
+  });
   it('a rest is a brewer sitting a round out: no counter, no Confirm', () => {
     const { root } = mount({
       id: 'm4',

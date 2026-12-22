@@ -3,8 +3,6 @@
 // Pure DOM, no network: the screen passes `onSet(cupId, newCount)` and decides what to do (queue a write).
 import { el } from '../../core/dom.js';
 
-const sum = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
-
 // A long name becomes first name + initial of the second, then is cut, so three equal buttons fit one row.
 export function shortName(name, max = 9) {
   const n = String(name ?? '').trim();
@@ -23,7 +21,8 @@ export function renderVoteCounter({
   disabled = false,
   onSet,
 }) {
-  const total = sum(counts);
+  // Only the cups on show count towards the total: a stale count for a cup that left the pool must not fill the counter.
+  const total = cups.reduce((n, cup) => n + (counts[cup.id] ?? 0), 0);
   const full = total >= need;
   const row = el('div', { className: 'liga-cols', attrs: { style: `--n:${cups.length}` } });
   for (const cup of cups) {
@@ -36,7 +35,7 @@ export function renderVoteCounter({
           type: 'button',
           'data-cup': cup.id,
           'data-focus-key': `${idPrefix}-add-${cup.id}`,
-          'aria-label': `Add a vote for ${cup.name}. ${n} so far.`,
+          'aria-label': `${shortName(cup.name)}: add a vote for ${cup.name}. ${n} so far.`,
           ...(full || disabled ? { 'aria-disabled': 'true' } : {}),
         },
       },
@@ -69,10 +68,8 @@ export function renderVoteCounter({
     });
     row.append(el('div', { className: 'liga-cupcol' }, [add, less]));
   }
-  const progress = el('div', {
-    className: 'liga-progress',
-    attrs: { role: 'status' },
-  });
+  // Announced by the screen's own live region (this node is rebuilt on every render, which a screen reader does not announce).
+  const progress = el('div', { className: 'liga-progress' });
   progress.append(el('b', { text: `${total} of ${need}` }), ` ${what} in`);
   return el('div', { className: 'liga-counter' }, [row, progress]);
 }
