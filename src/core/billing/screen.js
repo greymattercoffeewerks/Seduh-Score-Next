@@ -44,6 +44,15 @@ function receipt(o) {
     section,
   ]);
 }
+// Where checkout may send the browser: our own Billing page, or Pocket Pay's hosted payment page.
+const POCKET_PAGES = [
+  'https://pocket-pay-test.threeg.asia/',
+  'https://pocket-pay.threeg.asia/',
+  'https://payv2.threeg.asia/',
+];
+export const allowedRedirect = (url, origin = location.origin) =>
+  typeof url === 'string' &&
+  (url.startsWith(origin + '/app/#/billing') || POCKET_PAGES.some((h) => url.startsWith(h)));
 export async function mountBilling(
   root,
   {
@@ -169,7 +178,7 @@ export async function mountBilling(
               timeoutMs: 30000,
             });
             if (signal?.aborted) return;
-            if (data?.redirectUrl?.startsWith(location.origin + '/app/#/billing?order=')) {
+            if (allowedRedirect(data?.redirectUrl)) {
               navigate(data.redirectUrl);
               return;
             }

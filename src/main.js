@@ -978,6 +978,15 @@ export function buildRoutes({
       mount: requireAuth((outlet, props) => mountBilling(outlet, props), auth),
     },
     {
+      // Direct-URL sandbox page for the Pocket Pay trial (owner, 21 Dec). Linked from nowhere; the
+      // database still refuses checkout for any organisation not listed in billing_config.test_orgs.
+      pattern: '/billing-test',
+      mount: requireAuth(
+        (outlet, props) => mountBilling(outlet, { ...props, testMode: true }),
+        auth,
+      ),
+    },
+    {
       pattern: '/branding',
       mount: requireAuth(
         (outlet, { client, signal, orgId, orgName }) =>
@@ -1268,6 +1277,7 @@ const NON_EVENTS_PATTERNS = new Set([
   '/team',
   '/branding',
   '/billing',
+  '/billing-test',
   '/account/password',
   '/forgot-password',
 ]);

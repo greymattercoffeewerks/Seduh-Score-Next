@@ -15,11 +15,29 @@ Why: owner decision, 19 Dec. The head judge may reopen a sheet once every judge 
 
 What: `app.judge_reopen_grants`, `app.judge_event_scored` (the finish line: every live seat has submitted every subject of every unit at least once, so a reopen does not move it), organiser doors `judge_grant_head_reopen` / `judge_revoke_head_reopen`, phone door `judge_door_reopen_seat` (service role only) and a `reopen` action in `judge-door`. One sheet is superseded (kept), a locked unit opens again, the judge's own answers are seeded into their draft, and one `seat.reopen` audit row names the head judge. A non-head pass and a head before the finish line get the same `grant_required`. A confirmed unit is never reopened.
 
-Tests: pgTAP `119` (66), `041` (84 RPCs) and `050` updated; 57 handler tests. Rollback run and re-applied on a scratch Postgres 16.
+Tests: pgTAP `123` (66), `041` (84 RPCs) and `050` updated; 57 handler tests. Rollback run and re-applied on a scratch Postgres 16.
 
 Reviews: security-reviewer clean; schema-guardian clean (one observation: revoking a pass leaves its reopen grant row, harmless because a revoked pass cannot reach the door); code-reviewer five nits, all fixed (device-approval test, replay-by-another-pass test, boundary tests, a comment, the spec's grant signature).
 
 Open: PC checks (`npm run db:test`, e2e), then the cloud push of this migration on the owner's word.
+
+---
+
+## Release 5.13.3 (Menglait), patch · 2026-12-22
+
+Carries PR 737 only. The first Pocket Pay sandbox checkout failed because Pocket's hosted payment page is on `payv2.threeg.asia`, not the API host: the adapter and the Billing screen's redirect check now accept that one exact host (https, trailing slash, lookalikes refused). A patch: no new capability, no migration. Edge Functions `billing-checkout`, `billing-callback`, `billing-refund` and `billing-reconcile` are redeployed from the same code. Reviews: security-reviewer, no findings. The production payment page host is not yet confirmed; if it differs, live checkout fails closed.
+
+---
+
+## Release 5.13.2 (Menglait), patch · 2026-12-21
+
+Carries PRs 726 to 734 from `dev`. Nothing here is a new capability anyone can use yet, so a patch:
+
+- **Billing, Pocket Pay (PRs 732, 734):** the Pocket Pay adapter, the hidden sandbox page at `#/billing-test` (linked from nowhere; checkout is still refused by the database unless the organisation is in `billing_config.test_orgs`), and branded receipt, failed-payment and Annual-reminder emails on the shared email frame. No plan or price is switched on. Runbook: `docs/runbooks/billing.md`.
+- **Seduh ID claim-link fix (PR 733):** a claim link can no longer be taken over by the organisation that issued it; migration `seduh_claim_claimant_binding`.
+- **Results-only hosting (PRs 726 to 731):** the database part, the entry validation and the printed sheet, with the admin review list door. Not routed to organisers yet.
+
+Migrations in this release, all already in the cloud project (checked against the cloud list 2026-12-21): `results_only_hosting`, `admin_list_results_only`, `seduh_claim_claimant_binding`. Edge Functions `billing-checkout`, `billing-callback`, `billing-refund` and `billing-reconcile` are deployed from `dev`; `billing-reconcile` needs a redeploy for the new email layout. Reviews: security-reviewer on PRs 732 and 734, no blocking findings.
 
 ---
 
