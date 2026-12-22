@@ -32,7 +32,7 @@ export async function isEventComplete(eventId, client = getSupabase()) {
 // relative to what everyone actually faced under the same conditions.
 // Extracted here on its 2nd verbatim use (this file's own established
 // pattern — see e.g. `core/dom.js`'s `labeledField`, `core/timeout.js`'s
-// `raceTimeout`). Joined locally in JS across three queries rather than a
+// `raceTimeout`). Fetched in one call through the plan-checked server door (cup_taster_analytics_rows), then joined locally in JS rather than a
 // DB-side embed — same reasoning as `heats.js`'s own `hydrateEntries`:
 // independent of PostgREST's embed syntax, trivially testable with a fake
 // client.

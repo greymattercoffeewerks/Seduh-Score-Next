@@ -263,6 +263,36 @@ describe('computeSetDifficulty', () => {
   });
 });
 
+describe('computeStageReport without analytics', () => {
+  it('never calls the analytics door and returns empty analytics', async () => {
+    const stage = { id: 's1', event_id: 'ev1', ordinal: 1, set_count: 1, cutoff: null };
+    const client = fakeClient({
+      tables: {
+        ct_stages: { data: stage, error: null },
+        ct_stage_entries: { data: [{ id: 'se1', stage_id: 's1', entry_id: 'e1' }], error: null },
+        ct_standings: {
+          data: [
+            {
+              entry_id: 'e1',
+              stage_id: 's1',
+              correct_count: 1,
+              sets_scored: 1,
+              total_elapsed_secs: 50,
+            },
+          ],
+          error: null,
+        },
+        event_entries: { data: [{ id: 'e1', display_name: 'Alex' }], error: null },
+      },
+    });
+    const report = await computeStageReport('s1', client, { withAnalytics: false });
+    expect(client.calls.some(([k]) => k === 'rpc')).toBe(false);
+    expect(report.difficulty).toEqual([]);
+    expect(report.setGrid.size).toBe(0);
+    expect(report.ranked).toHaveLength(1);
+  });
+});
+
 describe('computeScoreDistribution', () => {
   it('buckets ranked entries by correct count, every bucket from 0 to setCount present', () => {
     const ranked = [
