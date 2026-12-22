@@ -1,5 +1,15 @@
 // Liga Seduh match rules, pure: votes in, placings and points out. No clock, network, storage or DOM.
 //
+// INPUT SHAPE (owner, 2026-12-22): the Stage Manager records how many votes each CUP got, never who voted for whom. A
+// dispute is about the count per cup. A match is
+//   { type: 'triad' | 'duo' | 'walkover', isFinal?, brewerIds: [ids], counts: { id: n }, judgeVote?: id,
+//     revoteCounts?: { id: n } }
+// `counts` is the first vote (a cup with no votes may be left out); its total must equal the number of voters: 3 for a
+// triad, 2 for a duo, 5 for a Final of three brewers (3 brewers + the 2 external judges simply add to the total), 4 for a
+// two-brewer Final. A short total is 'votes' (not ready); a total that is too HIGH, a negative or fractional count, or a cup
+// outside the match throws a RangeError (the server refuses it). `revoteCounts` is the second vote among the two cups in
+// play, again totalling the number of voters; anything not in that pool, or a wrong total, is simply not ready.
+//
 // Rules (owner, 2026-12-22, ported from the legacy app's `resolveMatch`, with its gaps closed):
 //   points: 1st 3, 2nd 1, 3rd 0 (a duo: 3 and 1). A revote only fixes the ORDER; it never adds to the votes recorded.
 //   triad (3 voters): 2-1-0 clean · 3-0-0 sweep (the other two revote) · 1-1-1 deadlock (the tiebreaker judge picks the
@@ -18,41 +28,42 @@ export const POINTS = Object.freeze({ triad: [3, 1, 0], duo: [3, 1] });
 // Not yet confirmed by the owner as the final value (spec Q1); one constant so it changes in one place.
 export const WALKOVER_POINTS = 3;
 export const WALKOVER_VOTES = 0;
-export const FINAL_JUDGE_SLOTS = Object.freeze(['judge_1', 'judge_2']);
-
-function voterIds(match) {
-  return match.isFinal ? [...match.brewerIds, ...FINAL_JUDGE_SLOTS] : [...match.brewerIds];
+// How many votes a match takes in all.
+function voterCount(match) {
+  return match.brewerIds.length + (match.isFinal ? 2 : 0);
 }
 
-// Votes are { voterId: cupOwnerId }. The two Final judges vote under the slots judge_1 and judge_2.
+const isCount = (n) => Number.isInteger(n) && n >= 0;
+
+// The first vote as a count per brewer in the match. Throws on anything the server must refuse.
 function tally(match) {
   const counts = Object.fromEntries(match.brewerIds.map((id) => [id, 0]));
-  const voters = new Set(voterIds(match));
-  for (const [voter, cup] of Object.entries(match.votes || {})) {
-    if (!voters.has(voter))
-      throw new RangeError(`resolveMatch: ${voter} is not a voter in this match`);
-    if (!(cup in counts))
-      throw new RangeError(`resolveMatch: ${voter} voted for ${cup}, who is not in this match`);
-    counts[cup] += 1;
+  let total = 0;
+  for (const [cup, n] of Object.entries(match.counts || {})) {
+    if (!(cup in counts) || !match.brewerIds.includes(cup))
+      throw new RangeError(`resolveMatch: ${cup} is not in this match`);
+    if (!isCount(n))
+      throw new RangeError(`resolveMatch: the count for ${cup} must be a whole number, 0 or more`);
+    counts[cup] = n;
+    total += n;
   }
-  return counts;
+  if (total > voterCount(match))
+    throw new RangeError(`resolveMatch: ${total} votes, but this match takes ${voterCount(match)}`);
+  return { counts, total };
 }
 
-function votedCount(match) {
-  return Object.keys(match.votes || {}).length;
-}
-
-// A revote among `pool` cups, cast by every voter in `voters`. Returns the pool ordered best first, or null while
-// incomplete (or if a voter named a cup outside the pool, or the count is level, which the voter counts below prevent).
-function orderByRevote(pool, revote, voters) {
-  const entries = Object.entries(revote || {});
-  if (entries.length < voters.length) return null;
+// A second vote among `pool` cups; every voter casts one. Returns the pool ordered best first, or null while it is not
+// complete (a wrong total, a cup outside the pool, a bad count) or level (which an odd number of voters cannot be).
+function orderByRevote(pool, revoteCounts, needed) {
+  const entries = Object.entries(revoteCounts || {});
   const counts = Object.fromEntries(pool.map((id) => [id, 0]));
-  for (const voter of voters) {
-    const cup = revote[voter];
-    if (!(cup in counts)) return null;
-    counts[cup] += 1;
+  let total = 0;
+  for (const [cup, n] of entries) {
+    if (!(cup in counts) || !isCount(n)) return null;
+    counts[cup] = n;
+    total += n;
   }
+  if (total !== needed) return null;
   const ordered = [...pool].sort((a, b) => counts[b] - counts[a]);
   for (let i = 1; i < ordered.length; i += 1)
     if (counts[ordered[i]] === counts[ordered[i - 1]]) return null;
@@ -64,9 +75,9 @@ const byCountDesc = (counts) => (a, b) => counts[b] - counts[a];
 // What the match needs next: 'votes' | 'judge' | 'revote' | 'ready'. The Confirm button shows only at 'ready'.
 export function matchStage(match) {
   if (match.type === 'walkover') return 'ready';
-  const voters = voterIds(match);
-  if (votedCount(match) < voters.length) return 'votes';
-  const counts = tally(match);
+  const needed = voterCount(match);
+  const { counts, total: voted } = tally(match);
+  if (voted < needed) return 'votes';
   const ids = match.brewerIds;
   if (match.type === 'duo') {
     if (counts[ids[0]] !== counts[ids[1]]) return 'ready';
@@ -74,18 +85,18 @@ export function matchStage(match) {
   }
   const sorted = [...ids].sort(byCountDesc(counts));
   const [top, mid, bot] = sorted;
-  const total = voters.length;
+  const total = needed;
   if (counts[top] === total)
-    return orderByRevote([mid, bot], match.revote, voters) ? 'ready' : 'revote';
+    return orderByRevote([mid, bot], match.revoteCounts, needed) ? 'ready' : 'revote';
   if (counts[top] === counts[mid] && counts[mid] === counts[bot]) {
     if (!ids.includes(match.judgeVote)) return 'judge';
     const rest = ids.filter((id) => id !== match.judgeVote);
-    return orderByRevote(rest, match.revote, voters) ? 'ready' : 'revote';
+    return orderByRevote(rest, match.revoteCounts, needed) ? 'ready' : 'revote';
   }
   if (counts[top] === counts[mid])
-    return orderByRevote([top, mid], match.revote, voters) ? 'ready' : 'revote';
+    return orderByRevote([top, mid], match.revoteCounts, needed) ? 'ready' : 'revote';
   if (counts[mid] === counts[bot])
-    return orderByRevote([mid, bot], match.revote, voters) ? 'ready' : 'revote';
+    return orderByRevote([mid, bot], match.revoteCounts, needed) ? 'ready' : 'revote';
   return 'ready';
 }
 
@@ -105,8 +116,8 @@ export function resolveMatch(match) {
       judgeUsed: false,
     };
   }
-  const counts = tally(match);
-  const voters = voterIds(match);
+  const { counts } = tally(match);
+  const needed = voterCount(match);
   const pts = POINTS[match.type];
   const build = (placements, votesRec, kind, judgeUsed = false) => ({
     placements,
@@ -132,17 +143,17 @@ export function resolveMatch(match) {
   }
   const sorted = [...ids].sort(byCountDesc(counts));
   const [top, mid, bot] = sorted;
-  const total = voters.length;
+  const total = needed;
   if (counts[top] === total) {
-    const rest = orderByRevote([mid, bot], match.revote, voters);
+    const rest = orderByRevote([mid, bot], match.revoteCounts, needed);
     return build([top, ...rest], { [top]: counts[top], [rest[0]]: 0, [rest[1]]: 0 }, 'sweep');
   }
   if (counts[top] === counts[mid] && counts[mid] === counts[bot]) {
     const winner = match.judgeVote;
     const rest = orderByRevote(
       ids.filter((id) => id !== winner),
-      match.revote,
-      voters,
+      match.revoteCounts,
+      needed,
     );
     const votesRec = {
       [winner]: counts[winner] + 1,
@@ -153,11 +164,11 @@ export function resolveMatch(match) {
   }
   const record = Object.fromEntries(ids.map((id) => [id, counts[id]]));
   if (counts[top] === counts[mid]) {
-    const pair = orderByRevote([top, mid], match.revote, voters);
+    const pair = orderByRevote([top, mid], match.revoteCounts, needed);
     return build([...pair, bot], record, 'level_top');
   }
   if (counts[mid] === counts[bot]) {
-    const pair = orderByRevote([mid, bot], match.revote, voters);
+    const pair = orderByRevote([mid, bot], match.revoteCounts, needed);
     return build([top, ...pair], record, 'level_bottom');
   }
   return build(sorted, record, 'clean');

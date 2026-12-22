@@ -13,7 +13,7 @@ export const byTable = chainComparators(
 );
 
 // brewers: [{ id, withdrawnAfterRound?, ... }] (extra fields pass through). matches: [{ isFinal, type, brewerIds, ... }]
-// whose result is derived here from the raw votes, so a caller cannot hand in a result the votes do not give.
+// whose result is derived here from the raw vote counts, so a caller cannot hand in a result the counts do not give.
 export function deriveStandings(brewers, matches) {
   const rows = new Map(
     brewers.map((b) => [

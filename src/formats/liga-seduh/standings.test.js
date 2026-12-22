@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { deriveStandings } from './standings.js';
 
 const brewers = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
-const m = (type, brewerIds, votes, extra = {}) => ({
+const m = (type, brewerIds, counts, extra = {}) => ({
   type,
   brewerIds,
-  votes,
+  counts,
   confirmed: true,
   ...extra,
 });
@@ -13,14 +13,9 @@ const m = (type, brewerIds, votes, extra = {}) => ({
 describe('deriveStandings', () => {
   it('sums points, wins and votes from confirmed regular matches only', () => {
     const rows = deriveStandings(brewers, [
-      m('triad', ['a', 'b', 'c'], { a: 'a', b: 'a', c: 'b' }),
-      m(
-        'triad',
-        ['a', 'b', 'c'],
-        { a: 'a', b: 'a', c: 'a' },
-        { revote: { a: 'b', b: 'b', c: 'c' }, confirmed: false },
-      ),
-      m('triad', ['a', 'b', 'c'], { a: 'c', b: 'c', c: 'c' }, { isFinal: true }),
+      m('triad', ['a', 'b', 'c'], { a: 2, b: 1 }),
+      m('triad', ['a', 'b', 'c'], { a: 3 }, { revoteCounts: { b: 2, c: 1 }, confirmed: false }),
+      m('triad', ['a', 'b', 'c'], { c: 3 }, { isFinal: true }),
     ]);
     const a = rows.find((r) => r.id === 'a');
     expect(a).toMatchObject({ played: 1, wins: 1, votes: 2, points: 3, position: 1 });
@@ -28,8 +23,8 @@ describe('deriveStandings', () => {
 
   it('orders by points, then 1st places, then votes; level brewers share a position and the next skips', () => {
     const rows = deriveStandings(brewers, [
-      m('duo', ['a', 'b'], { a: 'a', b: 'a' }),
-      m('duo', ['c', 'd'], { c: 'c', d: 'c' }),
+      m('duo', ['a', 'b'], { a: 2 }),
+      m('duo', ['c', 'd'], { c: 2 }),
     ]);
     expect(rows.map((r) => [r.id, r.position])).toEqual([
       ['a', 1],
@@ -42,7 +37,7 @@ describe('deriveStandings', () => {
   it('a withdrawn brewer keeps finished matches and a flagged row', () => {
     const rows = deriveStandings(
       [{ id: 'a' }, { id: 'b', withdrawnAfterRound: 1 }],
-      [m('duo', ['a', 'b'], { a: 'b', b: 'b' })],
+      [m('duo', ['a', 'b'], { b: 2 })],
     );
     const b = rows.find((r) => r.id === 'b');
     expect(b).toMatchObject({ withdrawn: true, points: 3, played: 1 });
