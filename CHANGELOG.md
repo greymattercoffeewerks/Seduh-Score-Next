@@ -7,6 +7,17 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.17.0 (Menglait), minor · 2026-12-22
+
+Carries PRs 754, 755, 756, 757 and 758 from `dev` (cut at 164f9a1).
+
+- **Reprint a judge's lost QR (PR 756), the minor:** an organiser can give the same judge pass a new QR; submitted sheets stay, the old QR stops, the judge's phone needs approving again. **Needs migration `20270111100000_judging_reprint_pass`**; until it is in the button fails.
+- **Seed all ready (PR 755) and the 20-team registration test (754):** one button moves every ready registration to the roster. Screens only, no database change.
+- **Payment safety nets (PR 757):** a late payment writes an audit row and queues an operator email; stuck refund reservations settle themselves. Hidden payments page only. **Needs migration `20270112100000_billing_safety_nets`, then a redeploy of `billing-reconcile`** (and the `BILLING_ALERT_EMAIL` secret for the email).
+- **Report and analytics plan checks (PR 758):** both keys stay off, so nothing changes for anyone. **Needs migration `20270114100000_report_analytics_plan_checks` BEFORE this release is live**: the analytics screen now reads through its new door and fails without it.
+
+---
+
 ## Server-side plan checks for the report and analytics · unreleased · 2026-12-22
 
 Status: PR into `dev`; not released. Migration `20270114100000_report_analytics_plan_checks` is NOT yet in the cloud. Both keys stay `enforced = false`, so every organisation behaves exactly as before.
