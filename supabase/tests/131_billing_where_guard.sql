@@ -26,7 +26,7 @@ exception when others then
  return false;
 end $$;
 select set_config('test.guarded',t131.guard()::text,true);
-select pass('safeupdate loaded: '||current_setting('test.guarded'));
+select diag('safeupdate loaded: '||current_setting('test.guarded')||' (when false the paid-path checks below run unguarded and only the scan in section 3 protects)');
 select throws_ok($$update app.billing_config set receipt_counter=receipt_counter$$,'21000',null,
  'the guard refuses an UPDATE with no WHERE')
  where current_setting('test.guarded')='true';
@@ -46,14 +46,14 @@ select is((select status from public.billing_orders where id=current_setting('te
 select ok((select receipt_no from public.billing_orders where id=current_setting('test.order')::uuid)>=1,'a receipt number was issued');
 select is((select count(*)::int from public.entitlement_grants where org_id=t131.u(1) and source='payment'),1,'exactly one grant');
 
--- 3. No function body in public or app updates or deletes without a WHERE (comments stripped; ON CONFLICT DO UPDATE is exempt).
+-- 3. No function body in public or app updates or deletes without a WHERE (comments stripped; ON CONFLICT DO UPDATE never matches). A WHERE inside a sub-select counts as the statement's WHERE, a known gap.
 select is((
  select coalesce(string_agg(n.nspname||'.'||p.proname||': '||left(regexp_replace(m[1],'\s+',' ','g'),60),E'\n'),'')
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
  cross join lateral regexp_matches(regexp_replace(p.prosrc,'--[^\n]*','','g'),
-  '(?<![a-z_])((?:update\s+[a-z_."]+\s+set|delete\s+from\s+[a-z_."]+)[^;]*)(?:;|$)','gi') as m
+  '(?<![a-z0-9_])((?:update\s+(?:only\s+)?[a-z0-9_."]+(?:\s+(?:as\s+)?[a-z0-9_]+)?\s+set|delete\s+from\s+(?:only\s+)?[a-z0-9_."]+)[^;]*)(?:;|$)','gi') as m
  where n.nspname in ('public','app') and p.prolang in (select oid from pg_language where lanname in ('plpgsql','sql'))
-  and m[1] !~* '\mwhere\M' and m[1] !~* '\mdo\s+update'
+  and m[1] !~* '\mwhere\M'
  ),'','no function updates or deletes without a WHERE (safeupdate refuses them for API callers)');
 select * from finish();
 rollback;
