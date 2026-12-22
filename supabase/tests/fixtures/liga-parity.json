@@ -1,0 +1,653 @@
+{
+  "note": "Liga Seduh match results. Source of truth: resolveMatch.js (stage 1), checked against app.liga_resolve by pgTAP 135. Brewers a, b, c are seat 1, 2, 3 (a walkover: the first came). absent: that brewer did not come to the group of three; the other two play a duo. counts is the first vote per cup, revoteCounts the second. Regenerate with LIGA_PARITY_WRITE=1 npx vitest run parityFixture, then paste into the SQL file.",
+  "cases": [
+    {
+      "name": "triad clean 2-1-0",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 2,
+        "b": 1
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "clean",
+        "judgeUsed": false,
+        "placements": ["a", "b", "c"],
+        "points": {
+          "a": 3,
+          "b": 1,
+          "c": 0
+        },
+        "votesRec": {
+          "a": 2,
+          "b": 1,
+          "c": 0
+        }
+      }
+    },
+    {
+      "name": "triad clean, winner in seat 3",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 0,
+        "b": 1,
+        "c": 2
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "clean",
+        "judgeUsed": false,
+        "placements": ["c", "b", "a"],
+        "points": {
+          "c": 3,
+          "b": 1,
+          "a": 0
+        },
+        "votesRec": {
+          "a": 0,
+          "b": 1,
+          "c": 2
+        }
+      }
+    },
+    {
+      "name": "triad votes still missing",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 2
+      },
+      "expect": {
+        "stage": "votes"
+      }
+    },
+    {
+      "name": "triad no votes",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {},
+      "expect": {
+        "stage": "votes"
+      }
+    },
+    {
+      "name": "triad sweep waits for the revote",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "b": 3
+      },
+      "expect": {
+        "stage": "revote"
+      }
+    },
+    {
+      "name": "triad sweep, revote orders the other two",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "b": 3
+      },
+      "revoteCounts": {
+        "c": 2,
+        "a": 1
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "sweep",
+        "judgeUsed": false,
+        "placements": ["b", "c", "a"],
+        "points": {
+          "b": 3,
+          "c": 1,
+          "a": 0
+        },
+        "votesRec": {
+          "b": 3,
+          "c": 0,
+          "a": 0
+        }
+      }
+    },
+    {
+      "name": "triad sweep, revote with a wrong total",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "b": 3
+      },
+      "revoteCounts": {
+        "c": 1,
+        "a": 1
+      },
+      "expect": {
+        "stage": "revote"
+      }
+    },
+    {
+      "name": "triad sweep, revote names the sweeper",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "b": 3
+      },
+      "revoteCounts": {
+        "b": 2,
+        "a": 1
+      },
+      "expect": {
+        "stage": "revote"
+      }
+    },
+    {
+      "name": "triad deadlock waits for the judge",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 1,
+        "b": 1,
+        "c": 1
+      },
+      "expect": {
+        "stage": "judge"
+      }
+    },
+    {
+      "name": "triad deadlock, judge picked, waits for the revote",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 1,
+        "b": 1,
+        "c": 1
+      },
+      "judgeVote": "c",
+      "expect": {
+        "stage": "revote"
+      }
+    },
+    {
+      "name": "triad deadlock, judge and revote",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 1,
+        "b": 1,
+        "c": 1
+      },
+      "judgeVote": "c",
+      "revoteCounts": {
+        "a": 1,
+        "b": 2
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "judge",
+        "judgeUsed": true,
+        "placements": ["c", "b", "a"],
+        "points": {
+          "c": 3,
+          "b": 1,
+          "a": 0
+        },
+        "votesRec": {
+          "c": 2,
+          "b": 1,
+          "a": 1
+        }
+      }
+    },
+    {
+      "name": "triad deadlock, a revote all for one cup",
+      "type": "triad",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 1,
+        "b": 1,
+        "c": 1
+      },
+      "judgeVote": "a",
+      "revoteCounts": {
+        "b": 3
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "judge",
+        "judgeUsed": true,
+        "placements": ["a", "b", "c"],
+        "points": {
+          "a": 3,
+          "b": 1,
+          "c": 0
+        },
+        "votesRec": {
+          "a": 2,
+          "b": 1,
+          "c": 1
+        }
+      }
+    },
+    {
+      "name": "triad with one absent: clean 2-0",
+      "type": "triad",
+      "absent": "b",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "c": 2
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "clean",
+        "judgeUsed": false,
+        "placements": ["c", "a"],
+        "points": {
+          "c": 3,
+          "a": 1
+        },
+        "votesRec": {
+          "c": 2,
+          "a": 0
+        }
+      }
+    },
+    {
+      "name": "triad with one absent: votes missing",
+      "type": "triad",
+      "absent": "a",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "b": 1
+      },
+      "expect": {
+        "stage": "votes"
+      }
+    },
+    {
+      "name": "triad with one absent: 1-1 waits for the judge",
+      "type": "triad",
+      "absent": "c",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 1,
+        "b": 1
+      },
+      "expect": {
+        "stage": "judge"
+      }
+    },
+    {
+      "name": "triad with one absent: 1-1 and the judge picks",
+      "type": "triad",
+      "absent": "a",
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "b": 1,
+        "c": 1
+      },
+      "judgeVote": "c",
+      "expect": {
+        "stage": "ready",
+        "kind": "judge",
+        "judgeUsed": true,
+        "placements": ["c", "b"],
+        "points": {
+          "c": 3,
+          "b": 1
+        },
+        "votesRec": {
+          "c": 2,
+          "b": 1
+        }
+      }
+    },
+    {
+      "name": "duo clean 2-0",
+      "type": "duo",
+      "brewers": ["a", "b"],
+      "counts": {
+        "b": 2
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "clean",
+        "judgeUsed": false,
+        "placements": ["b", "a"],
+        "points": {
+          "b": 3,
+          "a": 1
+        },
+        "votesRec": {
+          "b": 2,
+          "a": 0
+        }
+      }
+    },
+    {
+      "name": "duo votes missing",
+      "type": "duo",
+      "brewers": ["a", "b"],
+      "counts": {
+        "b": 1
+      },
+      "expect": {
+        "stage": "votes"
+      }
+    },
+    {
+      "name": "duo 1-1 waits for the judge",
+      "type": "duo",
+      "brewers": ["a", "b"],
+      "counts": {
+        "a": 1,
+        "b": 1
+      },
+      "expect": {
+        "stage": "judge"
+      }
+    },
+    {
+      "name": "duo 1-1 judge picks",
+      "type": "duo",
+      "brewers": ["a", "b"],
+      "counts": {
+        "a": 1,
+        "b": 1
+      },
+      "judgeVote": "b",
+      "expect": {
+        "stage": "ready",
+        "kind": "judge",
+        "judgeUsed": true,
+        "placements": ["b", "a"],
+        "points": {
+          "b": 3,
+          "a": 1
+        },
+        "votesRec": {
+          "b": 2,
+          "a": 1
+        }
+      }
+    },
+    {
+      "name": "walkover",
+      "type": "walkover",
+      "brewers": ["a", "b"],
+      "counts": {},
+      "expect": {
+        "stage": "ready",
+        "kind": "walkover",
+        "judgeUsed": false,
+        "placements": ["a", "b"],
+        "points": {
+          "a": 3,
+          "b": 0
+        },
+        "votesRec": {
+          "a": 0,
+          "b": 0
+        }
+      }
+    },
+    {
+      "name": "final 5-0-0 waits for the revote",
+      "type": "triad",
+      "isFinal": true,
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 5
+      },
+      "expect": {
+        "stage": "revote"
+      }
+    },
+    {
+      "name": "final 5-0-0 with revote",
+      "type": "triad",
+      "isFinal": true,
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 5
+      },
+      "revoteCounts": {
+        "b": 2,
+        "c": 3
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "sweep",
+        "judgeUsed": false,
+        "placements": ["a", "c", "b"],
+        "points": {
+          "a": 3,
+          "c": 1,
+          "b": 0
+        },
+        "votesRec": {
+          "a": 5,
+          "c": 0,
+          "b": 0
+        }
+      }
+    },
+    {
+      "name": "final 4-1-0 clean",
+      "type": "triad",
+      "isFinal": true,
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 4,
+        "c": 1
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "clean",
+        "judgeUsed": false,
+        "placements": ["a", "c", "b"],
+        "points": {
+          "a": 3,
+          "c": 1,
+          "b": 0
+        },
+        "votesRec": {
+          "a": 4,
+          "b": 0,
+          "c": 1
+        }
+      }
+    },
+    {
+      "name": "final 3-2-0 clean",
+      "type": "triad",
+      "isFinal": true,
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "b": 3,
+        "c": 2
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "clean",
+        "judgeUsed": false,
+        "placements": ["b", "c", "a"],
+        "points": {
+          "b": 3,
+          "c": 1,
+          "a": 0
+        },
+        "votesRec": {
+          "a": 0,
+          "b": 3,
+          "c": 2
+        }
+      }
+    },
+    {
+      "name": "final 4 votes is short of five",
+      "type": "triad",
+      "isFinal": true,
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 3,
+        "b": 1
+      },
+      "expect": {
+        "stage": "votes"
+      }
+    },
+    {
+      "name": "final 2-2-1 waits for the level pair revote",
+      "type": "triad",
+      "isFinal": true,
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 2,
+        "b": 2,
+        "c": 1
+      },
+      "expect": {
+        "stage": "revote"
+      }
+    },
+    {
+      "name": "final 2-2-1 level pair revote",
+      "type": "triad",
+      "isFinal": true,
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 2,
+        "b": 2,
+        "c": 1
+      },
+      "revoteCounts": {
+        "b": 3,
+        "a": 2
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "level_top",
+        "judgeUsed": false,
+        "placements": ["b", "a", "c"],
+        "points": {
+          "b": 3,
+          "a": 1,
+          "c": 0
+        },
+        "votesRec": {
+          "a": 2,
+          "b": 2,
+          "c": 1
+        }
+      }
+    },
+    {
+      "name": "final 3-1-1 level pair revote for 2nd and 3rd",
+      "type": "triad",
+      "isFinal": true,
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "a": 3,
+        "b": 1,
+        "c": 1
+      },
+      "revoteCounts": {
+        "c": 4,
+        "b": 1
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "level_bottom",
+        "judgeUsed": false,
+        "placements": ["a", "c", "b"],
+        "points": {
+          "a": 3,
+          "c": 1,
+          "b": 0
+        },
+        "votesRec": {
+          "a": 3,
+          "b": 1,
+          "c": 1
+        }
+      }
+    },
+    {
+      "name": "final 3-1-1 waits for the revote",
+      "type": "triad",
+      "isFinal": true,
+      "brewers": ["a", "b", "c"],
+      "counts": {
+        "c": 3,
+        "a": 1,
+        "b": 1
+      },
+      "expect": {
+        "stage": "revote"
+      }
+    },
+    {
+      "name": "two-brewer final 3-1 clean",
+      "type": "duo",
+      "isFinal": true,
+      "brewers": ["a", "b"],
+      "counts": {
+        "a": 3,
+        "b": 1
+      },
+      "expect": {
+        "stage": "ready",
+        "kind": "clean",
+        "judgeUsed": false,
+        "placements": ["a", "b"],
+        "points": {
+          "a": 3,
+          "b": 1
+        },
+        "votesRec": {
+          "a": 3,
+          "b": 1
+        }
+      }
+    },
+    {
+      "name": "two-brewer final 2-2 waits for the judge",
+      "type": "duo",
+      "isFinal": true,
+      "brewers": ["a", "b"],
+      "counts": {
+        "a": 2,
+        "b": 2
+      },
+      "expect": {
+        "stage": "judge"
+      }
+    },
+    {
+      "name": "two-brewer final 2-2 judge picks",
+      "type": "duo",
+      "isFinal": true,
+      "brewers": ["a", "b"],
+      "counts": {
+        "a": 2,
+        "b": 2
+      },
+      "judgeVote": "a",
+      "expect": {
+        "stage": "ready",
+        "kind": "judge",
+        "judgeUsed": true,
+        "placements": ["a", "b"],
+        "points": {
+          "a": 3,
+          "b": 1
+        },
+        "votesRec": {
+          "a": 3,
+          "b": 2
+        }
+      }
+    }
+  ]
+}

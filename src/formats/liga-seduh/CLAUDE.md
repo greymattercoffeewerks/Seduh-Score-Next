@@ -1,6 +1,6 @@
 # src/formats/liga-seduh/ — Liga Seduh format
 
-**Stage 1 built (pure rules only, 2026-12-22); no screens, database or route yet, and the format is not offered to organisers.** Placeholder so a directory-scoped `CLAUDE.md` exists from this format's
+**Stages 1 (pure rules) and 2 (database and doors) built, 2026-12-22; no screens or route yet in this directory's history, and the format is not offered to organisers.** Placeholder so a directory-scoped `CLAUDE.md` exists from this format's
 first commit, rather than being retrofitted later.
 
 Root non-negotiables apply here unconditionally — see
@@ -24,3 +24,11 @@ sign-off) rather than fork a second implementation the way v4.x forked its timer
 - `standings.js`: table derived from confirmed regular matches (points, 1st places, votes; level brewers share a position via `core/ranking`). Final never feeds it. Withdrawn rows stay, flagged.
 - `finalists.js`: locked-in brewers and the contested level group; tie settlement validation (method, who went through, recorder). Withdrawn brewers are skipped.
   Next stages: database and doors with security review, screens, audience, results publishing, demo data.
+
+**Stage 2, database (2026-12-22).** Migrations `20270115100000` to `20270115140000`; pgTAP `135` to `137`.
+
+- Nine tables (`liga_settings`, `liga_draws`, `liga_brewers`, `liga_matches`, `liga_seats`, `liga_vote_counts`, `liga_vote_log`, `liga_tie_settlements`, `liga_match_reopens`), read-only to API roles; every write is a `SECURITY DEFINER` door (`liga_*`, each with member, organisation, `events.format = 'liga_seduh'` and window-lock guards, a per-event advisory lock and `processed_operations` replay). Votes are a COUNT per cup, never per voter; every change is in `liga_vote_log`.
+- Results and the league table are `security_invoker` views over `app.liga_resolve(match)`, which is held equal to `resolveMatch.js` by ONE fixture (`supabase/tests/fixtures/liga-parity.json`) played by both Vitest (`parityFixture.test.js`) and pgTAP `135`. After a rule change: `LIGA_PARITY_WRITE=1 npx vitest run parityFixture`, then paste the file into `135` between its markers.
+- The walkover value (3 points, 0 votes) lives only in `app.liga_walkover_rule()`.
+- A brewer who did not come to one group of three: `liga_mark_absent` sets `liga_matches.absent_entry_id` (only while no vote is in); the other two play a duo, the absent brewer scores 0 and the table counts a miss (`absences`), not a match played.
+- Plan keys `liga_participants` (Community cap 8) and `liga_devices` (Per-event) ship dark. `load_liga_demo` / `clear_liga_demo` fill a TEST event for trying the screens.

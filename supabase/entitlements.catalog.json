@@ -161,6 +161,25 @@
       "min_tier": null,
       "window_bound": true,
       "note": "Results-only hosting: an organiser posts the final placings of a competition run elsewhere, published as Organiser-reported. Free on Community (owner, 2026-12-20)."
+    },
+    {
+      "key": "liga_participants",
+      "kind": "cap",
+      "min_tier": null,
+      "window_bound": true,
+      "note": "Active (non-withdrawn) brewers per Liga Seduh event. Community 8; Per-event and Annual unlimited.",
+      "caps": {
+        "community": 8,
+        "per_event": null,
+        "annual": null
+      }
+    },
+    {
+      "key": "liga_devices",
+      "kind": "flag",
+      "min_tier": "per_event",
+      "window_bound": true,
+      "note": "Liga Seduh brewing devices: an optional per-event device list and one device per brewer per match. Per-event and Annual."
     }
   ]
 }
