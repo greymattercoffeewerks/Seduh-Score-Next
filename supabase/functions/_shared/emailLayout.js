@@ -3,6 +3,9 @@
 // and the narrow-screen padding. Every value passed in as text is escaped here; only `bodyHtml` is trusted markup.
 import { escapeHtml } from './registrationEmail.js';
 
+// The site's own mark (the arches and dot of brandMark() in core/dom.js), a static file served from public/email/. Mail clients
+// that block images or drop it still show the name beside it, which is live text.
+export const MARK_URL = 'https://www.seduhscore.com/email/seduh-mark.png';
 export const SELLER = 'Grey Matter Coffee Werks, Brunei Darussalam';
 const FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
@@ -57,7 +60,7 @@ export function frame({ title, preheader, bodyHtml, why }) {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="canvas" style="background:#f4f6f5"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:520px;background:#ffffff;border:1px solid #dfe4e2;border-radius:12px;overflow:hidden;color:#0b0e10;font-family:${FONT}">
-<tr><td style="background:#065a51;padding:18px 28px;color:#ffffff;font-weight:800;letter-spacing:0.14em;font-size:15px">SEDUH<span style="color:#2dd4c0">&middot;</span>SCORE</td></tr>
+<tr><td style="background:#065a51;padding:16px 28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="vertical-align:middle;padding-right:10px"><img src="${MARK_URL}" width="28" height="24" alt="" style="display:block;border:0;outline:none"></td><td style="vertical-align:middle;color:#ffffff;font-weight:700;font-size:18px;letter-spacing:0.06em;line-height:1">Seduh Score</td></tr></table></td></tr>
 <tr><td class="pad" style="padding:28px">${bodyHtml}</td></tr>
 <tr><td class="foot" style="padding:18px 28px;font-size:12px;line-height:1.6;background:#f4f6f5;color:#3a4448;border-top:1px solid #dfe4e2">Seduh Score &middot; scoring for specialty coffee competitions<br>Operated by ${escapeHtml(SELLER)}<br>${escapeHtml(why)} We never share your address. Questions? Reply to this email.</td></tr>
 </table></td></tr></table></body></html>`;
