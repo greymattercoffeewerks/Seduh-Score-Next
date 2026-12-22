@@ -14,6 +14,16 @@ Status: PR into `dev`; not released, switched off. Migration `20270105100000_wai
 A Cloudflare Cron Trigger (00:00 UTC = 08:00 Brunei) asks a new database door, `public.waiting_digest()`, for six counts (access requests, Seduh ID podiums to review, possible duplicates, privacy requests, disputes, results submissions) and posts one ntfy notification when any is above zero; a tap opens the admin overview. Numbers only. The door is anon-callable but answers only with a secret key header whose hash the owner stores, and only while the owner has set `enabled`; the admin gate is untouched. Claims join once PR 738 is in. Switching it on (key, topic, secrets, phone app): `docs/runbooks/waiting-digest.md`.
 
 Tests: pgTAP `126`; vitest `worker/waitingDigest.test.js`.
+---
+
+## Release 5.14.0 (Menglait), minor · 2026-12-22
+
+Carries PR 730 and PR 736 from `dev`.
+
+- **Results-only hosting (PR 730), the minor:** organisers can now create a results-only event, submit final placings from a status screen, and the owner reviews them in a new admin panel; the printed sheet and archive row say Organiser-reported. No database change in this release: migrations `results_only_hosting` and `admin_list_results_only` are already in the cloud.
+- **Head-judge reopen (PR 736):** groundwork only. Migration `20270102100000_judging_head_reopen` and the `judge-door` change are NOT in the cloud and the `judge-door` function is not redeployed; no screen reaches them, so nothing changes for anyone. Nothing in this release depends on it.
+
+Left out on purpose: claim approval (PR 738) and Codex PRs 740 to 743.
 
 ---
 
