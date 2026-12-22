@@ -57,3 +57,24 @@ it('tolerates unreadable dates and builds the failed and renewal emails', () => 
   expect(r.text).toContain('14 days');
   expect(r.text).toContain('never charge automatically');
 });
+
+it('shows the date paid and the event name, and leaves the rows out when they are unknown', () => {
+  const full = billingEmail(
+    { ...paid, sku: 'per_event', paidAt: '2027-01-14T17:00:00Z', event: 'Spring <i>Cupping</i>' },
+    'https://example.test/app/#/billing',
+  );
+  expect(full.html).toContain('Date paid');
+  expect(full.html).toContain('15 Jan 2027');
+  expect(full.html).toContain('Spring &lt;i&gt;Cupping&lt;/i&gt;');
+  expect(full.text).toContain('Spring <i>Cupping</i>');
+  const bare = billingEmail(paid, 'https://example.test/app/#/billing');
+  expect(bare.html).not.toContain('Date paid');
+  expect(bare.html).not.toMatch(/>Event</);
+});
+
+it('puts the site mark and the plain name "Seduh Score" in the header of every email, with no dot between the words', () => {
+  const e = billingEmail(paid, 'https://example.test/app/#/billing');
+  expect(e.html).toContain('https://www.seduhscore.com/email/seduh-mark.png');
+  expect(e.html).toContain('>Seduh Score<');
+  expect(e.html).not.toMatch(/SEDUH|<span[^>]*>&middot;<\/span>/);
+});
