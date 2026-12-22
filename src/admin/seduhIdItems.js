@@ -22,6 +22,7 @@ import {
   readCandidate,
   readDispute,
   readQueueCounts,
+  readClaimRequest,
   readRegisterRow,
   readRequest,
   readRows,
@@ -37,6 +38,7 @@ const READS = [
   ['admin_identity_register', (data) => readRows(data, readRegisterRow)],
   ['admin_dispute_list', (data) => readRows(data, readDispute)],
   ['admin_privacy_request_list', (data) => readRows(data, readRequest)],
+  ['admin_claim_requests', (data) => readRows(data, readClaimRequest)],
 ];
 
 const matchMark = (name, match) =>
@@ -120,9 +122,10 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
 
   // One line per kind of open item, most urgent first. Nothing open says so.
   function needsCard() {
-    const { queue, disputes, requests } = data;
+    const { queue, disputes, requests, claims } = data;
     const waiting = counts?.feed_queued ?? 0;
-    const total = queue.requests_open + queue.disputes_pending + queue.candidates + waiting;
+    const total =
+      queue.requests_open + queue.disputes_pending + queue.candidates + waiting + claims.length;
     const heading = (text) =>
       el('h2', { text, attrs: { id: 'adm-needs-heading', tabindex: '-1' } });
     if (total === 0) {
@@ -132,7 +135,7 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
           heading('Nothing needs you today'),
           el('p', {
             className: 'adm-muted',
-            text: 'No podiums to review, possible duplicates, disputed results or privacy requests.',
+            text: 'No podiums to review, possible duplicates, disputed results, claims or privacy requests.',
           }),
         ]),
         recordToggle(),
@@ -170,6 +173,17 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
             : 'Open',
           open('Open', 'adm-requests-heading', 'privacy requests'),
           days === null ? null : mark(daysLeft(days), days < 7 ? 'warn' : 'mute'),
+        ),
+      );
+    }
+    if (claims.length > 0) {
+      const first = claims[0];
+      lines.push(
+        line(
+          claims.length,
+          claims.length === 1 ? 'Claim waiting for approval' : 'Claims waiting for approval',
+          `${first.name ?? 'A person'} · ${first.orgName}`,
+          open('Decide', 'adm-claims-heading', 'claims waiting for approval'),
         ),
       );
     }
@@ -418,6 +432,54 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
     ]);
   }
 
+  const CLAIM_WHY = {
+    no_roster_email:
+      'The organiser has no email on file for them, so nothing shows who is claiming.',
+    email_edited: 'The organiser added or changed their email after creating the person.',
+  };
+
+  function claimRow(c) {
+    const about = `${c.name ?? 'A person'} (${c.handle})`;
+    const note = el('input', { attrs: { type: 'text', maxlength: '200' } });
+    const decide = (outcome, done) => async (node) => {
+      if (!note.value.trim())
+        return say('Write a short note about how you checked first.', 'error');
+      const approve = outcome === 'approve';
+      const sure = await confirmDialog({
+        title: approve ? 'Approve this claim?' : 'Reject this claim?',
+        body: approve
+          ? `${about} becomes the owner of this Seduh ID. Only approve once you have confirmed with the organiser or the person that this is them.`
+          : 'The claim is refused and the link is cancelled. The organiser can send a new link.',
+        confirmLabel: approve ? 'Approve' : 'Reject',
+      });
+      if (!sure || disposed) return;
+      await change(
+        node,
+        'admin_claim_decide',
+        { p_id: c.id, p_outcome: outcome, p_note: note.value.trim() },
+        done,
+        'adm-claims-heading',
+      );
+    };
+    return el('li', { className: 'adm-item' }, [
+      el('strong', { text: about }),
+      el('span', {
+        className: 'adm-muted',
+        text: `${c.orgName} · ${c.requestedAt ? `asked ${formatDateTime(c.requestedAt)}` : 'asked'}`,
+      }),
+      el('span', { text: CLAIM_WHY[c.reason] }),
+      field('Note (how you checked)', note, `adm-claim-note-${c.id}`),
+      el('div', { className: 'adm-actions-row' }, [
+        button('Approve', decide('approve', 'Approved: the Seduh ID is theirs.'), {
+          name: `Approve the claim, ${about}`,
+        }),
+        button('Reject', decide('reject', 'Rejected: the link was cancelled.'), {
+          name: `Reject the claim, ${about}`,
+        }),
+      ]),
+    ]);
+  }
+
   function requestRow(r) {
     const about = `${seduhNumber(r.number)} ${r.name ?? ''}`.trim();
     const kind = KINDS.find(([value]) => value === r.kind)?.[1] ?? r.kind;
@@ -537,11 +599,21 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
   }
 
   function paint() {
-    const { requests, disputes, candidates, register } = data;
+    const { requests, disputes, candidates, register, claims } = data;
     content.replaceChildren(
       needsCard(),
       ...(recording
         ? [panel('Record a privacy request', '', [recordForm()], { id: 'adm-record-heading' })]
+        : []),
+      ...(claims.length > 0
+        ? [
+            panel(
+              'Claims waiting for approval',
+              'Nothing independent backs these',
+              [itemList(claims, claimRow, 'Claims waiting for approval')],
+              { id: 'adm-claims-heading' },
+            ),
+          ]
         : []),
       ...(requests.length > 0
         ? [
@@ -595,8 +667,8 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
     }
     const read = READS.map(([, reader], i) => reader(answers[i].data));
     if (read.includes(null)) return fail(ITEMS_READ_FAILED);
-    const [queue, candidates, register, disputes, requests] = read;
-    data = { queue, candidates, register, disputes, requests };
+    const [queue, candidates, register, disputes, requests, claims] = read;
+    data = { queue, candidates, register, disputes, requests, claims };
     setFeedback(feedback, '');
     draw();
     return 'ok';

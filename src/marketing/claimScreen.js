@@ -439,7 +439,8 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
       if (destroyed) return;
       if (result.ok) {
         await api.leave();
-        showDone(result);
+        if (result.pending) showPending(result);
+        else showDone(result);
         return;
       }
       if (isTerminalHint(result.hint)) {
@@ -472,6 +473,39 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
       body([form]),
     ]);
     if (message) setStatus(formStatus, message, 'error');
+  }
+
+  // ---- 5a. waiting for approval ----
+
+  function showPending({ handle }) {
+    step = 'done';
+    cancelCheck();
+    show([
+      hero({ title: 'Your claim is waiting for approval' }),
+      body([
+        el(
+          'p',
+          { className: 'claim-message', attrs: { role: 'status', id: 'claim-pending-message' } },
+          [
+            el('span', {
+              text: `We could not match your email address to the one the organiser has on file, so a person at Seduh Score checks the claim before it is final. Your handle ${handle} is held for you meanwhile. `,
+            }),
+            el('span', {
+              text: 'You do not need to do anything. Once it is approved, your page is live at your handle; if you open this link again it will say the link was used, which is right.',
+            }),
+          ],
+        ),
+        el('p', { className: 'claim-hint' }, [
+          el('span', { text: 'Questions? Write to ' }),
+          el('a', {
+            className: 'claim-link',
+            text: CONTACT_EMAIL,
+            attrs: { href: `mailto:${CONTACT_EMAIL}` },
+          }),
+          el('span', { text: '.' }),
+        ]),
+      ]),
+    ]);
   }
 
   // ---- 5. done ----

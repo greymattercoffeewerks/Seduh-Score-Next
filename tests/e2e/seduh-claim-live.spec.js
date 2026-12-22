@@ -22,7 +22,7 @@ const DENIED = [401, 403];
 const w = {};
 let seq = 0;
 
-async function addPerson(token, orgId, name) {
+async function addPerson(token, orgId, name, email = undefined) {
   const phone = `+673962${digits(seq++)}`;
   const { status, body } = await rest('people?select=id', {
     method: 'POST',
@@ -36,7 +36,9 @@ async function addPerson(token, orgId, name) {
     `insert into app.seduh_identities (phone_e164, display_name, source) values ('${phone}', '${name}', 'archive');` +
       `select set_config('app.seduh_link_write', 'on', false);` +
       `update public.people p set global_person_id = i.id from app.seduh_identities i where p.id = '${body[0].id}' and i.phone_e164 = p.phone;` +
-      `select set_config('app.seduh_link_write', '', false);`,
+      `select set_config('app.seduh_link_write', '', false);` +
+      // the roster email arrives by a path with no signed-in person (registration intake / import): an email an organiser types is review-only
+      (email ? `update public.people set email = '${email}' where id = '${body[0].id}';` : ''),
   );
   return body[0].id;
 }
@@ -105,7 +107,8 @@ test.beforeAll(async () => {
   w.b = await createTenant({ label: 'clmb', live: false, grant: false });
   w.tokenA = (await signInPassword(w.a)).token;
   w.tokenB = (await signInPassword(w.b)).token;
-  w.person = await addPerson(w.tokenA, w.a.orgId, `Claimant ${tag}`);
+  // the roster holds the address the person will use: a claim nothing backs waits for the operator (migration 20270102100000)
+  w.person = await addPerson(w.tokenA, w.a.orgId, `Claimant ${tag}`, `claim-${tag}-1@local.test`);
 });
 
 test('an organiser issues a link; a person with no login redeems it by emailed code and claims a handle', async () => {

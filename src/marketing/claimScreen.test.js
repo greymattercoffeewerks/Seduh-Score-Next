@@ -354,6 +354,18 @@ describe('step 4, handle, 18+ and claim', () => {
       document.body.replaceChildren();
     }
   });
+  it('says the claim is waiting for approval, with no founding number', async () => {
+    const m = mount(
+      fakeApi({ claim: vi.fn(async (_t, handle) => ({ ok: true, pending: true, handle })) }),
+    );
+    await toHandle(m);
+    m.root.querySelector('#claim-adult').checked = true;
+    type(m.root, '#claim-handle', 'abcdef');
+    await submit(m.root);
+    expect(m.root.querySelector('#claim-pending-message')).not.toBeNull();
+    expect(m.root.textContent).toContain('waiting for approval');
+    expect(m.root.querySelector('#claim-see-page')).toBeNull();
+  });
   it('ends the flow when the link dies between the code and the claim', async () => {
     for (const hint of [
       'link_used',
@@ -362,6 +374,7 @@ describe('step 4, handle, 18+ and claim', () => {
       'identity_claimed',
       'identity_unavailable',
       'link_invalid',
+      'claim_pending',
     ]) {
       const m = mount(fakeApi({ claim: vi.fn(async () => ({ ok: false, hint })) }));
       await toHandle(m);

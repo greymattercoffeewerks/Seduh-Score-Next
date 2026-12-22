@@ -109,6 +109,10 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   received_in_future: 'The received date cannot be in the future.',
   request_not_found: 'That request no longer exists. Refresh the list.',
   request_closed: 'That request is already finished. Refresh the list.',
+  link_revoked:
+    'The organiser cancelled this person’s link while the claim waited. Reject the claim.',
+  identity_unavailable: 'That Seduh ID can no longer be claimed. Reject the claim.',
+  identity_claimed: 'That Seduh ID has already been claimed by someone else. Reject the claim.',
   step_invalid: 'That step is not allowed. Reload the page.',
   account_state_unknown:
     'We could not confirm whether the login was created. Look the email up before trying again.',

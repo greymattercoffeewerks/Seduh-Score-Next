@@ -12,6 +12,8 @@
 --   * seduh_handle_reserved is STABLE (and SECURITY INVOKER like every app helper), and its execute grant is still revoked.
 -- Profanity here is two FICTIONAL placeholders (zork, quuxfrob); the real list is loaded by the owner from a local file.
 begin;
+-- these tests prove the claim itself; the operator-approval step has its own file (123)
+update app.seduh_claim_settings set review_mode = 'off';
 select plan(73);
 
 create schema t084;

@@ -134,6 +134,17 @@ describe('claim', () => {
       p_adult: true,
     });
   });
+  it('reports a claim waiting for approval as pending, with no number', async () => {
+    const rpc = vi.fn(async () => ({
+      data: { status: 'pending', handle: 'aisha' },
+      error: null,
+    }));
+    expect(await apiFor(rpc).claim(TOKEN, 'aisha', true)).toEqual({
+      ok: true,
+      pending: true,
+      handle: 'aisha',
+    });
+  });
   it('turns the database’s hint into the page’s hint, and 42501 into "signed out"', async () => {
     for (const hint of [
       'handle_taken',

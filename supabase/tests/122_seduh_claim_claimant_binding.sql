@@ -8,6 +8,8 @@
 --     UNCONFIRMED address is refused, a matching confirmed one (any letter case) claims;
 --   * the helper is executable by no API role; the rollback block removes it.
 begin;
+-- these tests prove the claim itself; the operator-approval step has its own file (123)
+update app.seduh_claim_settings set review_mode = 'off';
 select plan(18);
 
 create schema t122;

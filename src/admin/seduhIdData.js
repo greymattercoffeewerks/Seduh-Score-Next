@@ -100,6 +100,19 @@ export function readDispute(row) {
   };
 }
 
+export function readClaimRequest(row) {
+  if (!Number.isSafeInteger(row?.id) || typeof row.handle !== 'string') return null;
+  if (row.reason !== 'no_roster_email' && row.reason !== 'email_edited') return null;
+  return {
+    id: row.id,
+    name: textOrNull(row.display_name),
+    orgName: String(row.org_name ?? ''),
+    handle: row.handle,
+    reason: row.reason,
+    requestedAt: textOrNull(row.requested_at),
+  };
+}
+
 export function readRequest(row) {
   if (!Number.isSafeInteger(row?.request_id) || typeof row.identity_id !== 'string') return null;
   if (!Number.isSafeInteger(row.days_left) || !Number.isSafeInteger(row.ack_days_left)) return null;

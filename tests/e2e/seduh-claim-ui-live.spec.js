@@ -123,12 +123,17 @@ test.describe('claiming a Seduh ID through the screens (real app, real local Sup
   const name = `Claimant UI ${tag}`;
   const state = {};
 
-  async function addPerson(orgToken, orgId, displayName) {
+  async function addPerson(orgToken, orgId, displayName, email = undefined) {
     const number = phone();
     const r = await rest('people?select=id', {
       method: 'POST',
       token: orgToken,
-      body: { org_id: orgId, display_name: displayName, phone: number },
+      body: {
+        org_id: orgId,
+        display_name: displayName,
+        phone: number,
+        ...(email ? { email } : {}),
+      },
       headers: { prefer: 'return=representation' },
     });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
@@ -137,7 +142,9 @@ test.describe('claiming a Seduh ID through the screens (real app, real local Sup
       `insert into app.seduh_identities (phone_e164, display_name, source) values ('${number}', '${displayName}', 'archive');` +
         `select set_config('app.seduh_link_write', 'on', false);` +
         `update public.people p set global_person_id = i.id from app.seduh_identities i where p.id = '${r.body[0].id}' and i.phone_e164 = p.phone;` +
-        `select set_config('app.seduh_link_write', '', false);`,
+        `select set_config('app.seduh_link_write', '', false);` +
+        // the roster email arrives by a path with no signed-in person (registration intake / import): an email an organiser types is review-only
+        (email ? `update public.people set email = '${email}' where id = '${r.body[0].id}';` : ''),
     );
     return r.body[0].id;
   }
@@ -146,7 +153,8 @@ test.describe('claiming a Seduh ID through the screens (real app, real local Sup
     test.setTimeout(120000);
     a = await createTenant({ label: 'clmui', live: false, grant: false });
     tokenA = (await signInPassword(a)).token;
-    person = await addPerson(tokenA, a.orgId, name);
+    // the roster holds the address the person will use: a claim nothing backs waits for the operator
+    person = await addPerson(tokenA, a.orgId, name, `claimant-${tag}@local.test`);
     state.noIdentity = (
       await rest('people?select=id', {
         method: 'POST',
@@ -292,7 +300,10 @@ test.describe('claiming a Seduh ID through the screens (real app, real local Sup
       await browser.newContext({ viewport: { width: 360, height: 780 } })
     ).newPage();
     const handle = `again-${tag}`;
-    const number = await claimThroughUi(fresh, url, { email: `again-${tag}@local.test`, handle });
+    const number = await claimThroughUi(fresh, url, {
+      email: `claimant-${tag}@local.test`,
+      handle,
+    });
     expect(number).not.toBe(state.firstNumber);
     expect(Number(number.slice(1))).toBeGreaterThan(Number(state.firstNumber.slice(1)));
 
