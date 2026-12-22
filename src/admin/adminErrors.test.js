@@ -265,6 +265,8 @@ const NOT_FOR_THE_CONSOLE = {
   role_map_invalid: 'multi-device judging (judge phone and organiser panel)',
   seat_not_found: 'multi-device judging (judge phone and organiser panel)',
   sheet_invalid: 'multi-device judging (judge phone and organiser panel)',
+  sheet_not_found: 'multi-device judging (judge phone and organiser panel)',
+  subject_not_found: 'multi-device judging (judge phone and organiser panel)',
   unit_confirmed: 'multi-device judging (judge phone and organiser panel)',
   unit_invalid: 'multi-device judging (judge phone and organiser panel)',
   unit_not_found: 'multi-device judging (judge phone and organiser panel)',

@@ -107,7 +107,7 @@ test.beforeAll(async () => {
   w.b = await createTenant({ label: 'clmb', live: false, grant: false });
   w.tokenA = (await signInPassword(w.a)).token;
   w.tokenB = (await signInPassword(w.b)).token;
-  // the roster holds the address the person will use: a claim nothing backs waits for the operator (migration 20270102100000)
+  // the roster holds the address the person will use: a claim nothing backs waits for the operator (migration 20270103100000)
   w.person = await addPerson(w.tokenA, w.a.orgId, `Claimant ${tag}`, `claim-${tag}-1@local.test`);
 });
 

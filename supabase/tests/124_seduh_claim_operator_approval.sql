@@ -1,4 +1,4 @@
--- F-01 follow-up (migration 20270102100000_seduh_claim_operator_approval.sql): a claim that no untouched roster email backs waits
+-- F-01 follow-up (migration 20270103100000_seduh_claim_operator_approval.sql): a claim that no untouched roster email backs waits
 -- for the platform operator. Proves:
 --   * people.email_edited_at: null at insert, set when an email is added or changed, not when it is rewritten the same;
 --   * a claim completes at once only for a confirmed login email equal to a roster email that was never edited; no roster email,

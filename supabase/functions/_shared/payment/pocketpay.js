@@ -14,6 +14,8 @@ const HOSTS = {
   test: 'https://pocket-pay-test.threeg.asia',
   live: 'https://pocket-pay.threeg.asia',
 };
+// Pocket's hosted payment page is on its own host (seen in the sandbox: payv2.threeg.asia), not the API host.
+const PAYMENT_PAGE = 'https://payv2.threeg.asia/';
 const CURRENCY = 'BND';
 const ID = /^\d{1,18}$/;
 
@@ -138,7 +140,7 @@ export function pocketPayAdapter({
       const indicator = created.code === 200 ? field(created.text, 'success_indicator') : null;
       if (
         typeof url !== 'string' ||
-        !url.startsWith(host + '/') ||
+        !(url.startsWith(host + '/') || url.startsWith(PAYMENT_PAGE)) ||
         typeof indicator !== 'string' ||
         !indicator
       )

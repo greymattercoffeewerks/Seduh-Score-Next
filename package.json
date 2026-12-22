@@ -1,6 +1,6 @@
 {
   "name": "seduh-score-next",
-  "version": "5.13.1",
+  "version": "5.13.3",
   "private": true,
   "type": "module",
   "scripts": {
