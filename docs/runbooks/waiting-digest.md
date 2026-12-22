@@ -1,6 +1,6 @@
 # The daily "what is waiting for you" phone notification
 
-A Cloudflare Cron Trigger (00:00 UTC = 08:00 Brunei) runs `worker/waitingDigest.js`. It asks `public.waiting_digest()` for six
+A Cloudflare Cron Trigger (00:00 UTC = 08:00 Brunei) runs `worker/waitingDigest.js`. It asks `public.waiting_digest()` for seven
 counts and posts one line to [ntfy](https://ntfy.sh) when at least one is above zero. Numbers only, no names. Tapping it opens the
 admin overview, which still needs Cloudflare Access and your authenticator code.
 

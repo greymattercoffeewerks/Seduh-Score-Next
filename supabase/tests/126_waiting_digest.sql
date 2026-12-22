@@ -2,11 +2,11 @@
 --   * only anon can execute it (the Worker uses the public key); authenticated and service_role cannot
 --   * it answers ONLY with the right key in the header x-seduh-waiting-key, and only while the owner has switched it on;
 --     a missing, empty and wrong key and a switched-off digest all give the same refusal (42501, waiting_key_required)
---   * the answer is exactly six keys of whole numbers, with nothing else (no id, name, date, organisation)
+--   * the answer is exactly seven keys of whole numbers, with nothing else (no id, name, date, organisation)
 --   * access requests are counted, and an expired one is not (the other five counts are the same queries the admin screens use)
 --   * the settings table has no policy and no grant for any API role
 begin;
-select plan(16);
+select plan(17);
 
 create schema t126;
 grant usage on schema t126 to anon, authenticated, service_role;
@@ -77,8 +77,8 @@ update app.waiting_digest_settings set key_hash = encode(sha256(convert_to('righ
 
 -- ============ the answer ============
 select is((select array(select jsonb_object_keys(t126.get('right-key-right-key-right-key-12345')) order by 1)),
-  array['access_requests', 'disputes', 'duplicates', 'feed_queue', 'privacy_requests', 'results_reviews'],
-  'exactly six keys');
+  array['access_requests', 'claims', 'disputes', 'duplicates', 'feed_queue', 'privacy_requests', 'results_reviews'],
+  'exactly seven keys');
 select is((select bool_and(jsonb_typeof(v) = 'number' and v::text ~ '^[0-9]+$')
              from jsonb_each(t126.get('right-key-right-key-right-key-12345')) e(k, v)), true, 'every value is a whole number');
 
@@ -97,6 +97,16 @@ select is(((t126.get('right-key-right-key-right-key-12345') ->> 'access_requests
   'two pending access requests are counted, an expired one is not');
 select is((select (t126.get('right-key-right-key-right-key-12345')::text ~* '(T126|@|[0-9a-f]{8}-[0-9a-f]{4})')::text), 'false',
   'no name, email or id in the answer');
+
+-- a waiting claim is counted (foreign keys are off for this one fixture row)
+set local session_replication_role = replica;
+insert into app.seduh_claim_requests (link_id, identity_id, org_id, user_id, handle, reason)
+values (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 't126-handle', 'no_roster_email');
+insert into app.seduh_claim_requests (link_id, identity_id, org_id, user_id, handle, reason, status, decided_at)
+values (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 't126-done', 'no_roster_email', 'rejected', now());
+set local session_replication_role = origin;
+select is(((t126.get('right-key-right-key-right-key-12345') ->> 'claims')::int
+          - ((select c from before_counts) ->> 'claims')::int), 1, 'a pending claim is counted, a decided one is not');
 
 select * from finish();
 rollback;

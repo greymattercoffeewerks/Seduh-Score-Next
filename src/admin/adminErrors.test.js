@@ -183,13 +183,10 @@ const NOT_FOR_THE_CONSOLE = {
   td_redemption_invalid: 'Throwdown redemption',
   // Seduh ID claiming (T-ID2.B3a): the organiser's and the competitor's own screens (B3b); never an admin console call.
   no_identity: 'Seduh ID claim',
-  identity_unavailable: 'Seduh ID claim',
-  identity_claimed: 'Seduh ID claim',
   no_open_link: 'Seduh ID claim',
   bad_input: 'Seduh ID claim',
   link_invalid: 'Seduh ID claim',
   link_used: 'Seduh ID claim',
-  link_revoked: 'Seduh ID claim',
   link_expired: 'Seduh ID claim',
   handle_invalid: 'Seduh ID claim',
   handle_reserved: 'Seduh ID claim',
@@ -199,6 +196,7 @@ const NOT_FOR_THE_CONSOLE = {
   admin_cannot_claim: 'Seduh ID claim',
   organiser_cannot_claim: 'Seduh ID claim',
   email_mismatch: 'Seduh ID claim',
+  claim_pending: 'Seduh ID claim',
   // A claimed person's own record (T-ID2.D-a): the competitor's RPCs; D-b's "My Seduh ID" screens map them to words. Never an admin call.
   no_account: 'Seduh ID own record',
   bad_year: 'Seduh ID own record',

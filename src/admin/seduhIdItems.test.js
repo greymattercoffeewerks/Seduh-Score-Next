@@ -79,6 +79,14 @@ const QUEUE = {
   disputes_pending: 1,
   multi_org: 2,
 };
+const CLAIM = {
+  id: 5,
+  display_name: 'Aisha Rahman',
+  org_name: 'Alpha',
+  handle: 'aisha',
+  reason: 'no_roster_email',
+  requested_at: '2026-12-21T01:00:00Z',
+};
 const ANSWERS = {
   admin_seduh_id_counts: [COUNTS],
   admin_seduh_feed_queue: [],
@@ -87,6 +95,7 @@ const ANSWERS = {
   admin_identity_register: [{ person: KEPT }],
   admin_dispute_list: [DISPUTE],
   admin_privacy_request_list: [REQUEST],
+  admin_claim_requests: [CLAIM],
   admin_identity_person: {
     ...KEPT,
     links: [{ person_id: 'p1', org_id: 'o1', org_name: 'Alpha', formats: { cup_taster: 2 } }],
@@ -130,9 +139,10 @@ describe('Seduh ID open items', () => {
     });
     await flush();
     const text = host.textContent;
-    expect(text).toContain('7 things need your decision');
+    expect(text).toContain('8 things need your decision');
     expect([...host.querySelectorAll('.adm-need strong')].map((n) => n.textContent)).toEqual([
       'Privacy request',
+      'Claim waiting for approval',
       'Disputed result',
       'Possible duplicate',
       'Published podiums to review',
@@ -238,6 +248,23 @@ describe('Seduh ID open items', () => {
     expect(host.textContent).toContain(ADMIN_ERROR_COPY.identity_account_open);
   });
 
+  it('a waiting claim needs a note, then approves through the one database function', async () => {
+    const callAdmin = mount();
+    await flush();
+    button('Approve the claim, Aisha Rahman (aisha)').click();
+    await flush();
+    expect(calls(callAdmin, 'admin_claim_decide')).toHaveLength(0);
+    choose('#adm-claim-note-5', 'phoned the organiser');
+    button('Reject the claim, Aisha Rahman (aisha)').click();
+    await flush();
+    await vi.waitFor(() =>
+      expect(calls(callAdmin, 'admin_claim_decide')[0]?.[1]).toEqual({
+        p_id: 5,
+        p_outcome: 'reject',
+        p_note: 'phoned the organiser',
+      }),
+    );
+  });
   it('a dispute needs a note; closing a request needs a reason; recording needs every field', async () => {
     const callAdmin = mount();
     await flush();

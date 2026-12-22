@@ -70,6 +70,7 @@ export const TERMINAL_HINTS = new Set([
   'link_expired',
   'identity_unavailable',
   'identity_claimed',
+  'claim_pending',
 ]);
 
 // Hints that mean "go back and use a different email address".
@@ -92,6 +93,8 @@ const TEXT = {
     'This claim link has expired. A link lasts 72 hours. Ask the organiser who sent it for a new one.',
   identity_unavailable: 'This Seduh ID cannot be claimed. Ask the organiser who sent you the link.',
   identity_claimed: 'This Seduh ID has already been claimed.',
+  claim_pending:
+    'Someone has already asked to claim this Seduh ID and is waiting for approval. If that was you, you do not need to do anything. If not, ask the organiser who sent you the link.',
   // the email and the code
   bad_email: 'Enter a valid email address.',
   too_many_codes:

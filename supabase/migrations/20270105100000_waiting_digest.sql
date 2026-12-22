@@ -9,7 +9,7 @@
 --   * app.require_waiting_key(): the header check (internal, no grant). Refuses 42501 `waiting_key_required` unless the digest is
 --     enabled, a hash is set and the header's hash matches; the same refusal for a wrong, an empty and a missing key, and for a
 --     switched-off digest, so a caller learns nothing about which it was.
---   * public.waiting_digest(): ONE jsonb object of whole numbers, nothing else: how many access requests, feed-queue podiums,
+--   * public.waiting_digest(): ONE jsonb object of whole numbers, nothing else: how many Seduh ID claims, access requests, feed-queue podiums,
 --     possible duplicates, open privacy requests, pending disputes and results-only submissions are waiting. No name, id, date,
 --     organisation or person. Anon can call it (the Worker uses the public key); the header is the only thing that opens it.
 --
@@ -68,6 +68,7 @@ as $$
 begin
   perform app.require_waiting_key();
   return jsonb_build_object(
+    'claims',             (select count(*)::int from app.seduh_claim_requests c where c.status = 'pending'),
     'access_requests',    (select count(*)::int from app.org_signup_requests r where r.status = 'pending' and r.expires_at > now()),
     'feed_queue',         (select count(*)::int from app.seduh_feed_queue q where q.state = 'queued'),
     'duplicates',         (select count(*)::int from app.seduh_candidate_pairs()),

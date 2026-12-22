@@ -3,6 +3,7 @@ import worker from './index.js';
 import { digestMessage, sendWaitingDigest } from './waitingDigest.js';
 
 const ZERO = {
+  claims: 0,
   access_requests: 0,
   feed_queue: 0,
   duplicates: 0,
@@ -21,9 +22,9 @@ const json = (body, status = 200) =>
 
 describe('digestMessage', () => {
   it('says only what is waiting, with the right plurals', () => {
-    expect(digestMessage({ ...ZERO, access_requests: 1, disputes: 3, results_reviews: 2 })).toBe(
-      '1 access request, 3 disputed results, 2 results submissions',
-    );
+    expect(
+      digestMessage({ ...ZERO, claims: 3, access_requests: 1, disputes: 3, results_reviews: 2 }),
+    ).toBe('3 Seduh ID claims, 1 access request, 3 disputed results, 2 results submissions');
   });
   it('is null when nothing is waiting', () => {
     expect(digestMessage(ZERO)).toBeNull();

@@ -7,6 +7,7 @@
 // Anything missing: nothing is sent and nothing fails. The database also refuses until the owner sets `enabled`.
 const OVERVIEW_URL = 'https://www.seduhscore.com/admin/#/overview';
 const LABELS = [
+  ['claims', 'Seduh ID claim', 'Seduh ID claims'],
   ['access_requests', 'access request', 'access requests'],
   ['feed_queue', 'Seduh ID podium to review', 'Seduh ID podiums to review'],
   ['duplicates', 'possible duplicate', 'possible duplicates'],
