@@ -58,6 +58,10 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
     await expect(page.getByText(/Demo loaded: 8 brewers/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Standings' })).toBeVisible();
 
+    // every demo match is decided, so the rounds start collapsed: open both (round 1 has the sweep, round 2 the
+    // deadlock and the walkover)
+    await page.getByText('Round 1 (done)').click();
+    await page.getByText('Round 2 (done)').click();
     // what the demo is for: a walkover (the no-show), a sweep and a deadlock are all on screen
     await expect(page.getByText(/wins by walkover/)).toBeVisible();
     await expect(page.getByText(/a sweep, then a revote/).first()).toBeVisible();
@@ -65,7 +69,7 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
 
     // the table has brewers level at the cut: the Final will not start until the tie is settled
     const start = page.getByRole('button', { name: 'Start the Final' });
-    await expect(page.getByText(/are level at the cut/)).toBeVisible();
+    await expect(page.getByText(/are level at the cut/).first()).toBeVisible();
     await expect(start).toHaveAttribute('aria-disabled', 'true');
 
     // settle it: tick who goes through, say how, name the judges (the demo's names are pre-filled)
