@@ -3,6 +3,7 @@
 // what is missing (matchStage) and what the result would be (a preview); the database repeats the rules and is the authority.
 import { el } from '../../core/dom.js';
 import {
+  asPresent,
   matchStage,
   resolveMatch,
   revotePool,
@@ -42,8 +43,63 @@ export function resultLines(result, nameOf) {
   }));
 }
 
+// "Someone didn't come" for ONE match (they stay in the event): offered on an unconfirmed regular group of three with no
+// vote recorded yet. Once marked, the card says who and what follows, and can put them back until a vote is recorded.
+function absenceBlock(match, { nameOf, confirmed, busy, locked, handlers }) {
+  if (match.isFinal || confirmed) return match.absentId ? [absentNote(match, nameOf)] : [];
+  const noVotes = Object.keys(match.counts ?? {}).length === 0 && !match.judgeVote;
+  const off = busy || locked;
+  const button = (id, text, absent) => {
+    const b = el('button', {
+      className: 'liga-pick',
+      text,
+      attrs: {
+        type: 'button',
+        'data-focus-key': `m-${match.id}-absent-${id}`,
+        ...(off ? { 'aria-disabled': 'true' } : {}),
+      },
+    });
+    b.addEventListener('click', () => {
+      if (!off) handlers.markAbsent(id, absent);
+    });
+    return b;
+  };
+  if (match.absentId) {
+    const out = [absentNote(match, nameOf)];
+    if (noVotes)
+      out.push(
+        button(match.absentId, `${shortName(nameOf(match.absentId))} is here after all`, false),
+      );
+    return out;
+  }
+  if (match.type !== 'triad' || !noVotes) return [];
+  const row = el('div', {
+    className: 'liga-cols',
+    attrs: { style: `--n:${match.brewerIds.length}` },
+  });
+  for (const id of match.brewerIds)
+    row.append(button(id, `${shortName(nameOf(id))} didn't come`, true));
+  const box = el('details', { className: 'liga-note-box liga-absent' }, [
+    el('summary', { text: "Someone didn't come to this match?" }),
+    el('p', {
+      className: 'liga-note',
+      text: 'They stay in the event and score 0 here. The other two play each other: 3 points and 1.',
+    }),
+    row,
+  ]);
+  return [box];
+}
+
+function absentNote(match, nameOf) {
+  const here = match.brewerIds.filter((id) => id !== match.absentId).map(nameOf);
+  return el('p', {
+    className: 'liga-note-box',
+    text: `${nameOf(match.absentId)} did not come to this match: 0 points. ${here.join(' and ')} play each other.`,
+  });
+}
+
 // match: the shape resolveMatch.js takes (with `id`, `round`, `position`, `confirmed`), already laid over with queued taps.
-// handlers: { setVotes(stage, cupId, n), pickJudge(id), confirmResult(placings), reopen(placings) } (all return nothing; the screen queues writes).
+// handlers: { setVotes(stage, cupId, n), pickJudge(id), markAbsent(id, absent), confirmResult(placings), reopen(placings) } (all return nothing; the screen queues writes).
 export function renderMatchCard(
   match,
   { nameOf, busy = false, locked = false, reopenArmed = false, handlers, label = null },
@@ -87,8 +143,10 @@ export function renderMatchCard(
       }),
     );
   } else {
-    const cups = match.brewerIds.map((id) => ({ id, name: nameOf(id) }));
+    const play = asPresent(match);
+    const cups = play.brewerIds.map((id) => ({ id, name: nameOf(id) }));
     const need = voterCount(match);
+    card.append(...absenceBlock(match, { nameOf, confirmed, busy, locked, handlers }));
     card.append(
       el('b', { className: 'liga-q', text: 'How many votes did each cup get?' }),
       renderVoteCounter({
@@ -103,15 +161,15 @@ export function renderMatchCard(
     if (!confirmed && (stage === 'judge' || match.judgeVote)) {
       const note = el('div', { className: 'liga-note-box' }, [
         el('b', {
-          text: match.type === 'duo' ? 'Level, 1-1.' : 'Deadlock, 1-1-1.',
+          text: play.type === 'duo' ? 'Level, 1-1.' : 'Deadlock, 1-1-1.',
         }),
         el('span', { text: ' The tiebreaker judge picks the winner.' }),
       ]);
       const row = el('div', {
         className: 'liga-cols',
-        attrs: { style: `--n:${match.brewerIds.length}` },
+        attrs: { style: `--n:${play.brewerIds.length}` },
       });
-      for (const id of match.brewerIds) {
+      for (const id of play.brewerIds) {
         const b = el('button', {
           className: 'liga-pick',
           text: shortName(nameOf(id)),

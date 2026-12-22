@@ -36,6 +36,10 @@ export function deriveStandings(brewers, matches) {
     if (match.isFinal || !match.confirmed) continue;
     const result = resolveMatch(match);
     if (!result) continue;
+    for (const id of result.absent ?? []) {
+      const row = rows.get(id);
+      if (row) row.walkoversMissed += 1; // did not come to this match: nothing played, 0 points
+    }
     result.placements.forEach((id, i) => {
       const row = rows.get(id);
       if (!row) return;

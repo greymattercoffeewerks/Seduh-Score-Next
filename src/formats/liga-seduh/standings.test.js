@@ -55,4 +55,24 @@ describe('deriveStandings', () => {
       seconds: 0,
     });
   });
+
+  it('a brewer absent from one match scores 0 there, is not counted as having played, and stays in the event', () => {
+    const rows = deriveStandings(
+      [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+      [
+        {
+          type: 'triad',
+          brewerIds: ['a', 'b', 'c'],
+          absentId: 'c',
+          counts: { a: 2 },
+          confirmed: true,
+        },
+      ],
+    );
+    const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+    expect([by.a.points, by.b.points, by.c.points]).toEqual([3, 1, 0]);
+    expect(by.c.played).toBe(0);
+    expect(by.c.walkoversMissed).toBe(1);
+    expect(by.c.withdrawn).toBe(false);
+  });
 });

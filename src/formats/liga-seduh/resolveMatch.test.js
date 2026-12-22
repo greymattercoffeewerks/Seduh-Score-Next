@@ -152,4 +152,26 @@ describe('revotePool (who the second vote is between)', () => {
     expect(voterCount(final({}))).toBe(5);
     expect(voterCount({ type: 'duo', isFinal: true, brewerIds: ['a', 'b'] })).toBe(4);
   });
+
+  describe('one brewer absent from a group of three', () => {
+    const base = { type: 'triad', brewerIds: ['a', 'b', 'c'], absentId: 'c' };
+    it('plays as a duo between the two who came: 2 voters, 3 and 1 points, the absent brewer 0', () => {
+      expect(voterCount(base)).toBe(2);
+      expect(matchStage({ ...base, counts: { a: 1 } })).toBe('votes');
+      const r = resolveMatch({ ...base, counts: { a: 2 } });
+      expect(r.placements).toEqual(['a', 'b']);
+      expect(r.points).toEqual({ a: 3, b: 1 });
+      expect(r.absent).toEqual(['c']);
+    });
+    it('a 1-1 split goes to the tiebreaker judge, as for any duo', () => {
+      const level = { ...base, counts: { a: 1, b: 1 } };
+      expect(matchStage(level)).toBe('judge');
+      expect(resolveMatch({ ...level, judgeVote: 'b' }).placements).toEqual(['b', 'a']);
+    });
+    it('refuses a vote for the absent brewer, and an absent brewer on a duo or a Final', () => {
+      expect(() => resolveMatch({ ...base, counts: { c: 1, a: 1 } })).toThrow(RangeError);
+      expect(() => matchStage({ ...base, type: 'duo', brewerIds: ['a', 'c'] })).toThrow(RangeError);
+      expect(() => matchStage({ ...base, isFinal: true })).toThrow(RangeError);
+    });
+  });
 });

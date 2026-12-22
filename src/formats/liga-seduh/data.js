@@ -16,6 +16,7 @@ export const LIGA_OPERATIONS = Object.freeze({
   judgeVote: 'liga_set_judge_vote',
   confirm: 'liga_confirm_match',
   reopen: 'liga_reopen_match',
+  markAbsent: 'liga_mark_absent',
   withdraw: 'liga_withdraw_brewer',
   lateArrival: 'liga_add_late_brewer',
   finalJudges: 'liga_set_final_judges',
@@ -30,6 +31,7 @@ export const ligaOperationLabels = {
   liga_set_judge_vote: 'recording the judge pick',
   liga_confirm_match: 'confirming a match',
   liga_reopen_match: 'undoing a match result',
+  liga_mark_absent: 'recording who did not come',
   liga_withdraw_brewer: 'recording a withdrawal',
   liga_add_late_brewer: 'adding a late brewer',
   liga_set_final_judges: 'naming the Final judges',
@@ -135,6 +137,7 @@ export function assembleMatches(matches, seats, counts) {
         counts: tally('first'),
         revoteCounts: tally('revote'),
         judgeVote: m.judge_vote_entry_id ?? null,
+        absentId: m.absent_entry_id ?? null,
         confirmed: Boolean(m.confirmed_at),
       };
     })
@@ -210,6 +213,15 @@ export const reopenMatch = ({ orgId, matchId, expectedPlacements }, handlers) =>
   submit(
     LIGA_OPERATIONS.reopen,
     { p_org_id: orgId, p_match_id: matchId, p_expected_placements: expectedPlacements },
+    handlers,
+  );
+
+// One brewer of a group of three did not come to THIS match only (they stay in the event). The match becomes a duo between
+// the two who came and the absent brewer scores 0. absent=false puts them back, allowed while no vote is recorded.
+export const markAbsent = ({ orgId, matchId, entryId, absent }, handlers) =>
+  submit(
+    LIGA_OPERATIONS.markAbsent,
+    { p_org_id: orgId, p_match_id: matchId, p_entry_id: entryId, p_absent: Boolean(absent) },
     handlers,
   );
 

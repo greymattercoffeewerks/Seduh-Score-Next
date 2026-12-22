@@ -20,6 +20,7 @@ const handlers = () => ({
   pickJudge: vi.fn(),
   confirmResult: vi.fn(),
   reopen: vi.fn(),
+  markAbsent: vi.fn(),
 });
 const mount = (match, extra = {}) => {
   const h = handlers();
@@ -127,5 +128,36 @@ describe('renderMatchCard', () => {
     expect(root.querySelector('[data-cup="c"]').getAttribute('aria-label')).toContain(
       'Nur Aisyah Binti Mohd Zulkifli',
     );
+  });
+
+  describe('one brewer absent from this match', () => {
+    const btn = (root, text) =>
+      [...root.querySelectorAll('button')].find((b) => b.textContent === text);
+    it('offers "didn\'t come" on a fresh group of three, and asks the screen to mark that brewer', () => {
+      const { root, h } = mount(triad({}));
+      btn(root, "Eko didn't come").click();
+      expect(h.markAbsent).toHaveBeenCalledWith('b', true);
+    });
+    it('is not offered once a vote is in, on a Final or on a confirmed match', () => {
+      for (const m of [
+        triad({ a: 1 }),
+        triad({}, { isFinal: true }),
+        triad({ a: 2 }, { confirmed: true }),
+      ]) {
+        expect(mount(m).root.textContent).not.toContain("didn't come");
+      }
+    });
+    it('a marked match is a two-brewer match: two cups, the absent brewer named with 0 points, and a way back', () => {
+      const { root, h } = mount(triad({}, { absentId: 'c' }));
+      expect(root.querySelectorAll('.liga-vote-cup, [data-cup]').length).toBe(2);
+      expect(root.textContent).toContain('did not come to this match: 0 points');
+      expect(root.textContent).toContain('2 of 2 votes in'.replace('2 of', '0 of'));
+      btn(root, 'Nur A. is here after all').click();
+      expect(h.markAbsent).toHaveBeenCalledWith('c', false);
+    });
+    it('a marked match cannot be put back once a vote is recorded', () => {
+      const { root } = mount(triad({ a: 1 }, { absentId: 'c' }));
+      expect(root.textContent).not.toContain('is here after all');
+    });
   });
 });

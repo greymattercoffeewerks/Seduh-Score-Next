@@ -32,6 +32,7 @@ import {
   setJudgeVote,
   confirmMatch,
   reopenMatch,
+  markAbsent,
   withdrawBrewer,
   addLateBrewer,
   setFinalJudges,
@@ -580,6 +581,17 @@ export async function mountLigaEventScreen(
           announce('Result confirmed.');
           state.focusTarget = `m-${m.id}-title`; // the Confirm button is gone: keep focus on the card
         }
+        return out;
+      }),
+    markAbsent: (entryId, absent) =>
+      act(async () => {
+        const out = await markAbsent({ orgId: orgId(), matchId: m.id, entryId, absent }, handlers);
+        if (!droppedErrorFor(out.result, out.operationId))
+          announce(
+            absent
+              ? `${nameOf(entryId)} marked as not coming to this match.`
+              : `${nameOf(entryId)} is back in this match.`,
+          );
         return out;
       }),
     reopen: (placements) => {
