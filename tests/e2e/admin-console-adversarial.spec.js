@@ -41,6 +41,14 @@ import {
 // Supabase CLI 2.115.0 answers (observed 2026-10-16); an upgrade that renames one is a message to read, not a hole.
 
 const ADMIN_FUNCTIONS = {
+  // Results review
+  admin_list_results_only: () => ({ p_status: 'submitted' }),
+  admin_review_results_only: (w) => ({
+    p_submission_id: w.a.orgId,
+    p_decision: 'approve',
+    p_note: null,
+    p_expected_submitted_at: '2026-12-20T10:10:10.123456Z',
+  }),
   admin_signup_requests_list: () => ({ p_status: 'pending' }),
   admin_signup_prepare: (w) => ({ p_id: w.a.orgId, p_slug: 'demo' }),
   admin_signup_request_approve: (w) => ({

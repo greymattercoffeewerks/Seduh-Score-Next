@@ -72,7 +72,7 @@ function previewCard(payload, orgName) {
   ]);
 }
 
-export function renderResultsOnlyEntry(root, { orgName, submit, now }) {
+export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, onSubmitted }) {
   const feedback = createCardFeedback();
   const eventFields = {
     name: field('name', 'Event name', { required: '' }),
@@ -81,6 +81,10 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now }) {
     city: field('city', 'City'),
     competition_name: field('competition_name', 'Competition name'),
   };
+  if (initial) {
+    for (const [key, field] of Object.entries(eventFields))
+      field.input.value = initial[key === 'name' ? 'event_name' : key] ?? '';
+  }
   const details = el(
     'div',
     { className: 'ro-fields' },
@@ -300,14 +304,16 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now }) {
       const response = await submit(event, placings, consent.checked);
       if (response?.error) throw response.error;
       feedback.say(statusWords(response?.status), 'success');
+      onSubmitted?.(response);
     } catch (error) {
       busy = false;
       controls.disabled = false;
       refresh();
-      feedback.say(submitErrorWords(error?.hint), 'error');
+      feedback.say(submitErrorWords(error?.hint, error?.code), 'error');
     }
   };
-  appendRow();
+  if (initial) initial.placings.forEach((row) => appendRow(row));
+  else appendRow();
   root.replaceChildren(form);
   refresh();
 }
