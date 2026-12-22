@@ -14,6 +14,16 @@ Status: PR into `dev`; not released, switched off. Migration `20270105100000_wai
 A Cloudflare Cron Trigger (00:00 UTC = 08:00 Brunei) asks a new database door, `public.waiting_digest()`, for seven counts (Seduh ID claims, access requests, Seduh ID podiums to review, possible duplicates, privacy requests, disputes, results submissions) and posts one ntfy notification when any is above zero; a tap opens the admin overview. Numbers only. The door is anon-callable but answers only with a secret key header whose hash the owner stores, and only while the owner has set `enabled`; the admin gate is untouched. Switching it on (key, topic, secrets, phone app): `docs/runbooks/waiting-digest.md`.
 
 Tests: pgTAP `126`; vitest `worker/waitingDigest.test.js`.
+
+---
+
+## Admin World: results reviews in "Needs your decision" · unreleased · 2026-12-22
+
+Status: PR into `dev`; not released. Migration `20270104100000_admin_attention_results_review` is NOT yet in the cloud (apply after merge, then check the cloud list).
+
+The overview's "Needs your decision" list (and its "Needs you" figure) already showed access requests, the Seduh ID feed queue, possible duplicates, open privacy requests, disputes and Per-event windows ending. It now also shows results-only submissions waiting for review: "N results submissions waiting for review", how long the oldest has waited, and a Review button to `#/results-review`. `admin_attention_list()` gains the kind `results_review`: a count and the oldest submitted time, no organisation, event, placing or person. Everything else in the list is unchanged. The claims waiting for approval (PR 738) join the list once that PR is in.
+
+Tests: pgTAP `125` (gate, count, oldest date, keys, no names, reviewed ones not counted, no audit row); vitest `overviewPanel.test.js`.
 ---
 
 ## Release 5.14.0 (Menglait), minor · 2026-12-22

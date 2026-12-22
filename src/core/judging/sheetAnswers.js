@@ -67,8 +67,7 @@ export function validateAnswers(def, answers) {
   return { ok: !problems.length, problems };
 }
 
-// Convert one answer to its contribution here. Only unit weights are accepted.
-function contribution(line, value) {
+export function contribution(line, value) {
   if (value == null) return 0;
   switch (line.kind) {
     case 'points':
@@ -83,6 +82,17 @@ function contribution(line, value) {
 }
 export function rawTotal(def, answers) {
   if (!validateAnswers(def, answers).ok) return null;
+  // Keep the legacy unit-weight API from silently dropping multipliers.
+  const weighted = (item) => (item.weight ?? 1) !== 1;
+  if (
+    weighted(def) ||
+    def.sections?.some(weighted) ||
+    def.lines.some(
+      (line) => weighted(line) || (line.kind === 'choice' && line.options.some(weighted)),
+    ) ||
+    Object.values(def.role_weights ?? {}).some((value) => value !== 1)
+  )
+    return null;
   const cups = def.cups > 1 ? Object.values(answers) : [answers];
   return judgeTotal(
     cups.map((cup) =>

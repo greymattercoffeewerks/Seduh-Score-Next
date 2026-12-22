@@ -467,3 +467,8 @@
   border: var(--border-hairline) solid var(--color-border);
   background: var(--color-surface);
 }
+
+.td-rules-lock {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

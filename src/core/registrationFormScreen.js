@@ -69,16 +69,19 @@ export function buildSubmission(spec, draft, { orgSlug, eventId, website = '', t
   };
 }
 
-function formatWhen(iso) {
+// Brunei time, named, the same as the confirmation email (supabase/functions/_shared/registrationEmail.js): a visitor
+// from Hong Kong or Korea must not read "17:00" in their own clock when the organiser meant 17:00 in Brunei.
+export function formatWhen(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-GB', {
+  return `${d.toLocaleString('en-GB', {
+    timeZone: 'Asia/Brunei',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  });
+  })} (Brunei time)`;
 }
 
 function testStrip(isTest) {
