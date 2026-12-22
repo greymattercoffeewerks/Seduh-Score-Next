@@ -19,6 +19,18 @@ Tests: pgTAP `126` and `127`; vitest `worker/waitingDigest.test.js` and `overvie
 
 ---
 
+## Release 5.15.0 (Menglait), minor · 2026-12-22
+
+Carries PRs 738, 740, 741, 742, 743, 745 and 746 from `dev` (cut at c85c33d).
+
+- **Claim approval (PR 738), the minor:** a Seduh ID claim that nothing independent backs now waits for the operator, who approves or rejects it in the admin console. The claimant sees a "waiting for approval" screen. **Needs migration `20270103100000_seduh_claim_operator_approval` in the cloud straight AFTER this release, never before** (the old claim page cannot read a waiting answer and would show an error).
+- **Judging weights (PR 740), night mode gaps (741), Throwdown wizard later rounds (742), Behind the Seduh accessibility (743), Brunei time on the registration form (746):** screens and copy only, no database change.
+- **Results reviews in the admin list (PR 745):** needs migration `20270104100000_admin_attention_results_review`; until it is applied the list simply lacks the new line.
+
+Not in this release: PR 736's cloud migration `20270102100000_judging_head_reopen` and the `judge-door` redeploy (still on hold), and PR 747.
+
+---
+
 ## Admin World: results reviews in "Needs your decision" · unreleased · 2026-12-22
 
 Status: PR into `dev`; not released. Migration `20270104100000_admin_attention_results_review` is NOT yet in the cloud (apply after merge, then check the cloud list).
