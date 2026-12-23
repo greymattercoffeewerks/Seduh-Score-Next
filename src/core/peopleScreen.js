@@ -337,6 +337,14 @@ export async function mountPeopleScreen(
         el('p', { className: 'people-claim-text', text: CLAIM_STATE_TEXT[status.state] }),
       );
     }
+    if (status.emailUpdatedAt) {
+      children.push(
+        el('p', {
+          className: 'people-claim-text',
+          text: `Email updated by Seduh on ${formatUntil(status.emailUpdatedAt)}.`,
+        }),
+      );
+    }
     const actions = [];
     if (status.state === 'can_issue') {
       actions.push(

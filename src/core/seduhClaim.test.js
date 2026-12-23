@@ -23,9 +23,15 @@ describe('normaliseStatus', () => {
   it('keeps the five states and only what each carries', () => {
     expect(
       normaliseStatus({ state: 'can_issue', expires_at: '2026-11-20T10:00:00Z', handle: 'x1' }),
-    ).toEqual({ state: 'can_issue', expiresAt: expect.any(Date), handle: null });
+    ).toEqual({
+      state: 'can_issue',
+      emailUpdatedAt: null,
+      expiresAt: expect.any(Date),
+      handle: null,
+    });
     expect(normaliseStatus({ state: 'claimed', handle: 'aisha' })).toEqual({
       state: 'claimed',
+      emailUpdatedAt: null,
       expiresAt: null,
       handle: 'aisha',
     });
@@ -36,6 +42,19 @@ describe('normaliseStatus', () => {
       }).expiresAt.toISOString(),
     ).toBe('2026-11-20T10:00:00.000Z');
     expect(CLAIM_STATES).toHaveLength(5);
+  });
+  it('carries only the DATE an admin fix changed the roster email', () => {
+    const status = normaliseStatus({
+      state: 'can_issue',
+      email_updated_at: '2026-12-23T07:25:00Z',
+      admin: 'someone',
+      old_email: 'a@b.test',
+    });
+    expect(status.emailUpdatedAt.toISOString()).toBe('2026-12-23T07:25:00.000Z');
+    expect(Object.keys(status).sort()).toEqual(['emailUpdatedAt', 'expiresAt', 'handle', 'state']);
+    expect(
+      normaliseStatus({ state: 'can_issue', email_updated_at: 'not a date' }).emailUpdatedAt,
+    ).toBeNull();
   });
   it('treats an unknown state as the cautious one (no controls) and drops a handle that is not a handle', () => {
     expect(normaliseStatus({ state: 'surprise' }).state).toBe('unavailable');

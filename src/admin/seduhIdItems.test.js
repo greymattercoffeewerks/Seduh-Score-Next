@@ -96,6 +96,8 @@ const ANSWERS = {
   admin_dispute_list: [DISPUTE],
   admin_privacy_request_list: [REQUEST],
   admin_claim_requests: [CLAIM],
+  admin_claim_stuck: [],
+  admin_claim_reveal_email: 'nur@example.test',
   admin_identity_person: {
     ...KEPT,
     links: [{ person_id: 'p1', org_id: 'o1', org_name: 'Alpha', formats: { cup_taster: 2 } }],
@@ -256,6 +258,67 @@ describe('Seduh ID open items', () => {
     mount({ admin_claim_requests: [CLAIM] });
     await flush();
     expect(host.textContent).toContain('appears nowhere on the organiser');
+  });
+
+  const STUCK = {
+    kind: 'refused',
+    refusal_id: 9,
+    link_id: '00000000-0000-0000-0000-0000000000a1',
+    identity_id: '00000000-0000-0000-0000-0000000000a2',
+    display_name: 'Nur Amalina',
+    org_name: 'Alpha',
+    reason: 'email_mismatch',
+    attempts: 2,
+    last_at: '2026-12-23T07:04:00Z',
+    email_masked: 'en***@gmail.com',
+    code_sends: 3,
+    expires_at: '2026-12-26T00:00:00Z',
+  };
+
+  it('a refused claim shows the masked email and what to do next, and counts as needing you', async () => {
+    mount({ admin_claim_stuck: [STUCK] });
+    await flush();
+    expect(host.textContent).toContain('Stuck claim');
+    expect(host.textContent).toContain('Nur Amalina');
+    expect(host.textContent).toContain('en***@gmail.com');
+    expect(host.textContent).toContain('Refused 2 times');
+    expect(host.textContent).toContain('Next step');
+    expect(host.textContent).not.toContain('Nothing needs you today');
+  });
+
+  it('accepting the email needs a note, then goes through the one audited function', async () => {
+    const callAdmin = mount({ admin_claim_stuck: [STUCK] });
+    await flush();
+    button('Accept this email, Nur Amalina').click();
+    await flush();
+    expect(calls(callAdmin, 'admin_claim_fix_email')).toHaveLength(0);
+    choose('#adm-stuck-note-9', 'phoned the number on file');
+    button('Accept this email, Nur Amalina').click();
+    await flush();
+    await vi.waitFor(() =>
+      expect(calls(callAdmin, 'admin_claim_fix_email')[0]?.[1]).toEqual({
+        p_refusal: 9,
+        p_expected: 'nur@example.test',
+        p_note: 'phoned the number on file',
+      }),
+    );
+    // the full address is read only at the confirm step, and the confirm tells the admin to phone the person
+    expect(calls(callAdmin, 'admin_claim_reveal_email')[0]?.[1]).toEqual({ p_refusal: 9 });
+    expect(confirmDialog.mock.calls.at(-1)[0].body).toContain('nur@example.test');
+    expect(confirmDialog.mock.calls.at(-1)[0].body).toContain('Phone them');
+    expect(host.textContent).not.toContain('nur@example.test');
+  });
+
+  it('an organiser-login refusal and a codes-without-claim row offer no fix', async () => {
+    mount({
+      admin_claim_stuck: [
+        { ...STUCK, reason: 'organiser_cannot_claim' },
+        { ...STUCK, kind: 'no_claim', refusal_id: null, reason: null, email_masked: null },
+      ],
+    });
+    await flush();
+    expect(host.querySelector('[aria-label^="Accept this email"]')).toBeNull();
+    expect(host.textContent).toContain('3 codes emailed');
   });
 
   it('a waiting claim needs a note, then approves through the one database function', async () => {

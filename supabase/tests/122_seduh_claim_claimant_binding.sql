@@ -27,9 +27,11 @@ exception when others then
   return sqlstate || '/' || coalesce(v_hint, '');
 end $$;
 create function t122.claim(tok text, handle text) returns text language plpgsql as $$
-declare v_hint text;
+declare v_hint text; v_res jsonb;
 begin
-  perform public.claim_seduh_id(tok, handle, true);
+  v_res := public.claim_seduh_id(tok, handle, true);
+  -- the two refusals an admin can act on are ANSWERED, not raised (20270122100000): report them as the same text as before
+  if v_res ->> 'status' = 'refused' then return 'P0001/' || (v_res ->> 'hint'); end if;
   return 'ok';
 exception when others then
   get stacked diagnostics v_hint = pg_exception_hint;
