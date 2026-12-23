@@ -79,7 +79,8 @@ revoke all on app.seduh_badge_grants from public, anon, authenticated, service_r
 
 -- A grant may only name a 'manual' badge: derived and earned ones are computed, never written.
 create function app.seduh_badge_grants_manual_only() returns trigger
-language plpgsql security definer set search_path = '' as $$
+-- (SECURITY INVOKER on purpose: only the owner can write the table, and a definer trigger needs a membership gate, test 045)
+language plpgsql set search_path = '' as $$
 begin
   if not exists (select 1 from app.seduh_badge_defs d where d.badge_key = new.badge_key and d.kind = 'manual') then
     raise exception 'only a manual badge can be granted' using errcode = '23514', hint = 'badge_not_manual';
