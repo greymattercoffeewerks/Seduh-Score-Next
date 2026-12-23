@@ -1,6 +1,6 @@
 // Every step of the claim page, driven with a fake `api` (the real calls are proven in tests/e2e/seduh-claim-ui-live.spec.js).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mountClaimScreen } from './claimScreen.js';
+import { badgeIntro, mountClaimScreen } from './claimScreen.js';
 import { describeClaimHint } from './claimFlow.js';
 
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNO_-';
@@ -431,5 +431,15 @@ describe('unmount', () => {
     release('available');
     await flush();
     expect(text(m.root, '#claim-handle-check')).toBe('Checking…');
+  });
+});
+
+describe('badgeIntro (the claim teaser)', () => {
+  it('says how many badges, and says nothing for none or a bad value', () => {
+    expect(badgeIntro(3)).toBe(
+      ' You have unlocked 3 badges. They show on your page once you claim it.',
+    );
+    expect(badgeIntro(1)).toContain('1 badge.');
+    for (const none of [0, -1, 1.5, '3', null, undefined]) expect(badgeIntro(none)).toBe('');
   });
 });

@@ -1,0 +1,338 @@
+// The badges on a Seduh ID person page: words, order and drawing. The database decides who holds which badge
+// (public.public_seduh_badges, core/seduhBadges.js); this file only says what each badge is called and how it is earned, and
+// draws the shelves. Copy lives here, not in the database. Text goes in through textContent only (el()).
+//
+// Artwork: each badge is drawn from the line icon below until the illustrated set exists. When it does, swap `iconFor` for an
+// <img> in this one file; nothing else knows how a badge is drawn.
+import { el, svgEl } from '../core/dom.js';
+import { playRareChime, setSoundEnabled, soundEnabled } from './badgeSound.js';
+
+/** Name, the line that says how it is earned, and the icon, per badge key. An unknown key is drawn generically, never dropped. */
+export const BADGE_COPY = {
+  first_pour: {
+    name: 'First Pour',
+    how: 'Finish your first competition recorded by Seduh Score.',
+    icon: 'drop',
+  },
+  podium: { name: 'Podium', how: 'Place in the top three.', icon: 'podium' },
+  champion: { name: 'Champion', how: 'Win a competition.', icon: 'star' },
+  hat_trick: { name: 'Hat-trick', how: 'Reach three podiums.', icon: 'crown' },
+  regular: { name: 'Regular', how: 'Compete at five different events.', icon: 'five' },
+  all_rounder: { name: 'All-Rounder', how: 'Compete in three different formats.', icon: 'rings' },
+  launch_season: {
+    name: 'Launch Season',
+    how: 'Compete at an event scored by Seduh Score in 2026.',
+    icon: 'spark',
+  },
+  judges_chair: {
+    name: 'Judge’s Chair',
+    how: 'Judge a competition. Not awarded yet.',
+    icon: 'chair',
+  },
+  behind_the_bar: {
+    name: 'Behind the Bar',
+    how: 'Organise a competition. Not awarded yet.',
+    icon: 'cup',
+  },
+  perfect_palate: {
+    name: 'Perfect Palate',
+    how: 'Get every cup right in a Cup Taster round. Not awarded yet.',
+    icon: 'check',
+  },
+  second_life: {
+    name: 'Second Life',
+    how: 'Be revived in a Throwdown redemption round, then reach the podium. Not awarded yet.',
+    icon: 'loop',
+  },
+  passport_stamped: {
+    name: 'Passport Stamped',
+    how: 'Compete in another country. Not awarded yet.',
+    icon: 'globe',
+  },
+  founder: { name: 'Founder', how: 'One of the first 25 Seduh IDs.', icon: 'one' },
+  class_of_2026: { name: 'Class of 2026', how: 'Claimed a Seduh ID in 2026.', icon: 'spark' },
+  the_architect: { name: 'The Architect', how: 'Built Seduh.', icon: 'arch' },
+  first_light: {
+    name: 'First Light',
+    how: 'Took part in the first event scored on Seduh Score.',
+    icon: 'sun',
+  },
+  cup_zero: {
+    name: 'Cup Zero',
+    how: 'Took part in the first Cup Taster event on Seduh Score.',
+    icon: 'cup',
+  },
+  home_turf: {
+    name: 'Home Turf',
+    how: 'Took part in the first Brunei event on Seduh Score.',
+    icon: 'house',
+  },
+};
+
+const ICON_PATHS = {
+  drop: 'M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z',
+  podium: 'M3 21h18M4 21v-7h5v7M9 21V8h6v13M15 21v-9h5v9',
+  star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.7 1.1-6.1L3.2 9.4l6.1-.8z',
+  crown: 'M4 18h16M6 18l-1-9 5 3 2-6 2 6 5-3-1 9',
+  five: 'M9 4h7M9 4l-1 7c5-2 9 1 7 6-1 2-4 3-7 2',
+  rings:
+    'M8 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM16 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  spark: 'M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3',
+  chair: 'M6 4v9h12V4M4 13h16M7 13v7M17 13v7',
+  cup: 'M5 9h14l-1.5 11h-11zM9 9V5h6v4',
+  check: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l3 3 5-6',
+  loop: 'M20 12a8 8 0 1 1-3-6.2M20 4v5h-5',
+  globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  one: 'M9 7l3-2v14M8 19h8',
+  arch: 'M4 21V11a8 8 0 0 1 16 0v10M9 21v-8a3 3 0 0 1 6 0v8',
+  sun: 'M8 14a4 4 0 0 1 8 0M3 20h18M12 4v3M5 9l2 2M19 9l-2 2',
+  house: 'M4 11l8-7 8 7M6 10v10h12V10',
+};
+const GENERIC_ICON = ICON_PATHS.star;
+
+/** The words for one badge key. An unknown key (a badge added later) falls back to its key, spaced out. */
+export function copyFor(key) {
+  return (
+    BADGE_COPY[key] ?? {
+      name: String(key)
+        .replace(/_/g, ' ')
+        .replace(/^./, (c) => c.toUpperCase()),
+      how: '',
+      icon: 'star',
+    }
+  );
+}
+
+const TIER_WORDS = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', teal: 'Granted by Seduh' };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "27 Nov 2026" from "2026-11-27", or null. */
+export function dateWords(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ''));
+  if (!m) return null;
+  const month = MONTHS[Number(m[2]) - 1];
+  return month ? `${Number(m[3])} ${month} ${m[1]}` : null;
+}
+
+/** "2 of 3" for a locked badge that can be partly done, else null. */
+export function progressWords(progress, key) {
+  const p = progress?.[key];
+  return p && p.have < p.need ? `${p.have} of ${p.need}` : null;
+}
+
+/** The SVG path (24 x 24 box) of a badge's symbol, for the share card. */
+export const badgePath = (key) => ICON_PATHS[copyFor(key).icon] ?? GENERIC_ICON;
+
+const TIER_RANK = { gold: 4, silver: 3, bronze: 2, teal: 2.5 };
+/**
+ * The badges worth showing off, best first, as {badge, granted}: the rarest band first (a smaller band is rarer; none sorts
+ * last), then the higher tier, then granted ones (they are the personal ones), then the newest.
+ */
+export function topBadges(badges, limit = 5) {
+  const all = [
+    ...(badges?.earned ?? []).map((badge) => ({ badge, granted: false })),
+    ...(badges?.granted ?? []).map((badge) => ({ badge, granted: true })),
+  ];
+  const rare = (t) => t.badge.band ?? 101;
+  return all
+    .sort(
+      (a, b) =>
+        rare(a) - rare(b) ||
+        (TIER_RANK[b.badge.tier] ?? 0) - (TIER_RANK[a.badge.tier] ?? 0) ||
+        Number(b.granted) - Number(a.granted) ||
+        String(b.badge.on ?? '').localeCompare(String(a.badge.on ?? '')),
+    )
+    .slice(0, limit);
+}
+
+/** A badge held by under 10% of competitors is Rare (the band is "top N percent", rounded). */
+export const isRare = (b) => Number.isInteger(b?.band) && b.band <= 10;
+/** "Top 5%" for a badge with a band, else null. */
+export const bandWords = (b) => (Number.isInteger(b?.band) ? `Top ${b.band}%` : null);
+
+/** The newest earned badge (by date; undated last), for the "Latest unlock" card, or null. */
+export function latestUnlock(badges) {
+  const dated = (badges?.earned ?? []).filter((b) => b.on);
+  if (dated.length === 0) return null;
+  return [...dated].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0))[0];
+}
+
+/** What the page shows: the shelves as plain lists, nothing drawn. */
+export function shelvesFor(badges) {
+  const unlockedPartial = (b) => progressWords(badges.progress, b.key) !== null;
+  return {
+    earned: badges.earned,
+    // awardable ones first, then the ones the feed cannot award yet; partial progress shown first within awardable
+    locked: [...badges.locked].sort(
+      (a, b) =>
+        Number(b.awardable) - Number(a.awardable) ||
+        Number(unlockedPartial(b)) - Number(unlockedPartial(a)),
+    ),
+    granted: badges.granted,
+    earnedCount: badges.earned.length,
+    earnedTotal: badges.earnedTotal,
+  };
+}
+
+const HEX = '24,2 45,14 45,40 24,52 3,40 3,14';
+const OCTAGON = '16,2 32,2 46,16 46,38 32,52 16,52 2,38 2,16';
+
+// The badge: a hexagon (earned) or an octagon (granted, so a granted badge never passes as a result) with the symbol inside.
+// Drawn as SVG, not CSS, because the design system forbids per-page clip-path polygons.
+function gem(key, granted, rare = false) {
+  const svg = svgEl('svg', {
+    viewBox: '0 0 48 54',
+    class: 'ach-gem',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  });
+  svg.appendChild(svgEl('polygon', { points: granted ? OCTAGON : HEX, class: 'ach-frame' }));
+  const inner = svgEl('svg', {
+    x: '12',
+    y: '15',
+    width: '24',
+    height: '24',
+    viewBox: '0 0 24 24',
+    class: 'ach-glyph',
+  });
+  inner.appendChild(svgEl('path', { d: ICON_PATHS[copyFor(key).icon] ?? GENERIC_ICON }));
+  svg.appendChild(inner);
+  // Rare (held by under 10%): a small diamond on the frame's top-right corner, the Xbox idea in our own shape
+  if (rare)
+    svg.appendChild(svgEl('polygon', { points: '40,1 46,7 40,13 34,7', class: 'ach-diamond' }));
+  return svg;
+}
+
+function badgeTile(b, state, progress) {
+  const c = copyFor(b.key);
+  const rare = state === 'earned' && isRare(b);
+  const when = state === 'locked' ? progressWords(progress, b.key) : dateWords(b.on);
+  // The tier is always written (never colour alone): "Gold · Top 25%", "Silver · 12 Mar 2026", "Bronze · 2 of 3".
+  const detail =
+    state === 'locked'
+      ? (when ?? (b.awardable === false ? 'Not awarded yet' : 'Locked'))
+      : ((state === 'earned' ? bandWords(b) : null) ?? when);
+  const sub = [TIER_WORDS[b.tier], rare ? 'Rare' : null, detail].filter(Boolean).join(' · ');
+  // A locked tile says how to earn it, in plain sight (an aria-label on a list item is not reliably read out).
+  return el(
+    'li',
+    { className: `ach-tile ach-${b.tier} ach-${state}${rare ? ' ach-rare' : ''}` },
+    [
+      gem(b.key, state === 'granted', rare),
+      el('b', { className: 'ach-name', text: c.name }),
+      el('small', { className: 'ach-sub', text: state === 'locked' ? `Locked · ${detail}` : sub }),
+      state === 'locked' ? el('small', { className: 'ach-how', text: c.how }) : null,
+    ].filter(Boolean),
+  );
+}
+
+function shelf(title, count, tiles, extraClass = '') {
+  return el('div', { className: `ach-shelf ${extraClass}`.trim() }, [
+    el(
+      'div',
+      { className: 'ach-shelf-head' },
+      [
+        el('h3', { className: 'profile-section-title', text: title }),
+        count ? el('span', { className: 'ach-count tabular-nums', text: count }) : null,
+      ].filter(Boolean),
+    ),
+    el('ul', { className: 'ach-grid', attrs: { role: 'list' } }, tiles),
+  ]);
+}
+
+function latestCard(b) {
+  const c = copyFor(b.key);
+  const rare = isRare(b);
+  const body = [
+    gem(b.key, false, rare),
+    el('div', {}, [
+      el('span', { className: 'ach-latest-kicker', text: `Latest unlock · ${dateWords(b.on)}` }),
+      el('b', { className: 'ach-latest-name', text: c.name }),
+      el('span', {
+        className: 'ach-latest-how',
+        text: rare
+          ? `${c.how} Held by ${bandWords(b).toLowerCase()} of competitors. Tap to play the unlock moment.`
+          : c.how,
+      }),
+    ]),
+  ];
+  if (!rare) return el('div', { className: `ach-latest ach-${b.tier}` }, body);
+  // A Rare unlock is a button: the person taps it to see the shimmer and hear the chime. Nothing plays on its own.
+  const card = el(
+    'button',
+    {
+      className: `ach-latest ach-latest-rare ach-${b.tier}`,
+      attrs: { type: 'button' },
+    },
+    body,
+  );
+  card.addEventListener('click', () => {
+    card.classList.remove('ach-shimmer');
+    void card.offsetWidth; // restart the animation
+    card.classList.add('ach-shimmer', 'ach-played'); // ach-played stays: the tap shows even when motion and sound are off
+    playRareChime();
+  });
+  return card;
+}
+
+function soundToggle() {
+  const button = el('button', {
+    className: 'ach-sound',
+    attrs: { type: 'button', 'aria-label': 'Unlock sound' },
+  });
+  const paint = () => {
+    const on = soundEnabled();
+    button.textContent = on ? 'Unlock sound: on' : 'Unlock sound: off';
+    button.setAttribute('aria-pressed', String(on));
+  };
+  button.addEventListener('click', () => {
+    setSoundEnabled(!soundEnabled());
+    paint();
+  });
+  paint();
+  return button;
+}
+
+/** The whole badges section, or null when there is nothing to show (no badges, or nothing earned and nothing granted). */
+export function buildBadgesSection(badges) {
+  if (!badges?.hasBadges) return null;
+  const s = shelvesFor(badges);
+  if (s.earned.length === 0 && s.granted.length === 0) return null;
+  const latest = latestUnlock(badges);
+  return el(
+    'section',
+    { className: 'profile-body profile-badges', attrs: { 'aria-label': 'Badges' } },
+    [
+      el(
+        'div',
+        { className: 'panel profile-badges-panel' },
+        [
+          latest ? latestCard(latest) : null,
+          latest && isRare(latest) ? soundToggle() : null,
+          shelf(
+            'Badges',
+            s.earnedTotal
+              ? `${s.earnedCount} of ${s.earnedTotal} earned`
+              : `${s.earnedCount} earned`,
+            [
+              ...s.earned.map((b) => badgeTile(b, 'earned', badges.progress)),
+              ...s.locked.map((b) => badgeTile(b, 'locked', badges.progress)),
+            ],
+          ),
+          s.granted.length > 0
+            ? shelf(
+                'Granted by Seduh',
+                null,
+                s.granted.map((b) => badgeTile(b, 'granted', badges.progress)),
+                'ach-shelf-granted',
+              )
+            : null,
+          el('p', {
+            className: 'profile-stats-note',
+            text: 'Badges come only from results recorded by Seduh Score. Granted badges are given by Seduh, not earned in a result.',
+          }),
+        ].filter(Boolean),
+      ),
+    ],
+  );
+}

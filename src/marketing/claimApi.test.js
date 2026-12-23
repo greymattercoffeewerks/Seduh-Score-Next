@@ -9,6 +9,20 @@ function httpError(status, payload) {
   return { context: { status, json: async () => payload } };
 }
 
+describe('sendCode badge count (the claim teaser)', () => {
+  const run = (data) =>
+    createClaimApi({
+      client: { functions: { invoke: async () => ({ data, error: null }) } },
+    }).sendCode(TOKEN, 'a@b.co');
+  it('passes a small whole number through and treats anything else as 0', async () => {
+    expect((await run({ ok: true, display_name: 'A', badge_count: 3 })).badgeCount).toBe(3);
+    expect((await run({ ok: true, display_name: 'A', badge_count: 400 })).badgeCount).toBe(40);
+    for (const bad of [-2, 1.5, '3', null, undefined, {}]) {
+      expect((await run({ ok: true, display_name: 'A', badge_count: bad })).badgeCount).toBe(0);
+    }
+  });
+});
+
 describe('sendCode', () => {
   it('calls the Edge Function with the token and email, and returns the cleaned display name', async () => {
     const invoke = vi.fn(async () => ({
@@ -16,7 +30,11 @@ describe('sendCode', () => {
       error: null,
     }));
     const api = createClaimApi({ client: { functions: { invoke } } });
-    expect(await api.sendCode(TOKEN, 'a@b.co')).toEqual({ ok: true, displayName: 'Aisha' });
+    expect(await api.sendCode(TOKEN, 'a@b.co')).toEqual({
+      ok: true,
+      displayName: 'Aisha',
+      badgeCount: 0,
+    });
     expect(invoke).toHaveBeenCalledWith('seduh-claim', { body: { token: TOKEN, email: 'a@b.co' } });
   });
   it('turns each way the function says no into its hint', async () => {

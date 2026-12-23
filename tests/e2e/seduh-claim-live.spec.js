@@ -126,7 +126,7 @@ test('an organiser issues a link; a person with no login redeems it by emailed c
   const email = `claim-${tag}-1@local.test`;
   const sent = await seduhClaim({ token, email });
   expect(sent.status, JSON.stringify(sent.body)).toBe(200);
-  expect(sent.body).toEqual({ ok: true, display_name: `Claimant ${tag}` });
+  expect(sent.body).toEqual({ ok: true, display_name: `Claimant ${tag}`, badge_count: 0 });
   const code = await codeFor(email);
   const session = await verifyCode(email, code);
 

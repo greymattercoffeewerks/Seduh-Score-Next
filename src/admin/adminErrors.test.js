@@ -321,6 +321,8 @@ const NOT_FOR_THE_CONSOLE = {
   unit_invalid: 'multi-device judging (judge phone and organiser panel)',
   unit_not_found: 'multi-device judging (judge phone and organiser panel)',
   unit_not_open: 'multi-device judging (judge phone and organiser panel)',
+  // owner SQL only: granting a hand-picked Seduh ID badge
+  badge_not_manual: 'Seduh ID badges (owner SQL grants, never the console)',
 };
 
 describe('the hint copy covers every hint the console can meet', () => {
