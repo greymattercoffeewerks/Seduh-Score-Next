@@ -146,8 +146,7 @@ describe('badge artwork', () => {
     const root = document.createElement('div');
     root.append(buildBadgesSection(badges()));
     expect(root.querySelector('.ach-tile svg.ach-gem')).not.toBeNull();
-    const img = root.querySelector('.ach-tile img.ach-art-img') ?? null;
-    expect(img).toBeNull(); // the picture is not in the page until it has loaded
+    expect(root.querySelector('.ach-tile img.ach-art-img')).toBeNull(); // not in the page until it has loaded
   });
   it('writes the Founder number on its tile in words', () => {
     const root = document.createElement('div');
@@ -156,5 +155,31 @@ describe('badge artwork', () => {
       t.textContent.includes('Founder'),
     );
     expect(tile.querySelector('.ach-sub').textContent).toContain('#0007');
+  });
+  it('puts the artwork in its place when the picture loads: hidden from screen readers, with the Rare diamond', () => {
+    const rare = badges({
+      earned: [{ key: 'champion', tier: 'gold', earned_on: '2026-11-27', band: 5 }],
+    });
+    const root = document.createElement('div');
+    const created = [];
+    const RealImage = globalThis.Image;
+    globalThis.Image = class extends RealImage {
+      constructor() {
+        super();
+        created.push(this);
+      }
+    };
+    try {
+      root.append(buildBadgesSection(rare));
+    } finally {
+      globalThis.Image = RealImage;
+    }
+    expect(created.length).toBeGreaterThan(0);
+    for (const img of created) img.dispatchEvent(new Event('load'));
+    const art = root.querySelector('.ach-tile.ach-rare .ach-art');
+    expect(art.getAttribute('aria-hidden')).toBe('true');
+    expect(art.querySelector('img').getAttribute('alt')).toBe('');
+    expect(art.querySelector('.ach-diamond')).not.toBeNull();
+    expect(root.querySelector('.ach-tile svg.ach-gem')).toBeNull(); // the stand-in was replaced
   });
 });

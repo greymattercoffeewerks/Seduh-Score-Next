@@ -528,6 +528,7 @@ body {
 .ach-gem {
   inline-size: 4.25rem;
   block-size: auto;
+  aspect-ratio: 1; /* the artwork is square: the line-icon stand-in takes the same box, so the swap does not move the page */
 }
 .ach-frame {
   fill: var(--color-surface);

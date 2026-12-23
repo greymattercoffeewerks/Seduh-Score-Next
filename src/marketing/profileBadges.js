@@ -2,8 +2,8 @@
 // (public.public_seduh_badges, core/seduhBadges.js); this file only says what each badge is called and how it is earned, and
 // draws the shelves. Copy lives here, not in the database. Text goes in through textContent only (el()).
 //
-// Artwork: each badge is drawn from the line icon below until the illustrated set exists. When it does, swap `iconFor` for an
-// <img> in this one file; nothing else knows how a badge is drawn.
+// Artwork: each badge is Codex's illustration (public/badges, see badgeImageUrl). The line icon below is what shows until the
+// picture has loaded, and stays if it cannot; nothing else knows how a badge is drawn.
 import { el, svgEl } from '../core/dom.js';
 import { playRareChime, setSoundEnabled, soundEnabled } from './badgeSound.js';
 

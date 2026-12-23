@@ -145,10 +145,9 @@ const cardBadge = (b, granted, founderLabel = null) => ({
 // anything but what is earned. The page's own rule: nothing is invented.
 function badgeStorySpec(profile, style, badges) {
   const { identity, handle } = profile;
-  const founderNo = foundingText(identity?.foundingNumber ?? null);
-  const founderLabel = founderNo ? `#${founderNo}` : null;
   const name = identity.displayName;
   const founding = foundingText(identity.foundingNumber ?? null);
+  const founderLabel = founding ? `#${founding}` : null;
   const country = identity.countryCode
     ? (countryName(identity.countryCode) ?? identity.countryCode)
     : null;

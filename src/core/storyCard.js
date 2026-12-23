@@ -332,9 +332,14 @@ function drawBadgeStrip(ctx, theme, badges, top, images = []) {
       ctx.drawImage(art, x, top, w, w);
       if (b.label) {
         ctx.save();
-        ctx.fillStyle = theme[b.tier] ?? theme.gold;
         ctx.font = font(700, Math.round(w * 0.085), theme.monoFont);
         ctx.textAlign = 'center';
+        // a dark outline first, so the number stays readable against leaves of nearly its own colour
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(2, Math.round(w * 0.02));
+        ctx.strokeStyle = theme.surface;
+        ctx.strokeText?.(b.label, x + w / 2, top + w * 0.56);
+        ctx.fillStyle = theme[b.tier] ?? theme.gold;
         ctx.fillText(b.label, x + w / 2, top + w * 0.56);
         ctx.restore();
       }
