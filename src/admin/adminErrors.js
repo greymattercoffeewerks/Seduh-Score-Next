@@ -113,6 +113,12 @@ export const ADMIN_ERROR_COPY = Object.freeze({
     'The organiser cancelled this person’s link while the claim waited. Reject the claim.',
   identity_unavailable: 'That Seduh ID can no longer be claimed. Reject the claim.',
   identity_claimed: 'That Seduh ID has already been claimed by someone else. Reject the claim.',
+  refusal_not_found: 'That refused claim is gone or too old. Refresh the list.',
+  refusal_closed:
+    'That claim is no longer stuck: the link ended, the ID was claimed or a claim is waiting. Refresh the list.',
+  login_unconfirmed: 'The login email was never confirmed, so it cannot be accepted.',
+  nothing_to_change:
+    'No roster email in this organisation needs changing. The email may sit with another organisation: ask that organiser.',
   step_invalid: 'That step is not allowed. Reload the page.',
   account_state_unknown:
     'We could not confirm whether the login was created. Look the email up before trying again.',

@@ -114,6 +114,30 @@ export function readClaimRequest(row) {
   };
 }
 
+// A stuck claim (admin_claim_stuck): a refused attempt, or codes sent and no claim. The attempted email arrives MASKED.
+export function readStuckClaim(row) {
+  if (row?.kind !== 'refused' && row?.kind !== 'no_claim') return null;
+  if (typeof row.link_id !== 'string' || typeof row.identity_id !== 'string') return null;
+  if (row.kind === 'refused') {
+    if (!Number.isSafeInteger(row.refusal_id)) return null;
+    if (row.reason !== 'email_mismatch' && row.reason !== 'organiser_cannot_claim') return null;
+  }
+  return {
+    kind: row.kind,
+    refusalId: row.kind === 'refused' ? row.refusal_id : null,
+    linkId: row.link_id,
+    identityId: row.identity_id,
+    name: textOrNull(row.display_name),
+    orgName: String(row.org_name ?? ''),
+    reason: row.kind === 'refused' ? row.reason : null,
+    attempts: Number.isSafeInteger(row.attempts) ? row.attempts : 0,
+    lastAt: textOrNull(row.last_at),
+    emailMasked: textOrNull(row.email_masked),
+    codeSends: Number.isSafeInteger(row.code_sends) ? row.code_sends : 0,
+    expiresAt: textOrNull(row.expires_at),
+  };
+}
+
 export function readRequest(row) {
   if (!Number.isSafeInteger(row?.request_id) || typeof row.identity_id !== 'string') return null;
   if (!Number.isSafeInteger(row.days_left) || !Number.isSafeInteger(row.ack_days_left)) return null;

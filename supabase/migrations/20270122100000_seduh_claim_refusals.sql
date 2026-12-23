@@ -15,11 +15,15 @@
 --                                       raises exactly as before. A claim page opened before this release shows its generic error once.
 --   public.admin_claim_stuck()          admin only: refused claims, and links with two or more codes sent and no claim, whose link is
 --                                       still live and whose Seduh ID is still unclaimed (an open item, D-A4).
+--   public.admin_claim_fix_email(refusal, note)  admin only, audited (claim.email_fix): for an email_mismatch refusal, sets the email on the
+--                                       roster person(s) of the link's organisation to the claimant's confirmed login email. The people trigger
+--                                       marks it edited, so the claim still WAITS for the operator's approval (nothing here approves it).
 --   app.seduh_open_identities           + those people (names on open items only).
 -- A hostile caller can fill at most 20 rows per link, and only with a link they hold and a login that passed the email code.
 --
 -- rollback: restore claim_seduh_id (20270103100000_seduh_claim_operator_approval.sql: re-run its create or replace function
 -- public.claim_seduh_id statement) and app.seduh_open_identities (the same file), then
+--   drop function if exists public.admin_claim_fix_email(bigint, text);
 --   drop function if exists public.admin_claim_stuck();
 --   drop function if exists app.seduh_claim_refusal_write(uuid, uuid, uuid, uuid, text);
 --   drop function if exists app.seduh_mask_email(text);
@@ -230,8 +234,8 @@ $$;
 -- The stuck rows: a refused claim in the last 30 days, or two or more codes sent and no claim, on a link that is still live for
 -- an identity that is still unclaimed and has no claim waiting.
 create function app.seduh_claim_stuck_rows()
-returns table (kind text, link_id uuid, identity_id uuid, org_id uuid, reason text, attempts integer, last_at timestamptz,
-               email_masked text, code_sends integer, expires_at timestamptz)
+returns table (kind text, refusal_id bigint, link_id uuid, identity_id uuid, org_id uuid, reason text, attempts integer,
+               last_at timestamptz, email_masked text, code_sends integer, expires_at timestamptz)
 language sql
 stable
 security definer
@@ -245,13 +249,13 @@ as $$
        and not exists (select 1 from app.seduh_accounts a where a.identity_id = l.identity_id and a.closed_at is null)
        and not exists (select 1 from app.seduh_claim_requests q where q.identity_id = l.identity_id and q.status = 'pending')
   )
-  select 'refused'::text, v.id, v.identity_id, v.org_id, r.reason, r.attempts, r.last_at, r.email_masked,
+  select 'refused'::text, r.id, v.id, v.identity_id, v.org_id, r.reason, r.attempts, r.last_at, r.email_masked,
          v.code_sends::integer, v.expires_at
     from app.seduh_claim_refusals r
     join live v on v.id = r.link_id
    where r.last_at > now() - interval '30 days'
   union all
-  select 'no_claim'::text, v.id, v.identity_id, v.org_id, null::text, 0, v.last_code_sent_at, null::text,
+  select 'no_claim'::text, null::bigint, v.id, v.identity_id, v.org_id, null::text, 0, v.last_code_sent_at, null::text,
          v.code_sends::integer, v.expires_at
     from live v
    where v.code_sends >= 2
@@ -260,7 +264,7 @@ $$;
 revoke all on function app.seduh_claim_stuck_rows() from public, anon, authenticated, service_role;
 
 create function public.admin_claim_stuck()
-returns table (kind text, link_id uuid, identity_id uuid, display_name text, org_name text, reason text, attempts integer,
+returns table (kind text, refusal_id bigint, link_id uuid, identity_id uuid, display_name text, org_name text, reason text, attempts integer,
                last_at timestamptz, email_masked text, code_sends integer, expires_at timestamptz)
 language plpgsql
 stable
@@ -271,7 +275,7 @@ as $$
 begin
   perform app.require_platform_admin();
   return query
-  select s.kind, s.link_id, s.identity_id, i.display_name, o.name, s.reason, s.attempts, s.last_at, s.email_masked,
+  select s.kind, s.refusal_id, s.link_id, s.identity_id, i.display_name, o.name, s.reason, s.attempts, s.last_at, s.email_masked,
          s.code_sends, s.expires_at
     from app.seduh_claim_stuck_rows() s
     join app.seduh_identities i on i.id = s.identity_id
@@ -282,3 +286,50 @@ end;
 $$;
 revoke all on function public.admin_claim_stuck() from public, anon, authenticated, service_role;
 grant execute on function public.admin_claim_stuck() to authenticated;
+
+-- ============ the fix: accept the claimant's email (owner decision 2026-12-23: "allow the admin to fix it, audited") ============
+-- Writes the organiser's roster email, which is participant data: the one owner-approved exception for THIS action only.
+-- It does not approve anything. The trigger marks the email edited, so the claim then waits for admin_claim_decide, where the
+-- operator confirms with the person (the phone number on file). The note says how the admin checked and is required.
+create function public.admin_claim_fix_email(p_refusal bigint, p_note text)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  r        app.seduh_claim_refusals;
+  v_note   text;
+  v_email  text;
+  v_n      integer;
+begin
+  perform app.require_platform_admin();
+  v_note := app.seduh_clean_text(p_note, 200, true, 'reason_required');
+  select * into r from app.seduh_claim_refusals x where x.id = p_refusal for update;
+  if not found or r.reason <> 'email_mismatch' or r.last_at <= now() - interval '30 days' then
+    raise exception 'admin_claim_fix_email: nothing to fix' using errcode = '22023', hint = 'refusal_not_found';
+  end if;
+  -- the link must still be live and the person unclaimed with no claim waiting: exactly the rows the screen lists
+  if not exists (select 1 from app.seduh_claim_stuck_rows() s where s.refusal_id = r.id) then
+    raise exception 'admin_claim_fix_email: no longer stuck' using errcode = 'P0001', hint = 'refusal_closed';
+  end if;
+  select lower(btrim(u.email)) into v_email from auth.users u where u.id = r.user_id and u.email_confirmed_at is not null;
+  if v_email is null then
+    raise exception 'admin_claim_fix_email: login email not confirmed' using errcode = 'P0001', hint = 'login_unconfirmed';
+  end if;
+  update public.people p set email = v_email
+   where p.global_person_id = r.identity_id and p.org_id = r.org_id and nullif(btrim(p.email), '') is not null
+     and lower(btrim(p.email)) <> v_email;
+  get diagnostics v_n = row_count;
+  if v_n = 0 then
+    raise exception 'admin_claim_fix_email: nothing to change' using errcode = 'P0001', hint = 'nothing_to_change';
+  end if;
+  delete from app.seduh_claim_refusals x where x.link_id = r.link_id and x.user_id = r.user_id;
+  perform app.admin_audit('claim.email_fix', r.org_id, r.user_id,
+    jsonb_build_object('refusal', r.id, 'people', v_n, 'to_masked', r.email_masked, 'why', v_note));
+  return v_n;
+end;
+$$;
+revoke all on function public.admin_claim_fix_email(bigint, text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_claim_fix_email(bigint, text) to authenticated;
