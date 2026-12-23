@@ -452,7 +452,14 @@ const SQUARE_ALLOWLIST = [
   ...SQUARE(
     'src/marketing/publicHeader.css',
     'no-corner',
-    ['.public-header', '.public-header-mobile-panel'],
+    [
+      '.public-header',
+      '.public-header-mobile-panel',
+      '.public-header-themed',
+      "[data-surface='stage'] .public-header-themed",
+      '.public-header-themed .public-header-mobile-panel',
+      "[data-surface='stage'] .public-header-themed .public-header-mobile-panel",
+    ],
     BAND,
   ),
   ...SQUARE(

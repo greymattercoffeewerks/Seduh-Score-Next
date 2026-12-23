@@ -13,6 +13,11 @@ A claim refused at the last step (the login's email is not the one the organiser
 Reviews: `security-reviewer` twice (read only, Docker unavailable); second pass Important (accept must carry the full address the admin was shown, not a mask) fixed, plus identity and link locked in the claim order; known gap: the organiser cannot see that an admin changed their roster email (audit is admin-only). First pass: 2 Important fixed (pgTAP 050 table list; circular email hint), 3 nits fixed (stale mask, unique violation, open-item scope), cap-fill by a link holder with 20 logins accepted. pgTAP 145 written but NOT RUN (needs the PC); 050, 062, 065, 122, 124 pins updated by hand. Owed: `npm run db:test`, e2e, 360px look at the new section, a second review pass on the fixes.
 
 ---
+## Release 5.19.0 (Menglait), minor · 2026-12-23
+
+Carries PRs 785 and 786 from `dev` (cut at 6743529). The minor is the **Night/Day toggle on Seduh ID pages** (a visible change for everyone who opens a Seduh ID link: first visit now starts dark). PR 786 (Liga phone and screen-reader fixes) changes nothing anyone can reach: Liga stays hidden from organisers. No cloud migration is needed and no function is redeployed; `20270115100000_liga_entitlement_keys` changed only in its rollback comment and is still not in the cloud.
+
+**Night/Day toggle on Seduh ID pages.** The profile, the discovery hub, the claim page and My Seduh ID now carry the shared Night pill in the header (same pill, same saved device choice as the console). **First visit starts dark** whatever the device's colour scheme says (owner choice, 23 Dec: shared links look as designed); a saved choice wins afterwards. New `core/consoleSurface.js` `resolveDarkFirstSurface`, `marketing/idSurface.js` `themedPage`; `buildPublicHeader` takes an optional `surfaceSwitch` (other public pages stay dark, no pill) and a themed header goes light by day. The Latest unlock card stays dark in day on purpose (its gold-on-dark look is the badge's own, `data-surface="stage"` on the card). The share story image and country pages are unchanged. Checked at 360px and desktop, day and night (`/mnt/project-files/design/id-night-day/`). Reviews: see the PR.
 
 ## Release 5.18.2 (Menglait), patch · 2026-12-23
 

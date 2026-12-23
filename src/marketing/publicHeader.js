@@ -63,6 +63,7 @@ export function buildPublicHeader({
   active,
   liveNames = ['Cup Taster', 'BTC', 'Throwdown'],
   countryPagesPublic = COUNTRY_PAGES_PUBLIC,
+  surfaceSwitch = null, // the Night pill, for pages that have day and night (Seduh ID); the rest are dark by design
 }) {
   const links = publicNavItems({ countryPagesPublic }).map((item) =>
     navLink(item.text, item.href, item.key !== null && active === item.key),
@@ -115,34 +116,46 @@ export function buildPublicHeader({
   });
   panel.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
 
-  return el('header', { className: 'public-header' }, [
-    el('div', { className: 'public-header-bar' }, [
+  return el(
+    'header',
+    { className: `public-header${surfaceSwitch ? ' public-header-themed' : ''}` },
+    [
       el(
-        'a',
-        {
-          className: 'public-header-brand',
-          attrs: { href: '/', 'aria-label': 'Seduh Score home' },
-        },
-        [brandLockup()],
+        'div',
+        { className: 'public-header-bar' },
+        [
+          el(
+            'a',
+            {
+              className: 'public-header-brand',
+              attrs: { href: '/', 'aria-label': 'Seduh Score home' },
+            },
+            [brandLockup()],
+          ),
+          el('span', { className: 'public-header-live' }, [
+            el('span', {
+              className: 'public-header-live-dot status-live-dot',
+              attrs: { 'aria-hidden': 'true' },
+            }),
+            document.createTextNode(`Live — ${liveNames.join(', ')}`),
+          ]),
+          el('span', {
+            className: 'public-header-secondary',
+            text: 'No install · no wifi dependency',
+          }),
+          el('div', { className: 'public-header-desktop' }, [
+            el('div', { className: 'public-header-links' }, links),
+            el('a', {
+              className: 'public-header-action action action-primary',
+              text: REQUEST_ACCESS_TEXT,
+              attrs: { href: REQUEST_ACCESS_HREF },
+            }),
+          ]),
+          surfaceSwitch ? el('div', { className: 'public-header-surface' }, [surfaceSwitch]) : null,
+          toggle,
+        ].filter(Boolean),
       ),
-      el('span', { className: 'public-header-live' }, [
-        el('span', {
-          className: 'public-header-live-dot status-live-dot',
-          attrs: { 'aria-hidden': 'true' },
-        }),
-        document.createTextNode(`Live — ${liveNames.join(', ')}`),
-      ]),
-      el('span', { className: 'public-header-secondary', text: 'No install · no wifi dependency' }),
-      el('div', { className: 'public-header-desktop' }, [
-        el('div', { className: 'public-header-links' }, links),
-        el('a', {
-          className: 'public-header-action action action-primary',
-          text: REQUEST_ACCESS_TEXT,
-          attrs: { href: REQUEST_ACCESS_HREF },
-        }),
-      ]),
-      toggle,
-    ]),
-    panel,
-  ]);
+      panel,
+    ],
+  );
 }

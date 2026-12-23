@@ -26,7 +26,7 @@ import {
 import { fetchSeduhBadges, EMPTY_BADGES } from '../core/seduhBadges.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { buildPublicHeader } from './publicHeader.js';
+import { themedPage } from './idSurface.js';
 import { buildShareControl } from './profileShare.js';
 import { buildBadgesSection } from './profileBadges.js';
 import { CONTACT_EMAIL } from './trustContent.js';
@@ -66,8 +66,7 @@ const KICKER = 'Seduh Score / Seduh ID';
 export function pageShell(root, ...children) {
   root.replaceChildren(
     // The header and footer sit beside <main>, not inside it, so they are the page's banner and contentinfo landmarks.
-    el('div', { className: 'profile-page', attrs: { 'data-surface': 'stage' } }, [
-      buildPublicHeader({}),
+    themedPage('profile-page', [
       el('main', {}, children.filter(Boolean)),
       buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
     ]),
