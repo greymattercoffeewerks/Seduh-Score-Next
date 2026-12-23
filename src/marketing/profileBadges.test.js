@@ -4,6 +4,7 @@ import { normaliseBadges } from '../core/seduhBadges.js';
 import {
   BADGE_COPY,
   badgeImageUrl,
+  BADGES_WITHOUT_ART,
   bandWords,
   isRare,
   buildBadgesSection,
@@ -71,6 +72,32 @@ describe('buildBadgesSection', () => {
     expect(polys.filter((n) => n === 8)).toHaveLength(1); // the granted octagon
     expect(root.querySelector('.ach-locked .ach-sub').textContent).toBe('Locked · 1 of 3');
   });
+  it('says just "Locked" (never "Locked · Locked") for an awardable badge with no progress count', () => {
+    const root = buildBadgesSection(
+      badges({
+        locked: [
+          { key: 'podium', tier: 'silver', awardable: true },
+          { key: 'champion', tier: 'gold', awardable: true },
+          { key: 'regular', tier: 'bronze', awardable: true },
+          { key: 'all_rounder', tier: 'silver', awardable: false },
+        ],
+        earned: [{ key: 'first_pour', tier: 'bronze', earned_on: '2026-10-01' }],
+        progress: { regular: { have: 2, need: 5 }, all_rounder: { have: 2, need: 3 } },
+      }),
+    );
+    const sub = (name) =>
+      [...root.querySelectorAll('.ach-locked')]
+        .find((t) => t.querySelector('.ach-name').textContent === name)
+        .querySelector('.ach-sub').textContent;
+    expect(sub('Podium')).toBe('Locked');
+    expect(sub('Champion')).toBe('Locked');
+    expect(sub('Regular')).toBe('Locked · 2 of 5');
+    // a badge that cannot be earned yet never promises progress, even when the database counts something
+    expect(sub('All-Rounder')).toBe('Locked · Not awarded yet');
+    for (const t of root.querySelectorAll('.ach-locked .ach-sub')) {
+      expect(t.textContent).not.toMatch(/Locked · Locked/);
+    }
+  });
   it('states what a locked badge is in words, not by colour alone', () => {
     const tile = [...buildBadgesSection(badges()).querySelectorAll('.ach-locked')].find((t) =>
       t.textContent.includes('Judge'),
@@ -137,6 +164,7 @@ describe('badge artwork', () => {
   it('has a picture and a locked picture in public/badges for every badge the page can show', async () => {
     const { existsSync } = await import('node:fs');
     for (const key of Object.keys(BADGE_COPY)) {
+      if (BADGES_WITHOUT_ART.has(key)) continue; // no illustration yet: the line icon stands in
       for (const locked of [false, true]) {
         expect(existsSync(`public${badgeImageUrl(key, locked)}`), `${key} ${locked}`).toBe(true);
       }
@@ -150,7 +178,7 @@ describe('badge artwork', () => {
   });
   it('writes the Founder number on its tile in words', () => {
     const root = document.createElement('div');
-    root.append(buildBadgesSection(badges(), { founderLabel: '#0007' }));
+    root.append(buildBadgesSection(badges(), { numberLabel: '#0007' }));
     const tile = [...root.querySelectorAll('.ach-tile')].find((t) =>
       t.textContent.includes('Founder'),
     );
@@ -181,5 +209,44 @@ describe('badge artwork', () => {
     expect(art.querySelector('img').getAttribute('alt')).toBe('');
     expect(art.querySelector('.ach-diamond')).not.toBeNull();
     expect(root.querySelector('.ach-tile svg.ach-gem')).toBeNull(); // the stand-in was replaced
+  });
+  it('names Founder as the one Seduh ID #0001 and Pioneer as one of the first 25, both with their number', () => {
+    expect(copyFor('founder').how).toContain('#0001');
+    expect(copyFor('founder').how).toContain('only one');
+    expect(copyFor('pioneer').name).toBe('Pioneer');
+    expect(copyFor('pioneer').how).toBe('One of the first 25 Seduh IDs.');
+    const root = buildBadgesSection(
+      badges({
+        granted: [{ key: 'pioneer', tier: 'teal', earned_on: '2026-12-01' }],
+      }),
+      { numberLabel: '#0007' },
+    );
+    const tile = [...root.querySelectorAll('.ach-tile')].find((t) =>
+      t.textContent.includes('Pioneer'),
+    );
+    expect(tile.querySelector('.ach-sub').textContent).toContain('#0007');
+  });
+  it('asks for the Pioneer picture now that it has one', () => {
+    const created = [];
+    const RealImage = globalThis.Image;
+    globalThis.Image = class extends RealImage {
+      constructor() {
+        super();
+        created.push(this);
+      }
+    };
+    try {
+      buildBadgesSection(
+        badges({
+          earned: [],
+          locked: [],
+          granted: [{ key: 'pioneer', tier: 'teal', earned_on: '2026-12-01' }],
+        }),
+      );
+    } finally {
+      globalThis.Image = RealImage;
+    }
+    expect(created.map((i) => i.src)).toEqual([expect.stringContaining('/badges/pioneer.webp')]);
+    expect(BADGES_WITHOUT_ART.has('pioneer')).toBe(false);
   });
 });

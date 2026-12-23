@@ -315,4 +315,20 @@ describe('badge story styles', () => {
     });
     expect(JSON.stringify(personStorySpec(profile, 'unlock', noBand))).not.toMatch(/top \d+%/i);
   });
+  it('gives the Founder and the Pioneer their own pictures', () => {
+    const mixed = normaliseBadges({
+      has_badges: true,
+      earned: [],
+      granted: [
+        { key: 'founder', tier: 'teal', earned_on: '2026-12-01' },
+        { key: 'pioneer', tier: 'teal', earned_on: '2026-12-01' },
+      ],
+      locked: [],
+      earned_total: 12,
+    });
+    const spec = personStorySpec(profile, 'badges', mixed);
+    const by = Object.fromEntries(spec.badges.map((b, i) => [i, b]));
+    const images = Object.values(by).map((b) => b.image);
+    expect(images.filter(Boolean)).toEqual(['/badges/founder.webp', '/badges/pioneer.webp']);
+  });
 });

@@ -50,8 +50,8 @@ import {
   summaryLine,
 } from './profileFormat.js';
 
-// The Founder badge carries its owner's own Seduh ID number ("#0007"), the same text the page's tag shows.
-const founderLabel = (profile) => {
+// The Founder and Pioneer badges carry their owner's own Seduh ID number ("#0007"), the same text the page's tag shows.
+const numberLabel = (profile) => {
   const n = foundingText(profile.identity?.foundingNumber ?? null);
   return n ? `#${n}` : null;
 };
@@ -617,7 +617,7 @@ function fullPage(root, profile, options, badges = EMPTY_BADGES) {
           ].filter(Boolean),
         )
       : null,
-    buildBadgesSection(badges, { founderLabel: founderLabel(profile) }),
+    buildBadgesSection(badges, { numberLabel: numberLabel(profile) }),
     recordSection(profile.entries, options, profile.courses),
     knockoutSection(profile.knockout),
     worksWithSection(profile.affiliations),
