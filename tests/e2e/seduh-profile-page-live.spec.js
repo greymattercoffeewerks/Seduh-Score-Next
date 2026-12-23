@@ -102,9 +102,10 @@ test('a claimed person with published results renders at 360px with no horizonta
   // only the newest year is open
   await expect(page.locator('.profile-year[open]')).toHaveCount(1);
   expect(await overflow(page)).toBe(0);
-  // exactly one data call, to the one door
+  // exactly two data calls, to the two doors: the profile, then its badges
   expect(calls.filter((u) => u.includes('/rest/v1/')).map((u) => new URL(u).pathname)).toEqual([
     '/rest/v1/rpc/public_seduh_profile',
+    '/rest/v1/rpc/public_seduh_badges',
   ]);
   // no phone number anywhere on the page
   await expect(page.locator('body')).not.toContainText('+673');
