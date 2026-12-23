@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.18.1 (Menglait), patch · 2026-12-23
+
+Badge follow-ups after 5.18.0 went live.
+
+- **Pioneer.** Founder is now one person's badge (Seduh ID #0001). Seduh IDs #0002 to #0025 get **Pioneer** instead, still showing their number. New migration `20270121100000_seduh_badge_pioneer` changes the rule in `app.seduh_badge_state` and adds the `pioneer` catalogue row; it has a tested rollback. Pioneer uses a line icon until Codex draws its artwork (`BADGES_WITHOUT_ART`). **Cloud order: apply the migration first, then the site**, so no page asks for a badge the database does not know; until it is applied, #0002 to #0025 keep showing Founder. Not applied by this PR.
+- **Carousel.** Each badge shelf is one sideways-swiping row (unlocked first), keyboard focusable, with edge fades, a "Swipe for more" line on touch and arrow buttons for a mouse. About half the height at 360px. No auto-play.
+- **Wording.** Locked Podium and Champion no longer read "Locked · Locked": a locked badge reads "Locked", "Locked · 2 of 5" or "Locked · Not awarded yet".
+- **Claim link preview.** `/id/claim/` now has a title, a line about results and badges and a 1200x630 badge image (`public/share-badges.jpg`), so WhatsApp stops showing the blurred favicon. Generic on purpose. The token is in the URL fragment, which no request carries, and the page makes no server call until a person types an email and submits, so a preview robot cannot use a link up.
+- **Reviews.** See the PR.
+
 ## Release 5.18.0 (Menglait), minor · 2026-12-23
 
 Carries all of `dev` since 5.17.0 (cut at 116a79b). The minor is **Seduh ID badges** (PRs 776, 777): a person's page shows earned, "granted by Seduh" and locked badges with artwork; earned badges count only recorded results; rarity bands stay empty until the nightly refresh is scheduled and 50 people qualify.

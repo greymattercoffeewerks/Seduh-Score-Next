@@ -5,13 +5,13 @@
 --     state function and both new tables are reachable by no API role.
 --   * EARNED badges come from recorded results only: podium, champion and hat-trick from three podium places; a TEST event, an
 --     unpublished event and a disputed result never count; a hidden record shows no result badges.
---   * DERIVED badges: founding number 25 is a Founder and 26 is not; a claim at 23:59 Brunei time on 31 Dec 2026 is Class of
+--   * DERIVED badges: founding number 1 (the owner's) is the Founder, numbers 2 to 25 are Pioneers (never Founder), 26 is neither; a claim at 23:59 Brunei time on 31 Dec 2026 is Class of
 --     2026 and a claim one minute later is not.
 --   * VISIBILITY: a hidden name, a closed account and an unknown handle all give the same empty answer.
 --   * GRANTS: only a 'manual' badge can be granted; a grant shows on the granted shelf.
 --   * NOTHING INTERNAL: no uuid and no phone in the door's output.
 begin;
-select plan(22);
+select plan(24);
 
 create schema t142;
 grant usage on schema t142 to anon, authenticated, service_role;
@@ -47,7 +47,7 @@ insert into auth.users (id, email) select t142.u(n), 'u' || n || '@t142.seduh-ne
 insert into orgs (id, name, slug) values (t142.u(901), 'T142 Org', 't142-org');
 insert into app.seduh_identities (id, phone_e164, display_name, source, country_code)
   select t142.u(n), '+67314200' || lpad(n::text, 2, '0'), 'T142 ' || nm, 'organiser_roster', 'BN'
-    from (values (1, 'Alpha'), (2, 'Bravo'), (3, 'Charlie'), (4, 'Delta'), (5, 'Echo')) v(n, nm);
+    from (values (1, 'Alpha'), (2, 'Bravo'), (3, 'Charlie'), (4, 'Delta'), (5, 'Echo'), (6, 'Foxtrot')) v(n, nm);
 -- founding_number and claimed_at are frozen after insert (forbid_parent_change), so they are set here, one distinct number each.
 insert into app.seduh_accounts (id, identity_id, user_id, handle, claim_method, adult_attested_at, founding_number, claimed_at)
   select t142.u(100 + n), t142.u(n), t142.u(n), h, 'organiser_link', now(), fn, ca
@@ -57,6 +57,11 @@ insert into app.seduh_accounts (id, identity_id, user_id, handle, claim_method, 
                  (4, 'delta-t142', 27, timestamptz '2026-12-30 10:00:00+08'),
                  (5, 'echo-t142', 501, now())) v(n, h, fn, ca);
 update app.seduh_accounts set closed_at = now() where id = t142.u(105);
+-- 6 foxtrot is Seduh ID #0001, which only the owner switch allows (the trigger in 20261115120000)
+select set_config('app.seduh_owner_assignment', 'on', true);
+insert into app.seduh_accounts (id, identity_id, user_id, handle, claim_method, adult_attested_at, founding_number, claimed_at)
+  values (t142.u(106), t142.u(6), t142.u(6), 'foxtrot-t142', 'organiser_link', now(), 1, timestamptz '2026-11-15 10:00:00+08');
+select set_config('app.seduh_owner_assignment', 'off', true);
 update app.seduh_profile_settings set vis_identity = 'hidden' where account_id = t142.u(103);
 update app.seduh_profile_settings set vis_recorded_results = 'hidden' where account_id = t142.u(104);
 
@@ -125,7 +130,9 @@ select is((select bool_and(not (e ->> 'awardable')::boolean) from jsonb_array_el
 select is((t142.door('alpha-t142') ->> 'earned_total')::int, 12, 'the door reports the size of the earned catalogue');
 
 -- ============ derived badges ============
-select is(t142.keys('alpha-t142', 'granted'), 'founder, class_of_2026', 'Alpha (#25, claimed 23:59 Brunei on 31 Dec): Founder and Class of 2026');
+select is(t142.keys('alpha-t142', 'granted'), 'pioneer, class_of_2026', 'Alpha (#25, claimed 23:59 Brunei on 31 Dec): Pioneer and Class of 2026, and NOT Founder');
+select is(t142.keys('foxtrot-t142', 'granted'), 'founder, class_of_2026', 'Foxtrot (#1, the owner''s number): Founder, the only one');
+select is((select count(*)::int from jsonb_array_elements(t142.door('alpha-t142') -> 'granted') e where e ->> 'key' = 'founder'), 0, 'a Pioneer never holds Founder');
 select is(t142.keys('bravo-t142', 'granted'), '', 'Bravo (#26, claimed 00:00 Brunei on 1 Jan): neither');
 select is(t142.keys('delta-t142', 'granted'), 'class_of_2026', 'Delta (#27, claimed in 2026): Class of 2026 only, and it still shows with the record hidden');
 
@@ -137,7 +144,7 @@ select is(t142.door('nobody-t142') = t142.door('charlie-t142'), true, 'an unknow
 -- ============ grants ============
 select is(t142.try_grant(t142.u(1), 'champion'), '23514', 'a derived or earned badge cannot be granted');
 select is(t142.try_grant(t142.u(1), 'the_architect'), 'ok', 'a manual badge can be granted');
-select is(t142.keys('alpha-t142', 'granted'), 'founder, class_of_2026, the_architect', '...and it shows on the granted shelf');
+select is(t142.keys('alpha-t142', 'granted'), 'pioneer, class_of_2026, the_architect', '...and it shows on the granted shelf');
 
 -- ============ disputes and nothing internal ============
 insert into app.seduh_result_disputes (account_id, event_id, result_key)
