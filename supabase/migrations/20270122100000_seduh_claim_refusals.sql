@@ -1,0 +1,284 @@
+-- Seduh Score Next · Show refused Seduh ID claims in the World Console.
+-- Why: a claim refused at the last step (the login's email is not the one the organiser has, or the claimant belongs to the
+-- organisation that holds the person) raised, so the whole transaction rolled back and NOTHING was saved: the refusal showed only
+-- in server logs, and neither the claimant nor an admin could tell it had happened.
+--
+-- WHAT THIS ADDS
+--   app.seduh_claim_refusals            one row per (link, login, reason): attempts, first_at, last_at, and the attempted email MASKED
+--                                       (first two letters and the domain; never the full address, never the roster's email, never a token).
+--                                       No API privilege, RLS on, no policy, no foreign keys. At most 20 rows per link; rows older than 30
+--                                       days are deleted by the next write and never read.
+--   app.seduh_mask_email(text)          the masking rule.
+--   app.seduh_claim_refusal_write(...)  the one writer (called only by claim_seduh_id).
+--   public.claim_seduh_id               same signature. For the two refusals an admin can act on (email_mismatch, organiser_cannot_claim)
+--                                       it writes the row and ANSWERS {status: 'refused', hint} instead of raising; every other refusal
+--                                       raises exactly as before. A claim page opened before this release shows its generic error once.
+--   public.admin_claim_stuck()          admin only: refused claims, and links with two or more codes sent and no claim, whose link is
+--                                       still live and whose Seduh ID is still unclaimed (an open item, D-A4).
+--   app.seduh_open_identities           + those people (names on open items only).
+-- A hostile caller can fill at most 20 rows per link, and only with a link they hold and a login that passed the email code.
+--
+-- rollback: restore claim_seduh_id (20270103100000_seduh_claim_operator_approval.sql: re-run its create or replace function
+-- public.claim_seduh_id statement) and app.seduh_open_identities (the same file), then
+--   drop function if exists public.admin_claim_stuck();
+--   drop function if exists app.seduh_claim_refusal_write(uuid, uuid, uuid, uuid, text);
+--   drop function if exists app.seduh_mask_email(text);
+--   drop table if exists app.seduh_claim_refusals;
+
+create table app.seduh_claim_refusals (
+  id           bigint generated always as identity primary key,
+  link_id      uuid not null,
+  identity_id  uuid not null,
+  org_id       uuid not null,
+  user_id      uuid not null,
+  reason       text not null,
+  email_masked text,
+  attempts     integer not null default 1,
+  first_at     timestamptz not null default now(),
+  last_at      timestamptz not null default now(),
+  constraint seduh_claim_refusals_reason check (reason in ('email_mismatch', 'organiser_cannot_claim')),
+  constraint seduh_claim_refusals_attempts check (attempts between 1 and 999),
+  constraint seduh_claim_refusals_once unique (link_id, user_id, reason)
+);
+create index seduh_claim_refusals_link_idx on app.seduh_claim_refusals (link_id);
+create index seduh_claim_refusals_last_idx on app.seduh_claim_refusals (last_at);
+alter table app.seduh_claim_refusals enable row level security;
+revoke all on app.seduh_claim_refusals from public, anon, authenticated, service_role;
+revoke all on sequence app.seduh_claim_refusals_id_seq from public, anon, authenticated, service_role;
+
+create function app.seduh_mask_email(p_email text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+           when p_email is null or position('@' in p_email) < 2 then null
+           else left(split_part(lower(btrim(p_email)), '@', 1), case when char_length(split_part(p_email, '@', 1)) <= 2 then 1 else 2 end)
+                || '***@' || split_part(lower(btrim(p_email)), '@', 2)
+         end
+$$;
+revoke all on function app.seduh_mask_email(text) from public, anon, authenticated, service_role;
+
+create function app.seduh_claim_refusal_write(p_link uuid, p_identity uuid, p_org uuid, p_user uuid, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_mask text;
+  v_n    integer;
+begin
+  delete from app.seduh_claim_refusals where last_at < now() - interval '30 days';
+  select app.seduh_mask_email(u.email) into v_mask from auth.users u where u.id = p_user and u.email_confirmed_at is not null;
+  update app.seduh_claim_refusals r
+     set attempts = least(r.attempts + 1, 999), last_at = now(), email_masked = v_mask
+   where r.link_id = p_link and r.user_id = p_user and r.reason = p_reason;
+  if found then return; end if;
+  select count(*) into v_n from app.seduh_claim_refusals r where r.link_id = p_link;
+  if v_n < 20 then
+    insert into app.seduh_claim_refusals (link_id, identity_id, org_id, user_id, reason, email_masked)
+    values (p_link, p_identity, p_org, p_user, p_reason, v_mask);
+  end if;
+end;
+$$;
+revoke all on function app.seduh_claim_refusal_write(uuid, uuid, uuid, uuid, text) from public, anon, authenticated, service_role;
+
+-- ============ claim ============
+create or replace function public.claim_seduh_id(p_token text, p_handle text, p_adult boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid       uuid := auth.uid();
+  v_handle    text := lower(btrim(coalesce(p_handle, '')));
+  l           app.seduh_claim_links%rowtype;
+  v_identity  uuid;
+  v_status    text;
+  v_hash      text;
+  v_made      jsonb;
+  v_reason    text;
+  v_hint      text;
+  rq          app.seduh_claim_requests;
+begin
+  if v_uid is null then
+    raise exception 'Sign in first.' using errcode = '42501';
+  end if;
+  -- an admin login never becomes a competitor account (the owner uses a separate competitor email)
+  if exists (select 1 from app.platform_admins pa where pa.user_id = v_uid) then
+    raise exception 'This login is an administrator login and cannot claim a Seduh ID.'
+      using errcode = 'P0001', hint = 'admin_cannot_claim';
+  end if;
+  if p_adult is distinct from true then
+    raise exception 'You must confirm you are 18 or over.' using errcode = 'P0001', hint = 'adult_required';
+  end if;
+
+  -- handle: shape, reserved, taken (a closed account keeps its handle, so that is taken too: a re-claim after an undo needs a NEW handle)
+  if not (v_handle ~ '^[a-z0-9](-?[a-z0-9])*$' and char_length(v_handle) between 3 and 30) then
+    raise exception 'That handle is not allowed.' using errcode = 'P0001', hint = 'handle_invalid';
+  end if;
+  if app.seduh_handle_reserved(v_handle) then
+    raise exception 'That handle is reserved.' using errcode = 'P0001', hint = 'handle_reserved';
+  end if;
+
+  -- the link: found by hash, without a lock first, so the identity can be locked BEFORE the link (issue and revoke lock the
+  -- identity first too: one lock order, no deadlock)
+  if p_token is null or p_token !~ '^[A-Za-z0-9_-]{43}$' then
+    raise exception 'This claim link is not valid.' using errcode = 'P0001', hint = 'link_invalid';
+  end if;
+  v_hash := app.seduh_claim_token_hash(p_token);
+  select l0.identity_id into v_identity from app.seduh_claim_links l0 where l0.token_hash = v_hash;
+  if v_identity is null then
+    raise exception 'This claim link is not valid.' using errcode = 'P0001', hint = 'link_invalid';
+  end if;
+  select i.status into v_status from app.seduh_identities i where i.id = v_identity for update;
+  select * into l from app.seduh_claim_links where token_hash = v_hash for update;
+
+  if l.used_at is not null then
+    raise exception 'This claim link has already been used.' using errcode = 'P0001', hint = 'link_used';
+  elsif l.revoked_at is not null then
+    raise exception 'This claim link was cancelled.' using errcode = 'P0001', hint = 'link_revoked';
+  elsif l.expires_at <= now() then
+    raise exception 'This claim link has expired.' using errcode = 'P0001', hint = 'link_expired';
+  end if;
+  if v_status is distinct from 'active' then
+    raise exception 'This Seduh ID cannot be claimed.' using errcode = 'P0001', hint = 'identity_unavailable';
+  end if;
+  if exists (select 1 from app.seduh_accounts a where a.identity_id = v_identity and a.closed_at is null) then
+    raise exception 'This Seduh ID has already been claimed.' using errcode = 'P0001', hint = 'identity_claimed';
+  end if;
+  -- F-01 (security review 2026-12-20): the claimant must be the PERSON, not the organisation that holds the link
+  begin
+    perform app.seduh_claim_check_claimant(v_uid, v_identity, l.issued_by, l.org_id);
+  exception when sqlstate 'P0001' then
+    get stacked diagnostics v_hint = pg_exception_hint;
+    -- a refusal rolls its transaction back, so these two are ANSWERED (not raised) after being written; every other refusal
+    -- raises exactly as before
+    if v_hint in ('email_mismatch', 'organiser_cannot_claim') then
+      perform app.seduh_claim_refusal_write(l.id, v_identity, l.org_id, v_uid, v_hint);
+      return jsonb_build_object('status', 'refused', 'hint', v_hint);
+    end if;
+    raise;
+  end;
+  if exists (select 1 from app.seduh_accounts a where a.user_id = v_uid) then
+    raise exception 'This login already has a Seduh ID.' using errcode = 'P0001', hint = 'account_exists';
+  end if;
+  if exists (select 1 from app.seduh_accounts a where a.handle = v_handle) then
+    raise exception 'That handle is taken.' using errcode = 'P0001', hint = 'handle_taken';
+  end if;
+
+  -- F-01 follow-up: a claim nothing independent backs waits for the operator
+  v_reason := app.seduh_claim_review_reason(v_uid, v_identity);
+  if v_reason is not null then
+    select * into rq from app.seduh_claim_requests r where r.identity_id = v_identity and r.status = 'pending';
+    if found then
+      if rq.user_id = v_uid then
+        return jsonb_build_object('status', 'pending', 'handle', rq.handle);
+      end if;
+      raise exception 'Another claim for this Seduh ID is waiting for approval.' using errcode = 'P0001', hint = 'claim_pending';
+    end if;
+    begin
+      insert into app.seduh_claim_requests (link_id, identity_id, org_id, user_id, handle, reason)
+      values (l.id, v_identity, l.org_id, v_uid, v_handle, v_reason);
+    exception when unique_violation then
+      -- a waiting claim by this login for another identity, or for this handle
+      if exists (select 1 from app.seduh_claim_requests r where r.status = 'pending' and r.user_id = v_uid) then
+        raise exception 'This login already has a claim waiting.' using errcode = 'P0001', hint = 'account_exists';
+      end if;
+      raise exception 'That handle is taken.' using errcode = 'P0001', hint = 'handle_taken';
+    end;
+    perform app.seduh_claim_audit_write('claim.request', l.org_id, v_identity, l.id, null,
+      jsonb_build_object('reason', v_reason));
+    return jsonb_build_object('status', 'pending', 'handle', v_handle);
+  end if;
+
+  v_made := app.seduh_claim_make_account(v_identity, v_uid, v_handle, l.id, l.org_id, null);
+  return jsonb_build_object('status', 'claimed', 'handle', v_handle, 'founding_number', v_made -> 'founding_number',
+                            'profile_path', '/id/' || v_handle || '/');
+end;
+$$;
+revoke all on function public.claim_seduh_id(text, text, boolean) from public, anon, authenticated, service_role;
+grant execute on function public.claim_seduh_id(text, text, boolean) to authenticated;
+
+-- ============ an open item ============
+
+create or replace function app.seduh_open_identities()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with pairs as materialized (select kept_id, merged_id from app.seduh_candidate_pairs())
+  select kept_id from pairs
+  union
+  select merged_id from pairs
+  union
+  select r.identity_id from app.seduh_privacy_requests r where r.completed_at is null and r.closed_at is null
+  union
+  select a.identity_id from app.seduh_result_disputes d join app.seduh_accounts a on a.id = d.account_id
+   where d.status = 'pending' and a.closed_at is null
+  union
+  select q.identity_id from app.seduh_claim_requests q where q.status = 'pending'
+  union
+  select s.identity_id from app.seduh_claim_stuck_rows() s
+$$;
+
+-- The stuck rows: a refused claim in the last 30 days, or two or more codes sent and no claim, on a link that is still live for
+-- an identity that is still unclaimed and has no claim waiting.
+create function app.seduh_claim_stuck_rows()
+returns table (kind text, link_id uuid, identity_id uuid, org_id uuid, reason text, attempts integer, last_at timestamptz,
+               email_masked text, code_sends integer, expires_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with live as (
+    select l.id, l.identity_id, l.org_id, l.code_sends, l.last_code_sent_at, l.expires_at
+      from app.seduh_claim_links l
+      join app.seduh_identities i on i.id = l.identity_id and i.status = 'active'
+     where l.used_at is null and l.revoked_at is null and l.expires_at > now()
+       and not exists (select 1 from app.seduh_accounts a where a.identity_id = l.identity_id and a.closed_at is null)
+       and not exists (select 1 from app.seduh_claim_requests q where q.identity_id = l.identity_id and q.status = 'pending')
+  )
+  select 'refused'::text, v.id, v.identity_id, v.org_id, r.reason, r.attempts, r.last_at, r.email_masked,
+         v.code_sends::integer, v.expires_at
+    from app.seduh_claim_refusals r
+    join live v on v.id = r.link_id
+   where r.last_at > now() - interval '30 days'
+  union all
+  select 'no_claim'::text, v.id, v.identity_id, v.org_id, null::text, 0, v.last_code_sent_at, null::text,
+         v.code_sends::integer, v.expires_at
+    from live v
+   where v.code_sends >= 2
+     and not exists (select 1 from app.seduh_claim_refusals r where r.link_id = v.id and r.last_at > now() - interval '30 days')
+$$;
+revoke all on function app.seduh_claim_stuck_rows() from public, anon, authenticated, service_role;
+
+create function public.admin_claim_stuck()
+returns table (kind text, link_id uuid, identity_id uuid, display_name text, org_name text, reason text, attempts integer,
+               last_at timestamptz, email_masked text, code_sends integer, expires_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  perform app.require_platform_admin();
+  return query
+  select s.kind, s.link_id, s.identity_id, i.display_name, o.name, s.reason, s.attempts, s.last_at, s.email_masked,
+         s.code_sends, s.expires_at
+    from app.seduh_claim_stuck_rows() s
+    join app.seduh_identities i on i.id = s.identity_id
+    join public.orgs o on o.id = s.org_id
+   order by s.last_at desc nulls last, s.link_id
+   limit 100;
+end;
+$$;
+revoke all on function public.admin_claim_stuck() from public, anon, authenticated, service_role;
+grant execute on function public.admin_claim_stuck() to authenticated;
