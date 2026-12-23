@@ -120,7 +120,13 @@ test('an organiser issues a link; a person with no login redeems it by emailed c
   const status = await statusOf(w.tokenA, w.person);
   expect(status.state).toBe('link_open');
   expect(JSON.stringify(status)).not.toContain(token);
-  expect(Object.keys(status).sort()).toEqual(['email_updated_at', 'expires_at', 'handle', 'person_id', 'state']);
+  expect(Object.keys(status).sort()).toEqual([
+    'email_updated_at',
+    'expires_at',
+    'handle',
+    'person_id',
+    'state',
+  ]);
 
   // the person has NO login: the function creates it and emails the code
   const email = `claim-${tag}-1@local.test`;
