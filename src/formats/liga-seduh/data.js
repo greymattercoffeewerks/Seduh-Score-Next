@@ -163,9 +163,27 @@ export function dataHandlers(client) {
   );
 }
 
+// A screen registers ONE hook that runs right after a write is queued and BEFORE it is flushed, so the live-display publish
+// is queued behind the write it describes and survives the screen being closed while the flush is stuck (BTC's pattern,
+// core/publishIntent.js `enqueuePublishIntent`). It is told the operation type so it can skip writes the room never sees
+// (a vote tap). A failing hook never fails the write.
+let afterEnqueueHook = null;
+export function setAfterEnqueueHook(fn) {
+  afterEnqueueHook = typeof fn === 'function' ? fn : null;
+}
+// Clears the hook only if it is still the caller's own, so a screen torn down late cannot remove its successor's.
+export function clearAfterEnqueueHook(own) {
+  if (afterEnqueueHook === own) afterEnqueueHook = null;
+}
+
 async function submit(type, payload, handlers) {
   const operationId = crypto.randomUUID();
   const operation = await enqueueOperation(type, { p_operation_id: operationId, ...payload });
+  try {
+    await afterEnqueueHook?.(type);
+  } catch (err) {
+    console.error('liga data: the after-enqueue hook failed (the write itself is queued)', err);
+  }
   let result = await flushOutbox(handlers);
   if (!result?.stopped && (await listAllOperations()).some((op) => op.id === operation.id)) {
     result = await flushOutbox(handlers);

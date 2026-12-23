@@ -23,16 +23,39 @@ function select(items) {
     items.map(([value, text]) => el('option', { text, attrs: { value } })),
   );
 }
-function receipt(o) {
+export function receipt(o, eventName) {
   const r = o.receipt;
+  const rows = [
+    ['Receipt number', String(o.receipt_no)],
+    ['Date paid', date(o.paid_at)],
+    ['Plan', planName[o.sku]],
+    ['Event', eventName],
+    ['Covers', date(r.from) + ' to ' + date(new Date(Date.parse(r.until) - 1))],
+    ['Organisation', r.organisation],
+    ['Billed to', r.name],
+    ['Seller', r.seller],
+    ['Registration no.', r.registration],
+    ['Status', o.status.replaceAll('_', ' ')],
+  ].filter(([, v]) => v);
   const section = el('article', { className: 'billing-receipt' }, [
+    ...(o.is_test
+      ? [
+          el('p', { className: 'billing-receipt-test' }, [
+            el('strong', { text: 'TEST PAYMENT' }),
+            el('span', { text: ' This is a rehearsal. No real money was taken.' }),
+          ]),
+        ]
+      : []),
     title((o.is_test ? 'TEST · ' : '') + 'Receipt ' + o.receipt_no),
-    p(r.seller),
-    ...(r.registration ? [p(r.registration)] : []),
-    p(r.organisation + ' · ' + r.name),
-    p(planName[o.sku] + ' · ' + price(o)),
-    p('Paid ' + date(o.paid_at) + ' · ' + o.status.replaceAll('_', ' ')),
-    p(date(r.from) + ' to ' + date(new Date(Date.parse(r.until) - 1))),
+    el('div', { className: 'billing-receipt-amount' }, [
+      el('span', { text: 'Amount paid' }),
+      el('strong', { text: price(o) }),
+    ]),
+    el(
+      'dl',
+      { className: 'billing-receipt-rows' },
+      rows.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]),
+    ),
     button('Print receipt', () => {
       section.classList.add('printing');
       window.print();
@@ -109,7 +132,7 @@ export async function mountBilling(
               .filter(Boolean)
               .join(' · '),
           ),
-          ...(o.receipt ? [receipt(o)] : []),
+          ...(o.receipt ? [receipt(o, eventName(o.event_id))] : []),
         ),
       );
       const plans = el('div', { className: 'billing-plans' });

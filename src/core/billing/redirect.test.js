@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { allowedRedirect } from './screen.js';
+import { allowedRedirect, receipt } from './screen.js';
 
 const origin = 'https://www.seduhscore.com';
 it('allows our own Billing pages and Pocket Pay hosted pages only', () => {
@@ -15,4 +15,47 @@ it('refuses look-alike hosts, other origins and non-strings', () => {
   expect(allowedRedirect('https://evil.test/https://pocket-pay.threeg.asia/', origin)).toBe(false);
   expect(allowedRedirect('https://evil.test/app/#/billing', origin)).toBe(false);
   expect(allowedRedirect(undefined, origin)).toBe(false);
+});
+
+// The Billing screen builds its receipt with el(), which only appends nodes: a bare string child throws and takes the
+// whole screen down ("Billing is unavailable") once an organisation has a paid order.
+const paidOrder = (over = {}) => ({
+  sku: 'per_event',
+  status: 'paid',
+  amount_minor: 2500,
+  currency: 'BND',
+  is_test: true,
+  receipt_no: 1,
+  paid_at: '2027-01-14T17:00:00Z',
+  receipt: {
+    seller: 'Grey Matter Coffee Werks',
+    organisation: 'Org',
+    name: 'A Buyer',
+    from: '2027-01-14T17:00:00Z',
+    until: '2027-01-21T17:00:00Z',
+  },
+  ...over,
+});
+it('renders a paid test order receipt with the TEST notice, amount, event and rows', () => {
+  const node = receipt(paidOrder(), 'Spring Cupping');
+  const box = node.querySelector('.billing-receipt');
+  expect(box.querySelector('.billing-receipt-test').textContent).toContain('TEST PAYMENT');
+  expect(box.querySelector('.billing-receipt-test').textContent).toContain(
+    'No real money was taken',
+  );
+  expect(box.querySelector('h2').textContent).toBe('TEST · Receipt 1');
+  expect(box.querySelector('.billing-receipt-amount').textContent).toContain('25.00');
+  expect(box.querySelector('.billing-receipt-rows').textContent).toContain('Spring Cupping');
+  expect(box.querySelector('.billing-receipt-rows').textContent).toContain(
+    'Grey Matter Coffee Werks',
+  );
+  expect(node.querySelector('summary').textContent).toBe('Receipt 1');
+});
+it('renders a live receipt without the TEST notice and without an event or registration row', () => {
+  const node = receipt(paidOrder({ is_test: false, sku: 'annual' }), undefined);
+  const box = node.querySelector('.billing-receipt');
+  expect(box.querySelector('.billing-receipt-test')).toBeNull();
+  expect(box.querySelector('h2').textContent).toBe('Receipt 1');
+  expect(box.querySelector('.billing-receipt-rows').textContent).not.toContain('Event');
+  expect(box.querySelector('.billing-receipt-rows').textContent).not.toContain('Registration');
 });

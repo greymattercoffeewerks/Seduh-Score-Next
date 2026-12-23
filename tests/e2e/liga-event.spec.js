@@ -101,6 +101,9 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
       .replace(/^Champion:\s*/, '')
       .trim();
     expect(champion).toMatch(/\S/);
+    // a TEST event is never published: the Public results card offers only the preview
+    await expect(page.getByRole('button', { name: 'Preview the results sheet' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publish results' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Show this event' }).click();
     await expect(page.getByText(/Live now on/)).toBeVisible();
     // anonymous, in their own contexts, as a real audience is
