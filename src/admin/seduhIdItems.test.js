@@ -298,6 +298,7 @@ describe('Seduh ID open items', () => {
     await vi.waitFor(() =>
       expect(calls(callAdmin, 'admin_claim_fix_email')[0]?.[1]).toEqual({
         p_refusal: 9,
+        p_expected: 'nur@example.test',
         p_note: 'phoned the number on file',
       }),
     );

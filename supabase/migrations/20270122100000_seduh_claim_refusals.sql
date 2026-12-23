@@ -15,7 +15,7 @@
 --                                       raises exactly as before. A claim page opened before this release shows its generic error once.
 --   public.admin_claim_stuck()          admin only: refused claims, and links with two or more codes sent and no claim, whose link is
 --                                       still live and whose Seduh ID is still unclaimed (an open item, D-A4).
---   public.admin_claim_fix_email(refusal, note)  admin only, audited (claim.email_fix): for an email_mismatch refusal, sets the email on the
+--   public.admin_claim_fix_email(refusal, expected_email, note)  admin only, audited (claim.email_fix): for an email_mismatch refusal, sets the email on the
 --                                       roster person(s) of the link's organisation to the claimant's confirmed login email. The people trigger
 --                                       marks it edited, so the claim still WAITS for the operator's approval (nothing here approves it).
 --   public.admin_claim_reveal_email(refusal)  admin only, audited (claim.email_view): the claimant's FULL login email, read live from the login
@@ -28,7 +28,7 @@
 -- public.claim_seduh_id statement) and app.seduh_open_identities (the same file), then
 --   drop function if exists public.admin_claim_reveal_email(bigint);
 --   (restore public.admin_claim_requests() as in 20270107100000_admin_claim_email_hint.sql)
---   drop function if exists public.admin_claim_fix_email(bigint, text);
+--   drop function if exists public.admin_claim_fix_email(bigint, text, text);
 --   drop function if exists public.admin_claim_stuck();
 --   drop function if exists app.seduh_claim_refusal_write(uuid, uuid, uuid, uuid, text);
 --   drop function if exists app.seduh_mask_email(text);
@@ -296,7 +296,7 @@ grant execute on function public.admin_claim_stuck() to authenticated;
 -- Writes the organiser's roster email, which is participant data: the one owner-approved exception for THIS action only.
 -- It does not approve anything. The trigger marks the email edited, so the claim then waits for admin_claim_decide, where the
 -- operator confirms with the person (the phone number on file). The note says how the admin checked and is required.
-create function public.admin_claim_fix_email(p_refusal bigint, p_note text)
+create function public.admin_claim_fix_email(p_refusal bigint, p_expected text, p_note text)
 returns integer
 language plpgsql
 volatile
@@ -316,6 +316,9 @@ begin
   if not found or r.reason <> 'email_mismatch' or r.last_at <= now() - interval '30 days' then
     raise exception 'admin_claim_fix_email: nothing to fix' using errcode = '22023', hint = 'refusal_not_found';
   end if;
+  -- the same lock order as a claim (identity, then link): a claim completing now cannot be overwritten under this fix
+  perform 1 from app.seduh_identities i where i.id = r.identity_id for update;
+  perform 1 from app.seduh_claim_links l where l.id = r.link_id for update;
   -- the link must still be live and the person unclaimed with no claim waiting: exactly the rows the screen lists
   if not exists (select 1 from app.seduh_claim_stuck_rows() s where s.refusal_id = r.id) then
     raise exception 'admin_claim_fix_email: no longer stuck' using errcode = 'P0001', hint = 'refusal_closed';
@@ -325,7 +328,8 @@ begin
     raise exception 'admin_claim_fix_email: login email not confirmed' using errcode = 'P0001', hint = 'login_unconfirmed';
   end if;
   -- the admin saw a mask of the last attempt: if the login's email has changed since, they have not seen what they accept
-  if app.seduh_mask_email(v_email) is distinct from r.email_masked then
+  -- the admin accepts exactly the address they were shown and phoned about: the full value, not a mask
+  if v_email is distinct from lower(btrim(coalesce(p_expected, ''))) then
     raise exception 'admin_claim_fix_email: the login email changed' using errcode = 'P0001', hint = 'refusal_closed';
   end if;
   select string_agg(app.seduh_mask_email(p.email), ', ') into v_from
@@ -349,8 +353,8 @@ begin
   return v_n;
 end;
 $$;
-revoke all on function public.admin_claim_fix_email(bigint, text) from public, anon, authenticated, service_role;
-grant execute on function public.admin_claim_fix_email(bigint, text) to authenticated;
+revoke all on function public.admin_claim_fix_email(bigint, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_claim_fix_email(bigint, text, text) to authenticated;
 
 create function public.admin_claim_reveal_email(p_refusal bigint)
 returns text

@@ -568,7 +568,7 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
       await change(
         node,
         'admin_claim_fix_email',
-        { p_refusal: c.refusalId, p_note: note.value.trim() },
+        { p_refusal: c.refusalId, p_expected: shown.data, p_note: note.value.trim() },
         'Done: the roster email was changed and the change is in the audit log. Their claim now waits for your approval.',
         'adm-stuck-heading',
       );
