@@ -2,6 +2,7 @@
 
 One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most recent entries are in [`CHANGELOG.md`](CHANGELOG.md).
 
+- Throwdown on the Seduh ID profile (step 2) · 4.24.0 · 2026-11-20 → [`2026-11-H2-j`](docs/archive/changelog/2026-11-H2-j.md)
 - Throwdown: publish results (Seduh ID feed, step 1) · 4.24.0 · 2026-11-20 → [`2026-11-H2-i`](docs/archive/changelog/2026-11-H2-i.md)
 - Throwdown: competitors register with a phone (Seduh ID link) · 4.24.0 · 2026-11-20 → [`2026-11-H2-i`](docs/archive/changelog/2026-11-H2-i.md)
 - Seduh ID courses and certificates (C6a, C6b) · 4.19.0 · 2026-11-19 → [`2026-11-H2-f`](docs/archive/changelog/2026-11-H2-f.md)
