@@ -18,12 +18,15 @@
 --   public.admin_claim_fix_email(refusal, note)  admin only, audited (claim.email_fix): for an email_mismatch refusal, sets the email on the
 --                                       roster person(s) of the link's organisation to the claimant's confirmed login email. The people trigger
 --                                       marks it edited, so the claim still WAITS for the operator's approval (nothing here approves it).
+--   public.admin_claim_reveal_email(refusal)  admin only, audited (claim.email_view): the claimant's FULL login email, read live from the login
+--                                       (never stored), shown only in the Accept confirm step so the admin can check it with the person.
 --   public.admin_claim_requests         email_hint gains 'admin_fixed': the roster email was set by an operator fix, so it is no evidence.
 --   app.seduh_open_identities           + those people (names on open items only).
 -- A hostile caller can fill at most 20 rows per link, and only with a link they hold and a login that passed the email code.
 --
 -- rollback: restore claim_seduh_id (20270103100000_seduh_claim_operator_approval.sql: re-run its create or replace function
 -- public.claim_seduh_id statement) and app.seduh_open_identities (the same file), then
+--   drop function if exists public.admin_claim_reveal_email(bigint);
 --   (restore public.admin_claim_requests() as in 20270107100000_admin_claim_email_hint.sql)
 --   drop function if exists public.admin_claim_fix_email(bigint, text);
 --   drop function if exists public.admin_claim_stuck();
@@ -348,6 +351,34 @@ end;
 $$;
 revoke all on function public.admin_claim_fix_email(bigint, text) from public, anon, authenticated, service_role;
 grant execute on function public.admin_claim_fix_email(bigint, text) to authenticated;
+
+create function public.admin_claim_reveal_email(p_refusal bigint)
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  r        app.seduh_claim_refusals;
+  v_email  text;
+begin
+  perform app.require_platform_admin();
+  select * into r from app.seduh_claim_refusals x where x.id = p_refusal;
+  if not found or r.reason <> 'email_mismatch' or r.last_at <= now() - interval '30 days'
+     or not exists (select 1 from app.seduh_claim_stuck_rows() s where s.refusal_id = r.id) then
+    raise exception 'admin_claim_reveal_email: nothing to show' using errcode = '22023', hint = 'refusal_not_found';
+  end if;
+  select lower(btrim(u.email)) into v_email from auth.users u where u.id = r.user_id and u.email_confirmed_at is not null;
+  if v_email is null then
+    raise exception 'admin_claim_reveal_email: login email not confirmed' using errcode = 'P0001', hint = 'login_unconfirmed';
+  end if;
+  perform app.admin_audit('claim.email_view', r.org_id, r.user_id, jsonb_build_object('refusal', r.id));
+  return v_email;
+end;
+$$;
+revoke all on function public.admin_claim_reveal_email(bigint) from public, anon, authenticated, service_role;
+grant execute on function public.admin_claim_reveal_email(bigint) to authenticated;
 
 -- ============ the operator's hint is not evidence after an operator fix (security review) ============
 drop function public.admin_claim_requests();

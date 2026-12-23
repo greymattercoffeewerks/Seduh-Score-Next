@@ -97,6 +97,7 @@ const ANSWERS = {
   admin_privacy_request_list: [REQUEST],
   admin_claim_requests: [CLAIM],
   admin_claim_stuck: [],
+  admin_claim_reveal_email: 'nur@example.test',
   admin_identity_person: {
     ...KEPT,
     links: [{ person_id: 'p1', org_id: 'o1', org_name: 'Alpha', formats: { cup_taster: 2 } }],
@@ -300,6 +301,11 @@ describe('Seduh ID open items', () => {
         p_note: 'phoned the number on file',
       }),
     );
+    // the full address is read only at the confirm step, and the confirm tells the admin to phone the person
+    expect(calls(callAdmin, 'admin_claim_reveal_email')[0]?.[1]).toEqual({ p_refusal: 9 });
+    expect(confirmDialog.mock.calls.at(-1)[0].body).toContain('nur@example.test');
+    expect(confirmDialog.mock.calls.at(-1)[0].body).toContain('Phone them');
+    expect(host.textContent).not.toContain('nur@example.test');
   });
 
   it('an organiser-login refusal and a codes-without-claim row offer no fix', async () => {

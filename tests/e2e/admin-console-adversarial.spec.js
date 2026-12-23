@@ -103,6 +103,7 @@ const ADMIN_FUNCTIONS = {
   admin_privacy_request_list: () => ({}),
   admin_claim_requests: () => ({}),
   admin_claim_stuck: () => ({}),
+  admin_claim_reveal_email: () => ({ p_refusal: 1 }),
   admin_claim_fix_email: () => ({ p_refusal: 1, p_note: 'attack' }),
   admin_claim_decide: () => ({ p_id: 1, p_outcome: 'approve', p_note: 'attack' }),
   admin_identity_merge: (w) => ({ p_kept: w.a.orgId, p_merged: w.lone.userId, p_reason: 'other' }),

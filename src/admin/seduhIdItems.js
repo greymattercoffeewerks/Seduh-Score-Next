@@ -554,9 +554,14 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
     const accept = async (node) => {
       if (!note.value.trim())
         return say('Write a short note about how you checked first.', 'error');
+      // the full address is read at this moment from the login (never stored here) and the view is logged
+      const shown = await ask(ctx, 'admin_claim_reveal_email', { p_refusal: c.refusalId });
+      if (disposed) return;
+      if (shown.error || typeof shown.data !== 'string')
+        return say(describeAdminError(shown.error), 'error');
       const sure = await confirmDialog({
         title: 'Accept this email?',
-        body: `The organiser's email for ${about} is replaced by the one they signed in with${tried}. The claim then waits here for your approval. Only do this once you have confirmed with the person, on the phone number you hold, that this address is theirs.`,
+        body: `${about} signed in with ${shown.data}. Accepting replaces the organiser's email for them with this address. Phone them on the number you already hold and check that this address is theirs before you accept. Their claim then waits here for your approval.`,
         confirmLabel: 'Accept this email',
       });
       if (!sure || disposed) return;

@@ -9,7 +9,7 @@
 --     note, and refuses an organiser-login refusal;
 --   * a stuck claim is an open item (names on open items only); nobody reaches the table or helpers through the API.
 begin;
-select plan(26);
+select plan(29);
 
 create schema t145;
 grant usage on schema t145 to anon, authenticated, service_role;
@@ -156,6 +156,9 @@ select is(t145.run_as('anon', $$select count(*) from app.seduh_claim_refusals$$)
 select is(t145.run_as('org', $$select count(*) from app.seduh_claim_refusals$$), '42501|', 'a signed-in organiser cannot read it either');
 
 -- ============ the fix ============
+select is(t145.run_as('nonadmin', format($$select public.admin_claim_reveal_email(%s)$$, (select id from app.seduh_claim_refusals limit 1))), '42501|admin_required', 'only an admin can see the full email');
+select is(t145.val('admin', format($$select public.admin_claim_reveal_email(%s)$$, (select id from app.seduh_claim_refusals limit 1))), 'four@t145.seduh-next', 'the admin sees the full login email, read live');
+select is((select count(*)::int from app.admin_audit_log where action = 'claim.email_view'), 1, '...and the view is in the audit log');
 select is(t145.run_as('admin', format($$select public.admin_claim_fix_email(%s, '')$$, (select id from app.seduh_claim_refusals limit 1))), 'P0001|reason_required', 'a note is required');
 select is(t145.run_as('admin', format($$select public.admin_claim_fix_email(%s, 'phoned the number on file')$$, (select id from app.seduh_claim_refusals limit 1))), 'ok', 'the admin accepts the email');
 select is((select lower(email) from people where id = t145.u(404)), 'four@t145.seduh-next', 'the roster email is now the login email');
