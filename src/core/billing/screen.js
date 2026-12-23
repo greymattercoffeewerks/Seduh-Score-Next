@@ -23,7 +23,7 @@ function select(items) {
     items.map(([value, text]) => el('option', { text, attrs: { value } })),
   );
 }
-function receipt(o, eventName) {
+export function receipt(o, eventName) {
   const r = o.receipt;
   const rows = [
     ['Receipt number', String(o.receipt_no)],
@@ -42,7 +42,7 @@ function receipt(o, eventName) {
       ? [
           el('p', { className: 'billing-receipt-test' }, [
             el('strong', { text: 'TEST PAYMENT' }),
-            ' This is a rehearsal. No real money was taken.',
+            el('span', { text: ' This is a rehearsal. No real money was taken.' }),
           ]),
         ]
       : []),
