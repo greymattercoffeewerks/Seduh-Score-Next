@@ -1,0 +1,154 @@
+/*
+ * Liga Seduh audience surfaces: the phone view (viewerBody.js, paper theme, 360px first) and the venue display
+ * (projectorScreens.js, stage theme, sized from --stage-fit like every screen in core/stageDisplay.css's frame).
+ * Token-only. Places and points are written in words; the cut and "level" are words as well as a mark.
+ */
+
+/* ---------- phone ---------- */
+.liga-aud-phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.liga-aud-card h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.liga-aud-lines,
+.liga-aud-table {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.liga-aud-lines li,
+.liga-aud-table li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.liga-aud-lines li span:first-child,
+.liga-aud-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.liga-aud-pos {
+  flex: none;
+  inline-size: 2ch;
+  font-weight: var(--font-weight-bold);
+}
+
+.liga-aud-pts {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.liga-aud-out {
+  color: var(--color-text-secondary);
+}
+
+.liga-aud-match + .liga-aud-match {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+
+.liga-aud-match-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+}
+
+.liga-aud-note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.liga-aud-champion {
+  border: var(--border-strong) solid var(--color-accent);
+  text-align: center;
+}
+
+.liga-aud-kicker {
+  margin: 0;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: var(--font-weight-bold);
+}
+
+.liga-aud-champion-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- venue display ---------- */
+.liga-stage-list {
+  list-style: none;
+  margin: calc(2 * var(--stage-fit)) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(1.4 * var(--stage-fit)) 1.6vw;
+}
+
+.liga-stage-match {
+  padding: calc(2 * var(--stage-fit)) 1.4vw;
+  background: var(--color-surface);
+  border: var(--border-hairline) solid var(--color-border);
+}
+
+.liga-stage-match-title {
+  margin: 0 0 calc(1 * var(--stage-fit));
+  color: var(--color-text-secondary);
+  font-size: max(0.875rem, calc(2.8 * var(--stage-fit)));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.liga-stage-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: max(1.25rem, calc(4.6 * var(--stage-fit)));
+}
+
+.liga-stage-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.2vw;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.liga-stage-pts {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.liga-stage-note {
+  margin: calc(1 * var(--stage-fit)) 0 0;
+  color: var(--color-text-secondary);
+  font-size: max(0.875rem, calc(3 * var(--stage-fit)));
+}
+
+.liga-stage-finalists {
+  list-style: none;
+  margin: calc(3 * var(--stage-fit)) 0;
+  padding: 0;
+  display: grid;
+  gap: calc(2 * var(--stage-fit));
+  font-family: var(--font-display);
+  font-size: max(1.5rem, calc(7 * var(--stage-fit)));
+}

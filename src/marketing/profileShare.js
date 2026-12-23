@@ -17,7 +17,7 @@ const FAILED = 'Could not make the picture. Please try again.';
  */
 export function buildShareControl(profile, options = {}) {
   const { render = renderStoryCard, share = shareStoryCard } = options;
-  const styles = availableStyles(profile); // empty without a public name
+  const styles = availableStyles(profile, options.badges ?? null); // empty without a public name
   if (styles.length === 0) return null;
   const name = profile.identity.displayName;
   const photoUrl = cardPhotoUrl(profile, options.supabaseUrl ?? import.meta.env?.VITE_SUPABASE_URL);
@@ -103,7 +103,7 @@ export function buildShareControl(profile, options = {}) {
         const theme = storyThemeFrom(openButton.closest('[data-surface]') ?? document.body);
         // A stalled photo or font fetch must not leave the dialog waiting for ever.
         const blob = await raceTimeout(
-          render(personStorySpec(profile, key), {
+          render(personStorySpec(profile, key, options.badges ?? null), {
             theme,
             photoUrl,
             qrUrl: personUrl(profile.handle),

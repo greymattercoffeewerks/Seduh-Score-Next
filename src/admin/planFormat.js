@@ -25,6 +25,8 @@ const KEY_NAMES = Object.freeze({
   throwdown_lucky_loser: 'Throwdown lucky loser draw',
   throwdown_latte_art: 'Throwdown latte art draw',
   throwdown_scoresheet: 'Throwdown scoresheet rounds',
+  liga_participants: 'Brewers per Liga Seduh event',
+  liga_devices: 'Liga Seduh brewing devices',
   btc_format: 'Barista Team Championship (BTC) events',
   cup_taster_report: 'Cup Taster report and CSV export',
   cup_taster_analytics: 'Cup Taster analytics',
@@ -102,6 +104,7 @@ export const KEY_GROUPS = Object.freeze([
 const KEY_GROUP_OF = Object.freeze({
   cup_taster_participants: 'Limits',
   throwdown_participants: 'Limits',
+  liga_participants: 'Limits',
   events_open: 'Limits',
   event_window_lock: 'Limits',
   throwdown_redemption: 'Throwdown',
@@ -119,6 +122,7 @@ const KEY_GROUP_OF = Object.freeze({
   btc_format: 'Formats and tools',
   guess_the_bean_create: 'Formats and tools',
   results_only_hosting: 'Formats and tools',
+  liga_devices: 'Formats and tools',
 });
 
 export function keyGroup(key) {

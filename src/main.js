@@ -70,6 +70,8 @@ import {
   throwdownOperationLabels,
 } from './formats/throwdown/outboxHandlers.js';
 import { mountThrowdownEventScreen } from './formats/throwdown/eventScreen.js';
+import { mountLigaEventScreen } from './formats/liga-seduh/eventScreen.js';
+import { ligaOutboxHandlers, ligaOperationLabels } from './formats/liga-seduh/outboxHandlers.js';
 import { mountThrowdownEventDashboardScreen } from './formats/throwdown/eventDashboardScreen.js';
 import { mountThrowdownResultsScreen } from './formats/throwdown/resultsScreen.js';
 import { mountThrowdownRedemptionScreen } from './formats/throwdown/redemptionScreen.js';
@@ -601,6 +603,17 @@ function mountEventHomeScreen(
     }
     if (event.format === 'throwdown') {
       return mountThrowdownEventDashboardScreen(outlet, {
+        eventId,
+        client,
+        signal,
+        handlers: allOutboxHandlers(client),
+        audienceLinks,
+      });
+    }
+    if (event.format === 'liga_seduh') {
+      // Not offered when an organiser creates an event (the new-event screen does not list it), so only an event made by
+      // hand or by the demo reaches here. One hub screen: setup, rounds, table and Final.
+      return mountLigaEventScreen(outlet, {
         eventId,
         client,
         signal,
@@ -1274,6 +1287,7 @@ function allOutboxHandlers(client) {
     ...cupTasterOutboxHandlers(client),
     ...btcOutboxHandlers(client),
     ...throwdownOutboxHandlers(client),
+    ...ligaOutboxHandlers(client),
   };
 }
 
@@ -1367,6 +1381,7 @@ export function mountApp(
       ...cupTasterOperationLabels,
       ...btcOperationLabels,
       ...throwdownOperationLabels,
+      ...ligaOperationLabels,
     },
   });
 

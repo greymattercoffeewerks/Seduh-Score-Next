@@ -365,8 +365,8 @@ select is((select public.seduh_claim_begin(current_setting('t082.tok1')) ->> 'st
 select is((select public.seduh_claim_begin(t082.fake(9)) ->> 'status'), 'unavailable', 'begin: an opted-out identity is unavailable');
 select is((select coalesce(sum(code_sends), 0)::int from app.seduh_claim_links where identity_id in (t082.u(8309), t082.u(8310), t082.u(8301))), 0,
   'a refused begin counts no emailed code');
-select is((select public.seduh_claim_begin(current_setting('t082.tok3'))), jsonb_build_object('status', 'ok', 'display_name', 'T082 Person 3'),
-  'begin: a usable link answers ok with the display name and NOTHING else (no id, phone or hash)');
+select is((select public.seduh_claim_begin(current_setting('t082.tok3'))), jsonb_build_object('status', 'ok', 'display_name', 'T082 Person 3', 'badge_count', 0),
+  'begin: a usable link answers ok with the display name and a badge count and NOTHING else (no id, phone or hash)');
 select is((select code_sends from app.seduh_claim_links where identity_id = t082.u(8303) and used_at is null), 1::smallint, 'and counts one emailed code');
 select public.seduh_claim_begin(current_setting('t082.tok3')) from generate_series(1, 5);
 select is((select public.seduh_claim_begin(current_setting('t082.tok3')) ->> 'status'), 'too_many', 'begin: the seventh request for one link is too_many (cap of six codes)');

@@ -37,7 +37,29 @@ Where the two URL secrets come from: `BILLING_CALLBACK_URL` is `https://<project
 
 **Hidden sandbox page (no wiring).** `https://www.seduhscore.com/app/#/billing-test` runs the same Billing screen with checkout switched on. Nothing links to it. While trialling, set `BILLING_SCREEN_URL` to that address so the customer and the callback both land back on it. Checkout is still refused by the database unless the organisation is listed in `app.billing_config.test_orgs`; as the database owner run `update app.billing_config set test_orgs = array['<disposable org uuid>']::uuid[];` and empty it again afterwards. Remove the route before real payments are switched on, and re-point `BILLING_SCREEN_URL` at `/app/#/billing`.
 
-**Reconcile schedule (cloud, set up 21 Dec).** pg_cron job `billing-reconcile` runs every 15 minutes and posts to the function with the service key read from Vault. It needs one owner step, run in the SQL editor and never in chat: `select vault.create_secret('<service role key>', 'billing_cron_key');`. Until that exists the job sends an empty key and the function refuses it. Check `select * from cron.job_run_details order by start_time desc limit 5` and `net._http_response`.
+**Reconcile schedule (cloud).** pg_cron job `billing-reconcile` runs every 15 minutes. Until the functions are redeployed with `verify_jwt = false`, Supabase's own check needs a valid JWT in `Authorization` (the Vault key `billing_cron_key`, the legacy service_role JWT); afterwards it is ignored. The function itself then wants a separate secret in the `x-billing-cron` header and refuses every call when `BILLING_CRON_SECRET` is missing or empty. (Why: on 22 Dec the old check, which compared `Authorization` with the function's own injected service key, answered 400 `billing_unavailable` on every run, because those two strings are not guaranteed to match.) Set it up in this order; it is safe to stop after any step, because until step 4 the job simply keeps being refused, as it is today. The value never goes in chat, in a PR, or in a message:
+
+1. In the SQL editor run `select encode(gen_random_bytes(32), 'hex');` and copy the result. This is the secret. Do not paste it anywhere except steps 2 and 3.
+2. Supabase dashboard, Edge Functions, Secrets: add `BILLING_CRON_SECRET` with that value.
+3. SQL editor: `select vault.create_secret('PASTE_THE_SAME_VALUE_HERE', 'billing_cron_secret');`
+4. Redeploy `billing-reconcile` from `dev` (Claude does this on the owner's word), then replace the job so it sends the header:
+
+```sql
+select cron.alter_job((select jobid from cron.job where jobname = 'billing-reconcile'), command := $job$
+select net.http_post(
+  url := 'https://wxzwanprluqmgoagbkpv.supabase.co/functions/v1/billing-reconcile',
+  headers := jsonb_build_object(
+    'Content-Type', 'application/json',
+    'Authorization', 'Bearer ' || coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'billing_cron_key'), ''),
+    'x-billing-cron', coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'billing_cron_secret'), '')
+  ),
+  body := '{}'::jsonb,
+  timeout_milliseconds := 20000
+);
+$job$);
+```
+
+Check with `select * from cron.job_run_details order by start_time desc limit 5` and `net._http_response` (a 200 means it ran). Dropping the legacy key from this job is now prepared: see "Moving the billing functions off the legacy keys" below.
 
 The checkout buttons show in a development build (`npm run dev`) with `VITE_PAYMENT_PROVIDER=pocketpay` (or `fake`) in `.env.local`, signed in as a member of a test organisation, with `VITE_SUPABASE_URL` pointing at the project whose functions carry the secrets. Production builds never show online checkout.
 
@@ -49,12 +71,45 @@ Open questions for the sandbox pass: whether Pocket fires the server callback on
 
 Backlog before live (docs/backlog): late-payment alert, stuck-void reaper, a disputed order releasing its founding code, and a migration so Pocket orders are labelled `pocketpay` (today `billing_orders.provider` defaults to `fake` and `billing_pending` filters on it; needs the owner's OK to apply to the cloud).
 
+## Moving the billing functions off the legacy keys (22 Dec 2026)
+
+Supabase is retiring the legacy `anon` / `service_role` keys (its guide says they keep working "until the end of 2026"; check the dashboard banner for the exact date). Nothing in this section has been deployed or switched yet: Claude prepared the code, the owner runs the steps. Each step is safe to stop after.
+
+**What the code now does (PR into dev).** The four billing functions read their keys through `_shared/payment/keys.js`: a secret key named `billing`, else `default`, from `SUPABASE_SECRET_KEYS`; the publishable key from `SUPABASE_PUBLISHABLE_KEYS`; and only if those are absent, the legacy variables. So deploying the code changes nothing until the new keys exist. A malformed `SUPABASE_SECRET_KEYS` refuses (503) instead of falling back. `config.toml` sets `verify_jwt = false` on all four functions, because the gateway check only understands legacy keys; each function already proves its caller itself (reasons are in the config comment). **`verify_jwt` is applied at deploy time, so the cloud keeps `true` until the functions are redeployed.**
+
+**Owner steps, in this order:**
+
+1. Dashboard, Settings, API Keys, "Publishable and secret API keys": click **Create new API keys** if offered (adds keys; the legacy ones keep working). Then add a second secret key named `billing`, so billing can be rotated without touching anything else.
+2. Edge Functions, Secrets: confirm `SUPABASE_SECRET_KEYS` and `SUPABASE_PUBLISHABLE_KEYS` are listed (Supabase injects them; you add nothing).
+3. Ask Claude to redeploy the billing functions from `dev` (in the full plan this is Step 1 of legacy-key-exit.md, which redeploys every function at once). This applies `verify_jwt = false` and starts using the new keys. Then run one test checkout on `/app/#/billing-test`, and check the function logs show no `Invalid JWT`. If anything fails, redeploy the previous version (the legacy keys still work, nothing else changed).
+4. Replace the reconcile job so it no longer sends the legacy key (the function ignores `Authorization` now and trusts only `x-billing-cron`):
+
+```sql
+select cron.alter_job((select jobid from cron.job where jobname = 'billing-reconcile'), command := $job$
+select net.http_post(
+  url := 'https://wxzwanprluqmgoagbkpv.supabase.co/functions/v1/billing-reconcile',
+  headers := jsonb_build_object(
+    'Content-Type', 'application/json',
+    'x-billing-cron', coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'billing_cron_secret'), '')
+  ),
+  body := '{}'::jsonb,
+  timeout_milliseconds := 20000
+);
+$job$);
+```
+
+After a 200 in `net._http_response`, delete the Vault secret `billing_cron_key` (the legacy service_role JWT). Do this only after step 3, because until the function is redeployed the gateway still demands that header. 5. Only when every other function and the app are off the legacy keys (next paragraph), deactivate the legacy keys in the dashboard. Re-activating is possible if something breaks.
+
+**Everything else (other functions, the web app, the Worker, the widget)** is in [legacy-key-exit.md](legacy-key-exit.md), which holds the one ordered checklist with rollback; this section is the billing part of it.
+
 ## Go-live blockers
 
-Pocket Pay must confirm BND on the merchant account. The seller registration number must be set and the owner must confirm tax treatment. Credentials are held only in Edge secrets (see Pocket Pay sandbox above). The owner and reviewer must complete the sandbox pass covering success, failure, closed tab, duplicate callbacks and same-day void. Prove a forged indicator grants nothing. Only the owner enables live credentials after all reviews and checks.
+Pocket Pay must confirm BND on the merchant account. The seller registration number must be set and the owner must confirm tax treatment. Credentials are held only in Edge secrets (see Pocket Pay sandbox above). The owner and reviewer must complete the sandbox pass covering success, failure, closed tab, duplicate callbacks and same-day void. Prove a forged indicator grants nothing. Only the owner enables live credentials after all reviews and checks. The billing functions must be off the legacy keys first (section above); the other functions and the app can follow, but before the legacy keys are switched off.
 
 ## Payment safety nets (2026-12-22)
 
 - New Edge Function secret `BILLING_ALERT_EMAIL`: where the late-payment alert goes (the operator, never the buyer). Without it the alert stays queued and reconcile logs `Missing mail configuration` each run; the `billing.late_payment` audit row exists either way.
 - `billing-reconcile` must be redeployed after this merges (new handler and email code). Migration `20270112100000_billing_safety_nets` must be applied to the cloud first.
 - A late payment grants nothing: refund it in the Pocket portal, or grant the plan by hand in Admin.
+
+**API callers run under Supabase's safeupdate guard (22 Dec).** An `UPDATE` or `DELETE` with no `WHERE` inside any function the API reaches fails with SQLSTATE 21000, while pgTAP (no guard) passes. The receipt-counter update in `billing_apply_event` did exactly that, so the first sandbox payment could not be granted (fixed by migration `20270116100000`). Every function body needs a `WHERE` (use `where singleton` for `app.billing_config`); pgTAP 131 scans for it. pgTAP itself runs as postgres and never meets the guard, so before a release that touches billing functions also run `npm run db:lock -- run -- node supabase/tests/manual/billing-paid-api.mjs "<service role key>"` on the PC: it takes a test order to paid through the local API as the service role (one receipt, one grant, a repeat changes nothing).

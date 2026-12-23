@@ -201,6 +201,16 @@ const mountThrowdownEventScreen = vi.fn();
 vi.mock('./formats/throwdown/eventScreen.js', () => ({
   mountThrowdownEventScreen: (...args) => mountThrowdownEventScreen(...args),
 }));
+// Liga Seduh: contributes no keys here (the composed map is compared exactly), a spy so its wiring can be proven.
+const ligaOutboxHandlers = vi.fn(() => ({}));
+vi.mock('./formats/liga-seduh/outboxHandlers.js', () => ({
+  ligaOutboxHandlers: (...args) => ligaOutboxHandlers(...args),
+  ligaOperationLabels: {},
+}));
+const mountLigaEventScreen = vi.fn();
+vi.mock('./formats/liga-seduh/eventScreen.js', () => ({
+  mountLigaEventScreen: (...args) => mountLigaEventScreen(...args),
+}));
 const stopTrackingInputModality = vi.fn();
 const trackInputModality = vi.fn(() => stopTrackingInputModality);
 vi.mock('./core/inputModality.js', () => ({
@@ -395,6 +405,28 @@ describe('mountApp routing', () => {
     expect(props.audienceLinks).not.toBeNull();
     expect(mountThrowdownEventScreen).not.toHaveBeenCalled();
     expect(mountEventDashboardScreen).not.toHaveBeenCalled();
+    expect(mountBtcEventDashboardScreen).not.toHaveBeenCalled();
+  });
+
+  it("#/events/:eventId routes a Liga Seduh event to its own hub screen, with every format's handlers", async () => {
+    stubScreen(mountEventsScreen, 'EVENTS_SCREEN');
+    stubScreen(mountLigaEventScreen, 'LIGA_SCREEN');
+    const ligaEvent = { id: 'ev1', format: 'liga_seduh', name: 'Liga' };
+    findEvent.mockResolvedValueOnce(ligaEvent).mockResolvedValueOnce(ligaEvent);
+    const { root } = await startApp();
+    location.hash = '#/events/ev1';
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(root.textContent).toContain('LIGA_SCREEN');
+    const props = mountLigaEventScreen.mock.calls[0][1];
+    expect(props.eventId).toBe('ev1');
+    expect(props.signal).toBeInstanceOf(AbortSignal);
+    expect(props.handlers).toEqual(
+      expect.objectContaining({ ...cupTasterOutboxHandlers(), ...btcOutboxHandlers() }),
+    );
+    // the composed map includes Liga's handlers (its mock adds no keys, so the call is the proof)
+    expect(ligaOutboxHandlers).toHaveBeenCalled();
+    expect(mountEventDashboardScreen).not.toHaveBeenCalled();
+    expect(mountThrowdownEventDashboardScreen).not.toHaveBeenCalled();
     expect(mountBtcEventDashboardScreen).not.toHaveBeenCalled();
   });
 

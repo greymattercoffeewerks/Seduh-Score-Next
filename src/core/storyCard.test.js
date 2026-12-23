@@ -364,3 +364,80 @@ describe('shareStoryCard', () => {
     expect(link.click).not.toHaveBeenCalled();
   });
 });
+
+describe('drawStoryCard badges', () => {
+  function badgeContext() {
+    const rec = recordingContext();
+    const strokes = [];
+    const polys = [];
+    let points = 0;
+    Object.assign(rec.ctx, {
+      save: () => {},
+      restore: () => {},
+      translate: () => {},
+      scale: () => {},
+      beginPath: () => {
+        points = 0;
+      },
+      moveTo: () => {
+        points = 1;
+      },
+      lineTo: () => {
+        points += 1;
+      },
+      closePath: () => polys.push(points),
+      fill: () => {},
+      stroke: () => strokes.push(rec.ctx.strokeStyle),
+    });
+    return { ...rec, strokes, polys };
+  }
+  const spec = (badges) => ({
+    ...SPEC,
+    highlight: { label: 'Top badges', text: 'Champion' },
+    badges,
+  });
+  it('draws a hexagon for an earned badge and an octagon for a granted one, in the tier colour', () => {
+    const { ctx, strokes, polys } = badgeContext();
+    drawStoryCard(
+      ctx,
+      spec([
+        { tier: 'gold', granted: false },
+        { tier: 'teal', granted: true },
+      ]),
+      {},
+    );
+    expect(polys).toEqual([6, 8]);
+    expect(strokes).toEqual(['#e0b64a', '#2dd4c0']);
+  });
+  it('draws at most five, and nothing without badges or on a context that cannot draw paths', () => {
+    const many = badgeContext();
+    drawStoryCard(
+      many.ctx,
+      spec(Array.from({ length: 9 }, () => ({ tier: 'gold', granted: false }))),
+      {},
+    );
+    expect(many.polys).toHaveLength(5);
+    const none = badgeContext();
+    drawStoryCard(none.ctx, spec([]), {});
+    expect(none.polys).toEqual([]);
+    const plain = recordingContext();
+    expect(() => drawStoryCard(plain.ctx, spec([{ tier: 'gold' }]), {})).not.toThrow();
+  });
+  it('draws a badge from its artwork when it loaded (square, no vector frame), with the Founder number over it', () => {
+    const { ctx, images, texts, polys } = badgeContext();
+    const art = { width: 320, height: 320 };
+    drawStoryCard(ctx, spec([{ tier: 'teal', granted: true, label: '#0007' }]), {
+      badgeImages: [art],
+    });
+    const drawn = images.filter((a) => a[0] === art);
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0][3]).toBe(drawn[0][4]); // square
+    expect(polys).toEqual([]); // no vector frame drawn for it
+    expect(texts.some((t) => t.text === '#0007')).toBe(true);
+  });
+  it('falls back to the vector badge for one whose artwork did not load', () => {
+    const { ctx, polys } = badgeContext();
+    drawStoryCard(ctx, spec([{ tier: 'gold', granted: false }]), { badgeImages: [null] });
+    expect(polys).toEqual([6]);
+  });
+});

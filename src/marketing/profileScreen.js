@@ -23,10 +23,12 @@ import {
   handleFromPath,
   photoSrc,
 } from '../core/seduhProfile.js';
+import { fetchSeduhBadges, EMPTY_BADGES } from '../core/seduhBadges.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import { buildShareControl } from './profileShare.js';
+import { buildBadgesSection } from './profileBadges.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
   KIND_LABELS,
@@ -47,6 +49,15 @@ import {
   provenanceLabels,
   summaryLine,
 } from './profileFormat.js';
+
+// The Founder badge carries its owner's own Seduh ID number ("#0007"), the same text the page's tag shows.
+const founderLabel = (profile) => {
+  const n = foundingText(profile.identity?.foundingNumber ?? null);
+  return n ? `#${n}` : null;
+};
+
+// The badges are an extra: wait for them only briefly, so a slow door never holds the page back.
+const BADGES_TIMEOUT_MS = 3000;
 
 const KICKER = 'Seduh Score / Seduh ID';
 
@@ -582,14 +593,14 @@ function worksWithSection(affiliations) {
   );
 }
 
-function fullPage(root, profile, options) {
+function fullPage(root, profile, options, badges = EMPTY_BADGES) {
   const name = profile.identity?.displayName ?? profile.handle;
   document.title = `${name} — Seduh ID — Seduh Score`;
   const stats = computeStats(profile.entries);
   const best = bestResult(profile.entries);
   pageShell(
     root,
-    heroFull(profile, options),
+    heroFull(profile, { ...options, badges }),
     stats.length > 0 || best
       ? el(
           'section',
@@ -606,6 +617,7 @@ function fullPage(root, profile, options) {
           ].filter(Boolean),
         )
       : null,
+    buildBadgesSection(badges, { founderLabel: founderLabel(profile) }),
     recordSection(profile.entries, options, profile.courses),
     knockoutSection(profile.knockout),
     worksWithSection(profile.affiliations),
@@ -628,7 +640,13 @@ const isAllHidden = (p) =>
 export async function mountProfilePage(
   root,
   rawHandle,
-  { client, fetchProfile = fetchSeduhProfile, linkCountry, supabaseUrl } = {},
+  {
+    client,
+    fetchProfile = fetchSeduhProfile,
+    fetchBadges = fetchSeduhBadges,
+    linkCountry,
+    supabaseUrl,
+  } = {},
 ) {
   const handle = String(rawHandle ?? '').toLowerCase();
   const options = { linkCountry: linkCountry ?? undefined, supabaseUrl };
@@ -649,7 +667,11 @@ export async function mountProfilePage(
     }
     if (!profile.hasProfile) return noProfilePage(root);
     if (isAllHidden(profile)) return privatePage(root, profile);
-    fullPage(root, profile, options);
+    // The badges are an extra: a slow or failed read shows the page without them, never an error.
+    const badges = profile.identity
+      ? await raceTimeout(fetchBadges(handle, client), BADGES_TIMEOUT_MS).catch(() => EMPTY_BADGES)
+      : EMPTY_BADGES;
+    fullPage(root, profile, options, badges);
   }
   await load();
 }

@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-12-22, app version 5.17.0, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-23, app version 5.18.0, nameplate Menglait. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
@@ -16,7 +16,6 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Throwdown bracket preview** (4.34.0; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
 - **Throwdown redemption** (4.33.0), **story share** (4.32.0, phone check owed), **phone results**, **left menu** and **demo people** (4.31.x) are live.
 - **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. pgTAP 096 now plays solo cases (PC run owed).
-- **Demo data**: Cup Taster, Throwdown (4.38.0) and BTC v2 with 20 teams (4.42.0, #619); migrations in the cloud.
 - **Results-only hosting** (unreleased, no bump): phase 1 in `dev`; printed sheet on `claude/results-only-phase2`. Not final until a clean-DB e2e and phase 2 land.
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is not started.
 - **Tenancy** (many organisations, one database) done 2026-10-14. **Admin console** live in the cloud since 2026-10-17.
@@ -25,13 +24,12 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Organiser home** (`#/events` rebuild): live as 4.17.0; its migration is in the cloud. Owner's real-device check owed.
 - **Country pages** (4.10.2): live, data in the cloud. Board only: `noindex`, unlinked, `COUNTRY_PAGES_PUBLIC` false.
 - **Registration** live as 5.2.0 (#644, #647, #648; in the cloud); night mode app-wide 5.3.0 (#650, #651). Owed: 360px look.
-- **Cloud database:** every migration on `main` is in the cloud (checked against the cloud list 2026-12-17, through `billing`).
+- **Cloud database:** through the 3 badge migrations (23 Dec). Not in it on purpose: Liga (5), `seduh_liga_profile`, `judging_config_get`, `billing_mail_receipt_fields`. **Seduh ID badges** live as 5.18.0; claim teaser waits for a `seduh-claim` redeploy after 28 Dec.
 - **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event.
 - **Throwdown joins Seduh ID** (**4.24.0**, #527 to #529). Owed: the owner to confirm that "This isn't
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.
 - **Throwdown competitor Edit** (4.25.0), **projector on the shared kit** (4.26.0), **dashboard B and C** (4.28.0): tablet and TV checks owed.
 - **Throwdown undo and offline vote screen** (4.27.0): in the cloud. Owed: the owner's tablet check.
-- **Open, not merged** (check `CHANGELOG.md`): password recovery D-PW2 to D-PW8 not started.
 
 ## In flight: the March 2027 Board and a beta run
 

@@ -1,0 +1,364 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach } from 'vitest';
+import 'fake-indexeddb/auto';
+import { _clearAllForTests } from '../../core/db.js';
+import { _resetOutboxOwnerForTests } from '../../core/outbox.js';
+import { endActiveTour } from '../../core/tour.js';
+import { mountLigaEventScreen } from './eventScreen.js';
+import { dataHandlers } from './data.js';
+import { LIGA_LIVE_OPERATION } from './liveSession.js';
+
+const EVENT = { id: 'ev', org_id: 'org', format: 'liga_seduh', name: 'Liga night', is_test: true };
+
+async function waitUntil(check, ms = 4000) {
+  const end = Date.now() + ms;
+  while (!check()) {
+    if (Date.now() > end) return;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
+
+// A tiny read-only client that also records the doors called.
+function clientWith(tables, event = EVENT) {
+  const calls = [];
+  const client = {
+    calls,
+    from(name) {
+      const rows = tables[name] ?? [];
+      const q = {
+        select: () => q,
+        eq: () => q,
+        order: () => q,
+        range: () => q,
+        single: async () => ({ data: name === 'events' ? event : rows[0], error: null }),
+        maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
+        then: (resolve) => resolve({ data: rows, error: null }),
+      };
+      return q;
+    },
+    rpc: async (name, args) => {
+      calls.push([name, args]);
+      return { error: null, status: 200 };
+    },
+  };
+  return client;
+}
+
+const names = ['Ana', 'Bima', 'Citra', 'Dewi'];
+const entries = names.map((n) => ({ id: `e${n}`, display_name: n, withdrawn: false }));
+const brewers = names.map((n) => ({
+  id: `b${n}`,
+  entry_id: `e${n}`,
+  joined_from_round: 1,
+  withdrawn_after_round: null,
+}));
+// Round 1: Ana, Bima and Citra play a triad (Bima 2, Ana 1, confirmed); Dewi rests.
+const playing = (confirmed = true) => ({
+  event_entries: entries,
+  liga_brewers: brewers,
+  liga_matches: [
+    {
+      id: 'm1',
+      round: 1,
+      position: 1,
+      type: 'triad',
+      is_final: false,
+      judge_vote_entry_id: null,
+      confirmed_at: confirmed ? '2026-12-22T10:00:00Z' : null,
+    },
+    {
+      id: 'm2',
+      round: 1,
+      position: 2,
+      type: 'rest',
+      is_final: false,
+      judge_vote_entry_id: null,
+      confirmed_at: null,
+    },
+  ],
+  liga_seats: [
+    { match_id: 'm1', entry_id: 'eAna', position: 1 },
+    { match_id: 'm1', entry_id: 'eBima', position: 2 },
+    { match_id: 'm1', entry_id: 'eCitra', position: 3 },
+    { match_id: 'm2', entry_id: 'eDewi', position: 1 },
+  ],
+  liga_vote_counts: [
+    { match_id: 'm1', stage: 'first', cup_entry_id: 'eBima', votes: 2 },
+    { match_id: 'm1', stage: 'first', cup_entry_id: 'eAna', votes: 1 },
+  ],
+});
+
+async function mount(tables, event = EVENT) {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const client = clientWith({ events: [event], ...tables }, event);
+  await mountLigaEventScreen(root, { eventId: 'ev', client, handlers: dataHandlers(client) });
+  return { root, client };
+}
+
+// A client whose liga_set_votes door really changes the votes, and whose NEXT read of the vote counts (armed after the
+// screen has mounted) takes its picture of the table at once but answers only when the test lets it: a reload that was
+// already under way while the organiser kept tapping.
+async function mountWithGatedVoteRead(tables) {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const client = clientWith({ events: [EVENT], ...tables }, EVENT);
+  const gate = { armed: false, open: null };
+  const baseFrom = client.from.bind(client);
+  client.from = (name) => {
+    const q = baseFrom(name);
+    if (name !== 'liga_vote_counts') return q;
+    q.then = (resolve) => {
+      const picture = tables.liga_vote_counts.map((r) => ({ ...r }));
+      if (!gate.armed) return resolve({ data: picture, error: null });
+      gate.armed = false;
+      gate.open = () => resolve({ data: picture, error: null });
+      return undefined;
+    };
+    return q;
+  };
+  const baseRpc = client.rpc;
+  client.rpc = async (name, args) => {
+    if (name === 'liga_set_votes') {
+      const rows = tables.liga_vote_counts;
+      const at = rows.findIndex(
+        (r) =>
+          r.match_id === args.p_match_id &&
+          r.stage === args.p_stage &&
+          r.cup_entry_id === args.p_cup_entry_id,
+      );
+      if (at >= 0) rows.splice(at, 1);
+      if (args.p_votes > 0) {
+        rows.push({
+          match_id: args.p_match_id,
+          stage: args.p_stage,
+          cup_entry_id: args.p_cup_entry_id,
+          votes: args.p_votes,
+        });
+      }
+    }
+    return baseRpc(name, args);
+  };
+  await mountLigaEventScreen(root, { eventId: 'ev', client, handlers: dataHandlers(client) });
+  gate.armed = true;
+  return {
+    root,
+    client,
+    release: {
+      held: () => gate.open !== null,
+      open: () => {
+        const go = gate.open;
+        gate.open = null;
+        go?.();
+      },
+    },
+  };
+}
+
+beforeEach(async () => {
+  endActiveTour?.();
+  await _clearAllForTests();
+  _resetOutboxOwnerForTests();
+  document.body.innerHTML = '';
+});
+
+describe('the Liga Seduh organiser screen: setup', () => {
+  it('says TEST on a test event, lists the brewers and shows the plan and the demo loader', async () => {
+    const { root } = await mount({ event_entries: entries });
+    expect(root.querySelector('.is-test-banner').textContent).toContain('Test Data');
+    expect(root.querySelector('.liga-roster').textContent).toContain('Citra');
+    expect(root.textContent).toContain('3 rounds, 2 matches each');
+    expect(root.textContent).toContain('Load demo');
+  });
+  it('a real event has no TEST banner and no demo loader', async () => {
+    const { root } = await mount({ event_entries: entries }, { ...EVENT, is_test: false });
+    expect(root.querySelector('.is-test-banner')).toBeNull();
+    expect(root.textContent).not.toContain('Load demo');
+  });
+  it('cannot start the draw with fewer than 2 brewers', async () => {
+    const { root } = await mount({ event_entries: [entries[0]] });
+    const start = [...root.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Start the draw',
+    );
+    expect(start.getAttribute('aria-disabled')).toBe('true');
+    expect(root.textContent).toContain('Add at least 2 brewers');
+  });
+  it('starting saves the rounds then sends the whole draw with a seed', async () => {
+    const { root, client } = await mount({ event_entries: entries });
+    [...root.querySelectorAll('button')].find((b) => b.textContent === 'Start the draw').click();
+    await waitUntil(() => client.calls.some(([n]) => n === 'liga_start_event'));
+    const start = client.calls.find(([n]) => n === 'liga_start_event')[1];
+    expect(client.calls[0][0]).toBe('liga_save_settings');
+    expect(start.p_seed).toBeTruthy();
+    expect(start.p_draw[0].round).toBe(1);
+    const ids = start.p_draw[0].groups.flatMap((g) => g.entry_ids).sort();
+    expect(ids).toEqual(['eAna', 'eBima', 'eCitra', 'eDewi']);
+  });
+});
+
+describe('the Liga Seduh organiser screen: the live display', () => {
+  it('a write queues a live publish even when "is it live" could not be checked', async () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const client = clientWith({ events: [EVENT], event_entries: entries }, EVENT);
+    const published = [];
+    const handlers = {
+      ...dataHandlers(client),
+      [LIGA_LIVE_OPERATION]: async (payload) => {
+        published.push(payload);
+      },
+    };
+    await mountLigaEventScreen(root, { eventId: 'ev', client, handlers });
+    [...root.querySelectorAll('button')].find((b) => b.textContent === 'Start the draw').click();
+    await waitUntil(() => published.length > 0);
+    expect(published[0]).toMatchObject({ eventId: 'ev', format: 'liga_seduh', onlyIfLive: true });
+  });
+});
+
+describe('the Liga Seduh organiser screen: play', () => {
+  it('shows the round, the table and a rest, with the match counted per cup', async () => {
+    const { root } = await mount(playing());
+    expect(root.textContent).toContain('Round 1');
+    expect(root.querySelector('[data-match="m1"]').dataset.stage).toBe('confirmed');
+    expect(root.querySelector('[data-match="m2"]').textContent).toContain('Dewi rests this round');
+    const table = root.querySelector('.liga-table');
+    expect(table.textContent).toContain('Bima');
+    expect(table.querySelector('tbody tr').textContent).toContain('Bima');
+  });
+  it('a tap on a cup sets that cup’s count (absolute) through the outbox', async () => {
+    const { root, client } = await mount(playing(false));
+    root.querySelector('[data-match="m1"] [data-cup="eCitra"]').click();
+    // Bima 2 + Ana 1 already makes 3 of 3: the tap is refused on the screen, nothing is sent
+    expect(client.calls.some(([n]) => n === 'liga_set_votes')).toBe(false);
+    root.querySelector('[data-match="m1"] .liga-less[aria-label*="Ana"]').click();
+    await waitUntil(() => client.calls.some(([n]) => n === 'liga_set_votes'));
+    expect(client.calls.find(([n]) => n === 'liga_set_votes')[1]).toMatchObject({
+      p_match_id: 'm1',
+      p_stage: 'first',
+      p_cup_entry_id: 'eAna',
+      p_votes: 0,
+    });
+  });
+  it('Confirm sends the placings the organiser saw', async () => {
+    const { root, client } = await mount(playing(false));
+    [...root.querySelectorAll('[data-match="m1"] button')]
+      .find((b) => b.textContent === 'Confirm result')
+      .click();
+    await waitUntil(() => client.calls.some(([n]) => n === 'liga_confirm_match'));
+    expect(client.calls.find(([n]) => n === 'liga_confirm_match')[1].p_expected_placements).toEqual(
+      ['eBima', 'eAna', 'eCitra'],
+    );
+  });
+  it('the Final waits until every match is confirmed', async () => {
+    const open = await mount(playing(false));
+    expect(open.root.textContent).not.toContain('The Final');
+    document.body.innerHTML = '';
+    const done = await mount(playing(true));
+    expect(done.root.textContent).toContain('The Final');
+    expect(done.root.textContent).toContain('Start the Final');
+  });
+});
+
+describe('the Liga Seduh organiser screen: regressions found in review', () => {
+  it('two quick taps on one cup send 1 then 2 (the second reads the first, no vote is lost)', async () => {
+    const tables = playing(false);
+    tables.liga_vote_counts = [];
+    const { root, client } = await mount(tables);
+    const cup = () => root.querySelector('[data-match="m1"] [data-cup="eAna"]');
+    cup().click();
+    cup().click();
+    await waitUntil(() => client.calls.filter(([n]) => n === 'liga_set_votes').length >= 2);
+    expect(client.calls.filter(([n]) => n === 'liga_set_votes').map(([, a]) => a.p_votes)).toEqual([
+      1, 2,
+    ]);
+  });
+  it('a reload that was already under way never puts a count back under a tap made while it ran', async () => {
+    const tables = playing(false);
+    tables.liga_vote_counts = [];
+    const { root, client, release } = await mountWithGatedVoteRead(tables);
+    const cup = () => root.querySelector('[data-match="m1"] [data-cup="eAna"]');
+    const shown = () => cup().querySelector('.liga-cup-count').textContent;
+    cup().click(); // 1: its write applies, then the reload that follows reads the votes (held at the gate)
+    await waitUntil(() => client.calls.filter(([n]) => n === 'liga_set_votes').length >= 1);
+    await waitUntil(() => release.held());
+    cup().click(); // 2: laid on the screen at once
+    expect(shown()).toBe('2');
+    // write 2 goes all the way through (applied, queue cleared) while the reload is still held
+    await waitUntil(() => client.calls.filter(([n]) => n === 'liga_set_votes').length >= 2);
+    await new Promise((r) => setTimeout(r, 50));
+    release.open(); // the held reload now finishes: it read the votes BEFORE write 2, and the queue is empty both times
+    await new Promise((r) => setTimeout(r, 0));
+    expect(shown()).toBe('2'); // never back to 1: the next tap would then have added to 1 and lost a vote
+    expect(client.calls.filter(([n]) => n === 'liga_set_votes').map(([, a]) => a.p_votes)).toEqual([
+      1, 2,
+    ]);
+  });
+  it('a round the organiser closed stays closed when a tap re-renders the screen', async () => {
+    const tables = playing(false);
+    tables.liga_vote_counts = [];
+    const { root } = await mount(tables);
+    const round = root.querySelector('details');
+    expect(round.open).toBe(true);
+    round.open = false;
+    round.dispatchEvent(new Event('toggle'));
+    // a vote tap re-renders (the cup is in a closed round, so click it through the DOM)
+    root.querySelector('[data-match="m1"] [data-cup="eAna"]').click();
+    expect(
+      root.querySelector('[data-match="m1"] [data-cup="eAna"] .liga-cup-count').textContent,
+    ).toContain('1');
+    expect(root.querySelector('details').open).toBe(false);
+  });
+
+  it('before anything is scored a newcomer is a redraw; changing the rounds alone sends nothing', async () => {
+    const fresh = await mount(playing(false));
+    expect(fresh.root.textContent).toContain('Add a brewer or change the rounds');
+    expect(fresh.root.textContent).not.toContain('Late arrival');
+    const select = fresh.root.querySelector('#liga-rounds');
+    select.value = select.options[0].value;
+    select.dispatchEvent(new Event('change'));
+    await waitUntil(() => false, 100);
+    expect(fresh.client.calls.some(([n]) => n === 'liga_start_event')).toBe(false);
+    [...fresh.root.querySelectorAll('button')]
+      .find((b) => b.textContent === 'Redraw the rounds')
+      .click();
+    await waitUntil(() => fresh.client.calls.some(([n]) => n === 'liga_start_event'));
+    const names = fresh.client.calls.map(([n]) => n);
+    expect(names.indexOf('liga_save_settings')).toBeLessThan(names.indexOf('liga_start_event'));
+  });
+  it('once a match is confirmed a newcomer is a late arrival into the next round, not a redraw', async () => {
+    const tables = playing(true);
+    tables.event_entries = [...entries, { id: 'eEko', display_name: 'Eko', withdrawn: false }];
+    tables.liga_matches = [
+      ...tables.liga_matches,
+      {
+        id: 'm3',
+        round: 2,
+        position: 1,
+        type: 'triad',
+        is_final: false,
+        judge_vote_entry_id: null,
+        confirmed_at: null,
+      },
+      {
+        id: 'm4',
+        round: 2,
+        position: 2,
+        type: 'rest',
+        is_final: false,
+        judge_vote_entry_id: null,
+        confirmed_at: null,
+      },
+    ];
+    tables.liga_seats = [
+      ...tables.liga_seats,
+      { match_id: 'm3', entry_id: 'eAna', position: 1 },
+      { match_id: 'm3', entry_id: 'eBima', position: 2 },
+      { match_id: 'm3', entry_id: 'eCitra', position: 3 },
+      { match_id: 'm4', entry_id: 'eDewi', position: 1 },
+    ];
+    const { root } = await mount(tables);
+    expect(root.textContent).toContain('Late arrival');
+    expect(root.textContent).toContain('Join Eko from round 2');
+    expect(root.textContent).not.toContain('Add a brewer or change the rounds');
+  });
+});

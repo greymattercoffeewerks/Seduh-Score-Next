@@ -29,6 +29,56 @@
 .billing-plans {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
+.billing-receipt-test {
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--color-gold);
+  border-radius: var(--radius-box);
+  background: var(--color-gold-tint);
+  color: var(--color-text);
+}
+.billing-receipt-amount {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-box);
+  background: var(--color-accent-tint);
+  color: var(--color-accent-tint-text);
+}
+.billing-receipt-amount span {
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.billing-receipt-amount strong {
+  font-size: var(--text-xl);
+}
+.billing-receipt-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+.billing-receipt-rows dt {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.billing-receipt-rows dd {
+  margin: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+  font-weight: 600;
+}
+@media (min-width: 40rem) {
+  .billing-receipt-rows {
+    grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr);
+  }
+  .billing-receipt-rows dt,
+  .billing-receipt-rows dd {
+    margin: 0;
+    padding: var(--space-3) 0;
+    border-bottom: var(--border-hairline) solid var(--color-border);
+  }
+}
 @media print {
   body:has(.billing-receipt.printing) *:not(:has(.printing), .printing, .printing *) {
     display: none !important;
