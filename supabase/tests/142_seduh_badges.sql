@@ -48,14 +48,15 @@ insert into orgs (id, name, slug) values (t142.u(901), 'T142 Org', 't142-org');
 insert into app.seduh_identities (id, phone_e164, display_name, source, country_code)
   select t142.u(n), '+67314200' || lpad(n::text, 2, '0'), 'T142 ' || nm, 'organiser_roster', 'BN'
     from (values (1, 'Alpha'), (2, 'Bravo'), (3, 'Charlie'), (4, 'Delta'), (5, 'Echo')) v(n, nm);
-insert into app.seduh_accounts (id, identity_id, user_id, handle, claim_method, adult_attested_at)
-  select t142.u(100 + n), t142.u(n), t142.u(n), h, 'organiser_link', now()
-    from (values (1, 'alpha-t142'), (2, 'bravo-t142'), (3, 'charlie-t142'), (4, 'delta-t142'), (5, 'echo-t142')) v(n, h);
+-- founding_number and claimed_at are frozen after insert (forbid_parent_change), so they are set here, one distinct number each.
+insert into app.seduh_accounts (id, identity_id, user_id, handle, claim_method, adult_attested_at, founding_number, claimed_at)
+  select t142.u(100 + n), t142.u(n), t142.u(n), h, 'organiser_link', now(), fn, ca
+    from (values (1, 'alpha-t142', 25, timestamptz '2026-12-31 23:59:00+08'),
+                 (2, 'bravo-t142', 26, timestamptz '2027-01-01 00:00:00+08'),
+                 (3, 'charlie-t142', 500, now()),
+                 (4, 'delta-t142', 27, timestamptz '2026-12-30 10:00:00+08'),
+                 (5, 'echo-t142', 501, now())) v(n, h, fn, ca);
 update app.seduh_accounts set closed_at = now() where id = t142.u(105);
-update app.seduh_accounts set founding_number = 500 where identity_id in (t142.u(1), t142.u(2), t142.u(3), t142.u(4), t142.u(5));
-update app.seduh_accounts set founding_number = 25, claimed_at = timestamptz '2026-12-31 23:59:00+08' where identity_id = t142.u(1);
-update app.seduh_accounts set founding_number = 26, claimed_at = timestamptz '2027-01-01 00:00:00+08' where identity_id = t142.u(2);
-update app.seduh_accounts set founding_number = 27, claimed_at = timestamptz '2026-12-30 10:00:00+08' where identity_id = t142.u(4);
 update app.seduh_profile_settings set vis_identity = 'hidden' where account_id = t142.u(103);
 update app.seduh_profile_settings set vis_recorded_results = 'hidden' where account_id = t142.u(104);
 

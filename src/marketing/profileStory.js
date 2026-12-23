@@ -1,4 +1,4 @@
-// What a Seduh ID person's share-to-story card says (T-ID2.C3): pure, no DOM. It turns the profile door's normalised answer
+// What a Seduh ID person's share-to-story card says (T-ID2.C3): no DOM is built here (the badge helpers it imports only read data). It turns the profile door's normalised answer
 // into the spec `core/storyCard.js` draws. HIGHLIGHTS ONLY (spec 14.5): the name, the founding number, the country, the
 // headline counts, ONE result and the page address; never the record. Nothing is invented: every number is the page's own
 // (`computeStats`), and the result's provenance words are the entry's own labels, so a self-reported result says so on the

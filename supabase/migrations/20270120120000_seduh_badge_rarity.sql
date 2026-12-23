@@ -2,7 +2,7 @@
 --
 -- WHAT THIS ADDS.
 --   * app.seduh_badge_rarity            one row per earned-kind badge: holders, population, band, computed_at. No API grant.
---   * app.seduh_badge_rarity_refresh()  recomputes the table from every identity (service role or owner SQL only). NOT scheduled by
+--   * app.seduh_badge_rarity_refresh()  recomputes the table from every identity (owner SQL only: every API role, the service role too, is revoked). NOT scheduled by
 --     this migration: the owner schedules it nightly (pg_cron or the platform's scheduler) once reviewed, like the feed's
 --     auto_run. Until it has run, every band is null and the page shows no rarity.
 --   * public.public_seduh_badges        replaced (copy of 20270120100000 plus the band lookup). Same shape, band now filled.
@@ -18,7 +18,69 @@
 --
 -- ROLLBACK (nothing else depends on it; safe at any time):
 -- rollback:
---   -- re-run public.public_seduh_badges from 20270120100000_seduh_badges.sql (as `create or replace`), then:
+--   -- restore the previous door body (from 20270120100000_seduh_badges.sql):
+--   create or replace function public.public_seduh_badges(p_handle text)
+--   returns jsonb
+--   language plpgsql
+--   stable
+--   security definer
+--   set search_path = ''
+--   as $$
+--   declare
+--     v_handle   text := lower(btrim(coalesce(p_handle, '')));
+--     v_acc      uuid;
+--     v_identity uuid;
+--     v_vis_id   text;
+--     v_vis_rec  text;
+--     v_found    boolean := false;
+--     v_state    jsonb;
+--     v_defs     jsonb;
+--   begin
+--     if v_handle ~ '^[a-z0-9](-?[a-z0-9])*$' and char_length(v_handle) between 3 and 30 then
+--       select a.id, a.identity_id, coalesce(s.vis_identity, 'hidden'), coalesce(s.vis_recorded_results, 'hidden')
+--         into v_acc, v_identity, v_vis_id, v_vis_rec
+--         from app.seduh_accounts a
+--         join app.seduh_identities i on i.id = a.identity_id
+--         left join app.seduh_profile_settings s on s.account_id = a.id
+--        where a.handle = v_handle and a.closed_at is null and a.adult_attested_at is not null and i.status = 'active';
+--       v_found := found;
+--     end if;
+--   
+--     -- A hidden name means no badges at all (the page has no identity to hang them on).
+--     if not v_found or v_vis_id <> 'public' then
+--       return jsonb_build_object('has_badges', false, 'earned', '[]'::jsonb, 'granted', '[]'::jsonb,
+--                                 'locked', '[]'::jsonb, 'progress', '{}'::jsonb, 'earned_total', 0);
+--     end if;
+--   
+--     v_state := app.seduh_badge_state(v_acc, v_identity, v_vis_rec = 'public');
+--   
+--     -- The catalogue the page needs to draw (tier, kind, order) and the earned-kind keys not held yet (the locked shelf).
+--     select coalesce(jsonb_agg(jsonb_build_object('key', d.badge_key, 'tier', d.tier, 'awardable', d.awardable) order by d.sort_order), '[]'::jsonb)
+--       into v_defs
+--       from app.seduh_badge_defs d
+--      where d.kind = 'earned' and v_vis_rec = 'public'
+--        and not exists (select 1 from jsonb_array_elements(v_state -> 'earned') e where e ->> 'key' = d.badge_key);
+--     -- (defs of kind earned only; derived and manual badges are never shown locked)
+--   
+--     return jsonb_build_object(
+--       'has_badges', true,
+--       'earned',   (select coalesce(jsonb_agg(e || jsonb_build_object('tier', d.tier, 'band', null) order by d.sort_order), '[]'::jsonb)
+--                      from jsonb_array_elements(v_state -> 'earned') e join app.seduh_badge_defs d on d.badge_key = e ->> 'key'
+--                     where d.kind = 'earned'),
+--       -- "Granted by Seduh": the account-derived ones (founder, class of 2026) and the owner's hand-picked rows
+--       'granted',  (select coalesce(jsonb_agg(g.j || jsonb_build_object('tier', g.tier) order by g.sort_order), '[]'::jsonb)
+--                      from (select e as j, d.tier, d.sort_order from jsonb_array_elements(v_state -> 'earned') e
+--                              join app.seduh_badge_defs d on d.badge_key = e ->> 'key' where d.kind = 'derived'
+--                            union all
+--                            select x, d.tier, d.sort_order from jsonb_array_elements(v_state -> 'granted') x
+--                              join app.seduh_badge_defs d on d.badge_key = x ->> 'key') g),
+--       'locked',   v_defs,
+--       'progress', v_state -> 'progress',
+--       'earned_total', case when v_vis_rec = 'public' then (select count(*)::integer from app.seduh_badge_defs d where d.kind = 'earned') else 0 end);
+--   end;
+--   $$;
+--   revoke all on function public.public_seduh_badges(text) from public, anon, authenticated, service_role;
+--   grant execute on function public.public_seduh_badges(text) to anon, authenticated;
 --   drop function if exists app.seduh_badge_rarity_refresh();
 --   drop table if exists app.seduh_badge_rarity;
 
@@ -125,7 +187,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('key', d.badge_key, 'tier', d.tier, 'awardable', d.awardable) order by d.sort_order), '[]'::jsonb)
     into v_defs
     from app.seduh_badge_defs d
-   where d.kind = 'earned'
+   where d.kind = 'earned' and v_vis_rec = 'public'
      and not exists (select 1 from jsonb_array_elements(v_state -> 'earned') e where e ->> 'key' = d.badge_key);
   -- (defs of kind earned only; derived and manual badges are never shown locked)
 
@@ -145,7 +207,7 @@ begin
                            join app.seduh_badge_defs d on d.badge_key = x ->> 'key') g),
     'locked',   v_defs,
     'progress', v_state -> 'progress',
-    'earned_total', (select count(*)::integer from app.seduh_badge_defs d where d.kind = 'earned'));
+    'earned_total', case when v_vis_rec = 'public' then (select count(*)::integer from app.seduh_badge_defs d where d.kind = 'earned') else 0 end);
 end;
 $$;
 revoke all on function public.public_seduh_badges(text) from public, anon, authenticated, service_role;

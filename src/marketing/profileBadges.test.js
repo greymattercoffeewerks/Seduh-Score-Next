@@ -68,14 +68,14 @@ describe('buildBadgesSection', () => {
     );
     expect(polys.filter((n) => n === 6)).toHaveLength(5); // latest card + 2 earned + 2 locked hexagons
     expect(polys.filter((n) => n === 8)).toHaveLength(1); // the granted octagon
-    expect(root.querySelector('.ach-locked .ach-sub').textContent).toBe('1 of 3');
+    expect(root.querySelector('.ach-locked .ach-sub').textContent).toBe('Locked · 1 of 3');
   });
   it('states what a locked badge is in words, not by colour alone', () => {
     const tile = [...buildBadgesSection(badges()).querySelectorAll('.ach-locked')].find((t) =>
       t.textContent.includes('Judge'),
     );
-    expect(tile.getAttribute('aria-label')).toContain('locked');
-    expect(tile.textContent).toContain('Not awarded yet');
+    expect(tile.querySelector('.ach-sub').textContent).toBe('Locked · Not awarded yet');
+    expect(tile.querySelector('.ach-how')).not.toBeNull(); // the how-to is visible text, not only a label
   });
   it('draws nothing when there are no badges, or nothing earned or granted', () => {
     expect(buildBadgesSection(normaliseBadges(null))).toBeNull();
@@ -111,13 +111,12 @@ describe('Rare badges (under 10% of competitors)', () => {
     const tiles = [...root.querySelectorAll('.ach-earned')];
     const champion = tiles.find((t) => t.textContent.includes('Champion'));
     expect(champion.querySelector('.ach-diamond')).not.toBeNull();
-    expect(champion.getAttribute('aria-label')).toContain('rare');
-    expect(champion.querySelector('.ach-sub').textContent).toBe('Top 5%');
+    expect(champion.querySelector('.ach-sub').textContent).toMatch(/^\w+ · Rare · Top 5%$/);
     const podium = tiles.find((t) => t.textContent.includes('Podium'));
     expect(podium.querySelector('.ach-diamond')).toBeNull();
-    expect(podium.querySelector('.ach-sub').textContent).toBe('Top 25%');
+    expect(podium.querySelector('.ach-sub').textContent).toMatch(/^\w+ · Top 25%$/);
     const common = tiles.find((t) => t.textContent.includes('First Pour'));
-    expect(common.querySelector('.ach-sub').textContent).toBe('1 Oct 2026');
+    expect(common.querySelector('.ach-sub').textContent).toMatch(/^\w+ · 1 Oct 2026$/);
   });
   it('makes a rare latest unlock a button with a visible sound switch; a common one is not', () => {
     const rare = buildBadgesSection(rareBadges());

@@ -207,30 +207,22 @@ function badgeTile(b, state, progress) {
   const c = copyFor(b.key);
   const rare = state === 'earned' && isRare(b);
   const when = state === 'locked' ? progressWords(progress, b.key) : dateWords(b.on);
-  const sub =
+  // The tier is always written (never colour alone): "Gold · Top 25%", "Silver · 12 Mar 2026", "Bronze · 2 of 3".
+  const detail =
     state === 'locked'
       ? (when ?? (b.awardable === false ? 'Not awarded yet' : 'Locked'))
-      : ((state === 'earned' ? bandWords(b) : null) ?? when ?? TIER_WORDS[b.tier]);
-  const label = [
-    c.name,
-    TIER_WORDS[b.tier],
-    rare ? 'rare' : null,
-    state === 'locked' ? 'locked' : null,
-    c.how,
-  ]
-    .filter(Boolean)
-    .join('. ');
+      : ((state === 'earned' ? bandWords(b) : null) ?? when);
+  const sub = [TIER_WORDS[b.tier], rare ? 'Rare' : null, detail].filter(Boolean).join(' · ');
+  // A locked tile says how to earn it, in plain sight (an aria-label on a list item is not reliably read out).
   return el(
     'li',
-    {
-      className: `ach-tile ach-${b.tier} ach-${state}${rare ? ' ach-rare' : ''}`,
-      attrs: { 'aria-label': label },
-    },
+    { className: `ach-tile ach-${b.tier} ach-${state}${rare ? ' ach-rare' : ''}` },
     [
       gem(b.key, state === 'granted', rare),
       el('b', { className: 'ach-name', text: c.name }),
-      el('small', { className: 'ach-sub', text: sub }),
-    ],
+      el('small', { className: 'ach-sub', text: state === 'locked' ? `Locked · ${detail}` : sub }),
+      state === 'locked' ? el('small', { className: 'ach-how', text: c.how }) : null,
+    ].filter(Boolean),
   );
 }
 
@@ -258,7 +250,9 @@ function latestCard(b) {
       el('b', { className: 'ach-latest-name', text: c.name }),
       el('span', {
         className: 'ach-latest-how',
-        text: rare ? `${c.how} Held by ${bandWords(b).toLowerCase()} of competitors.` : c.how,
+        text: rare
+          ? `${c.how} Held by ${bandWords(b).toLowerCase()} of competitors. Tap to play the unlock moment.`
+          : c.how,
       }),
     ]),
   ];
@@ -268,21 +262,24 @@ function latestCard(b) {
     'button',
     {
       className: `ach-latest ach-latest-rare ach-${b.tier}`,
-      attrs: { type: 'button', 'aria-label': `${c.name}, rare. Play the unlock moment.` },
+      attrs: { type: 'button' },
     },
     body,
   );
   card.addEventListener('click', () => {
     card.classList.remove('ach-shimmer');
     void card.offsetWidth; // restart the animation
-    card.classList.add('ach-shimmer');
+    card.classList.add('ach-shimmer', 'ach-played'); // ach-played stays: the tap shows even when motion and sound are off
     playRareChime();
   });
   return card;
 }
 
 function soundToggle() {
-  const button = el('button', { className: 'ach-sound', attrs: { type: 'button' } });
+  const button = el('button', {
+    className: 'ach-sound',
+    attrs: { type: 'button', 'aria-label': 'Unlock sound' },
+  });
   const paint = () => {
     const on = soundEnabled();
     button.textContent = on ? 'Unlock sound: on' : 'Unlock sound: off';

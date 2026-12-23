@@ -50,6 +50,9 @@ import {
   summaryLine,
 } from './profileFormat.js';
 
+// The badges are an extra: wait for them only briefly, so a slow door never holds the page back.
+const BADGES_TIMEOUT_MS = 3000;
+
 const KICKER = 'Seduh Score / Seduh ID';
 
 // ---- shell and states ----
@@ -660,9 +663,7 @@ export async function mountProfilePage(
     if (isAllHidden(profile)) return privatePage(root, profile);
     // The badges are an extra: a slow or failed read shows the page without them, never an error.
     const badges = profile.identity
-      ? await raceTimeout(fetchBadges(handle, client), DEFAULT_LOAD_TIMEOUT_MS).catch(
-          () => EMPTY_BADGES,
-        )
+      ? await raceTimeout(fetchBadges(handle, client), BADGES_TIMEOUT_MS).catch(() => EMPTY_BADGES)
       : EMPTY_BADGES;
     fullPage(root, profile, options, badges);
   }

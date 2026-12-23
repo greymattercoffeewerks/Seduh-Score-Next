@@ -16,7 +16,8 @@
 --     need vis_recorded_results = 'public', else the badge would reveal a hidden record.
 --   * Founder: Seduh ID #0001 to #0025 (founding_number <= 25). Class of 2026: claimed before 2027-01-01 00:00 Brunei time.
 --     Both are derived from the account row, nothing is recorded.
---   * Judge's Chair, Behind the Bar, Perfect Palate, Second Life and Passport Stamped are DEFINED but not awardable yet
+--   * Judge's Chair, Behind the Bar, Perfect Palate, Second Life, Passport Stamped and All-Rounder (the recorded feed has only
+--     Cup Taster and Throwdown, so three formats cannot happen yet) are DEFINED but not awardable yet
 --     (awardable = false): the recorded feed carries no judging or organising entries, no per-set correctness flag, no
 --     redemption flag and no event country. They show as locked and are never awarded; do not guess.
 --   * No rarity here (phase 4). The door returns band = null.
@@ -26,7 +27,8 @@
 -- ROLLBACK (data only in two new tables; safe at any time):
 -- rollback:
 --   drop function if exists public.public_seduh_badges(text);
---   drop function if exists app.seduh_badge_state(uuid, uuid);
+--   drop function if exists app.seduh_badge_state(uuid, uuid, boolean);
+--   drop function if exists app.seduh_badge_grants_manual_only();
 --   drop table if exists app.seduh_badge_grants;
 --   drop table if exists app.seduh_badge_defs;
 
@@ -49,7 +51,7 @@ insert into app.seduh_badge_defs (badge_key, tier, kind, sort_order, awardable) 
   ('champion',        'gold',   'earned',  30, true),
   ('hat_trick',       'gold',   'earned',  40, true),
   ('regular',         'bronze', 'earned',  50, true),
-  ('all_rounder',     'silver', 'earned',  60, true),
+  ('all_rounder',     'silver', 'earned',  60, false),
   ('launch_season',   'silver', 'earned',  70, true),
   ('judges_chair',    'silver', 'earned',  80, false),
   ('behind_the_bar',  'bronze', 'earned',  90, false),
@@ -121,10 +123,10 @@ begin
     from app.seduh_accounts a where a.identity_id = p_identity and a.closed_at is null;
 
   if v_founding is not null and v_founding <= 25 then
-    v_earned := v_earned || jsonb_build_array(jsonb_build_object('key', 'founder', 'earned_on', (v_claimed at time zone 'UTC')::date));
+    v_earned := v_earned || jsonb_build_array(jsonb_build_object('key', 'founder', 'earned_on', (v_claimed at time zone 'Asia/Brunei')::date));
   end if;
   if v_claimed is not null and v_claimed < timestamptz '2027-01-01 00:00:00+08' then
-    v_earned := v_earned || jsonb_build_array(jsonb_build_object('key', 'class_of_2026', 'earned_on', (v_claimed at time zone 'UTC')::date));
+    v_earned := v_earned || jsonb_build_array(jsonb_build_object('key', 'class_of_2026', 'earned_on', (v_claimed at time zone 'Asia/Brunei')::date));
   end if;
 
   if p_results then
@@ -191,7 +193,7 @@ begin
     end if;
   end if;
 
-  select coalesce(jsonb_agg(jsonb_build_object('key', g.badge_key, 'granted_on', (g.granted_at at time zone 'UTC')::date)
+  select coalesce(jsonb_agg(jsonb_build_object('key', g.badge_key, 'granted_on', (g.granted_at at time zone 'Asia/Brunei')::date)
                             order by d.sort_order), '[]'::jsonb)
     into v_granted
     from app.seduh_badge_grants g join app.seduh_badge_defs d on d.badge_key = g.badge_key
@@ -242,7 +244,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('key', d.badge_key, 'tier', d.tier, 'awardable', d.awardable) order by d.sort_order), '[]'::jsonb)
     into v_defs
     from app.seduh_badge_defs d
-   where d.kind = 'earned'
+   where d.kind = 'earned' and v_vis_rec = 'public'
      and not exists (select 1 from jsonb_array_elements(v_state -> 'earned') e where e ->> 'key' = d.badge_key);
   -- (defs of kind earned only; derived and manual badges are never shown locked)
 
@@ -260,7 +262,7 @@ begin
                            join app.seduh_badge_defs d on d.badge_key = x ->> 'key') g),
     'locked',   v_defs,
     'progress', v_state -> 'progress',
-    'earned_total', (select count(*)::integer from app.seduh_badge_defs d where d.kind = 'earned'));
+    'earned_total', case when v_vis_rec = 'public' then (select count(*)::integer from app.seduh_badge_defs d where d.kind = 'earned') else 0 end);
 end;
 $$;
 revoke all on function public.public_seduh_badges(text) from public, anon, authenticated, service_role;

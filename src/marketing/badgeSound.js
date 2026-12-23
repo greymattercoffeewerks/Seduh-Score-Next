@@ -1,6 +1,6 @@
 // The Rare badge unlock sound: a short rising chime (about a second), made here with the Web Audio API, so there is no audio
 // file and nothing copied from anywhere. Rules (owner, 2026-12-23): it plays ONLY from the person's own tap, never on its own;
-// it stays silent when the person turned it off or the device asks for reduced motion; the mute control is always visible.
+// it stays silent when the person turned it off or the device asks for reduced motion; the mute control sits beside the Rare unlock card, the only thing that plays.
 const KEY = 'seduh-badge-sound';
 const NOTES = [659.25, 783.99, 987.77, 1318.51]; // E5 G5 B5 E6, an arpeggio up
 
