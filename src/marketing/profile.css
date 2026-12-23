@@ -504,7 +504,7 @@ body {
   gap: var(--space-3);
 }
 .ach-shelf-granted .profile-section-title {
-  color: var(--clr-gold-500);
+  color: var(--color-gold);
 }
 .ach-count {
   color: var(--color-text-secondary);
@@ -730,4 +730,10 @@ button.ach-latest {
   inset-inline-end: 2%;
   inline-size: 24%;
   block-size: 24%;
+}
+
+/* The Rare unlock card is dark in day too (data-surface="stage" on the card), so its focus ring colour is the pale night one; drawn
+   OUTSIDE it, that ring is invisible on the white day panel. Draw it INSIDE the card, on the dark ground, where it shows in both modes. */
+button.ach-latest:focus-visible {
+  outline-offset: calc(var(--focus-ring-width) * -2);
 }
