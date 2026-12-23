@@ -261,7 +261,7 @@ describe('the Liga Seduh organiser screen: play', () => {
 
 describe('the Liga Seduh organiser screen: regressions found in review', () => {
   it('the spoken status line sits beside the screen, survives every re-render, and says the total', async () => {
-    const { root } = await mount(playing(false));
+    const { root, client } = await mount(playing(false));
     const status = root.previousElementSibling;
     expect(status?.getAttribute('role')).toBe('status');
     expect(status.getAttribute('aria-live')).toBe('polite');
@@ -272,6 +272,9 @@ describe('the Liga Seduh organiser screen: regressions found in review', () => {
     expect(status.textContent).toContain('Ana: 0 votes.');
     expect(status.textContent).toContain('2 of 3 votes in.');
     expect(root.contains(status)).toBe(false);
+    // let the queued write land before the test ends, so it cannot re-render during the next test
+    await waitUntil(() => client.calls.some(([n]) => n === 'liga_set_votes'));
+    await new Promise((r) => setTimeout(r, 150));
   });
   it('two quick taps on one cup send 1 then 2 (the second reads the first, no vote is lost)', async () => {
     const tables = playing(false);
