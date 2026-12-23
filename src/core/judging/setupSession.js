@@ -59,7 +59,6 @@ export function mountJudgingSetup(
       return;
     }
     busy = true;
-    form.inert = true;
     notice.textContent = 'Saving…';
     try {
       const { data, error } = await client.rpc('judge_config_save', {
@@ -78,8 +77,21 @@ export function mountJudgingSetup(
       notice.textContent = setupMessage(error?.hint);
     } finally {
       busy = false;
-      form.inert = false;
     }
   };
   root.replaceChildren(el('section', { className: 'judge-controls' }, [notice, form]));
+  // A setup saved earlier is shown, not lost on reload. Reading it is best effort: the form works without it.
+  client
+    .rpc('judge_config_get', { p_org_id: orgId, p_event_id: eventId })
+    .then(({ data }) => {
+      const saved = data?.config;
+      if (!saved) return;
+      for (const [role, key] of Object.entries(saved.role_map ?? {})) {
+        const select = form.elements[role];
+        if (select && [...select.options].some((o) => o.value === key)) select.value = key;
+      }
+      notice.textContent =
+        'Sheets are already saved. You can change them until judge passes are issued.';
+    })
+    .catch(() => {});
 }

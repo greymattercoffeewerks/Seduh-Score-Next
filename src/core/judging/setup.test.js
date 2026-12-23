@@ -62,7 +62,7 @@ it('saves through judge_config_save with the chosen sheets and says so', async (
   expect(root.querySelectorAll('select')).toHaveLength(4);
   root.querySelector('form').requestSubmit();
   await vi.waitFor(() => expect(root.textContent).toContain('Sheets saved.'));
-  const [name, args] = rpc.mock.calls[0];
+  const [name, args] = rpc.mock.calls.find(([n]) => n === 'judge_config_save');
   expect(name).toBe('judge_config_save');
   expect(args).toMatchObject({
     p_org_id: 'o',
@@ -82,4 +82,20 @@ it('tells the organiser when passes are already issued, and does not report succ
   await vi.waitFor(() => expect(root.textContent).toContain('already issued'));
   expect(onSaved).not.toHaveBeenCalled();
   expect(root.textContent).not.toContain('Sheets saved.');
+});
+
+it('shows a setup saved earlier after a reload', async () => {
+  const saved = {
+    role_map: {
+      sensory: 'sample_sensory_v1',
+      technical: 'sample_technical_v1',
+      head: 'sample_head_v1',
+    },
+  };
+  const rpc = vi.fn(async (name) => ({
+    data: name === 'judge_config_get' ? { config: saved } : { ok: true },
+  }));
+  const { root } = mount(rpc);
+  await vi.waitFor(() => expect(root.textContent).toContain('already saved'));
+  expect(root.querySelector('select[name=head]').value).toBe('sample_head_v1');
 });
