@@ -10,12 +10,33 @@
     <link rel="stylesheet" href="/src/ui/tokens/index.css" />
     <link rel="stylesheet" href="/src/marketing/publicHeader.css" />
     <link rel="stylesheet" href="/src/marketing/claim.css" />
-    <meta name="description" content="Claim your Seduh ID with the link an organiser sent you." />
+    <meta
+      name="description"
+      content="Claim your Seduh ID with the link an organiser sent you: your results and badges in one place."
+    />
     <!-- Seduh Score Next, claiming a Seduh ID (Layer 2, T-ID2.B3b). The claim token is in the URL FRAGMENT (#...), which no
          request carries, so it is in no server log; claimMain.js takes it out of the address bar at once. Never indexed, linked
          from nowhere, and no referrer leaves this page (the edge Worker sets the same in headers: worker/index.js). -->
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="no-referrer" />
+    <!-- The link preview (WhatsApp, iMessage, Slack...). Generic on purpose: a preview robot opens this page without the
+         #fragment, and nothing here may name a person, a count or a token. Absolute URLs, because robots need them. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Seduh Score" />
+    <meta property="og:title" content="Claim your Seduh ID" />
+    <meta
+      property="og:description"
+      content="Your competition results, and the badges you have earned, in one place that is yours. It takes a minute."
+    />
+    <meta property="og:image" content="https://www.seduhscore.com/share-badges.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Seduh ID badges: a podium, a champion's cup and a first pour"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://www.seduhscore.com/share-badges.jpg" />
   </head>
   <body>
     <div id="app"></div>

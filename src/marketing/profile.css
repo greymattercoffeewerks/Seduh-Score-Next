@@ -83,8 +83,8 @@ body {
 }
 .profile-report-link {
   display: inline-block;
-  min-block-size: var(--tap-target-min);
-  line-height: var(--tap-target-min);
+  min-block-size: var(--tap-target-min, 44px);
+  line-height: var(--tap-target-min, 44px);
   color: inherit;
   text-decoration: underline;
 }
@@ -182,7 +182,7 @@ body {
 }
 .profile-filter,
 .profile-share-style {
-  min-block-size: var(--tap-target-min);
+  min-block-size: var(--tap-target-min, 44px);
   padding-inline: var(--space-3);
   background: transparent;
   border: var(--border-hairline) solid var(--color-border-card);
@@ -207,7 +207,7 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-block-size: var(--tap-target-min);
+  min-block-size: var(--tap-target-min, 44px);
   cursor: pointer;
   list-style: none;
 }
@@ -364,7 +364,7 @@ body {
   margin-top: var(--space-4);
 }
 .profile-state-actions .action {
-  min-block-size: var(--tap-target-min);
+  min-block-size: var(--tap-target-min, 44px);
 }
 .profile-note p {
   color: var(--color-text-secondary);
@@ -372,7 +372,7 @@ body {
 .profile-note a {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--tap-target-min);
+  min-block-size: var(--tap-target-min, 44px);
   color: var(--color-accent);
 }
 
@@ -398,7 +398,7 @@ body {
 }
 .profile-share .action,
 .profile-share-dialog .action {
-  min-block-size: var(--tap-target-min);
+  min-block-size: var(--tap-target-min, 44px);
 }
 .profile-share-dialog {
   inline-size: min(92vw, 28rem);
@@ -512,15 +512,106 @@ body {
   font-size: var(--text-xs);
 }
 .ach-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
-  gap: var(--space-4) var(--space-2);
+  /* ONE row that scrolls sideways (a carousel). Scroll-snap helps a swipe land on a badge; nothing moves by itself. */
+  display: flex;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--space-2);
   list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  align-items: start; /* each badge keeps its own height; a locked one with a how-to line must not stretch the rest */
+}
+.ach-rail {
+  position: relative;
+  min-inline-size: 0; /* a flex or grid parent must let the row be narrower than its content, or the page scrolls instead of the row */
+}
+.ach-shelf,
+.profile-badges-panel {
+  min-inline-size: 0;
+}
+/* The cue that there is more: the next badge peeks in, and the edge fades while there is more that way. */
+.ach-rail[data-more-end='true'] .ach-grid {
+  -webkit-mask-image: linear-gradient(to right, var(--color-text) calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, var(--color-text) calc(100% - 2.5rem), transparent);
+}
+.ach-rail[data-more-start='true'] .ach-grid {
+  -webkit-mask-image: linear-gradient(to left, var(--color-text) calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to left, var(--color-text) calc(100% - 2.5rem), transparent);
+}
+.ach-rail[data-more-start='true'][data-more-end='true'] .ach-grid {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--color-text) 2.5rem,
+    var(--color-text) calc(100% - 2.5rem),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--color-text) 2.5rem,
+    var(--color-text) calc(100% - 2.5rem),
+    transparent
+  );
+}
+.ach-rail[data-more-start][data-more-end] .ach-grid:focus-visible {
+  /* A mask clips the focus ring, which is painted outside the box: while the row has keyboard focus the fade steps aside. */
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.ach-swipe {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-3xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  text-align: end;
+  display: none;
+}
+@media (pointer: coarse) {
+  .ach-rail[data-more-end='true'] .ach-swipe {
+    display: block;
+  }
+}
+/* A mouse aid only: touch has swipe, the keyboard has the arrow keys. */
+.ach-nav {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ach-rail[data-more-start='true'] .ach-nav-prev,
+  .ach-rail[data-more-end='true'] .ach-nav-next {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    inset-block-start: 1.75rem;
+    inline-size: var(--tap-target-min, 44px);
+    block-size: var(--tap-target-min, 44px);
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-selector);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 1;
+  }
+  .ach-nav-prev {
+    inset-inline-start: 0;
+  }
+  .ach-nav-next {
+    inset-inline-end: 0;
+  }
 }
 .ach-tile {
+  flex: 0 0 6.25rem; /* three and a bit fit at 360px, so the next one peeks in */
+  scroll-snap-align: start;
   display: grid;
+  align-content: start;
   justify-items: center;
   gap: var(--space-1);
   text-align: center;
@@ -570,8 +661,8 @@ body {
   stroke: var(--color-border);
 }
 @media (min-width: 900px) {
-  .ach-grid {
-    grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+  .ach-tile {
+    flex-basis: 6.75rem;
   }
 }
 
@@ -590,7 +681,7 @@ button.ach-latest {
 }
 .ach-sound {
   justify-self: start;
-  min-block-size: var(--tap-target-min);
+  min-block-size: var(--tap-target-min, 44px);
   padding: 0 var(--space-3);
   border: var(--border-hairline) solid var(--color-border);
   border-radius: var(--radius-selector);

@@ -26,30 +26,31 @@ export const BADGE_COPY = {
   },
   judges_chair: {
     name: 'Judge’s Chair',
-    how: 'Judge a competition. Not awarded yet.',
+    how: 'Judge a competition.',
     icon: 'chair',
   },
   behind_the_bar: {
     name: 'Behind the Bar',
-    how: 'Organise a competition. Not awarded yet.',
+    how: 'Organise a competition.',
     icon: 'cup',
   },
   perfect_palate: {
     name: 'Perfect Palate',
-    how: 'Get every cup right in a Cup Taster round. Not awarded yet.',
+    how: 'Get every cup right in a Cup Taster round.',
     icon: 'check',
   },
   second_life: {
     name: 'Second Life',
-    how: 'Be revived in a Throwdown redemption round, then reach the podium. Not awarded yet.',
+    how: 'Be revived in a Throwdown redemption round, then reach the podium.',
     icon: 'loop',
   },
   passport_stamped: {
     name: 'Passport Stamped',
-    how: 'Compete in another country. Not awarded yet.',
+    how: 'Compete in another country.',
     icon: 'globe',
   },
-  founder: { name: 'Founder', how: 'One of the first 25 Seduh IDs.', icon: 'one' },
+  founder: { name: 'Founder', how: 'Seduh ID #0001. There is only one.', icon: 'one' },
+  pioneer: { name: 'Pioneer', how: 'One of the first 25 Seduh IDs.', icon: 'flag' },
   class_of_2026: { name: 'Class of 2026', how: 'Claimed a Seduh ID in 2026.', icon: 'spark' },
   the_architect: { name: 'The Architect', how: 'Built Seduh.', icon: 'arch' },
   first_light: {
@@ -84,6 +85,7 @@ const ICON_PATHS = {
   loop: 'M20 12a8 8 0 1 1-3-6.2M20 4v5h-5',
   globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
   one: 'M9 7l3-2v14M8 19h8',
+  flag: 'M6 21V4M6 5h11l-2.5 4 2.5 4H6',
   arch: 'M4 21V11a8 8 0 0 1 16 0v10M9 21v-8a3 3 0 0 1 6 0v8',
   sun: 'M8 14a4 4 0 0 1 8 0M3 20h18M12 4v3M5 9l2 2M19 9l-2 2',
   house: 'M4 11l8-7 8 7M6 10v10h12V10',
@@ -174,6 +176,9 @@ export function shelvesFor(badges) {
   };
 }
 
+/** Badges that have no illustration yet: they keep the line icon, and no picture is asked for. (Pioneer: brief for Codex pending.) */
+export const BADGES_WITHOUT_ART = new Set(['pioneer']);
+
 /** The artwork address for a badge: `/badges/<key with dashes>.webp`, and `-locked` for its dimmed version. */
 export const badgeImageUrl = (key, locked = false) =>
   `/badges/${String(key).replace(/_/g, '-')}${locked ? '-locked' : ''}.webp`;
@@ -213,7 +218,7 @@ function vectorGem(key, granted, rare = false) {
  */
 function gem(key, granted, rare = false, opts = {}) {
   const fallback = vectorGem(key, granted, rare);
-  if (typeof Image !== 'function') return fallback;
+  if (typeof Image !== 'function' || BADGES_WITHOUT_ART.has(key)) return fallback;
   const img = new Image();
   img.className = 'ach-art-img';
   img.alt = '';
@@ -254,10 +259,13 @@ function badgeTile(b, state, progress, opts = {}) {
   // The tier is always written (never colour alone): "Gold · Top 25%", "Silver · 12 Mar 2026", "Bronze · 2 of 3".
   const detail =
     state === 'locked'
-      ? (when ?? (b.awardable === false ? 'Not awarded yet' : 'Locked'))
+      ? b.awardable === false
+        ? 'Not awarded yet' // it cannot be earned yet, so a progress count would promise too much
+        : when // "2 of 5", or null: then the line is just "Locked"
       : ((state === 'earned' ? bandWords(b) : null) ?? when);
-  // The Founder badge carries its owner's number in words (the art is too small on a tile to hold it)
-  const number = b.key === 'founder' && state !== 'locked' ? opts.founderLabel : null;
+  // Founder and Pioneer carry their owner's Seduh ID number in words (the art is too small on a tile to hold it)
+  const number =
+    (b.key === 'founder' || b.key === 'pioneer') && state !== 'locked' ? opts.numberLabel : null;
   const sub = [TIER_WORDS[b.tier], rare ? 'Rare' : null, number, detail]
     .filter(Boolean)
     .join(' · ');
@@ -268,13 +276,66 @@ function badgeTile(b, state, progress, opts = {}) {
     [
       gem(b.key, state === 'granted', rare, { locked: state === 'locked' }),
       el('b', { className: 'ach-name', text: c.name }),
-      el('small', { className: 'ach-sub', text: state === 'locked' ? `Locked · ${detail}` : sub }),
+      el('small', {
+        className: 'ach-sub',
+        text: state === 'locked' ? ['Locked', detail].filter(Boolean).join(' · ') : sub,
+      }),
       state === 'locked' ? el('small', { className: 'ach-how', text: c.how }) : null,
     ].filter(Boolean),
   );
 }
 
+/**
+ * One shelf: a heading, and the badges in ONE row that scrolls sideways (a carousel, to keep the page short). Nothing moves by
+ * itself. The row is a focusable region, so the arrow keys scroll it; a screen reader reads every badge in order, scrolled or
+ * not. The next badge is left peeking at the edge and the edge fades while there is more, which is the cue at 360px; the two
+ * round buttons are only a mouse aid (hidden from touch, keyboard and screen readers, who have swipe and the arrow keys).
+ */
 function shelf(title, count, tiles, extraClass = '') {
+  const list = el(
+    'ul',
+    {
+      className: 'ach-grid',
+      attrs: { role: 'list', tabindex: '0', 'aria-label': `${title}, scroll sideways for more` },
+    },
+    tiles,
+  );
+  const rail = el('div', {
+    className: 'ach-rail',
+    attrs: { 'data-more-start': 'false', 'data-more-end': 'false' },
+  });
+  const nav = (dir, label) => {
+    const b = el('button', {
+      className: `ach-nav ach-nav-${dir}`,
+      attrs: { type: 'button', tabindex: '-1', 'aria-hidden': 'true' },
+      text: dir === 'prev' ? '\u2039' : '\u203A',
+    });
+    b.title = label;
+    b.addEventListener('click', () => {
+      const step = Math.max(list.clientWidth * 0.8, 120) * (dir === 'prev' ? -1 : 1);
+      const still =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (typeof list.scrollBy === 'function')
+        list.scrollBy({ left: step, behavior: still ? 'auto' : 'smooth' });
+    });
+    return b;
+  };
+  const sync = () => {
+    const max = list.scrollWidth - list.clientWidth;
+    const x = Math.abs(list.scrollLeft);
+    rail.setAttribute('data-more-start', String(max > 1 && x > 1));
+    rail.setAttribute('data-more-end', String(max > 1 && x < max - 1));
+  };
+  list.addEventListener('scroll', sync, { passive: true });
+  if (typeof ResizeObserver === 'function') new ResizeObserver(sync).observe(list);
+  else if (typeof window !== 'undefined') window.addEventListener('resize', sync);
+  rail.append(
+    nav('prev', 'Earlier badges'),
+    list,
+    nav('next', 'More badges'),
+    el('p', { className: 'ach-swipe', attrs: { 'aria-hidden': 'true' }, text: 'Swipe for more' }),
+  );
   return el('div', { className: `ach-shelf ${extraClass}`.trim() }, [
     el(
       'div',
@@ -284,7 +345,7 @@ function shelf(title, count, tiles, extraClass = '') {
         count ? el('span', { className: 'ach-count tabular-nums', text: count }) : null,
       ].filter(Boolean),
     ),
-    el('ul', { className: 'ach-grid', attrs: { role: 'list' } }, tiles),
+    rail,
   ]);
 }
 
