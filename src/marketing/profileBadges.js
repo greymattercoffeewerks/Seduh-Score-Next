@@ -174,12 +174,16 @@ export function shelvesFor(badges) {
   };
 }
 
+/** The artwork address for a badge: `/badges/<key with dashes>.webp`, and `-locked` for its dimmed version. */
+export const badgeImageUrl = (key, locked = false) =>
+  `/badges/${String(key).replace(/_/g, '-')}${locked ? '-locked' : ''}.webp`;
+
 const HEX = '24,2 45,14 45,40 24,52 3,40 3,14';
 const OCTAGON = '16,2 32,2 46,16 46,38 32,52 16,52 2,38 2,16';
 
 // The badge: a hexagon (earned) or an octagon (granted, so a granted badge never passes as a result) with the symbol inside.
 // Drawn as SVG, not CSS, because the design system forbids per-page clip-path polygons.
-function gem(key, granted, rare = false) {
+function vectorGem(key, granted, rare = false) {
   const svg = svgEl('svg', {
     viewBox: '0 0 48 54',
     class: 'ach-gem',
@@ -203,7 +207,47 @@ function gem(key, granted, rare = false) {
   return svg;
 }
 
-function badgeTile(b, state, progress) {
+/**
+ * The badge. The line-icon version above shows at once (and stays if the picture cannot load); when the artwork has loaded
+ * it replaces it. The picture is square with its own frame, so a Rare diamond sits on top as a shape.
+ */
+function gem(key, granted, rare = false, opts = {}) {
+  const fallback = vectorGem(key, granted, rare);
+  if (typeof Image !== 'function') return fallback;
+  const img = new Image();
+  img.className = 'ach-art-img';
+  img.alt = '';
+  img.decoding = 'async';
+  img.width = 320;
+  img.height = 320;
+  img.addEventListener('load', () => {
+    const art = el(
+      'span',
+      {
+        className: `ach-gem ach-art${rare ? ' ach-art-rare' : ''}`,
+        attrs: { 'aria-hidden': 'true' },
+      },
+      [img],
+    );
+    if (rare) {
+      // the Rare diamond, as SVG like the line-icon version's (a CSS square would break the design system's corner rule)
+      const mark = svgEl('svg', {
+        viewBox: '0 0 10 10',
+        class: 'ach-art-mark',
+        focusable: 'false',
+      });
+      mark.appendChild(
+        svgEl('polygon', { points: '5,0.5 9.5,5 5,9.5 0.5,5', class: 'ach-diamond' }),
+      );
+      art.appendChild(mark);
+    }
+    fallback.replaceWith(art);
+  });
+  img.src = badgeImageUrl(key, Boolean(opts.locked));
+  return fallback;
+}
+
+function badgeTile(b, state, progress, opts = {}) {
   const c = copyFor(b.key);
   const rare = state === 'earned' && isRare(b);
   const when = state === 'locked' ? progressWords(progress, b.key) : dateWords(b.on);
@@ -212,13 +256,17 @@ function badgeTile(b, state, progress) {
     state === 'locked'
       ? (when ?? (b.awardable === false ? 'Not awarded yet' : 'Locked'))
       : ((state === 'earned' ? bandWords(b) : null) ?? when);
-  const sub = [TIER_WORDS[b.tier], rare ? 'Rare' : null, detail].filter(Boolean).join(' · ');
+  // The Founder badge carries its owner's number in words (the art is too small on a tile to hold it)
+  const number = b.key === 'founder' && state !== 'locked' ? opts.founderLabel : null;
+  const sub = [TIER_WORDS[b.tier], rare ? 'Rare' : null, number, detail]
+    .filter(Boolean)
+    .join(' · ');
   // A locked tile says how to earn it, in plain sight (an aria-label on a list item is not reliably read out).
   return el(
     'li',
     { className: `ach-tile ach-${b.tier} ach-${state}${rare ? ' ach-rare' : ''}` },
     [
-      gem(b.key, state === 'granted', rare),
+      gem(b.key, state === 'granted', rare, { locked: state === 'locked' }),
       el('b', { className: 'ach-name', text: c.name }),
       el('small', { className: 'ach-sub', text: state === 'locked' ? `Locked · ${detail}` : sub }),
       state === 'locked' ? el('small', { className: 'ach-how', text: c.how }) : null,
@@ -294,7 +342,7 @@ function soundToggle() {
 }
 
 /** The whole badges section, or null when there is nothing to show (no badges, or nothing earned and nothing granted). */
-export function buildBadgesSection(badges) {
+export function buildBadgesSection(badges, opts = {}) {
   if (!badges?.hasBadges) return null;
   const s = shelvesFor(badges);
   if (s.earned.length === 0 && s.granted.length === 0) return null;
@@ -315,15 +363,15 @@ export function buildBadgesSection(badges) {
               ? `${s.earnedCount} of ${s.earnedTotal} earned`
               : `${s.earnedCount} earned`,
             [
-              ...s.earned.map((b) => badgeTile(b, 'earned', badges.progress)),
-              ...s.locked.map((b) => badgeTile(b, 'locked', badges.progress)),
+              ...s.earned.map((b) => badgeTile(b, 'earned', badges.progress, opts)),
+              ...s.locked.map((b) => badgeTile(b, 'locked', badges.progress, opts)),
             ],
           ),
           s.granted.length > 0
             ? shelf(
                 'Granted by Seduh',
                 null,
-                s.granted.map((b) => badgeTile(b, 'granted', badges.progress)),
+                s.granted.map((b) => badgeTile(b, 'granted', badges.progress, opts)),
                 'ach-shelf-granted',
               )
             : null,

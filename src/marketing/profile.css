@@ -617,3 +617,25 @@ button.ach-latest {
 .ach-shimmer {
   animation: ach-shimmer var(--dur-stage) var(--ease-out) 2;
 }
+
+/* The badge artwork (square, with its own frame); the line-icon version shows until it has loaded. */
+.ach-art {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+.ach-art-img {
+  inline-size: 100%;
+  block-size: auto;
+  display: block;
+}
+.ach-locked .ach-art {
+  opacity: 1; /* the locked artwork is already dimmed */
+}
+.ach-art-mark {
+  position: absolute;
+  inset-block-start: 2%;
+  inset-inline-end: 2%;
+  inline-size: 24%;
+  block-size: 24%;
+}

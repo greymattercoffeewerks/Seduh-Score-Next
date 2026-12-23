@@ -7,6 +7,7 @@ import {
   bandWords,
   copyFor,
   badgePath,
+  badgeImageUrl,
   dateWords,
   latestUnlock,
   topBadges,
@@ -132,12 +133,20 @@ export function personStorySpec(profile, style = 'record', badges = null) {
   };
 }
 
-const cardBadge = (b, granted) => ({ path: badgePath(b.key), tier: b.tier, granted });
+const cardBadge = (b, granted, founderLabel = null) => ({
+  path: badgePath(b.key),
+  tier: b.tier,
+  granted,
+  image: badgeImageUrl(b.key),
+  label: b.key === 'founder' ? founderLabel : null,
+});
 
 // The two badge styles. Highlights only: names, a date, a rarity band when there is one; never a locked badge, never a count of
 // anything but what is earned. The page's own rule: nothing is invented.
 function badgeStorySpec(profile, style, badges) {
   const { identity, handle } = profile;
+  const founderNo = foundingText(identity?.foundingNumber ?? null);
+  const founderLabel = founderNo ? `#${founderNo}` : null;
   const name = identity.displayName;
   const founding = foundingText(identity.foundingNumber ?? null);
   const country = identity.countryCode
@@ -165,7 +174,7 @@ function badgeStorySpec(profile, style, badges) {
         text: copyFor(b.key).name,
         detail: [copyFor(b.key).how, dateWords(b.on), bandWords(b)].filter(Boolean).join(' · '),
       },
-      badges: [cardBadge(b, false)],
+      badges: [cardBadge(b, false, founderLabel)],
     };
   }
   const top = topBadges(badges, 5);
@@ -183,7 +192,7 @@ function badgeStorySpec(profile, style, badges) {
           .map((t) => copyFor(t.badge.key).name)
           .join(' · ') + (rest > 0 ? `${top.length > 1 ? ' · ' : ''}+${rest} more` : ''),
     },
-    badges: top.map((t) => cardBadge(t.badge, t.granted)),
+    badges: top.map((t) => cardBadge(t.badge, t.granted, founderLabel)),
   };
 }
 

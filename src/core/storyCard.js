@@ -116,7 +116,7 @@ const font = (weight, size, family) => `${weight} ${size}px ${family}`;
 export function drawStoryCard(
   ctx,
   spec,
-  { theme = DEFAULT_THEME, flag = null, photo = null, qr = null } = {},
+  { theme = DEFAULT_THEME, flag = null, photo = null, qr = null, badgeImages = [] } = {},
 ) {
   const W = STORY_WIDTH;
   const H = STORY_HEIGHT;
@@ -253,7 +253,7 @@ export function drawStoryCard(
 
   // Badges (optional, up to five): a row of hexagons (earned) or octagons (granted), each with its symbol. `path` is an SVG path
   // in a 24 x 24 box; `tier` picks the colour; `granted` picks the octagon, so a granted badge never looks like a result.
-  drawBadgeStrip(ctx, theme, spec.badges, hy + 80);
+  drawBadgeStrip(ctx, theme, spec.badges, hy + 80, badgeImages);
 
   // Footer: the address and provenance on the left, the QR code on the right.
   const qrBox = 260;
@@ -318,7 +318,7 @@ const BADGE_W_SOLO = 300;
 const BADGE_GAP = 40;
 const MAX_BADGES = 5;
 
-function drawBadgeStrip(ctx, theme, badges, top) {
+function drawBadgeStrip(ctx, theme, badges, top, images = []) {
   const list = (badges ?? []).slice(0, MAX_BADGES);
   if (list.length === 0 || typeof ctx.beginPath !== 'function') return;
   // one badge (the Latest unlock card) is drawn large; several share a row
@@ -326,6 +326,20 @@ function drawBadgeStrip(ctx, theme, badges, top) {
   const k = w / 48;
   list.forEach((b, i) => {
     const x = MARGIN + i * (w + BADGE_GAP);
+    const art = images[i];
+    if (art && typeof ctx.drawImage === 'function') {
+      // The artwork is square and carries its own frame; the Founder number is set in the open middle of its wreath.
+      ctx.drawImage(art, x, top, w, w);
+      if (b.label) {
+        ctx.save();
+        ctx.fillStyle = theme[b.tier] ?? theme.gold;
+        ctx.font = font(700, Math.round(w * 0.085), theme.monoFont);
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, x + w / 2, top + w * 0.56);
+        ctx.restore();
+      }
+      return;
+    }
     const colour = theme[b.tier] ?? theme.gold;
     ctx.save();
     ctx.translate(x, top);
@@ -410,12 +424,14 @@ export async function renderStoryCard(
   } catch {
     // A font that will not load is a plainer card, not a failed one.
   }
-  const [flag, photo, qr] = await Promise.all([
+  const [flag, photo, qr, badgeImages] = await Promise.all([
     flagUrl ? loadImage(flagUrl) : null,
     photoUrl ? loadImage(photoUrl, { cors: true }) : null,
     qrUrl ? qrMatrixFor(qrUrl, loadQr) : null,
+    // each badge's artwork, in step with spec.badges; a picture that fails leaves null and that badge is drawn as lines
+    Promise.all((spec.badges ?? []).map((b) => (b.image ? loadImage(b.image) : null))),
   ]);
-  draw(ctx, spec, { theme, flag, photo, qr });
+  draw(ctx, spec, { theme, flag, photo, qr, badgeImages });
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no picture'))), 'image/png');
   });

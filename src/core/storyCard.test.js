@@ -423,4 +423,21 @@ describe('drawStoryCard badges', () => {
     const plain = recordingContext();
     expect(() => drawStoryCard(plain.ctx, spec([{ tier: 'gold' }]), {})).not.toThrow();
   });
+  it('draws a badge from its artwork when it loaded (square, no vector frame), with the Founder number over it', () => {
+    const { ctx, images, texts, polys } = badgeContext();
+    const art = { width: 320, height: 320 };
+    drawStoryCard(ctx, spec([{ tier: 'teal', granted: true, label: '#0007' }]), {
+      badgeImages: [art],
+    });
+    const drawn = images.filter((a) => a[0] === art);
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0][3]).toBe(drawn[0][4]); // square
+    expect(polys).toEqual([]); // no vector frame drawn for it
+    expect(texts.some((t) => t.text === '#0007')).toBe(true);
+  });
+  it('falls back to the vector badge for one whose artwork did not load', () => {
+    const { ctx, polys } = badgeContext();
+    drawStoryCard(ctx, spec([{ tier: 'gold', granted: false }]), { badgeImages: [null] });
+    expect(polys).toEqual([6]);
+  });
 });

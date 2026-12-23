@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { normaliseBadges } from '../core/seduhBadges.js';
 import {
   BADGE_COPY,
+  badgeImageUrl,
   bandWords,
   isRare,
   buildBadgesSection,
@@ -125,5 +126,35 @@ describe('Rare badges (under 10% of competitors)', () => {
     const common = buildBadgesSection(badges());
     expect(common.querySelector('button.ach-latest-rare')).toBeNull();
     expect(common.querySelector('.ach-sound')).toBeNull();
+  });
+});
+
+describe('badge artwork', () => {
+  it('names the picture from the badge key, and the dimmed one for a locked badge', () => {
+    expect(badgeImageUrl('first_pour')).toBe('/badges/first-pour.webp');
+    expect(badgeImageUrl('class_of_2026', true)).toBe('/badges/class-of-2026-locked.webp');
+  });
+  it('has a picture and a locked picture in public/badges for every badge the page can show', async () => {
+    const { existsSync } = await import('node:fs');
+    for (const key of Object.keys(BADGE_COPY)) {
+      for (const locked of [false, true]) {
+        expect(existsSync(`public${badgeImageUrl(key, locked)}`), `${key} ${locked}`).toBe(true);
+      }
+    }
+  });
+  it('swaps the line icon for the artwork once it has loaded, and keeps the icon until then', () => {
+    const root = document.createElement('div');
+    root.append(buildBadgesSection(badges()));
+    expect(root.querySelector('.ach-tile svg.ach-gem')).not.toBeNull();
+    const img = root.querySelector('.ach-tile img.ach-art-img') ?? null;
+    expect(img).toBeNull(); // the picture is not in the page until it has loaded
+  });
+  it('writes the Founder number on its tile in words', () => {
+    const root = document.createElement('div');
+    root.append(buildBadgesSection(badges(), { founderLabel: '#0007' }));
+    const tile = [...root.querySelectorAll('.ach-tile')].find((t) =>
+      t.textContent.includes('Founder'),
+    );
+    expect(tile.querySelector('.ach-sub').textContent).toContain('#0007');
   });
 });

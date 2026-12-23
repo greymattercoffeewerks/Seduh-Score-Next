@@ -50,6 +50,12 @@ import {
   summaryLine,
 } from './profileFormat.js';
 
+// The Founder badge carries its owner's own Seduh ID number ("#0007"), the same text the page's tag shows.
+const founderLabel = (profile) => {
+  const n = foundingText(profile.identity?.foundingNumber ?? null);
+  return n ? `#${n}` : null;
+};
+
 // The badges are an extra: wait for them only briefly, so a slow door never holds the page back.
 const BADGES_TIMEOUT_MS = 3000;
 
@@ -611,7 +617,7 @@ function fullPage(root, profile, options, badges = EMPTY_BADGES) {
           ].filter(Boolean),
         )
       : null,
-    buildBadgesSection(badges),
+    buildBadgesSection(badges, { founderLabel: founderLabel(profile) }),
     recordSection(profile.entries, options, profile.courses),
     knockoutSection(profile.knockout),
     worksWithSection(profile.affiliations),
