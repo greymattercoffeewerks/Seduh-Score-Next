@@ -31,7 +31,7 @@ export const BADGE_COPY = {
   },
   behind_the_bar: {
     name: 'Behind the Bar',
-    how: 'Organise a competition.',
+    how: 'End a real competition you ran, signed in as yourself.',
     icon: 'cup',
   },
   perfect_palate: {
