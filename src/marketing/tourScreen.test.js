@@ -122,6 +122,15 @@ describe('mountTourScreen', () => {
     expect(section.querySelector('.tour-note').textContent).toMatch(/later/i);
   });
 
+  it('gives Liga Seduh a real demo-data screenshot, described for assistive tech and labelled Demo data', () => {
+    mount();
+    const board = root.querySelector('#liga-seduh .tour-board-shot');
+    expect(board).not.toBeNull();
+    expect(board.getAttribute('aria-hidden')).toBeNull();
+    expect(board.querySelector('img').getAttribute('alt')).toMatch(/Eko got 2 votes/);
+    expect(board.querySelector('.tag').textContent).toBe('Demo data');
+  });
+
   it('numbers the sections from the list: four live formats, On the way 05, Community 06', () => {
     mount();
     const numbers = [...root.querySelectorAll('.tour-section-label > span:first-child')].map(

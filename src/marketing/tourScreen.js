@@ -443,8 +443,35 @@ function throwdownMedia() {
   ]);
 }
 
+// Liga Seduh's picture is the real organiser screen (a clean match, vote counts per cup) from the demo data the app loads
+// into a test event: made-up first names only, no real person. A screenshot, not a drawing, so it is described, not hidden.
+function ligaMedia() {
+  return el('div', { className: 'tour-fmt-media' }, [
+    el('div', { className: 'tour-board tour-board-shot panel' }, [
+      el('div', { className: 'tour-board-head' }, [
+        el('span', { text: 'Votes counted cup by cup' }),
+        el('span', { className: 'tag', text: 'Demo data' }),
+      ]),
+      el('img', {
+        attrs: {
+          src: '/marketing/liga-match-demo.jpg',
+          alt: 'The organiser screen for one match of three brewers: Eko got 2 votes, Dewi 1 and Rani 0, so Eko takes 3 points, Dewi 1 and Rani 0.',
+          width: '800',
+          height: '816',
+          loading: 'lazy',
+        },
+      }),
+    ]),
+  ]);
+}
+
 // The only place a format id is named: its picture. A live format with no entry here is a text-only section.
-const MEDIA = { 'cup-taster': cupTasterMedia, btc: btcMedia, throwdown: throwdownMedia };
+const MEDIA = {
+  'cup-taster': cupTasterMedia,
+  btc: btcMedia,
+  throwdown: throwdownMedia,
+  'liga-seduh': ligaMedia,
+};
 
 // ---------- live format sections ----------
 

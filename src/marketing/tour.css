@@ -830,3 +830,12 @@ body {
     transform: none;
   }
 }
+
+/* A real screen in place of a drawn board (Liga Seduh): the image fills the panel under its head line. */
+.tour-board-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: var(--space-3);
+  border: 1px solid var(--color-border);
+}
