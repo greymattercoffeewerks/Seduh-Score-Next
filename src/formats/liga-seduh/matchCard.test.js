@@ -47,7 +47,11 @@ describe('renderMatchCard', () => {
     expect(root.textContent).toContain('Revote');
     expect(root.textContent).not.toContain('Confirm result');
     root.querySelector('.liga-note-box [data-cup="a"]').click();
-    expect(h.setVotes).toHaveBeenCalledWith('revote', 'a', 1);
+    expect(h.setVotes).toHaveBeenCalledWith('revote', 'a', 1, {
+      total: 1,
+      need: 3,
+      what: 'revotes',
+    });
   });
   it('a 1-1-1 deadlock asks the judge first, then the revote', () => {
     const { root, h } = mount(triad({ a: 1, b: 1, c: 1 }));
@@ -161,5 +165,22 @@ describe('renderMatchCard', () => {
       const { root } = mount(triad({ a: 1 }, { absentId: 'c' }));
       expect(root.textContent).not.toContain('is here after all');
     });
+  });
+
+  it("the 'didn't come' buttons stack one per row, each with the whole sentence (never a clipped column)", () => {
+    const { root } = mount(triad({}));
+    const rows = root.querySelectorAll('.liga-absent-row .liga-pick');
+    expect(rows).toHaveLength(3);
+    expect(root.querySelector('.liga-absent .liga-cols')).toBeNull();
+    expect([...rows].map((b) => b.textContent)).toEqual([
+      "Dewi didn't come",
+      "Eko didn't come",
+      "Nur A. didn't come",
+    ]);
+  });
+  it('a vote tap passes the running total to the screen', () => {
+    const { h, root } = mount(triad({ a: 1 }));
+    root.querySelector('[data-cup="b"]').click();
+    expect(h.setVotes).toHaveBeenCalledWith('first', 'b', 1, { total: 2, need: 3, what: 'votes' });
   });
 });

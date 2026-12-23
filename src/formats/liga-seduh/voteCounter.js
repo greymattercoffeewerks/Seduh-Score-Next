@@ -1,6 +1,7 @@
 // The vote-entry control: votes are counted PER CUP. One big button per cup adds a vote, a small "minus" takes one back,
 // and a line says "2 of 3 votes in". One row at 360px: a long name is shortened on the button (and spoken in full).
-// Pure DOM, no network: the screen passes `onSet(cupId, newCount)` and decides what to do (queue a write).
+// Pure DOM, no network: the screen passes `onSet(cupId, newCount, { total, need, what })` and decides what to do (queue a
+// write). The third argument is the running total AFTER the tap, so the screen can say "2 of 3 votes in" aloud.
 import { el } from '../../core/dom.js';
 
 // A long name becomes first name + initial of the second, then is cut, so three equal buttons fit one row.
@@ -50,7 +51,7 @@ export function renderVoteCounter({
     );
     add.addEventListener('click', () => {
       if (full || disabled) return;
-      onSet(cup.id, n + 1);
+      onSet(cup.id, n + 1, { total: total + 1, need, what });
     });
     const less = el('button', {
       className: 'btn btn-outline tap-target liga-less',
@@ -64,7 +65,7 @@ export function renderVoteCounter({
     });
     less.addEventListener('click', () => {
       if (n === 0 || disabled) return;
-      onSet(cup.id, n - 1);
+      onSet(cup.id, n - 1, { total: total - 1, need, what });
     });
     row.append(el('div', { className: 'liga-cupcol' }, [add, less]));
   }
