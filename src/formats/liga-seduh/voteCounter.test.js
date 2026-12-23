@@ -12,6 +12,14 @@ describe('shortName', () => {
     expect(shortName('Dewi')).toBe('Dewi');
     expect(shortName('Nur Aisyah Binti Mohd Zulkifli')).toBe('Nur A.');
   });
+  it('keeps a name to eight characters, so wide letters fit a 360px tile', () => {
+    expect(shortName('Muhammad')).toBe('Muhammad');
+    expect(shortName('Muhammad Faiz')).toBe('Muhamma\u2026');
+    expect(shortName('Abdulrahman')).toBe('Abdulra\u2026');
+    for (const n of ['Muhammad Faiz', 'Abdulrahman', 'Wan Nurul Aisyah']) {
+      expect([...shortName(n)].length).toBeLessThanOrEqual(8);
+    }
+  });
 });
 
 describe('renderVoteCounter', () => {

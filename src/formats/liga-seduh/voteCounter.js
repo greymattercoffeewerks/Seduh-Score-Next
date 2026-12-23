@@ -4,8 +4,9 @@
 // write). The third argument is the running total AFTER the tap, so the screen can say "2 of 3 votes in" aloud.
 import { el } from '../../core/dom.js';
 
-// A long name becomes first name + initial of the second, then is cut, so three equal buttons fit one row.
-export function shortName(name, max = 9) {
+// A long name becomes first name + initial of the second, then is cut, so three equal buttons fit one row. Eight characters,
+// because wide letters ("Muhammad") fill a 360px tile at nine; the tile also ends a too-long name with an ellipsis.
+export function shortName(name, max = 8) {
   const n = String(name ?? '').trim();
   if (n.length <= max) return n;
   const [first, second] = n.split(/\s+/);

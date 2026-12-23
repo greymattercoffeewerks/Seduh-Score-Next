@@ -7,6 +7,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  /* .screen-container centres itself with auto margins, which switch off stretching in a flex-column parent: without a
+     width the screen then sizes to its widest child (the table) and the page scrolls sideways on a phone. */
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .liga-card,
@@ -120,6 +124,15 @@
   gap: var(--space-1);
 }
 
+.liga-cup-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+
 .liga-cup-count {
   font-family: var(--font-display);
   font-size: 2.5rem;
@@ -198,16 +211,18 @@
 .liga-table {
   width: 100%;
   border-collapse: collapse;
+  font-size: var(--text-sm);
 }
 
 .liga-table th,
 .liga-table td {
-  padding: var(--space-1);
+  padding: var(--space-1) 2px;
   text-align: center;
 }
 
+/* six columns must fit a 360px phone without a sideways scroll: the name column gives way (and wraps) first */
 .liga-table th[scope='row'] {
-  min-width: 7rem;
+  min-width: 4.5rem;
   overflow-wrap: anywhere;
 }
 
