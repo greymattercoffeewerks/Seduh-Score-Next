@@ -110,7 +110,9 @@ export function readClaimRequest(row) {
     handle: row.handle,
     reason: row.reason,
     requestedAt: textOrNull(row.requested_at),
-    emailHint: ['registration', 'roster'].includes(row.email_hint) ? row.email_hint : 'none',
+    emailHint: ['registration', 'roster', 'admin_fixed'].includes(row.email_hint)
+      ? row.email_hint
+      : 'none',
   };
 }
 

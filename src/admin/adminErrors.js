@@ -116,6 +116,8 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   refusal_not_found: 'That refused claim is gone or too old. Refresh the list.',
   refusal_closed:
     'That claim is no longer stuck: the link ended, the ID was claimed or a claim is waiting. Refresh the list.',
+  email_in_use:
+    'That email is already on another person in this organisation. Ask the organiser to sort out the duplicate first.',
   login_unconfirmed: 'The login email was never confirmed, so it cannot be accepted.',
   nothing_to_change:
     'No roster email in this organisation needs changing. The email may sit with another organisation: ask that organiser.',

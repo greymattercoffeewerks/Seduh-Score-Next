@@ -461,6 +461,8 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
       "Hint: their login email matches a registration for this organiser. Anyone can register with another person's phone, so this does not prove it is them.",
     roster:
       'Hint: their login email matches an email on the roster. It is not proof; confirm with the organiser or the person.',
+    admin_fixed:
+      'Hint: the roster email was set by an admin from this login’s own attempt (see the audit log), so it is no evidence. Rely on your own check with the person.',
     none: "Hint: their login email appears nowhere on the organiser's registrations or roster.",
   };
 

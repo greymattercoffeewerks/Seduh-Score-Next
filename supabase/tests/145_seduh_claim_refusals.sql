@@ -9,7 +9,7 @@
 --     note, and refuses an organiser-login refusal;
 --   * a stuck claim is an open item (names on open items only); nobody reaches the table or helpers through the API.
 begin;
-select plan(23);
+select plan(26);
 
 create schema t145;
 grant usage on schema t145 to anon, authenticated, service_role;
@@ -152,6 +152,9 @@ select is(t145.val('admin', $$select count(*)::text from public.admin_claim_stuc
 select ok(exists (select 1 from app.seduh_open_identities() o where o = t145.u(304)), 'a stuck claim is an open item');
 select is(t145.run_as('org', $$select * from public.admin_claim_stuck()$$), '42501|admin_required', 'the organiser cannot read it');
 
+select is(t145.run_as('anon', $$select count(*) from app.seduh_claim_refusals$$), '42501|', 'anon cannot read the refusals table');
+select is(t145.run_as('org', $$select count(*) from app.seduh_claim_refusals$$), '42501|', 'a signed-in organiser cannot read it either');
+
 -- ============ the fix ============
 select is(t145.run_as('admin', format($$select public.admin_claim_fix_email(%s, '')$$, (select id from app.seduh_claim_refusals limit 1))), 'P0001|reason_required', 'a note is required');
 select is(t145.run_as('admin', format($$select public.admin_claim_fix_email(%s, 'phoned the number on file')$$, (select id from app.seduh_claim_refusals limit 1))), 'ok', 'the admin accepts the email');
@@ -159,6 +162,8 @@ select is((select lower(email) from people where id = t145.u(404)), 'four@t145.s
 select ok((select email_edited_at is not null from people where id = t145.u(404)), '...marked edited, so the claim waits for approval');
 select is((select count(*)::int from app.admin_audit_log where action = 'claim.email_fix'), 1, 'one audit row');
 select is(t145.claim('c4', 4, 'four-145'), '{"handle": "four-145", "status": "pending"}', 'the claimant presses the same link again and now waits for approval');
+select is(t145.val('admin', $$select email_hint from public.admin_claim_requests() where handle = 'four-145'$$), 'admin_fixed', 'the operator is told the roster email came from the fix, not from the roster');
+select is(t145.val('admin', $$select count(*)::text from public.admin_claim_stuck() where kind = 'refused'$$), '0', 'and the claim is no longer listed as stuck');
 
 select * from finish();
 rollback;

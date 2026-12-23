@@ -7,6 +7,13 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Refused Seduh ID claims show in the World Console (unreleased, PR into dev) · 2026-12-23
+
+A claim refused at the last step (the login's email is not the one the organiser has, or the claimant belongs to the holding organisation) used to roll back and leave no trace: only server logs, nothing for the claimant's admin. Migration `20270122100000_seduh_claim_refusals` (NOT in the cloud): `app.seduh_claim_refusals` (one row per link, login and reason; attempted email MASKED; 20 rows per link; 30 days), `claim_seduh_id` now ANSWERS `{status: refused, hint}` for those two refusals (the claim page maps it to the same words; every other refusal still raises), `admin_claim_stuck()`, and `admin_claim_fix_email(refusal, note)`: the audited "Accept this email" action (owner decision 2026-12-23) that sets the organiser's roster email to the claimant's login email. It approves nothing: the email counts as edited, so the claim then waits in "Claims waiting for approval", whose email hint now says `admin_fixed` instead of a false "matches the roster". Console: a "Stuck claims" section on the Seduh ID screen (refused attempts with next step, and links with 2+ codes sent and no claim); only refused rows are open items. Claim page wording: the same link keeps working until it expires.
+Reviews: `security-reviewer` (read only, Docker unavailable): 2 Important fixed (pgTAP 050 table list; circular email hint), 3 nits fixed (stale mask, unique violation, open-item scope), cap-fill by a link holder with 20 logins accepted. pgTAP 145 written but NOT RUN (needs the PC); 050, 062, 065, 122, 124 pins updated by hand. Owed: `npm run db:test`, e2e, 360px look at the new section, a second review pass on the fixes.
+
+---
+
 ## Release 5.18.2 (Menglait), patch · 2026-12-23
 
 Behind the Bar becomes awardable (PR 782). Migration `20270121110000_seduh_badge_behind_the_bar` flips the catalogue flag and adds one branch to `app.seduh_badge_state`: a person holds the badge when their own login **ended a real event** (`events.ended_by` = their account's login, not a test event, `ended_at` set, results published). `ended_by` is written only by the database from the signed-in organiser's id, so it records a deliberate act; belonging to an organisation is not enough, and an event concluded with no recorded person counts for nobody. Shown only while the person shows recorded results. On 23 Dec 2026 exactly one account would hold it (#0001). Tested rollback; pgTAP 142 extended. **Cloud: apply the migration, then the site.**
