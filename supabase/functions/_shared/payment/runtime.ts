@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { fakeAdapter } from './fake.js';
 import { pocketPayAdapter } from './pocketpay.js';
 import { isScheduled } from './http.js';
-import { publicKey, serviceKey } from './keys.js';
+import { publicKey, serviceKey } from '../keys.js';
 
 const env = (name: string) => Deno.env.get(name);
 const url = env('SUPABASE_URL')!;
@@ -24,10 +24,15 @@ function dependencies(req: Request, billing: string) {
           })
         : fakeAdapter({ env: env('PAYMENT_ENV'), mode }),
     scheduled: isScheduled(req, env('BILLING_CRON_SECRET')),
-    service: createClient(url, serviceKey(env), { auth }),
+    service: createClient(url, serviceKey(env, 'billing'), { auth }),
     caller: createClient(url, publicKey(env), {
       auth,
-      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+      global: {
+        // Only forward a real session token: an empty Authorization header would be refused by the API.
+        headers: req.headers.get('Authorization')
+          ? { Authorization: req.headers.get('Authorization')! }
+          : {},
+      },
     }),
     resend: env('RESEND_API_KEY'),
     operator: env('BILLING_ALERT_EMAIL'),

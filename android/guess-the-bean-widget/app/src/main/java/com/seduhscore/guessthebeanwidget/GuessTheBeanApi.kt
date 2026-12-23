@@ -51,6 +51,14 @@ object GuessTheBeanApi {
             DisplayedGuess("${row.getString("name")} · ${row.getInt("guess")}")
         }
 
+    // A publishable key (sb_publishable_...) is not a JWT and belongs only in the apikey header; the legacy anon key
+    // is a JWT and is also sent as the Bearer token, as before.
+    private fun HttpURLConnection.setSupabaseKey() {
+        val key = BuildConfig.SUPABASE_ANON_KEY
+        setRequestProperty("apikey", key)
+        if (!key.startsWith("sb_")) setRequestProperty("Authorization", "Bearer $key")
+    }
+
     private fun getArray(url: String): JSONArray = request(url, "GET", null)
 
     private fun postArray(url: String, body: JSONObject): JSONArray = request(url, "POST", body.toString())
@@ -60,8 +68,7 @@ object GuessTheBeanApi {
             requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 10_000
-            setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
-            setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_ANON_KEY}")
+            setSupabaseKey()
             setRequestProperty("Prefer", "count=exact")
             setRequestProperty("Range", "0-0")
         }
@@ -76,8 +83,7 @@ object GuessTheBeanApi {
             requestMethod = method
             connectTimeout = 10_000
             readTimeout = 10_000
-            setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
-            setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_ANON_KEY}")
+            setSupabaseKey()
             setRequestProperty("Accept", "application/json")
             if (body != null) {
                 doOutput = true
