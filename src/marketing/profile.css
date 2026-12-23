@@ -537,6 +537,11 @@ body {
 }
 .ach-glyph {
   color: var(--ach-tier);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .ach-name {
   font-family: var(--font-display);
@@ -552,7 +557,7 @@ body {
 }
 /* Locked: dimmed but still readable (the name and how-to stay at full contrast; only the artwork fades). */
 .ach-locked .ach-gem {
-  opacity: 0.4;
+  opacity: 0.55;
 }
 .ach-locked .ach-frame {
   stroke: var(--color-border);
