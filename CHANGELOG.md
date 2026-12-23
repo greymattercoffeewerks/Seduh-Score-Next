@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Judging setup screen (step 1) · unreleased · 2026-12-23
+
+No bump, not linked from any competition screen. `src/core/judging/setupSession.js` lets an organiser pick a sheet per judge role and save through the existing `judge_config_save`; `sheetLibrary.js` holds three clearly labelled SAMPLE sheets (sensory, technical, head) until real ones exist. Pure logic in `setup.js`. Preview: `setup.preview.html`. No database change. Reviews: `code-reviewer` clean; UI review at 360px still owed.
+
 ## Judging practice run (pgTAP 139) · unreleased · 2026-12-22
 
 Test only, no bump. `supabase/tests/139_judging_full_event.sql` plays one whole judged event with nine pretend judges (1 head, 4 sensory, 4 technical): setup, QRs, device approval, privacy between judges, the all-in gate, head-judge reopen at the finish line, review, adopt, confirm, and every pass refused after the event. Finding: the database side holds, but no screen or format calls `judge_config_save`, `judge_unit_open`, `judge_unit_adopt` or `judge_unit_mark_confirmed`, and nothing turns confirmed sheets into published results. Reviews: `test-auditor` found one vacuous check (fixed) and three loose patterns (tightened).
