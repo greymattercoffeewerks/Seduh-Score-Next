@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.18.0 (Menglait), minor · 2026-12-23
+
+Carries all of `dev` since 5.17.0 (cut at 116a79b). The minor is **Seduh ID badges** (PRs 776, 777): a person's page shows earned, "granted by Seduh" and locked badges with artwork; earned badges count only recorded results; rarity bands stay empty until the nightly refresh is scheduled and 50 people qualify.
+
+- **Cloud, done 23 Dec before this release:** `seduh_badges`, `seduh_claim_begin_badges`, `seduh_badge_rarity` (applied in order; the door answered for a public handle and for an unknown one). The cloud stamps its own versions.
+- **Not in the cloud, deliberately:** Liga (`20270115100000` to `20270115140000`, `20270118100000_seduh_liga_profile`), judging `20270119100000_judging_config_get`, and `20270117100000_billing_mail_receipt_fields` (needs the receipt-email function redeploys). `20270116100000_billing_apply_event_where` is in the cloud under the name `billing_apply_event_receipt_where`. Liga and the judging screens are hidden, so no live screen needs them.
+- **Functions not redeployed:** `seduh-claim` still runs v12, so the "badges waiting" claim teaser shows nothing until it is redeployed from this release's commit, after the Monday 28 Dec key switch (which deploys 12 functions from 4f08ad2).
+- Also in this release, all hidden or unchanged for users: Liga Seduh (hub, audience screens, results publishing), multi-judge setup and match screens (not linked), new billing receipt screen and email layout (PR 767), and Supabase key-switch code (PRs 768, 771; takes effect only when functions are deployed and the site key changes).
+- **Reviews.** Each part was reviewed in its own PR; this entry is the version bump and notes only.
+
 ## Judging match screens (steps 2 and 3) · unreleased · 2026-12-23
 
 No bump, not linked from any competition screen (stacked on the setup screen, PR 772). `unitSession.js` opens a match for judging, shows who has submitted (no points) and stops scoring; `reviewSession.js` shows totals per sheet and confirms (`judge_unit_mark_confirmed`); `unitTotals.js` is the pure maths (never adds different sheets together). **Needs migration `20270119100000_judging_config_get`** (two read-only organiser functions, `judge_config_get` and `judge_unit_find`; rollback block in the file); until it is in the cloud the screens cannot load. pgTAP 141 and two rows in 041. Reviews: `security-reviewer` clean (note: both reads refuse once the event window is locked, like the other judging reads); `ui-accessibility-reviewer` found four 🔴 (disabled-button reason, summary tap target, lost focus, silent success), all fixed; the independent re-check of those fixes is owed.
@@ -90,8 +100,7 @@ Status: PR into `dev`; not released. Migration `20270104100000_admin_attention_r
 
 The overview's "Needs your decision" list (and its "Needs you" figure) already showed access requests, the Seduh ID feed queue, possible duplicates, open privacy requests, disputes and Per-event windows ending. It now also shows results-only submissions waiting for review: "N results submissions waiting for review", how long the oldest has waited, and a Review button to `#/results-review`. `admin_attention_list()` gains the kind `results_review`: a count and the oldest submitted time, no organisation, event, placing or person. Everything else in the list is unchanged. The claims waiting for approval (PR 738) join the list once that PR is in.
 
-Tests: pgTAP `125` (gate, count, oldest date, keys, no names, reviewed ones not counted, no audit row); vitest `overviewPanel.test.js`.
----
+## Tests: pgTAP `125` (gate, count, oldest date, keys, no names, reviewed ones not counted, no audit row); vitest `overviewPanel.test.js`.
 
 ## Release 5.14.0 (Menglait), minor · 2026-12-22
 
