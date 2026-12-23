@@ -229,7 +229,7 @@ export function buildPublishCard({
       parts.push(
         el('p', {
           className: 'liga-note',
-          text: 'Phone numbers and emails are never published. Votes are never published either: only names, places and league points.',
+          text: 'Phone numbers and emails are never published. Votes are never published either: only names, places and league points. A brewer with a claimed Seduh ID sees their place on their profile; league points stay off it.',
         }),
       );
     body.replaceChildren(...parts);
