@@ -41,10 +41,14 @@ import {
   undoFinal,
   pendingSnapshot,
   withPending,
+  setAfterEnqueueHook,
+  clearAfterEnqueueHook,
+  LIGA_OPERATIONS,
 } from './data.js';
 import { loadDemo, clearDemo, describeLoaded, DEMO_INTRO, DEMO_WARNING } from './demo.js';
 import { describeLigaError, METHOD_WORDS } from './words.js';
-import { publishLigaLive } from './liveSession.js';
+import { publishLigaLive, enqueueLigaLive } from './liveSession.js';
+import { buildPublishCard } from './publishCard.js';
 import { buildLiveCard } from '../../core/liveCard.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
 
@@ -84,6 +88,8 @@ export async function mountLigaEventScreen(
     pending: new Map(),
     startQueued: false,
     isLive: null,
+    publishQueued: false,
+    publishCard: null,
     busy: false,
     feedback: null,
     demoAction: null,
@@ -106,6 +112,20 @@ export async function mountLigaEventScreen(
   const nameOf = (id) => entries().find((e) => e.id === id)?.display_name ?? '';
   const activeEntries = () => entries().filter((e) => !e.withdrawn);
   const orgId = () => state.event.org_id;
+
+  // Queue the live-display publish right after each write that changes what the room sees and BEFORE that write's flush, so
+  // it sits behind the write and survives the screen being closed while the connection hangs. A vote tap or a judge's pick
+  // changes nothing public until Confirm, so those queue nothing.
+  const SILENT = new Set([LIGA_OPERATIONS.setVotes, LIGA_OPERATIONS.judgeVote]);
+  if (handlers) {
+    const ownHook = async (type) => {
+      if (SILENT.has(type) || !state.event) return;
+      // only a publish that really was queued excuses act()'s own fallback
+      if (await enqueueLigaLive({ event: state.event })) state.publishQueued = true;
+    };
+    setAfterEnqueueHook(ownHook);
+    signal?.addEventListener('abort', () => clearAfterEnqueueHook(ownHook), { once: true });
+  }
   const started = () => state.data.matches.length > 0 || state.startQueued;
   const viewMatches = () => state.data.matches.map((m) => withPending(m, state.pending.get(m.id)));
 
@@ -139,7 +159,11 @@ export async function mountLigaEventScreen(
     attrs: { role: 'status', 'aria-live': 'polite' },
   });
 
+  let tapsInFlight = 0; // taps whose write is not yet queued and flushed (see tapAct)
+  let tapChanges = 0; // counts every tap start and settle, so a reload can tell that a tap happened while it ran
+
   async function refresh() {
+    const changesAtStart = tapChanges;
     try {
       let pending = await pendingSnapshot();
       let event;
@@ -162,6 +186,10 @@ export async function mountLigaEventScreen(
       )
         .then((activeId) => activeId === eventId)
         .catch(() => null);
+      // A tap began or settled while this reload ran: what it read may predate the tap's write, and laying it over the screen
+      // would put the count back for a moment (the next tap then adds to the old count and a vote is lost, the write being
+      // absolute). Drop it: every tap ends by asking for a reload (tapAct), and that one starts after the tap and reads the settled state.
+      if (tapsInFlight > 0 || tapChanges !== changesAtStart) return;
       state.event = event;
       state.data = data;
       state.loadError = null;
@@ -201,8 +229,12 @@ export async function mountLigaEventScreen(
   }
 
   // A vote tap must never be dropped because another write is in flight: taps queue and the screen reloads once they settle.
+  // See refresh(): a tap in flight, or one that began or settled during a reload, makes that reload's picture stale; the
+  // reload requested below, once this tap has settled, replaces it.
   async function tapAct(work) {
     if (signal?.aborted) return;
+    tapsInFlight += 1;
+    tapChanges += 1;
     try {
       const outcome = await work();
       const dropped = outcome ? droppedErrorFor(outcome.result, outcome.operationId) : null;
@@ -211,6 +243,9 @@ export async function mountLigaEventScreen(
         : null;
     } catch (err) {
       state.feedback = { tone: 'error', text: describeLigaError(err), error: err };
+    } finally {
+      tapsInFlight -= 1;
+      tapChanges += 1;
     }
     await refreshSoon();
   }
@@ -220,6 +255,7 @@ export async function mountLigaEventScreen(
     if (state.busy || signal?.aborted) return;
     state.busy = true;
     state.feedback = null;
+    state.publishQueued = false;
     render();
     try {
       const outcome = await work();
@@ -228,7 +264,8 @@ export async function mountLigaEventScreen(
         state.feedback = { tone: 'error', text: describeLigaError(dropped), error: dropped };
       // Never gated on the cached live flag: a failed or stale "is it live" check would leave a confirmed result unpublished.
       // The intent is onlyIfLive, and the handler re-checks at flush time, so for an event that is not live it is a no-op.
-      else if (handlers) await publishLigaLive({ event: state.event, takeOver: false }, handlers);
+      else if (handlers && !state.publishQueued)
+        await publishLigaLive({ event: state.event, takeOver: false }, handlers);
     } catch (err) {
       state.feedback = {
         tone: 'error',
@@ -1020,6 +1057,21 @@ export async function mountLigaEventScreen(
         );
         const fin = finalSection(matches, rows);
         if (fin) container.append(fin);
+        // Public results: offered once the Final is decided. One card instance is kept across renders (it owns its own state).
+        if (finalMatch?.confirmed && !state.publishCard) {
+          state.publishCard = buildPublishCard({
+            event: state.event,
+            data: state.data,
+            client,
+            signal,
+          });
+        }
+        // Kept after a Final is undone, so an organiser who already published can still Unpublish (the card then says the
+        // Final is no longer decided); it is only dropped when nothing was ever published from it.
+        if (state.publishCard) {
+          state.publishCard.setData(state.data);
+          container.append(state.publishCard.card);
+        }
         // Before anything is scored a newcomer or a change of rounds is a redraw (the database refuses a late arrival then);
         // once a match is confirmed it is a late arrival into the rounds not yet started.
         const scoring = matches.some((m) => !m.isFinal && m.confirmed);

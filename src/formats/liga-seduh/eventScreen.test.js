@@ -96,6 +96,65 @@ async function mount(tables, event = EVENT) {
   return { root, client };
 }
 
+// A client whose liga_set_votes door really changes the votes, and whose NEXT read of the vote counts (armed after the
+// screen has mounted) takes its picture of the table at once but answers only when the test lets it: a reload that was
+// already under way while the organiser kept tapping.
+async function mountWithGatedVoteRead(tables) {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const client = clientWith({ events: [EVENT], ...tables }, EVENT);
+  const gate = { armed: false, open: null };
+  const baseFrom = client.from.bind(client);
+  client.from = (name) => {
+    const q = baseFrom(name);
+    if (name !== 'liga_vote_counts') return q;
+    q.then = (resolve) => {
+      const picture = tables.liga_vote_counts.map((r) => ({ ...r }));
+      if (!gate.armed) return resolve({ data: picture, error: null });
+      gate.armed = false;
+      gate.open = () => resolve({ data: picture, error: null });
+      return undefined;
+    };
+    return q;
+  };
+  const baseRpc = client.rpc;
+  client.rpc = async (name, args) => {
+    if (name === 'liga_set_votes') {
+      const rows = tables.liga_vote_counts;
+      const at = rows.findIndex(
+        (r) =>
+          r.match_id === args.p_match_id &&
+          r.stage === args.p_stage &&
+          r.cup_entry_id === args.p_cup_entry_id,
+      );
+      if (at >= 0) rows.splice(at, 1);
+      if (args.p_votes > 0) {
+        rows.push({
+          match_id: args.p_match_id,
+          stage: args.p_stage,
+          cup_entry_id: args.p_cup_entry_id,
+          votes: args.p_votes,
+        });
+      }
+    }
+    return baseRpc(name, args);
+  };
+  await mountLigaEventScreen(root, { eventId: 'ev', client, handlers: dataHandlers(client) });
+  gate.armed = true;
+  return {
+    root,
+    client,
+    release: {
+      held: () => gate.open !== null,
+      open: () => {
+        const go = gate.open;
+        gate.open = null;
+        go?.();
+      },
+    },
+  };
+}
+
 beforeEach(async () => {
   endActiveTour?.();
   await _clearAllForTests();
@@ -209,6 +268,27 @@ describe('the Liga Seduh organiser screen: regressions found in review', () => {
     cup().click();
     cup().click();
     await waitUntil(() => client.calls.filter(([n]) => n === 'liga_set_votes').length >= 2);
+    expect(client.calls.filter(([n]) => n === 'liga_set_votes').map(([, a]) => a.p_votes)).toEqual([
+      1, 2,
+    ]);
+  });
+  it('a reload that was already under way never puts a count back under a tap made while it ran', async () => {
+    const tables = playing(false);
+    tables.liga_vote_counts = [];
+    const { root, client, release } = await mountWithGatedVoteRead(tables);
+    const cup = () => root.querySelector('[data-match="m1"] [data-cup="eAna"]');
+    const shown = () => cup().querySelector('.liga-cup-count').textContent;
+    cup().click(); // 1: its write applies, then the reload that follows reads the votes (held at the gate)
+    await waitUntil(() => client.calls.filter(([n]) => n === 'liga_set_votes').length >= 1);
+    await waitUntil(() => release.held());
+    cup().click(); // 2: laid on the screen at once
+    expect(shown()).toBe('2');
+    // write 2 goes all the way through (applied, queue cleared) while the reload is still held
+    await waitUntil(() => client.calls.filter(([n]) => n === 'liga_set_votes').length >= 2);
+    await new Promise((r) => setTimeout(r, 50));
+    release.open(); // the held reload now finishes: it read the votes BEFORE write 2, and the queue is empty both times
+    await new Promise((r) => setTimeout(r, 0));
+    expect(shown()).toBe('2'); // never back to 1: the next tap would then have added to 1 and lost a vote
     expect(client.calls.filter(([n]) => n === 'liga_set_votes').map(([, a]) => a.p_votes)).toEqual([
       1, 2,
     ]);

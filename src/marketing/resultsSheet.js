@@ -191,9 +191,10 @@ function buildPlacingsTable(rows, title) {
   ]);
 }
 
-function buildTable({ kind, rows }, title, { scored = true, btc = false } = {}) {
+function buildTable({ kind, rows }, title, { scored = true, btc = false, liga = false } = {}) {
   if (kind === 'placings') return buildPlacingsTable(rows, title);
   if (btc) return buildBtcTable({ kind, rows }, title);
+  if (liga) return buildLigaTable({ kind, rows }, title);
   const standings = kind === 'standings';
   // A knockout format (Throwdown) publishes no score or time, so it prints no such columns; every other format keeps
   // them (a row without a value shows a dash, as it always has).
@@ -234,6 +235,49 @@ function buildTable({ kind, rows }, title, { scored = true, btc = false } = {}) 
           ...(hasScore ? [scoreOrDash(row)] : []),
           ...(hasTime ? [timeOrDash(row)] : []),
           ...(standings ? [textCell(row.round)] : []),
+        ]),
+      ),
+    ),
+  ]);
+}
+
+// Liga Seduh prints people with their league points: no score out of a total, no time, no round reached (the Final decides
+// 1st to 3rd and the league table places everyone else, so a "reached" column would say nothing).
+function buildLigaTable({ kind, rows }, title) {
+  const standings = kind === 'standings';
+  const columns = ['Place', 'Competitor', 'Café', ...(standings ? ['Points'] : [])];
+  return el('table', { className: 'results-sheet-table' }, [
+    el('caption', {
+      className: 'sr-only',
+      text: `${standings ? 'Full standings' : 'Podium'} — ${title}`,
+    }),
+    el('thead', {}, [
+      el(
+        'tr',
+        {},
+        columns.map((label) => el('th', { attrs: { scope: 'col' }, text: label })),
+      ),
+    ]),
+    el(
+      'tbody',
+      {},
+      rows.map((row) =>
+        el('tr', {}, [
+          el('td', { className: 'results-sheet-place tabular-nums', text: row.place ?? '—' }),
+          el('td', {
+            className: 'results-sheet-name',
+            text: row.name,
+            attrs: { 'data-profile-name': row.name, 'data-profile-cafe': row.cafe ?? '' },
+          }),
+          textCell(row.cafe),
+          ...(standings
+            ? [
+                el('td', {
+                  className: 'tabular-nums',
+                  text: finiteNumber(row.points) == null ? '—' : String(row.points),
+                }),
+              ]
+            : []),
         ]),
       ),
     ),
@@ -472,6 +516,7 @@ export function buildResultsSheet(
               buildTable(content, title, {
                 scored: event.format !== 'throwdown',
                 btc: event.format === 'btc',
+                liga: event.format === 'liga_seduh',
               }),
             ],
           )
@@ -514,13 +559,16 @@ export function buildResultsSheet(
                     : 'The quarter-final teams share 5th. ') +
                   'Other teams follow in preliminary order. Points and time are from the two preliminary rounds. ' +
                   'The shortest combined time breaks ties at the cut.'
-                : event.format === 'throwdown'
-                  ? 'Placings follow the round each competitor reached in the knockout. Competitors knocked ' +
-                    'out in the same round share a place; two semi-final losers share 3rd when there was no ' +
-                    '3rd place match.'
-                  : 'Placings follow how far each competitor advanced and their result in the last round they ' +
-                    'reached. Score is correct answers out of the sets scored in that round' +
-                    (content.kind === 'standings' ? '; time is their total time in it.' : '.'),
+                : event.format === 'liga_seduh'
+                  ? 'The Final decides 1st to 3rd. Other places follow the league table: points from every round, then first places, then votes. ' +
+                    'Brewers on equal points, first places and votes share a place.'
+                  : event.format === 'throwdown'
+                    ? 'Placings follow the round each competitor reached in the knockout. Competitors knocked ' +
+                      'out in the same round share a place; two semi-final losers share 3rd when there was no ' +
+                      '3rd place match.'
+                    : 'Placings follow how far each competitor advanced and their result in the last round they ' +
+                      'reached. Score is correct answers out of the sets scored in that round' +
+                      (content.kind === 'standings' ? '; time is their total time in it.' : '.'),
           }),
       note ? el('p', { className: 'results-sheet-note', text: organiserNoteLine(event) }) : null,
       el('p', {
