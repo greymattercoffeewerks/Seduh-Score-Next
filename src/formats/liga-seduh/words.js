@@ -57,6 +57,27 @@ const REFUSALS = {
   event_window_locked: 'This event is closed.',
 };
 
+export const METHOD_WORDS = {
+  rock_paper_scissors: 'Rock, paper, scissors',
+  coin_toss: 'Coin toss',
+  play_off: 'Play-off',
+  organiser_call: 'Organiser’s call',
+  other: 'Other',
+};
+
+// What the room reads under a match: how it ended, in words (colour is never the only carrier).
+export function matchKindWords(match) {
+  if (match.kind === 'rest') return 'Rests this round';
+  if (match.kind === 'walkover')
+    return match.decided ? `Walkover: ${match.absent} did not come` : 'Walkover';
+  if (!match.decided) return 'Being decided';
+  return match.absent ? `${match.absent} did not come: 0 points` : 'Decided';
+}
+
+export function placeWord(place) {
+  return ['1st', '2nd', '3rd'][place - 1] ?? `${place}th`;
+}
+
 export function describeLigaError(err) {
   return REFUSALS[err?.hint] ?? describeError(err);
 }

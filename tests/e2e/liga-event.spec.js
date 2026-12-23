@@ -33,6 +33,7 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
 
   test('load the demo, settle the tie at the cut, play the Final, name a champion', async ({
     page,
+    browser,
   }) => {
     test.setTimeout(240000);
     tenant = await createTenant({ label: 'liga1', live: false });
@@ -93,5 +94,29 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
     await expect(final.getByText('5 of 5 votes in')).toBeVisible();
     await final.getByRole('button', { name: 'Confirm result' }).click();
     await expect(page.locator('.liga-champion')).toContainText('Champion:');
+
+    // the room: put the event on the audience displays, then a phone and a projector name the same champion, show points
+    // only (never a vote count) and carry the TEST marker
+    const champion = (await page.locator('.liga-champion').innerText())
+      .replace(/^Champion:\s*/, '')
+      .trim();
+    expect(champion).toMatch(/\S/);
+    await page.getByRole('button', { name: 'Show this event' }).click();
+    await expect(page.getByText(/Live now on/)).toBeVisible();
+    // anonymous, in their own contexts, as a real audience is
+    const phone = await (
+      await browser.newContext({ viewport: { width: 360, height: 740 } })
+    ).newPage();
+    const projector = await (
+      await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+    ).newPage();
+    await phone.goto(`/app/#/live/${tenant.slug}/phone`);
+    await projector.goto(`/app/#/live/${tenant.slug}/projector`);
+    await expect(phone.locator('.liga-aud-champion')).toContainText(champion);
+    await expect(phone.locator('.liga-aud-phone')).toContainText('The table');
+    await expect(phone.locator('.liga-aud-phone')).not.toContainText(/vote/i);
+    await expect(phone.locator('.is-test-banner')).toBeVisible();
+    await expect(projector.locator('.stage-champion-name')).toContainText(champion);
+    await expect(projector.locator('.is-test-banner')).toBeVisible();
   });
 });
