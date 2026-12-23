@@ -19,6 +19,8 @@ import { createBtcProjectorBody } from './formats/btc/projectorBody.js';
 import { createBtcViewerBody } from './formats/btc/viewerBody.js';
 import { createThrowdownProjectorBody } from './formats/throwdown/projectorBody.js';
 import { createThrowdownViewerBody } from './formats/throwdown/viewerBody.js';
+import { createLigaProjectorBody } from './formats/liga-seduh/projectorBody.js';
+import { createLigaViewerBody } from './formats/liga-seduh/viewerBody.js';
 import { mountViewerBody, hasViewableContent } from './formats/cup-taster/viewerBody.js';
 import { COUNTRY_PAGES_PUBLIC, countryHubUrl } from './core/countryPages.js';
 import { buildQrBlock } from './core/qrBlock.js';
@@ -54,12 +56,14 @@ export const PROJECTOR_BODIES = {
   cup_taster: (options) => createProjectorBody(options),
   btc: (options) => createBtcProjectorBody(options),
   throwdown: (options) => createThrowdownProjectorBody(options),
+  liga_seduh: (options) => createLigaProjectorBody(options),
 };
 
 export const PHONE_BODIES = {
   cup_taster: () => ({ renderBody: mountViewerBody, hasContent: hasViewableContent }),
   btc: () => createBtcViewerBody(),
   throwdown: () => createThrowdownViewerBody(),
+  liga_seduh: () => createLigaViewerBody(),
 };
 
 // Puts a brand that arrived while a surface was still mounting on it. A fault here must not turn a mounted surface

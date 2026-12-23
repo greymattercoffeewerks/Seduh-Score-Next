@@ -43,7 +43,11 @@ import {
   withPending,
 } from './data.js';
 import { loadDemo, clearDemo, describeLoaded, DEMO_INTRO, DEMO_WARNING } from './demo.js';
-import { describeLigaError } from './words.js';
+import { describeLigaError, METHOD_WORDS } from './words.js';
+import { publishLigaLive } from './liveSession.js';
+import { buildLiveCard } from '../../core/liveCard.js';
+import { findActiveLiveEventId } from '../../core/publish.js';
+
 import { SETUP_TOUR_ID, setupTourSteps } from './tours.js';
 import { buildSchedule, addLateBrewer as planLateBrewer } from './schedule.js';
 import { planSetup, planWords, playableRounds, MIN_BREWERS } from './plan.js';
@@ -61,19 +65,16 @@ import { resolveMatch } from './resolveMatch.js';
 import { renderMatchCard } from './matchCard.js';
 import { renderStandingsCard } from './standingsCard.js';
 
-const METHOD_WORDS = {
-  rock_paper_scissors: 'Rock, paper, scissors',
-  coin_toss: 'Coin toss',
-  play_off: 'Play-off',
-  organiser_call: 'Organiser’s call',
-  other: 'Other',
-};
+const TAKE_OVER_WAIT_MS = 8000;
+const NOT_SENT_MESSAGE =
+  'Not on the displays yet. It is saved on this device and sends when the connection returns.';
+
 const LABELS = { displayName: 'Name', cafe: 'Café or team' };
 const blankDraft = () => ({ displayName: '', phone: '', phoneCountry: DEFAULT_COUNTRY, cafe: '' });
 
 export async function mountLigaEventScreen(
   root,
-  { eventId, client = getSupabase(), signal, handlers } = {},
+  { eventId, client = getSupabase(), signal, handlers, audienceLinks = null } = {},
 ) {
   const state = {
     loading: true,
@@ -82,6 +83,7 @@ export async function mountLigaEventScreen(
     data: null,
     pending: new Map(),
     startQueued: false,
+    isLive: null,
     busy: false,
     feedback: null,
     demoAction: null,
@@ -153,6 +155,13 @@ export async function mountLigaEventScreen(
         if (steady) break;
       }
       if (signal?.aborted) return;
+      // "Live now" is advisory: a failed or slow check says "could not check" and never stops the page.
+      state.isLive = await raceTimeout(
+        findActiveLiveEventId(event.org_id, client),
+        DEFAULT_LOAD_TIMEOUT_MS,
+      )
+        .then((activeId) => activeId === eventId)
+        .catch(() => null);
       state.event = event;
       state.data = data;
       state.loadError = null;
@@ -217,6 +226,9 @@ export async function mountLigaEventScreen(
       const dropped = outcome?.result ? droppedErrorFor(outcome.result, outcome.operationId) : null;
       if (dropped)
         state.feedback = { tone: 'error', text: describeLigaError(dropped), error: dropped };
+      // Never gated on the cached live flag: a failed or stale "is it live" check would leave a confirmed result unpublished.
+      // The intent is onlyIfLive, and the handler re-checks at flush time, so for an event that is not live it is a no-op.
+      else if (handlers) await publishLigaLive({ event: state.event, takeOver: false }, handlers);
     } catch (err) {
       state.feedback = {
         tone: 'error',
@@ -284,6 +296,29 @@ export async function mountLigaEventScreen(
       state.feedback = { tone: 'success', text: DEMO_CLEARED };
     });
   }
+  // Puts this event on the audience displays. The publish is queued then flushed and never throws for a network failure,
+  // so the answer is read back: only a live row naming this event is "shown".
+  async function takeOver() {
+    await raceTimeout(
+      publishLigaLive({ event: state.event, takeOver: true }, handlers),
+      TAKE_OVER_WAIT_MS,
+    ).catch(() => {});
+    const live = await raceTimeout(
+      findActiveLiveEventId(state.event.org_id, client),
+      DEFAULT_LOAD_TIMEOUT_MS,
+    ).catch(() => null);
+    if (live === eventId) state.isLive = true;
+    return live === eventId ? { ok: true } : { ok: false, message: NOT_SENT_MESSAGE };
+  }
+
+  const liveCard = () =>
+    buildLiveCard({
+      isLive: state.isLive,
+      surfaces: ['Projector', 'Phone'],
+      urls: audienceLinks ?? {},
+      takeOver: handlers ? takeOver : null,
+    }).element;
+
   const demoCard = () =>
     el(
       'section',
@@ -966,6 +1001,7 @@ export async function mountLigaEventScreen(
       if (state.feedback?.tone) feedbackEl.dataset.tone = state.feedback.tone;
       else delete feedbackEl.dataset.tone;
       container.append(feedbackEl, announceEl);
+      container.append(liveCard());
 
       if (!started()) {
         container.append(brewersCard(), addBrewerForm(), setupCard());
