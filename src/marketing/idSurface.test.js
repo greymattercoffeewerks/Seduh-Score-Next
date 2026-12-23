@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { resolveDarkFirstSurface, SURFACE_KEY } from '../core/consoleSurface.js';
 import { themedPage } from './idSurface.js';
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  document.documentElement.removeAttribute('data-surface');
+});
 
 describe('Seduh ID night and day', () => {
   it('starts dark when nothing is saved, and follows a saved choice', () => {
@@ -22,5 +25,12 @@ describe('Seduh ID night and day', () => {
     expect(page.hasAttribute('data-surface')).toBe(false);
     expect(localStorage.getItem(SURFACE_KEY)).toBe('day');
     expect(themedPage('claim-page', []).hasAttribute('data-surface')).toBe(false);
+  });
+
+  it('keeps <html> in step with the page, so the body behind it is dark too', () => {
+    const page = themedPage('profile-page', []);
+    expect(document.documentElement.getAttribute('data-surface')).toBe('stage');
+    page.querySelector('.console-surface-switch').click();
+    expect(document.documentElement.hasAttribute('data-surface')).toBe(false);
   });
 });
