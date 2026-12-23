@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.19.0 (Menglait), minor · 2026-12-23
+
+Carries PRs 785 and 786 from `dev` (cut at 6743529). The minor is the **Night/Day toggle on Seduh ID pages** (a visible change for everyone who opens a Seduh ID link: first visit now starts dark). PR 786 (Liga phone and screen-reader fixes) changes nothing anyone can reach: Liga stays hidden from organisers. No cloud migration is needed and no function is redeployed; `20270115100000_liga_entitlement_keys` changed only in its rollback comment and is still not in the cloud.
+
+**Night/Day toggle on Seduh ID pages.** The profile, the discovery hub, the claim page and My Seduh ID now carry the shared Night pill in the header (same pill, same saved device choice as the console). **First visit starts dark** whatever the device's colour scheme says (owner choice, 23 Dec: shared links look as designed); a saved choice wins afterwards. New `core/consoleSurface.js` `resolveDarkFirstSurface`, `marketing/idSurface.js` `themedPage`; `buildPublicHeader` takes an optional `surfaceSwitch` (other public pages stay dark, no pill) and a themed header goes light by day. The Latest unlock card stays dark in day on purpose (its gold-on-dark look is the badge's own, `data-surface="stage"` on the card). The share story image and country pages are unchanged. Checked at 360px and desktop, day and night (`/mnt/project-files/design/id-night-day/`). Reviews: see the PR.
+
 ## Release 5.18.2 (Menglait), patch · 2026-12-23
 
 Behind the Bar becomes awardable (PR 782). Migration `20270121110000_seduh_badge_behind_the_bar` flips the catalogue flag and adds one branch to `app.seduh_badge_state`: a person holds the badge when their own login **ended a real event** (`events.ended_by` = their account's login, not a test event, `ended_at` set, results published). `ended_by` is written only by the database from the signed-in organiser's id, so it records a deliberate act; belonging to an organisation is not enough, and an event concluded with no recorded person counts for nobody. Shown only while the person shows recorded results. On 23 Dec 2026 exactly one account would hold it (#0001). Tested rollback; pgTAP 142 extended. **Cloud: apply the migration, then the site.**

@@ -73,10 +73,8 @@ function absenceBlock(match, { nameOf, confirmed, busy, locked, handlers }) {
     return out;
   }
   if (match.type !== 'triad' || !noVotes) return [];
-  const row = el('div', {
-    className: 'liga-cols',
-    attrs: { style: `--n:${match.brewerIds.length}` },
-  });
+  // One button per row, full width, so "Dewi H. didn't come" is never cut off on a phone.
+  const row = el('div', { className: 'liga-absent-row' });
   for (const id of match.brewerIds)
     row.append(button(id, `${shortName(nameOf(id))} didn't come`, true));
   const box = el('details', { className: 'liga-note-box liga-absent' }, [
@@ -99,7 +97,7 @@ function absentNote(match, nameOf) {
 }
 
 // match: the shape resolveMatch.js takes (with `id`, `round`, `position`, `confirmed`), already laid over with queued taps.
-// handlers: { setVotes(stage, cupId, n), pickJudge(id), markAbsent(id, absent), confirmResult(placings), reopen(placings) } (all return nothing; the screen queues writes).
+// handlers: { setVotes(stage, cupId, n, { total, need, what }), pickJudge(id), markAbsent(id, absent), confirmResult(placings), reopen(placings) } (all return nothing; the screen queues writes).
 export function renderMatchCard(
   match,
   { nameOf, busy = false, locked = false, reopenArmed = false, handlers, label = null },
@@ -155,7 +153,7 @@ export function renderMatchCard(
         counts: match.counts,
         need,
         disabled: confirmed || busy || locked,
-        onSet: (cup, n) => handlers.setVotes('first', cup, n),
+        onSet: (cup, n, info) => handlers.setVotes('first', cup, n, info),
       }),
     );
     if (!confirmed && (stage === 'judge' || match.judgeVote)) {
@@ -205,7 +203,7 @@ export function renderMatchCard(
             need,
             what: 'revotes',
             disabled: busy || locked,
-            onSet: (cup, n) => handlers.setVotes('revote', cup, n),
+            onSet: (cup, n, info) => handlers.setVotes('revote', cup, n, info),
           }),
         ]),
       );

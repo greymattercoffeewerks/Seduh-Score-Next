@@ -76,6 +76,22 @@
   grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
 }
 
+.liga-absent-row {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* these labels are sentences ("Dewi H. didn't come"): let them wrap, never clip */
+.liga-absent-row .liga-pick {
+  min-height: var(--tap-target-min);
+  padding: var(--space-2) var(--space-3);
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
 .liga-cupcol {
   display: grid;
   gap: var(--space-2);

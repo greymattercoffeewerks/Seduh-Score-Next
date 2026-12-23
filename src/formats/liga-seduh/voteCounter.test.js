@@ -24,9 +24,15 @@ describe('renderVoteCounter', () => {
     root.querySelector('[data-cup="a"]').click();
     root.querySelector('.liga-less[aria-label*="Dewi"]').click();
     expect(onSet.mock.calls).toEqual([
-      ['a', 2],
-      ['a', 0],
+      ['a', 2, { total: 2, need: 3, what: 'votes' }],
+      ['a', 0, { total: 0, need: 3, what: 'votes' }],
     ]);
+  });
+  it('tells the screen the running total after the tap, so it can say "2 of 3 votes in" aloud', () => {
+    const onSet = vi.fn();
+    const root = make({ a: 1, b: 1 }, onSet, { what: 'revotes' });
+    root.querySelector('[data-cup="c"]').click();
+    expect(onSet).toHaveBeenCalledWith('c', 1, { total: 3, need: 3, what: 'revotes' });
   });
   it('says how many votes are in, in words, and speaks the full name', () => {
     const root = make({ b: 2 });
@@ -41,7 +47,7 @@ describe('renderVoteCounter', () => {
     root.querySelector('[data-cup="c"]').click();
     expect(onSet).not.toHaveBeenCalled();
     root.querySelector('.liga-less[aria-label*="Eko"]').click();
-    expect(onSet).toHaveBeenCalledWith('b', 0);
+    expect(onSet).toHaveBeenCalledWith('b', 0, { total: 2, need: 3, what: 'votes' });
   });
   it('cannot go below zero', () => {
     const onSet = vi.fn();

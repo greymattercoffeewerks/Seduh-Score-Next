@@ -41,6 +41,12 @@ export function resolvePublicSurface(
   }
 }
 
+// For a page that is dark by design (Seduh ID): the device's own choice if it made one, else NIGHT, whatever the device's
+// colour scheme says (owner, 23 Dec 2026). A shared link looks as it was designed; the Night pill changes it for good.
+export function resolveDarkFirstSurface(storage = safeLocalStorage()) {
+  return readStoredSurface(storage) ?? 'night';
+}
+
 // Best effort: a failed write only means the choice is not remembered.
 export function writeSurfacePreference(surface, storage = safeLocalStorage()) {
   try {

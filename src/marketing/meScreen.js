@@ -13,7 +13,7 @@
 import { countryOptions, HOME_COUNTRY, countryName } from '../core/country.js';
 import { el } from '../core/dom.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { buildPublicHeader } from './publicHeader.js';
+import { themedPage } from './idSurface.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
   COUNTRY_LISTING,
@@ -68,8 +68,7 @@ export function mountMeScreen(
 
   const main = el('main', { attrs: { id: 'me-main' } });
   root.replaceChildren(
-    el('div', { className: 'me-page', attrs: { 'data-surface': 'stage' } }, [
-      buildPublicHeader({}),
+    themedPage('me-page', [
       main,
       buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
     ]),

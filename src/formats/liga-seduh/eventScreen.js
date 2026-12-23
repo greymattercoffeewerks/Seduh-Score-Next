@@ -135,6 +135,14 @@ export async function mountLigaEventScreen(
     className: 'sr-only',
     attrs: { role: 'status', 'aria-live': 'polite' },
   });
+  // The region must already be on the page when its words change, or many screen readers stay silent. render() empties
+  // `root`, so the region lives BESIDE it, put there once and taken away with the screen. A root with no parent (a bare
+  // test node) keeps the old way: the region is added inside the screen on each render.
+  const announceBeside = Boolean(root.parentNode);
+  if (announceBeside) {
+    root.before(announceEl);
+    signal?.addEventListener('abort', () => announceEl.remove(), { once: true });
+  }
   let announceFlip = false;
   function announce(text) {
     announceFlip = !announceFlip;
@@ -640,9 +648,11 @@ export async function mountLigaEventScreen(
 
   // ---------- play ----------
   const matchHandlers = (m) => ({
-    setVotes: (stage, cupEntryId, votes) => {
+    setVotes: (stage, cupEntryId, votes, info) => {
       layPending(m.id, (p) => p.counts.set(`${stage}:${cupEntryId}`, votes));
-      announce(`${nameOf(cupEntryId)}: ${votes} ${votes === 1 ? 'vote' : 'votes'}`);
+      // "Dewi: 2 votes. 2 of 3 votes in." (the total is what the organiser needs to hear before Confirm)
+      const total = info ? ` ${info.total} of ${info.need} ${info.what ?? 'votes'} in.` : '';
+      announce(`${nameOf(cupEntryId)}: ${votes} ${votes === 1 ? 'vote' : 'votes'}.${total}`);
       render();
       return tapAct(() =>
         setVotes({ orgId: orgId(), matchId: m.id, stage, cupEntryId, votes }, handlers),
@@ -1037,7 +1047,8 @@ export async function mountLigaEventScreen(
       feedbackEl.textContent = state.feedback?.text ?? '';
       if (state.feedback?.tone) feedbackEl.dataset.tone = state.feedback.tone;
       else delete feedbackEl.dataset.tone;
-      container.append(feedbackEl, announceEl);
+      container.append(feedbackEl);
+      if (!announceBeside) container.append(announceEl);
       container.append(liveCard());
 
       if (!started()) {

@@ -11,7 +11,7 @@
 // regions (never display:none), so a screen reader hears them without the form being rebuilt; every control is 44px or more.
 import { el } from '../core/dom.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { buildPublicHeader } from './publicHeader.js';
+import { themedPage } from './idSurface.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
   HANDLE_CHECK_TEXT,
@@ -45,8 +45,7 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
   let destroyed = false;
 
   const main = el('main', { attrs: { id: 'claim-main' } });
-  const page = el('div', { className: 'claim-page', attrs: { 'data-surface': 'stage' } }, [
-    buildPublicHeader({}),
+  const page = themedPage('claim-page', [
     main,
     buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
   ]);
