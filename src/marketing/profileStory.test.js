@@ -315,7 +315,7 @@ describe('badge story styles', () => {
     });
     expect(JSON.stringify(personStorySpec(profile, 'unlock', noBand))).not.toMatch(/top \d+%/i);
   });
-  it('gives a Pioneer no picture request (it has no illustration yet) and the Founder its picture', () => {
+  it('gives the Founder and the Pioneer their own pictures', () => {
     const mixed = normaliseBadges({
       has_badges: true,
       earned: [],
@@ -329,6 +329,6 @@ describe('badge story styles', () => {
     const spec = personStorySpec(profile, 'badges', mixed);
     const by = Object.fromEntries(spec.badges.map((b, i) => [i, b]));
     const images = Object.values(by).map((b) => b.image);
-    expect(images.filter(Boolean)).toEqual(['/badges/founder.webp']);
+    expect(images.filter(Boolean)).toEqual(['/badges/founder.webp', '/badges/pioneer.webp']);
   });
 });

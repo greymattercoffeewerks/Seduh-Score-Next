@@ -226,7 +226,7 @@ describe('badge artwork', () => {
     );
     expect(tile.querySelector('.ach-sub').textContent).toContain('#0007');
   });
-  it('asks for no picture for a badge that has no illustration yet (Pioneer keeps its line icon)', () => {
+  it('asks for the Pioneer picture now that it has one', () => {
     const created = [];
     const RealImage = globalThis.Image;
     globalThis.Image = class extends RealImage {
@@ -246,7 +246,7 @@ describe('badge artwork', () => {
     } finally {
       globalThis.Image = RealImage;
     }
-    expect(created).toHaveLength(0);
-    expect(BADGES_WITHOUT_ART.has('pioneer')).toBe(true);
+    expect(created.map((i) => i.src)).toEqual([expect.stringContaining('/badges/pioneer.webp')]);
+    expect(BADGES_WITHOUT_ART.has('pioneer')).toBe(false);
   });
 });
