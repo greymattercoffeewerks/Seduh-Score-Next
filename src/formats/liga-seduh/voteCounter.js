@@ -4,9 +4,11 @@
 // write). The third argument is the running total AFTER the tap, so the screen can say "2 of 3 votes in" aloud.
 import { el } from '../../core/dom.js';
 
-// A long name becomes first name + initial of the second, then is cut, so three equal buttons fit one row. Eight characters,
-// because wide letters ("Muhammad") fill a 360px tile at nine; the tile also ends a too-long name with an ellipsis.
-export function shortName(name, max = 8) {
+// A long name becomes first name + initial of the second, then is cut, so three equal buttons fit one row. The vote tile
+// allows eight characters (wide letters such as "Muhammad" fill a 360px tile at nine) and also ends a too-long name with
+// an ellipsis; sentences elsewhere keep the longer default.
+export const TILE_NAME_MAX = 8;
+export function shortName(name, max = 9) {
   const n = String(name ?? '').trim();
   if (n.length <= max) return n;
   const [first, second] = n.split(/\s+/);
@@ -37,12 +39,12 @@ export function renderVoteCounter({
           type: 'button',
           'data-cup': cup.id,
           'data-focus-key': `${idPrefix}-add-${cup.id}`,
-          'aria-label': `${shortName(cup.name)}: add a vote for ${cup.name}. ${n} so far.`,
+          'aria-label': `${shortName(cup.name, TILE_NAME_MAX)}: add a vote for ${cup.name}. ${n} so far.`,
           ...(full || disabled ? { 'aria-disabled': 'true' } : {}),
         },
       },
       [
-        el('span', { className: 'liga-cup-name', text: shortName(cup.name) }),
+        el('span', { className: 'liga-cup-name', text: shortName(cup.name, TILE_NAME_MAX) }),
         el('span', {
           className: 'liga-cup-count',
           text: String(n),

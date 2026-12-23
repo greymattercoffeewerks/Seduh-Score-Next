@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderVoteCounter, shortName } from './voteCounter.js';
+import { renderVoteCounter, shortName, TILE_NAME_MAX } from './voteCounter.js';
 
 const cups = [
   { id: 'a', name: 'Dewi' },
@@ -12,13 +12,25 @@ describe('shortName', () => {
     expect(shortName('Dewi')).toBe('Dewi');
     expect(shortName('Nur Aisyah Binti Mohd Zulkifli')).toBe('Nur A.');
   });
-  it('keeps a name to eight characters, so wide letters fit a 360px tile', () => {
-    expect(shortName('Muhammad')).toBe('Muhammad');
-    expect(shortName('Muhammad Faiz')).toBe('Muhamma\u2026');
-    expect(shortName('Abdulrahman')).toBe('Abdulra\u2026');
+  it('the vote tile keeps a name to eight characters, so wide letters fit a 360px tile', () => {
+    expect(TILE_NAME_MAX).toBe(8);
+    expect(shortName('Muhammad', TILE_NAME_MAX)).toBe('Muhammad');
+    expect(shortName('Muhammad Faiz', TILE_NAME_MAX)).toBe('Muhamma\u2026');
+    expect(shortName('Abdulrahman', TILE_NAME_MAX)).toBe('Abdulra\u2026');
     for (const n of ['Muhammad Faiz', 'Abdulrahman', 'Wan Nurul Aisyah']) {
-      expect([...shortName(n)].length).toBeLessThanOrEqual(8);
+      expect([...shortName(n, TILE_NAME_MAX)].length).toBeLessThanOrEqual(8);
     }
+  });
+  it('the tile itself shows the eight-character name (a sentence elsewhere keeps nine)', () => {
+    const root = renderVoteCounter({
+      idPrefix: 't',
+      cups: [{ id: 'x', name: 'Muhammad Faiz' }],
+      counts: {},
+      need: 3,
+      onSet: () => {},
+    });
+    expect(root.querySelector('.liga-cup-name').textContent).toBe('Muhamma\u2026');
+    expect(shortName('Muhammad Faiz')).toBe('Muhammad\u2026');
   });
 });
 
