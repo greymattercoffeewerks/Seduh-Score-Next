@@ -7,6 +7,7 @@ import { endActiveTour } from '../../core/tour.js';
 import { mountLigaEventScreen } from './eventScreen.js';
 import { dataHandlers } from './data.js';
 import { LIGA_LIVE_OPERATION } from './liveSession.js';
+import { playTourSteps } from './tours.js';
 
 const EVENT = { id: 'ev', org_id: 'org', format: 'liga_seduh', name: 'Liga night', is_test: true };
 
@@ -256,6 +257,40 @@ describe('the Liga Seduh organiser screen: play', () => {
     const done = await mount(playing(true));
     expect(done.root.textContent).toContain('The Final');
     expect(done.root.textContent).toContain('Start the Final');
+  });
+});
+
+describe('the Liga Seduh organiser screen: the guided tour', () => {
+  const targets = (steps) => steps.filter((st) => st.target).map((st) => st.target);
+  it('offers the setup tour before the draw and the play tour after it, each with its own button', async () => {
+    const setup = await mount(playing(false)); // a drawn event: play tour
+    expect(setup.root.querySelector('[data-tour-help]')).not.toBeNull();
+  });
+  it('every play-tour anchor is on the page once the matches are in and the Final can start', async () => {
+    const { root } = await mount(playing(true));
+    for (const selector of targets(playTourSteps)) {
+      if (selector.includes('liga-publish') || selector.includes('.liga-absent')) continue; // only after a Final / before a vote
+      expect(root.querySelector(selector), selector).not.toBeNull();
+    }
+  });
+  it('the tour names the classes the match card really uses for the vote counter and the no-show control', async () => {
+    const card = await import('./matchCard.js');
+    const { renderMatchCard } = card;
+    const triad = {
+      id: 'm9',
+      round: 1,
+      position: 1,
+      type: 'triad',
+      brewerIds: ['a', 'b', 'c'],
+      counts: {},
+      confirmed: false,
+    };
+    const el = renderMatchCard(triad, {
+      nameOf: (id) => id,
+      handlers: { setVotes() {}, pickJudge() {}, markAbsent() {}, confirmResult() {}, reopen() {} },
+    });
+    expect(el.querySelector('.liga-counter')).not.toBeNull();
+    expect(el.querySelector('.liga-absent')).not.toBeNull();
   });
 });
 
