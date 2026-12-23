@@ -11,7 +11,7 @@
 --   * GRANTS: only a 'manual' badge can be granted; a grant shows on the granted shelf.
 --   * NOTHING INTERNAL: no uuid and no phone in the door's output.
 begin;
-select plan(24);
+select plan(26);
 
 create schema t142;
 grant usage on schema t142 to anon, authenticated, service_role;
@@ -98,6 +98,19 @@ insert into public.public_results (id, org_id, event_id, payload) values
   (t142.u(604), t142.u(901), t142.u(304), jsonb_build_object('format', 'cup_taster', 'eventName', 'T142 Test',
      'podium', jsonb_build_array(t142.pod(1, 'Bravo'))));
 update events set is_test = true where id = t142.u(304);
+
+-- Behind the Bar: E6 a real event ENDED by Alpha's login (counts); E7 a TEST event ended by Bravo's login (does not count);
+-- E8 a real event ended with no person recorded (counts for nobody); E9 a real event ended by Bravo with NO published results. Foxtrot is an organisation member who ended nothing.
+insert into org_members (org_id, user_id, role) values (t142.u(901), t142.u(1), 'organiser'), (t142.u(901), t142.u(6), 'organiser');
+insert into events (id, org_id, format, name, event_date, is_test, ended_at, ended_by, ended_via) values
+  (t142.u(306), t142.u(901), 'cup_taster', 'T142 Ended By Alpha', '2026-12-20', false, timestamptz '2026-12-20 20:00:00+08', t142.u(1), 'organiser'),
+  (t142.u(307), t142.u(901), 'cup_taster', 'T142 Test Ended', '2026-12-21', true, timestamptz '2026-12-21 20:00:00+08', t142.u(2), 'organiser'),
+  (t142.u(308), t142.u(901), 'cup_taster', 'T142 Ended No Person', '2026-12-22', false, timestamptz '2026-12-22 20:00:00+08', null, 'concluded'),
+  (t142.u(309), t142.u(901), 'cup_taster', 'T142 Ended Empty', '2026-12-23', false, timestamptz '2026-12-23 20:00:00+08', t142.u(2), 'organiser');
+-- only E6 and E8 have published results: E9 (ended by Bravo, nothing published) must not count
+insert into public.public_results (id, org_id, event_id, payload) values
+  (t142.u(606), t142.u(901), t142.u(306), jsonb_build_object('format', 'cup_taster', 'eventName', 'T142 Ended By Alpha')),
+  (t142.u(608), t142.u(901), t142.u(308), jsonb_build_object('format', 'cup_taster', 'eventName', 'T142 Ended No Person'));
 -- Bravo also has a real 2nd place at E3 (so Bravo has a podium but no win); the TEST win must not make a champion.
 
 -- ============ ACL and catalog ============
@@ -116,8 +129,8 @@ select is((select coalesce(string_agg(r || ':' || t, ', '), 'none')
 select is((select count(*)::int from app.seduh_badge_defs where kind = 'earned'), 12, 'the catalogue has 12 earned badges');
 
 -- ============ earned from recorded results ============
-select is(t142.keys('alpha-t142', 'earned'), 'first_pour, podium, champion, hat_trick, launch_season',
-  'Alpha: first pour, podium, champion, hat-trick, launch season (3 podiums, 2026); the unpublished event adds nothing, 2 formats is not an all-rounder');
+select is(t142.keys('alpha-t142', 'earned'), 'first_pour, podium, champion, hat_trick, launch_season, behind_the_bar',
+  'Alpha: first pour, podium, champion, hat-trick, launch season (3 podiums, 2026), Behind the Bar (ended a real event); the unpublished event adds nothing, 2 formats is not an all-rounder');
 select is(t142.keys('bravo-t142', 'earned'), 'first_pour, podium, launch_season',
   'Bravo: a real 2nd place gives a podium; the TEST win gives no champion');
 select is((t142.door('alpha-t142') -> 'progress' -> 'all_rounder' ->> 'have')::int, 2, 'progress: Alpha has played 2 of the 3 formats');
@@ -125,8 +138,12 @@ select is(t142.keys('delta-t142', 'earned'), '', 'Delta hides recorded results: 
 select is(t142.keys('alpha-t142', 'locked') like '%judges_chair%' and t142.keys('alpha-t142', 'locked') like '%perfect_palate%', true,
   'the badges the feed cannot award yet are listed as locked');
 select is((select bool_and(not (e ->> 'awardable')::boolean) from jsonb_array_elements(t142.door('alpha-t142') -> 'locked') e
-            where e ->> 'key' in ('judges_chair', 'behind_the_bar', 'perfect_palate', 'second_life', 'passport_stamped')), true,
+            where e ->> 'key' in ('judges_chair', 'perfect_palate', 'second_life', 'passport_stamped')), true,
   '...and marked not awardable');
+select is(t142.keys('foxtrot-t142', 'earned') like '%behind_the_bar%', false,
+  'Behind the Bar: being a member of an organisation is not enough, only ending a real event is');
+select is((select e ->> 'earned_on' from jsonb_array_elements(t142.door('alpha-t142') -> 'earned') e where e ->> 'key' = 'behind_the_bar'),
+  '2026-12-20', 'Behind the Bar is dated by the event Alpha ended; the test event and the event with no person recorded give it to nobody');
 select is((t142.door('alpha-t142') ->> 'earned_total')::int, 12, 'the door reports the size of the earned catalogue');
 
 -- ============ derived badges ============
@@ -149,7 +166,7 @@ select is(t142.keys('alpha-t142', 'granted'), 'pioneer, class_of_2026, the_archi
 -- ============ disputes and nothing internal ============
 insert into app.seduh_result_disputes (account_id, event_id, result_key)
   values (t142.u(101), t142.u(303), app.seduh_result_key(t142.u(303), 'T142 Alpha', 'Cafe Alpha'));
-select is(t142.keys('alpha-t142', 'earned'), 'first_pour, podium, champion, launch_season',
+select is(t142.keys('alpha-t142', 'earned'), 'first_pour, podium, champion, launch_season, behind_the_bar',
   'a result Alpha disputes ("This isn''t mine") stops counting: no longer three podiums, no hat-trick');
 select is(t142.door('alpha-t142')::text ~ '[0-9a-f]{8}-[0-9a-f]{4}-' or t142.door('alpha-t142')::text like '%+673%', false,
   'the door returns no uuid and no phone number');
