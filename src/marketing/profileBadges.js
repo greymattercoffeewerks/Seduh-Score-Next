@@ -365,13 +365,18 @@ function latestCard(b) {
       }),
     ]),
   ];
-  if (!rare) return el('div', { className: `ach-latest ach-${b.tier}` }, body);
+  if (!rare)
+    return el(
+      'div',
+      { className: `ach-latest ach-${b.tier}`, attrs: { 'data-surface': 'stage' } },
+      body,
+    ); // a dark card in day too: its gold-on-dark look is the badge's own
   // A Rare unlock is a button: the person taps it to see the shimmer and hear the chime. Nothing plays on its own.
   const card = el(
     'button',
     {
       className: `ach-latest ach-latest-rare ach-${b.tier}`,
-      attrs: { type: 'button' },
+      attrs: { type: 'button', 'data-surface': 'stage' },
     },
     body,
   );

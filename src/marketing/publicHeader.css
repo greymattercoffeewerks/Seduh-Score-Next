@@ -237,3 +237,29 @@
 .public-footer-version {
   transition: color var(--dur-fast) var(--ease-out);
 }
+
+/* Pages with day and night (Seduh ID, 23 Dec 2026): the header follows the page's surface. Night keeps the Petrol bar above;
+   day is the light surface with a hairline. The Night pill sits beside the menu button (the rest of the site has no pill). */
+.public-header-themed {
+  background: var(--color-surface);
+  border-bottom-color: var(--color-border);
+}
+[data-surface='stage'] .public-header-themed {
+  background: var(--clr-petrol-800);
+  border-bottom-color: color-mix(in srgb, var(--clr-white) 8%, transparent);
+}
+.public-header-themed .public-header-mobile-panel {
+  background: var(--color-surface-sunken);
+  border-top-color: var(--color-border);
+}
+[data-surface='stage'] .public-header-themed .public-header-mobile-panel {
+  background: var(--clr-petrol-700);
+  border-top-color: color-mix(in srgb, var(--clr-white) 10%, transparent);
+}
+.public-header-surface {
+  display: flex;
+  margin-left: auto;
+}
+.public-header-surface + .public-header-toggle {
+  margin-left: 0;
+}

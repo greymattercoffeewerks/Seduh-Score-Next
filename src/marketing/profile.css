@@ -504,7 +504,7 @@ body {
   gap: var(--space-3);
 }
 .ach-shelf-granted .profile-section-title {
-  color: var(--clr-gold-500);
+  color: var(--color-gold);
 }
 .ach-count {
   color: var(--color-text-secondary);

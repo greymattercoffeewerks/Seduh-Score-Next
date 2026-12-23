@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Unreleased (no version bump; the release PR takes the number) · 2026-12-23
+
+**Night/Day toggle on Seduh ID pages.** The profile, the discovery hub, the claim page and My Seduh ID now carry the shared Night pill in the header (same pill, same saved device choice as the console). **First visit starts dark** whatever the device's colour scheme says (owner choice, 23 Dec: shared links look as designed); a saved choice wins afterwards. New `core/consoleSurface.js` `resolveDarkFirstSurface`, `marketing/idSurface.js` `themedPage`; `buildPublicHeader` takes an optional `surfaceSwitch` (other public pages stay dark, no pill) and a themed header goes light by day. The Latest unlock card stays dark in day on purpose (its gold-on-dark look is the badge's own, `data-surface="stage"` on the card). The share story image and country pages are unchanged. Checked at 360px and desktop, day and night (`/mnt/project-files/design/id-night-day/`). Reviews: see the PR.
+
 ## Release 5.18.1 (Menglait), patch · 2026-12-23
 
 Badge follow-ups after 5.18.0 went live.
