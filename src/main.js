@@ -71,6 +71,7 @@ import {
 } from './formats/throwdown/outboxHandlers.js';
 import { mountThrowdownEventScreen } from './formats/throwdown/eventScreen.js';
 import { mountLigaEventScreen } from './formats/liga-seduh/eventScreen.js';
+import { mountLigaEventDashboardScreen } from './formats/liga-seduh/eventDashboardScreen.js';
 import { ligaOutboxHandlers, ligaOperationLabels } from './formats/liga-seduh/outboxHandlers.js';
 import { mountThrowdownEventDashboardScreen } from './formats/throwdown/eventDashboardScreen.js';
 import { mountThrowdownResultsScreen } from './formats/throwdown/resultsScreen.js';
@@ -612,8 +613,8 @@ function mountEventHomeScreen(
     }
     if (event.format === 'liga_seduh') {
       // Not offered when an organiser creates an event (the new-event screen does not list it), so only an event made by
-      // hand or by the demo reaches here. One hub screen: setup, rounds, table and Final.
-      return mountLigaEventScreen(outlet, {
+      // hand or by the demo reaches here. The event home is the run-sheet dashboard; the console is /liga/matches.
+      return mountLigaEventDashboardScreen(outlet, {
         eventId,
         client,
         signal,
@@ -1146,6 +1147,20 @@ export function buildRoutes({
       mount: requireAuth(
         (outlet, { eventId, client, signal }) =>
           mountThrowdownEventScreen(outlet, {
+            eventId,
+            client,
+            signal,
+            handlers: allOutboxHandlers(client),
+          }),
+        auth,
+      ),
+    },
+    {
+      // The Liga console (brewers, setup wizard, rounds, votes, table and Final); the event home is the run-sheet dashboard.
+      pattern: '/events/:eventId/liga/matches',
+      mount: requireAuth(
+        (outlet, { eventId, client, signal }) =>
+          mountLigaEventScreen(outlet, {
             eventId,
             client,
             signal,

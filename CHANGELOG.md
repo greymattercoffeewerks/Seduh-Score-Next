@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Liga Seduh event dashboard (unreleased, on dev) · 2026-12-23
+
+The Liga event home is now a run-sheet dashboard like BTC's and Throwdown's: next step, the five-phase strip (Setup, Rounds, The cut, Final, Published), "Needs you" (a deadlock waiting for the judge, a revote, a walkover, a tie at the cut, Final judges not named, unsent writes), a league table preview with the cut line and tie note, the live card, and after the Final the champion and the Results card. The console moved to `#/events/:id/liga/matches` (a new route; the e2e spec opens it there). Pure `runSheet.js` and `standingsPreview.js` from the reads the console already makes: no migration, door or new read. Liga is still hidden from organisers. Checked at 360px and desktop, day and night, on the preview page (start, mid-event and after-Final). Reviews: pending.
+
+---
+
 ## Release 5.20.0 (Menglait), minor · 2026-12-23
 
 Carries PRs 787 and 788 from `dev` (cut at 8a3af82). The minor is **refused Seduh ID claims in the World Console** with an audited "Accept this email" fix (a new operator capability). PR 788 sets the page surface behind Seduh ID pages so a dark page has no light edge. **Needs migration `20270122100000_seduh_claim_refusals`, applied to the cloud BEFORE this release merges** (until it is in, the admin Seduh ID screen would fail and a wrong-email claim would show a vague error). No function redeploy.

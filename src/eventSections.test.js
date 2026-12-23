@@ -61,6 +61,15 @@ describe('describeEventBar', () => {
     }
   });
 
+  it('Liga has the dashboard and its console, so the console has a way back', () => {
+    const bar = describeEventBar(ev('liga_seduh'), '/events/:eventId/liga/matches');
+    expect(bar.sections.map((s) => [s.label, s.href])).toEqual([
+      ['Event home', '#/events/e1'],
+      ['Console', '#/events/e1/liga/matches'],
+    ]);
+    expect(bar.currentKey).toBe('console');
+  });
+
   it('the event home is current with no trailing label', () => {
     const bar = describeEventBar(ev('btc'), '/events/:eventId');
     expect(bar.currentKey).toBe('home');

@@ -1,0 +1,166 @@
+/* Liga event dashboard. The cards are the organiser kit's (`.ok-*`, `.queue`, `.runsheet`, `.cutline`); this holds the
+   page's own spacing, the table and the champion card. Phone width first. */
+.liga-event-dashboard-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.liga-event-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-chrome);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-box);
+}
+.liga-event-fresh .viewer-freshness-text {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.liga-event-meta {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.liga-event-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.liga-event-dashboard-screen > .liga-event-head h1 {
+  font-size: var(--text-xl);
+}
+.liga-event-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.liga-event-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.liga-event-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+@media (min-width: 48rem) {
+  .liga-event-dashboard-screen > .liga-event-head h1 {
+    font-size: var(--text-2xl);
+  }
+}
+@media (min-width: 64rem) {
+  .liga-event-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+/* one column of cells on a phone, a strip from tablet width */
+.liga-event-dashboard-screen .runsheet {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 48rem) {
+  .liga-event-dashboard-screen .runsheet {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.liga-event-dashboard-screen .ok-card {
+  border: var(--border-hairline) solid var(--box-edge);
+  border-radius: var(--radius-box);
+}
+.liga-event-dashboard-screen .ok-next {
+  border-width: var(--border-strong);
+  border-radius: var(--radius-box);
+}
+.liga-event-dashboard-screen .ok-card-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+.liga-event-dashboard-screen .ok-card-heading {
+  font-weight: 600;
+}
+/* a needs-you row puts its button under the words on a phone (the kit's row is edge, words, button) */
+@media (max-width: 47.99rem) {
+  .liga-event-dashboard-screen ul.queue > li {
+    grid-template-columns: 4px minmax(0, 1fr);
+  }
+  .liga-event-dashboard-screen ul.queue > li > .btn {
+    grid-column: 2;
+  }
+}
+.liga-dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.liga-dash-table th,
+.liga-dash-table td {
+  padding: var(--space-2) var(--space-1);
+  text-align: right;
+  border-bottom: var(--border-hairline) solid var(--color-border);
+  font-weight: var(--font-weight-regular);
+}
+.liga-dash-table thead th {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.liga-dash-table th:nth-child(2) {
+  text-align: left;
+}
+.liga-dash-table td:has(> .cutline) {
+  padding: 0;
+  border-bottom: 0;
+}
+.liga-dash-gone th,
+.liga-dash-gone td {
+  color: var(--color-text-muted);
+}
+.liga-dash-tag {
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-selector);
+  font-size: var(--text-2xs);
+}
+@media (max-width: 47.99rem) {
+  .liga-dash-played {
+    display: none;
+  }
+}
+.liga-champion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.liga-champion-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+}
+.liga-podium {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.liga-podium dt {
+  font-family: var(--font-mono);
+}
+.liga-podium dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.liga-event-dashboard-screen .liga-champion {
+  align-items: flex-start;
+  text-align: start;
+}
