@@ -313,7 +313,11 @@ function shelf(title, count, tiles, extraClass = '') {
     b.title = label;
     b.addEventListener('click', () => {
       const step = Math.max(list.clientWidth * 0.8, 120) * (dir === 'prev' ? -1 : 1);
-      if (typeof list.scrollBy === 'function') list.scrollBy({ left: step, behavior: 'smooth' });
+      const still =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (typeof list.scrollBy === 'function')
+        list.scrollBy({ left: step, behavior: still ? 'auto' : 'smooth' });
     });
     return b;
   };
