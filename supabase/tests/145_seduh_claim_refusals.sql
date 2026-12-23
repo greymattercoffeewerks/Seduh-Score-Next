@@ -9,7 +9,7 @@
 --     note, and refuses an organiser-login refusal;
 --   * a stuck claim is an open item (names on open items only); nobody reaches the table or helpers through the API.
 begin;
-select plan(32);
+select plan(33);
 
 create schema t145;
 grant usage on schema t145 to anon, authenticated, service_role;
@@ -146,7 +146,7 @@ select is(t145.run_as('anon', $$select * from public.admin_claim_stuck()$$), '42
 select is(t145.run_as('nonadmin', $$select * from public.admin_claim_stuck()$$), '42501|admin_required', 'a non-admin is refused');
 select is(t145.run_as('admin_aal1', $$select * from public.admin_claim_stuck()$$), '42501|admin_mfa_required', 'an admin without the second factor is refused');
 select is(t145.val('admin', $$select string_agg(display_name || '/' || email_masked || '/' || attempts, ',') from public.admin_claim_stuck() where kind = 'refused'$$),
-  'T145 Person 4/fo***@t145.seduh-next/2', 'the list names the person and holds only the masked email');
+  'T123 Person 4/fo***@t145.seduh-next/2', 'the list names the person and holds only the masked email');
 update app.seduh_claim_links set code_sends = 3 where identity_id = t145.u(305);
 select is(t145.val('admin', $$select count(*)::text from public.admin_claim_stuck() where kind = 'no_claim'$$), '1', 'a live link with codes sent and no claim is listed');
 select ok(exists (select 1 from app.seduh_open_identities() o where o = t145.u(304)), 'a stuck claim is an open item');

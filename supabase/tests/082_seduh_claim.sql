@@ -196,8 +196,8 @@ select is(t082.attempt('select * from public.seduh_claim_statuses(' || quote_lit
   'status for an organisation the caller does not belong to: 42501');
 reset role;
 select is((select pg_get_function_result('public.seduh_claim_statuses(uuid,uuid[])'::regprocedure)),
-  'TABLE(person_id uuid, state text, expires_at timestamp with time zone, handle text)',
-  'the status read returns exactly those four columns (no token, no hash, no user)');
+  'TABLE(person_id uuid, state text, expires_at timestamp with time zone, handle text, email_updated_at timestamp with time zone)',
+  'the status read returns exactly those five columns (no token, no hash, no user; the fifth is only the date an admin fix changed the roster email)');
 
 -- ============ REVOKE ============
 set local role authenticated;

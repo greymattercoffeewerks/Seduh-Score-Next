@@ -35,6 +35,7 @@
 --   drop function if exists public.admin_claim_stuck();
 --   drop function if exists app.seduh_claim_refusal_write(uuid, uuid, uuid, uuid, text);
 --   drop function if exists app.seduh_mask_email(text);
+--   drop table if exists app.seduh_claim_email_fixes;
 --   drop table if exists app.seduh_claim_refusals;
 
 create table app.seduh_claim_refusals (
@@ -57,6 +58,16 @@ create index seduh_claim_refusals_last_idx on app.seduh_claim_refusals (last_at)
 alter table app.seduh_claim_refusals enable row level security;
 revoke all on app.seduh_claim_refusals from public, anon, authenticated, service_role;
 revoke all on sequence app.seduh_claim_refusals_id_seq from public, anon, authenticated, service_role;
+
+-- Which roster people an admin fix changed, and when: the organiser's People screen says so (date only), and the claim
+-- approval hint reads it. One row per person. No API privilege, RLS on, no policy.
+create table app.seduh_claim_email_fixes (
+  person_id uuid primary key,
+  org_id    uuid not null,
+  at        timestamptz not null default now()
+);
+alter table app.seduh_claim_email_fixes enable row level security;
+revoke all on app.seduh_claim_email_fixes from public, anon, authenticated, service_role;
 
 create function app.seduh_mask_email(p_email text)
 returns text
@@ -312,7 +323,6 @@ declare
   v_email  text;
   v_n      integer;
   v_from   text;
-  v_ids    uuid[];
 begin
   perform app.require_platform_admin();
   v_note := app.seduh_clean_text(p_note, 200, true, 'reason_required');
@@ -345,8 +355,13 @@ begin
       update public.people p set email = v_email
        where p.global_person_id = r.identity_id and p.org_id = r.org_id and nullif(btrim(p.email), '') is not null
          and lower(btrim(p.email)) <> v_email
-      returning p.id)
-    select coalesce(array_agg(u.id), '{}'::uuid[]), count(*)::integer into v_ids, v_n from u;
+      returning p.id),
+    ins as (
+      insert into app.seduh_claim_email_fixes (person_id, org_id)
+      select u.id, r.org_id from u
+      on conflict (person_id) do update set at = now()
+      returning 1)
+    select count(*)::integer into v_n from u;
   exception when unique_violation then
     raise exception 'admin_claim_fix_email: that email is on another person' using errcode = 'P0001', hint = 'email_in_use';
   end;
@@ -355,7 +370,7 @@ begin
   end if;
   delete from app.seduh_claim_refusals x where x.link_id = r.link_id and x.user_id = r.user_id;
   perform app.admin_audit('claim.email_fix', r.org_id, r.user_id,
-    jsonb_build_object('refusal', r.id, 'people', v_n, 'person_ids', to_jsonb(v_ids), 'from_masked', v_from, 'to_masked', r.email_masked, 'why', v_note));
+    jsonb_build_object('refusal', r.id, 'people', v_n, 'from_masked', v_from, 'to_masked', r.email_masked, 'why', v_note));
   return v_n;
 end;
 $$;
@@ -407,8 +422,8 @@ begin
          case
            when u.email is null then 'none'
            -- an operator set the roster email from this login's own attempt: it proves nothing
-           when exists (select 1 from app.admin_audit_log al
-                         where al.action = 'claim.email_fix' and al.target_user_id = q.user_id and al.target_org_id = q.org_id) then 'admin_fixed'
+           when exists (select 1 from app.seduh_claim_email_fixes f join public.people fp on fp.id = f.person_id
+                         where fp.global_person_id = q.identity_id and f.org_id = q.org_id) then 'admin_fixed'
            when exists (select 1 from public.event_registrations er join public.events e on e.id = er.event_id
                          where e.org_id = q.org_id and er.withdrawn_at is null and er.email = lower(btrim(u.email))) then 'registration'
            when exists (select 1 from public.people p
@@ -428,7 +443,7 @@ revoke all on function public.admin_claim_requests() from public, anon, authenti
 grant execute on function public.admin_claim_requests() to authenticated;
 
 -- ============ the organiser can see that Seduh changed a roster email (owner, 2026-12-23: transparency) ============
--- Only the date. The audit log stays admin-only; this reads it for the caller's own organisation's people.
+-- Only the date, read from app.seduh_claim_email_fixes for the caller's own organisation's people. The audit log stays admin-only.
 drop function public.seduh_claim_statuses(uuid, uuid[]);
 create function public.seduh_claim_statuses(p_org_id uuid, p_person_ids uuid[])
 returns table (person_id uuid, state text, expires_at timestamptz, handle text, email_updated_at timestamptz)
@@ -463,10 +478,9 @@ begin
          end,
          case when a.id is null and i.status = 'active' then l.expires_at end,
          case when i.status = 'active' then a.handle end,
-         (select max(al.at) from app.admin_audit_log al
-           where al.action = 'claim.email_fix' and al.target_org_id = p_org_id
-             and al.detail -> 'person_ids' ? p.id::text)
+         f.at
     from public.people p
+    left join app.seduh_claim_email_fixes f on f.person_id = p.id and f.org_id = p_org_id
     left join app.seduh_identities i on i.id = p.global_person_id
     left join app.seduh_accounts a on a.identity_id = i.id and a.closed_at is null
     left join app.seduh_claim_links l
