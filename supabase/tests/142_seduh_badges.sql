@@ -166,7 +166,7 @@ select is(t142.keys('alpha-t142', 'granted'), 'pioneer, class_of_2026, the_archi
 -- ============ disputes and nothing internal ============
 insert into app.seduh_result_disputes (account_id, event_id, result_key)
   values (t142.u(101), t142.u(303), app.seduh_result_key(t142.u(303), 'T142 Alpha', 'Cafe Alpha'));
-select is(t142.keys('alpha-t142', 'earned'), 'first_pour, podium, champion, launch_season',
+select is(t142.keys('alpha-t142', 'earned'), 'first_pour, podium, champion, launch_season, behind_the_bar',
   'a result Alpha disputes ("This isn''t mine") stops counting: no longer three podiums, no hat-trick');
 select is(t142.door('alpha-t142')::text ~ '[0-9a-f]{8}-[0-9a-f]{4}-' or t142.door('alpha-t142')::text like '%+673%', false,
   'the door returns no uuid and no phone number');
