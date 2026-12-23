@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { normaliseBadges } from '../core/seduhBadges.js';
 import {
   BADGE_COPY,
+  badgeImageUrl,
   bandWords,
   isRare,
   buildBadgesSection,
@@ -125,5 +126,60 @@ describe('Rare badges (under 10% of competitors)', () => {
     const common = buildBadgesSection(badges());
     expect(common.querySelector('button.ach-latest-rare')).toBeNull();
     expect(common.querySelector('.ach-sound')).toBeNull();
+  });
+});
+
+describe('badge artwork', () => {
+  it('names the picture from the badge key, and the dimmed one for a locked badge', () => {
+    expect(badgeImageUrl('first_pour')).toBe('/badges/first-pour.webp');
+    expect(badgeImageUrl('class_of_2026', true)).toBe('/badges/class-of-2026-locked.webp');
+  });
+  it('has a picture and a locked picture in public/badges for every badge the page can show', async () => {
+    const { existsSync } = await import('node:fs');
+    for (const key of Object.keys(BADGE_COPY)) {
+      for (const locked of [false, true]) {
+        expect(existsSync(`public${badgeImageUrl(key, locked)}`), `${key} ${locked}`).toBe(true);
+      }
+    }
+  });
+  it('swaps the line icon for the artwork once it has loaded, and keeps the icon until then', () => {
+    const root = document.createElement('div');
+    root.append(buildBadgesSection(badges()));
+    expect(root.querySelector('.ach-tile svg.ach-gem')).not.toBeNull();
+    expect(root.querySelector('.ach-tile img.ach-art-img')).toBeNull(); // not in the page until it has loaded
+  });
+  it('writes the Founder number on its tile in words', () => {
+    const root = document.createElement('div');
+    root.append(buildBadgesSection(badges(), { founderLabel: '#0007' }));
+    const tile = [...root.querySelectorAll('.ach-tile')].find((t) =>
+      t.textContent.includes('Founder'),
+    );
+    expect(tile.querySelector('.ach-sub').textContent).toContain('#0007');
+  });
+  it('puts the artwork in its place when the picture loads: hidden from screen readers, with the Rare diamond', () => {
+    const rare = badges({
+      earned: [{ key: 'champion', tier: 'gold', earned_on: '2026-11-27', band: 5 }],
+    });
+    const root = document.createElement('div');
+    const created = [];
+    const RealImage = globalThis.Image;
+    globalThis.Image = class extends RealImage {
+      constructor() {
+        super();
+        created.push(this);
+      }
+    };
+    try {
+      root.append(buildBadgesSection(rare));
+    } finally {
+      globalThis.Image = RealImage;
+    }
+    expect(created.length).toBeGreaterThan(0);
+    for (const img of created) img.dispatchEvent(new Event('load'));
+    const art = root.querySelector('.ach-tile.ach-rare .ach-art');
+    expect(art.getAttribute('aria-hidden')).toBe('true');
+    expect(art.querySelector('img').getAttribute('alt')).toBe('');
+    expect(art.querySelector('.ach-diamond')).not.toBeNull();
+    expect(root.querySelector('.ach-tile svg.ach-gem')).toBeNull(); // the stand-in was replaced
   });
 });
