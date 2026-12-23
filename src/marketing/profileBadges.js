@@ -177,7 +177,7 @@ export function shelvesFor(badges) {
 }
 
 /** Badges that have no illustration yet: they keep the line icon, and no picture is asked for. (Pioneer: brief for Codex pending.) */
-export const BADGES_WITHOUT_ART = new Set(['pioneer']);
+export const BADGES_WITHOUT_ART = new Set([]);
 
 /** The artwork address for a badge: `/badges/<key with dashes>.webp`, and `-locked` for its dimmed version. */
 export const badgeImageUrl = (key, locked = false) =>
