@@ -28,8 +28,8 @@
 -- rollback:
 --   drop function if exists public.public_seduh_badges(text);
 --   drop function if exists app.seduh_badge_state(uuid, uuid, boolean);
---   drop function if exists app.seduh_badge_grants_manual_only();
 --   drop table if exists app.seduh_badge_grants;
+--   drop function if exists app.seduh_badge_grants_manual_only();
 --   drop table if exists app.seduh_badge_defs;
 
 create table app.seduh_badge_defs (
