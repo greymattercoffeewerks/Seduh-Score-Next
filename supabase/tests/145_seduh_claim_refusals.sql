@@ -9,7 +9,7 @@
 --     note, and refuses an organiser-login refusal;
 --   * a stuck claim is an open item (names on open items only); nobody reaches the table or helpers through the API.
 begin;
-select plan(33);
+select plan(35);
 
 create schema t145;
 grant usage on schema t145 to anon, authenticated, service_role;
@@ -174,6 +174,9 @@ select ok(t145.val('org', format($$select (email_updated_at is not null)::text f
   'the organiser''s own People status shows the roster email was updated by Seduh');
 select is(t145.val('org', format($$select count(*) filter (where email_updated_at is not null)::text from public.seduh_claim_statuses(%L, array[%L, %L]::uuid[])$$, t145.u(10), t145.u(401), t145.u(402))), '0',
   'and a person nobody fixed shows nothing');
+
+select is(t145.run_as('anon', $$select count(*) from app.seduh_claim_email_fixes$$), '42501|', 'anon cannot read the email-fix dates table');
+select is(t145.run_as('org', $$select count(*) from app.seduh_claim_email_fixes$$), '42501|', 'nor can a signed-in organiser: they get the date only through the People status read');
 
 select * from finish();
 rollback;

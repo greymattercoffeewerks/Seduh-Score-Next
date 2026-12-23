@@ -35,6 +35,7 @@
 --   drop function if exists public.admin_claim_stuck();
 --   drop function if exists app.seduh_claim_refusal_write(uuid, uuid, uuid, uuid, text);
 --   drop function if exists app.seduh_mask_email(text);
+--   drop function if exists app.seduh_claim_stuck_rows();
 --   drop table if exists app.seduh_claim_email_fixes;
 --   drop table if exists app.seduh_claim_refusals;
 
@@ -326,13 +327,18 @@ declare
 begin
   perform app.require_platform_admin();
   v_note := app.seduh_clean_text(p_note, 200, true, 'reason_required');
-  select * into r from app.seduh_claim_refusals x where x.id = p_refusal for update;
+  select * into r from app.seduh_claim_refusals x where x.id = p_refusal;
   if not found or r.reason <> 'email_mismatch' or r.last_at <= now() - interval '30 days' then
     raise exception 'admin_claim_fix_email: nothing to fix' using errcode = '22023', hint = 'refusal_not_found';
   end if;
-  -- the same lock order as a claim (identity, then link): a claim completing now cannot be overwritten under this fix
+  -- the same lock order as a claim (identity, then link, then the refusal row): a claim completing now cannot be
+  -- overwritten under this fix, and the two cannot deadlock
   perform 1 from app.seduh_identities i where i.id = r.identity_id for update;
   perform 1 from app.seduh_claim_links l where l.id = r.link_id for update;
+  select * into r from app.seduh_claim_refusals x where x.id = p_refusal for update;
+  if not found then
+    raise exception 'admin_claim_fix_email: nothing to fix' using errcode = '22023', hint = 'refusal_not_found';
+  end if;
   -- the link must still be live and the person unclaimed with no claim waiting: exactly the rows the screen lists
   if not exists (select 1 from app.seduh_claim_stuck_rows() s where s.refusal_id = r.id) then
     raise exception 'admin_claim_fix_email: no longer stuck' using errcode = 'P0001', hint = 'refusal_closed';
