@@ -21,12 +21,15 @@
 --   public.admin_claim_reveal_email(refusal)  admin only, audited (claim.email_view): the claimant's FULL login email, read live from the login
 --                                       (never stored), shown only in the Accept confirm step so the admin can check it with the person.
 --   public.admin_claim_requests         email_hint gains 'admin_fixed': the roster email was set by an operator fix, so it is no evidence.
+--   public.seduh_claim_statuses         + email_updated_at: when an admin fix last changed that person's roster email (the People screen
+--                                       says "Email updated by Seduh on <date>"; nothing else: no admin, note or old address).
 --   app.seduh_open_identities           + those people (names on open items only).
 -- A hostile caller can fill at most 20 rows per link, and only with a link they hold and a login that passed the email code.
 --
 -- rollback: restore claim_seduh_id (20270103100000_seduh_claim_operator_approval.sql: re-run its create or replace function
 -- public.claim_seduh_id statement) and app.seduh_open_identities (the same file), then
 --   drop function if exists public.admin_claim_reveal_email(bigint);
+--   (restore public.seduh_claim_statuses as in 20261119100000_seduh_reclaim_after_close.sql: drop it, then re-run its create statement and grants)
 --   (restore public.admin_claim_requests() as in 20270107100000_admin_claim_email_hint.sql)
 --   drop function if exists public.admin_claim_fix_email(bigint, text, text);
 --   drop function if exists public.admin_claim_stuck();
@@ -214,28 +217,6 @@ grant execute on function public.claim_seduh_id(text, text, boolean) to authenti
 
 -- ============ an open item ============
 
-create or replace function app.seduh_open_identities()
-returns setof uuid
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  with pairs as materialized (select kept_id, merged_id from app.seduh_candidate_pairs())
-  select kept_id from pairs
-  union
-  select merged_id from pairs
-  union
-  select r.identity_id from app.seduh_privacy_requests r where r.completed_at is null and r.closed_at is null
-  union
-  select a.identity_id from app.seduh_result_disputes d join app.seduh_accounts a on a.id = d.account_id
-   where d.status = 'pending' and a.closed_at is null
-  union
-  select q.identity_id from app.seduh_claim_requests q where q.status = 'pending'
-  union
-  select s.identity_id from app.seduh_claim_stuck_rows() s where s.kind = 'refused'
-$$;
-
 -- The stuck rows: a refused claim in the last 30 days, or two or more codes sent and no claim, on a link that is still live for
 -- an identity that is still unclaimed and has no claim waiting.
 create function app.seduh_claim_stuck_rows()
@@ -267,6 +248,28 @@ as $$
      and not exists (select 1 from app.seduh_claim_refusals r where r.link_id = v.id and r.last_at > now() - interval '30 days')
 $$;
 revoke all on function app.seduh_claim_stuck_rows() from public, anon, authenticated, service_role;
+
+create or replace function app.seduh_open_identities()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with pairs as materialized (select kept_id, merged_id from app.seduh_candidate_pairs())
+  select kept_id from pairs
+  union
+  select merged_id from pairs
+  union
+  select r.identity_id from app.seduh_privacy_requests r where r.completed_at is null and r.closed_at is null
+  union
+  select a.identity_id from app.seduh_result_disputes d join app.seduh_accounts a on a.id = d.account_id
+   where d.status = 'pending' and a.closed_at is null
+  union
+  select q.identity_id from app.seduh_claim_requests q where q.status = 'pending'
+  union
+  select s.identity_id from app.seduh_claim_stuck_rows() s where s.kind = 'refused'
+$$;
 
 create function public.admin_claim_stuck()
 returns table (kind text, refusal_id bigint, link_id uuid, identity_id uuid, display_name text, org_name text, reason text, attempts integer,
@@ -309,6 +312,7 @@ declare
   v_email  text;
   v_n      integer;
   v_from   text;
+  v_ids    uuid[];
 begin
   perform app.require_platform_admin();
   v_note := app.seduh_clean_text(p_note, 200, true, 'reason_required');
@@ -337,19 +341,21 @@ begin
    where p.global_person_id = r.identity_id and p.org_id = r.org_id and nullif(btrim(p.email), '') is not null
      and lower(btrim(p.email)) <> v_email;
   begin
-    update public.people p set email = v_email
-     where p.global_person_id = r.identity_id and p.org_id = r.org_id and nullif(btrim(p.email), '') is not null
-       and lower(btrim(p.email)) <> v_email;
+    with u as (
+      update public.people p set email = v_email
+       where p.global_person_id = r.identity_id and p.org_id = r.org_id and nullif(btrim(p.email), '') is not null
+         and lower(btrim(p.email)) <> v_email
+      returning p.id)
+    select coalesce(array_agg(u.id), '{}'::uuid[]), count(*)::integer into v_ids, v_n from u;
   exception when unique_violation then
     raise exception 'admin_claim_fix_email: that email is on another person' using errcode = 'P0001', hint = 'email_in_use';
   end;
-  get diagnostics v_n = row_count;
   if v_n = 0 then
     raise exception 'admin_claim_fix_email: nothing to change' using errcode = 'P0001', hint = 'nothing_to_change';
   end if;
   delete from app.seduh_claim_refusals x where x.link_id = r.link_id and x.user_id = r.user_id;
   perform app.admin_audit('claim.email_fix', r.org_id, r.user_id,
-    jsonb_build_object('refusal', r.id, 'people', v_n, 'from_masked', v_from, 'to_masked', r.email_masked, 'why', v_note));
+    jsonb_build_object('refusal', r.id, 'people', v_n, 'person_ids', to_jsonb(v_ids), 'from_masked', v_from, 'to_masked', r.email_masked, 'why', v_note));
   return v_n;
 end;
 $$;
@@ -420,3 +426,53 @@ end;
 $$;
 revoke all on function public.admin_claim_requests() from public, anon, authenticated, service_role;
 grant execute on function public.admin_claim_requests() to authenticated;
+
+-- ============ the organiser can see that Seduh changed a roster email (owner, 2026-12-23: transparency) ============
+-- Only the date. The audit log stays admin-only; this reads it for the caller's own organisation's people.
+drop function public.seduh_claim_statuses(uuid, uuid[]);
+create function public.seduh_claim_statuses(p_org_id uuid, p_person_ids uuid[])
+returns table (person_id uuid, state text, expires_at timestamptz, handle text, email_updated_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  perform app.refuse_non_member(p_org_id, 'people');
+  if p_org_id is null then
+    raise exception 'new row violates row-level security policy for table "people"' using errcode = '42501';
+  end if;
+  if coalesce(cardinality(p_person_ids), 0) > 500 then
+    raise exception 'Too many people at once.' using errcode = 'P0001', hint = 'bad_input';
+  end if;
+
+  -- every id must be a person of THIS organisation: a missing id and another organisation's person are the SAME refusal
+  if (select count(*) from public.people p where p.org_id = p_org_id and p.id = any (coalesce(p_person_ids, '{}'::uuid[])))
+     <> (select count(distinct x) from unnest(coalesce(p_person_ids, '{}'::uuid[])) x) then
+    raise exception 'new row violates row-level security policy for table "people"' using errcode = '42501';
+  end if;
+
+  return query
+  select p.id,
+         case
+           when p.global_person_id is null or i.id is null or i.status = 'opted_out' then 'no_identity'
+           when i.status = 'merged' then 'unavailable'
+           when a.id is not null then 'claimed'
+           when l.id is not null then 'link_open'
+           else 'can_issue'
+         end,
+         case when a.id is null and i.status = 'active' then l.expires_at end,
+         case when i.status = 'active' then a.handle end,
+         (select max(al.at) from app.admin_audit_log al
+           where al.action = 'claim.email_fix' and al.target_org_id = p_org_id
+             and al.detail -> 'person_ids' ? p.id::text)
+    from public.people p
+    left join app.seduh_identities i on i.id = p.global_person_id
+    left join app.seduh_accounts a on a.identity_id = i.id and a.closed_at is null
+    left join app.seduh_claim_links l
+           on l.identity_id = i.id and l.used_at is null and l.revoked_at is null and l.expires_at > now()
+   where p.org_id = p_org_id and p.id = any (coalesce(p_person_ids, '{}'::uuid[]));
+end;
+$$;
+revoke all on function public.seduh_claim_statuses(uuid, uuid[]) from public, anon, authenticated, service_role;
+grant execute on function public.seduh_claim_statuses(uuid, uuid[]) to authenticated;

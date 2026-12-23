@@ -9,7 +9,7 @@
 --     note, and refuses an organiser-login refusal;
 --   * a stuck claim is an open item (names on open items only); nobody reaches the table or helpers through the API.
 begin;
-select plan(30);
+select plan(32);
 
 create schema t145;
 grant usage on schema t145 to anon, authenticated, service_role;
@@ -168,6 +168,12 @@ select is((select count(*)::int from app.admin_audit_log where action = 'claim.e
 select is(t145.claim('c4', 4, 'four-145'), '{"handle": "four-145", "status": "pending"}', 'the claimant presses the same link again and now waits for approval');
 select is(t145.val('admin', $$select email_hint from public.admin_claim_requests() where handle = 'four-145'$$), 'admin_fixed', 'the operator is told the roster email came from the fix, not from the roster');
 select is(t145.val('admin', $$select count(*)::text from public.admin_claim_stuck() where kind = 'refused'$$), '0', 'and the claim is no longer listed as stuck');
+
+-- ============ the organiser can see THAT Seduh changed the email, and only the date ============
+select ok(t145.val('org', format($$select (email_updated_at is not null)::text from public.seduh_claim_statuses(%L, array[%L]::uuid[])$$, t145.u(10), t145.u(404)))::boolean,
+  'the organiser''s own People status shows the roster email was updated by Seduh');
+select is(t145.val('org', format($$select count(*) filter (where email_updated_at is not null)::text from public.seduh_claim_statuses(%L, array[%L, %L]::uuid[])$$, t145.u(10), t145.u(401), t145.u(402))), '0',
+  'and a person nobody fixed shows nothing');
 
 select * from finish();
 rollback;
