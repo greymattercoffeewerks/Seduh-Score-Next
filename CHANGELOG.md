@@ -9,7 +9,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## Behind the Bar becomes awardable · unreleased · 2026-12-23
 
-No bump (stacked on 5.18.1's PRs). Migration `20270121110000_seduh_badge_behind_the_bar` flips the catalogue flag and adds one branch to `app.seduh_badge_state`: a person holds the badge when their own login **ended a real event** (`events.ended_by` = their account's login, not a test event, `ended_at` set). `ended_by` is written only by the database from the signed-in organiser's id, so it records a deliberate act; belonging to an organisation is not enough, and an event concluded with no recorded person counts for nobody. Shown only while the person shows recorded results. On 23 Dec 2026 exactly one account would hold it (#0001). Tested rollback; pgTAP 142 extended. **Not applied to the cloud.**
+No bump (stacked on 5.18.1's PRs). Migration `20270121110000_seduh_badge_behind_the_bar` flips the catalogue flag and adds one branch to `app.seduh_badge_state`: a person holds the badge when their own login **ended a real event** (`events.ended_by` = their account's login, not a test event, `ended_at` set, results published). `ended_by` is written only by the database from the signed-in organiser's id, so it records a deliberate act; belonging to an organisation is not enough, and an event concluded with no recorded person counts for nobody. Shown only while the person shows recorded results. On 23 Dec 2026 exactly one account would hold it (#0001). Tested rollback; pgTAP 142 extended. **Not applied to the cloud.**
 
 ## Release 5.18.1 (Menglait), patch · 2026-12-23
 
