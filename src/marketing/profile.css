@@ -446,3 +446,119 @@ body {
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
+
+/* ---- Badges (Seduh ID achievement badges). Colour from tokens; shapes are SVG polygons (no CSS clip-path). ---- */
+.ach-bronze {
+  --ach-tier: color-mix(in srgb, var(--clr-warning-300) 60%, var(--clr-danger-300));
+}
+.ach-silver {
+  --ach-tier: var(--clr-petrol-200);
+}
+.ach-gold {
+  --ach-tier: var(--clr-gold-500);
+}
+.ach-teal {
+  --ach-tier: var(--clr-teal-300);
+}
+.profile-badges-panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+}
+.ach-latest {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--clr-gold-500);
+  border-radius: var(--radius-box);
+  background: var(--clr-gold-900);
+}
+.ach-latest .ach-gem {
+  inline-size: 3.25rem;
+  flex: none;
+}
+.ach-latest-kicker {
+  display: block;
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-3xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+.ach-latest-name {
+  display: block;
+  color: var(--clr-gold-500);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+.ach-latest-how {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+.ach-shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.ach-shelf-granted .profile-section-title {
+  color: var(--clr-gold-500);
+}
+.ach-count {
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  gap: var(--space-4) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ach-tile {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+.ach-gem {
+  inline-size: 4.25rem;
+  block-size: auto;
+}
+.ach-frame {
+  fill: var(--color-surface);
+  stroke: var(--ach-tier);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.ach-glyph {
+  color: var(--ach-tier);
+}
+.ach-name {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  line-height: 1.1;
+}
+.ach-sub {
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-3xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+/* Locked: dimmed but still readable (the name and how-to stay at full contrast; only the artwork fades). */
+.ach-locked .ach-gem {
+  opacity: 0.4;
+}
+.ach-locked .ach-frame {
+  stroke: var(--color-border);
+}
+@media (min-width: 900px) {
+  .ach-grid {
+    grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+  }
+}

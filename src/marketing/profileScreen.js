@@ -23,10 +23,12 @@ import {
   handleFromPath,
   photoSrc,
 } from '../core/seduhProfile.js';
+import { fetchSeduhBadges, EMPTY_BADGES } from '../core/seduhBadges.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import { buildShareControl } from './profileShare.js';
+import { buildBadgesSection } from './profileBadges.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
   KIND_LABELS,
@@ -582,7 +584,7 @@ function worksWithSection(affiliations) {
   );
 }
 
-function fullPage(root, profile, options) {
+function fullPage(root, profile, options, badges = EMPTY_BADGES) {
   const name = profile.identity?.displayName ?? profile.handle;
   document.title = `${name} — Seduh ID — Seduh Score`;
   const stats = computeStats(profile.entries);
@@ -606,6 +608,7 @@ function fullPage(root, profile, options) {
           ].filter(Boolean),
         )
       : null,
+    buildBadgesSection(badges),
     recordSection(profile.entries, options, profile.courses),
     knockoutSection(profile.knockout),
     worksWithSection(profile.affiliations),
@@ -628,7 +631,13 @@ const isAllHidden = (p) =>
 export async function mountProfilePage(
   root,
   rawHandle,
-  { client, fetchProfile = fetchSeduhProfile, linkCountry, supabaseUrl } = {},
+  {
+    client,
+    fetchProfile = fetchSeduhProfile,
+    fetchBadges = fetchSeduhBadges,
+    linkCountry,
+    supabaseUrl,
+  } = {},
 ) {
   const handle = String(rawHandle ?? '').toLowerCase();
   const options = { linkCountry: linkCountry ?? undefined, supabaseUrl };
@@ -649,7 +658,13 @@ export async function mountProfilePage(
     }
     if (!profile.hasProfile) return noProfilePage(root);
     if (isAllHidden(profile)) return privatePage(root, profile);
-    fullPage(root, profile, options);
+    // The badges are an extra: a slow or failed read shows the page without them, never an error.
+    const badges = profile.identity
+      ? await raceTimeout(fetchBadges(handle, client), DEFAULT_LOAD_TIMEOUT_MS).catch(
+          () => EMPTY_BADGES,
+        )
+      : EMPTY_BADGES;
+    fullPage(root, profile, options, badges);
   }
   await load();
 }
