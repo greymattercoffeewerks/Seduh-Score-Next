@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Judging match screens (steps 2 and 3) · unreleased · 2026-12-23
+
+No bump, not linked from any competition screen (stacked on the setup screen, PR 772). `unitSession.js` opens a match for judging, shows who has submitted (no points) and stops scoring; `reviewSession.js` shows totals per sheet and confirms (`judge_unit_mark_confirmed`); `unitTotals.js` is the pure maths (never adds different sheets together). **Needs migration `20270119100000_judging_config_get`** (two read-only organiser functions, `judge_config_get` and `judge_unit_find`; rollback block in the file); until it is in the cloud the screens cannot load. pgTAP 141 and two rows in 041. Reviews: `security-reviewer` clean (note: both reads refuse once the event window is locked, like the other judging reads); `ui-accessibility-reviewer` found four 🔴 (disabled-button reason, summary tap target, lost focus, silent success), all fixed; the independent re-check of those fixes is owed.
+
 ## Judging setup screen (step 1) · unreleased · 2026-12-23
 
 No bump, not linked from any competition screen. `src/core/judging/setupSession.js` lets an organiser pick a sheet per judge role and save through the existing `judge_config_save`; `sheetLibrary.js` holds three clearly labelled SAMPLE sheets (sensory, technical, head) until real ones exist. Pure logic in `setup.js`. Preview: `setup.preview.html`. No database change. Reviews: `code-reviewer` clean; UI review at 360px still owed.

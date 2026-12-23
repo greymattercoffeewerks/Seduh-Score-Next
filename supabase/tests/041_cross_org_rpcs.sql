@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(224);
+select plan(228);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -220,6 +220,8 @@ insert into e1.rpc (name, sql, org_only) values
   ('judge_issue_pass', 'select public.judge_issue_pass(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',1), 2, ''technical'', ''Judge Two'')', false),
   ('judge_revoke_pass', 'select public.judge_revoke_pass(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90))', false),
   ('judge_list_passes', 'select public.judge_list_passes(e1.u(''@'',100), e1.u(''%'',1))', false),
+  ('judge_config_get', 'select public.judge_config_get(e1.u(''@'',100), e1.u(''%'',1))', false),
+  ('judge_unit_find', 'select public.judge_unit_find(e1.u(''@'',100), e1.u(''%'',1), ''heat'', gen_random_uuid())', false),
   ('judge_reprint_pass', 'select public.judge_reprint_pass(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90))', false),
   ('judge_approve_device', 'select public.judge_approve_device(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',90), gen_random_uuid(), false)', false),
   ('judge_progress', 'select public.judge_progress(e1.u(''@'',100), e1.u(''%'',91))', false),
@@ -283,7 +285,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 103, 'the matrix covers 103 RPCs');
+select is((select count(*)::int from e1.rpc), 105, 'the matrix covers 105 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),

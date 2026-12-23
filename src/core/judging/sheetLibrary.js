@@ -50,6 +50,13 @@ export const ROLE_LABELS = Object.freeze({
   head: 'Head judge',
 });
 
+// One judge's role, as a seat label.
+export const SEAT_LABELS = Object.freeze({
+  sensory: 'Sensory judge',
+  technical: 'Technical judge',
+  head: 'Head judge',
+});
+
 // The roles a library offers, in a stable order (labelled roles first).
 export function libraryRoles(library = SHEET_LIBRARY) {
   const seen = new Set(library.flatMap((sheet) => sheet.roles));
