@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderVoteCounter, shortName, TILE_NAME_MAX } from './voteCounter.js';
+import { renderVoteCounter, shortName, tileLabels, TILE_NAME_MAX } from './voteCounter.js';
 
 const cups = [
   { id: 'a', name: 'Dewi' },
@@ -31,6 +31,66 @@ describe('shortName', () => {
     });
     expect(root.querySelector('.liga-cup-name').textContent).toBe('Muhamma\u2026');
     expect(shortName('Muhammad Faiz')).toBe('Muhammad\u2026');
+  });
+});
+
+describe('tileLabels: two cups in one match never read the same', () => {
+  const alike = (labels) =>
+    labels.some((a, i) =>
+      labels.some((b, j) => {
+        if (i === j) return false;
+        const [x, y] = [
+          a.replace(/\u2026$/, '').toLowerCase(),
+          b.replace(/\u2026$/, '').toLowerCase(),
+        ];
+        return (
+          a === b ||
+          (a.endsWith('\u2026') && y.startsWith(x)) ||
+          (b.endsWith('\u2026') && x.startsWith(y))
+        );
+      }),
+    );
+  const cases = [
+    ['Muhammad', 'Muhammad Abdurrahman', 'Dewi'],
+    ['Muhammad Faiz', 'Muhammad Fahmi', 'Eko'],
+    ['Dewi Ahmad', 'Dewi Aziz', 'Dewi Bakar'],
+    ['Abdulrahman Ali', 'Abdulrahman Aziz', 'Abdulrahman'],
+    ['Nur Aisyah Binti Muhammad', 'Nur Aisyah Binti Mohd', 'Nur'],
+    ['Eko', 'Eko', 'Eko Prasetyo'],
+  ];
+  it.each(cases)('%s / %s / %s', (...names) => {
+    const labels = tileLabels(names);
+    expect(alike(labels)).toBe(false);
+    expect(new Set(labels).size).toBe(names.length);
+  });
+  it('leaves distinct short names exactly as they were', () => {
+    expect(tileLabels(['Dewi', 'Eko', 'Nur Aisyah Binti Mohd Zulkifli'])).toEqual([
+      'Dewi',
+      'Eko',
+      'Nur A.',
+    ]);
+  });
+  it('a plain first name and a longer name that starts with it get different tiles', () => {
+    expect(tileLabels(['Muhammad', 'Muhammad Abdurrahman'])).toEqual(['Muhammad', 'Muhammad A.']);
+  });
+  it('the tiles on the rendered buttons are different too, and the spoken name stays whole', () => {
+    const two = [
+      { id: 'p', name: 'Muhammad' },
+      { id: 'q', name: 'Muhammad Abdurrahman' },
+      { id: 'r', name: 'Dewi' },
+    ];
+    const root = renderVoteCounter({
+      idPrefix: 't',
+      cups: two,
+      counts: {},
+      need: 3,
+      onSet: () => {},
+    });
+    const shown = [...root.querySelectorAll('.liga-cup-name')].map((n) => n.textContent);
+    expect(new Set(shown).size).toBe(3);
+    expect(root.querySelector('[data-cup="q"]').getAttribute('aria-label')).toContain(
+      'Muhammad Abdurrahman',
+    );
   });
 });
 

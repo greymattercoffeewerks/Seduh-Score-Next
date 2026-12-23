@@ -31,10 +31,13 @@ describe('Liga organiser screen CSS', () => {
     const min = Number(name.match(/min-width:\s*([\d.]+)rem/)?.[1]);
     expect(min).toBeLessThanOrEqual(5);
   });
-  it('a vote tile ends a too-long name with an ellipsis instead of cutting a letter', () => {
+  it('a vote tile name wraps onto more lines instead of being clipped, so two names can never be cut to look alike', () => {
     const r = rule('.liga-cup-name');
     expect(r).toMatch(/max-width:\s*100%/);
-    expect(r).toMatch(/text-overflow:\s*ellipsis/);
-    expect(r).toMatch(/overflow:\s*hidden/);
+    expect(r).toMatch(/white-space:\s*normal/);
+    expect(r).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(r).not.toMatch(/text-overflow/);
+    expect(r).not.toMatch(/overflow:\s*hidden/);
+    expect(r).not.toMatch(/nowrap/);
   });
 });
