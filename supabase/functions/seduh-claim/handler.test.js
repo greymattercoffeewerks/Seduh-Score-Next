@@ -147,11 +147,45 @@ describe('seduh-claim: the token is checked FIRST and no email is sent for a bad
   });
 });
 
+describe('seduh-claim: the badge count (claim teaser)', () => {
+  it('passes a small count through, and anything else becomes 0', async () => {
+    for (const [given, expected] of [
+      [3, 3],
+      [400, 40],
+      [0, 0],
+      [-1, 0],
+      [2.5, 0],
+      ['3', 0],
+      [null, 0],
+    ]) {
+      const r = await call(
+        { token: TOKEN, email: EMAIL },
+        { begin: { status: 'ok', display_name: 'Aisha', badge_count: given } },
+      );
+      expect(r.json.badge_count).toBe(expected);
+    }
+  });
+  it('never returns a badge name, only the count', async () => {
+    const r = await call(
+      { token: TOKEN, email: EMAIL },
+      {
+        begin: {
+          status: 'ok',
+          display_name: 'Aisha',
+          badge_count: 2,
+          earned: [{ key: 'champion' }],
+        },
+      },
+    );
+    expect(JSON.stringify(r.json)).not.toContain('champion');
+  });
+});
+
 describe('seduh-claim: a good token', () => {
   it('creates the login (confirmed, no password), then emails a code that cannot create a user', async () => {
     const r = await call({ token: TOKEN, email: `  ${EMAIL} ` });
     expect(r.response.status).toBe(200);
-    expect(r.json).toEqual({ ok: true, display_name: 'Aisha' });
+    expect(r.json).toEqual({ ok: true, display_name: 'Aisha', badge_count: 0 });
     expect(r.calls.order).toEqual(['begin', 'createUser', 'otp']);
     expect(r.calls.begin[0]).toEqual(['seduh_claim_begin', { p_token: TOKEN }]);
     expect(r.calls.createUser[0]).toEqual({ email: 'person@example.com', email_confirm: true });
@@ -238,7 +272,7 @@ describe('seduh-claim: a good token', () => {
       { token: TOKEN, email: EMAIL },
       { begin: { status: 'ok', display_name: null } },
     );
-    expect(Object.keys(r.json).sort()).toEqual(['display_name', 'ok']);
+    expect(Object.keys(r.json).sort()).toEqual(['badge_count', 'display_name', 'ok']);
     expect(r.response.headers.get('Cache-Control')).toBe('no-store');
   });
 });

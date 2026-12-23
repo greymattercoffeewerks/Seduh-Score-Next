@@ -170,5 +170,10 @@ export async function handleRequest(request, deps) {
   }
 
   log('info', 'seduh_claim_code_sent', {});
-  return json(200, { ok: true, display_name: begin.display_name ?? null });
+  // a count only (the claim teaser): anything that is not a small whole number is 0
+  const badgeCount =
+    Number.isInteger(begin.badge_count) && begin.badge_count > 0
+      ? Math.min(begin.badge_count, 40)
+      : 0;
+  return json(200, { ok: true, display_name: begin.display_name ?? null, badge_count: badgeCount });
 }

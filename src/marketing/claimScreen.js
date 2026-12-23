@@ -29,10 +29,17 @@ import {
 const HANDLE_CHECK_DELAY_MS = 400;
 const SITE = 'seduhscore.com';
 
+/** The teaser: a count only, said only when there is something to say (never "0 badges"). */
+export function badgeIntro(count) {
+  if (!Number.isInteger(count) || count < 1) return '';
+  return ` You have unlocked ${count} ${count === 1 ? 'badge' : 'badges'}. They show on your page once you claim it.`;
+}
+
 export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK_DELAY_MS } = {}) {
   let step = 'welcome';
   let email = '';
   let displayName = null;
+  let badgeCount = 0;
   let checkTimer = null;
   let checkSeq = 0;
   let destroyed = false;
@@ -246,6 +253,7 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
       if (result.ok) {
         email = typed;
         displayName = result.displayName ?? displayName;
+        badgeCount = result.badgeCount ?? badgeCount;
         showCode();
         return;
       }
@@ -468,7 +476,9 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
     show([
       hero({
         title: 'Choose your handle',
-        intro: displayName ? `You are claiming the Seduh ID of ${displayName}.` : undefined,
+        intro: displayName
+          ? `You are claiming the Seduh ID of ${displayName}.${badgeIntro(badgeCount)}`
+          : undefined,
       }),
       body([form]),
     ]);

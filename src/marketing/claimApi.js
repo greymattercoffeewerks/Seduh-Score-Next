@@ -45,7 +45,10 @@ export function createClaimApi({ client } = {}) {
         { timeoutMs: CALL_TIMEOUT_MS },
       );
       if (error) return { ok: false, hint: hintFromFailure(error) };
-      return { ok: true, displayName: text(data?.display_name, 120) };
+      const count = Number.isInteger(data?.badge_count)
+        ? Math.min(Math.max(data.badge_count, 0), 40)
+        : 0;
+      return { ok: true, displayName: text(data?.display_name, 120), badgeCount: count };
     },
 
     async verifyCode(email, code) {
