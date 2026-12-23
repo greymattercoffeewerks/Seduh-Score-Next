@@ -260,6 +260,12 @@
   display: flex;
   margin-left: auto;
 }
+@media (min-width: 840px) {
+  /* The nav group already takes the free space; the pill sits right after the Request access button. */
+  .public-header-surface {
+    margin-left: 0;
+  }
+}
 .public-header-surface + .public-header-toggle {
   margin-left: 0;
 }
