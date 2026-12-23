@@ -176,8 +176,8 @@ just an empty `alt` or a hopeful `aria-label`.
 `tour/index.html` is a second public entry in this module, composed by `tourMain.js` and
 `tourScreen.js` with `tour.css`. It is a static, link-out page: it must not import the app
 router, auth, Supabase, or a competition implementation. It uses the legacy tour only as
-historical reference while stating the current truth: Cup Taster, BTC and Throwdown are live;
-Liga Seduh is planned; Community is a separate final section.
+historical reference while stating the current truth: Cup Taster, BTC, Throwdown and Liga Seduh are live
+(Liga went live on the public pages with the Liga launch PR, 2026-12); Community is a separate final section.
 
 **Refresh (2026-11-13).** The Tour's format data is one list in `tourFormats.js` (pure, no DOM). Picker, comparison
 table, live sections, "Ways to play", "On the way" and numbering all read it; `tourScreen.js` takes

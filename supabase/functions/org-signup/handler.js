@@ -34,8 +34,10 @@ export function validForm(f) {
     ) &&
     Array.isArray(f.formats) &&
     f.formats.length > 0 &&
-    f.formats.length <= 4 &&
-    f.formats.every((v) => ['Cup Taster', 'BTC', 'Throwdown', 'Not sure'].includes(v)) &&
+    f.formats.length <= 5 &&
+    f.formats.every((v) =>
+      ['Cup Taster', 'BTC', 'Throwdown', 'Liga Seduh', 'Not sure'].includes(v),
+    ) &&
     ['Community', 'Per-event', 'Annual'].includes(f.plan) &&
     /^\d{1,9}$/.test(f.events) &&
     typeof f.message === 'string' &&

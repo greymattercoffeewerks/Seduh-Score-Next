@@ -23,25 +23,30 @@ describe('mountLandingScreen — format list', () => {
     mountLandingScreen(root);
 
     const liveRows = [...root.querySelectorAll('.petrol-format-row-live')];
-    expect(liveRows).toHaveLength(3);
+    expect(liveRows).toHaveLength(4);
 
     const linkTexts = liveRows.map((row) => row.querySelector('.petrol-format-link').textContent);
-    expect(linkTexts).toEqual(['Open Throwdown →', 'Open Cup Taster →', 'Open BTC →']);
+    expect(linkTexts).toEqual([
+      'Open Throwdown →',
+      'Open Liga Seduh →',
+      'Open Cup Taster →',
+      'Open BTC →',
+    ]);
     // The load-bearing assertion: two DIFFERENT strings, not the same one twice.
-    expect(new Set(linkTexts).size).toBe(3);
+    expect(new Set(linkTexts).size).toBe(4);
   });
 
-  it('links Throwdown, Cup Taster and BTC to the same real app destination; Liga Seduh stays dimmed with no link', () => {
+  it('links all four formats to the same real app destination; no row is dimmed', () => {
     const root = document.createElement('div');
     mountLandingScreen(root);
 
     const liveHrefs = [...root.querySelectorAll('.petrol-format-row-live')].map((row) =>
       row.getAttribute('href'),
     );
-    expect(liveHrefs).toEqual(['/app/#/events', '/app/#/events', '/app/#/events']);
+    expect(liveHrefs).toEqual(Array(4).fill('/app/#/events'));
 
     const dimmedRows = [...root.querySelectorAll('.petrol-format-row-dimmed')];
-    expect(dimmedRows).toHaveLength(1);
+    expect(dimmedRows).toHaveLength(0);
     for (const row of dimmedRows) {
       expect(row.tagName).toBe('DIV');
       expect(row.querySelector('.petrol-format-link')).toBeNull();
@@ -60,7 +65,7 @@ describe('mountLandingScreen — format list', () => {
     const root = document.createElement('div');
     mountLandingScreen(root);
     expect(root.querySelector('.petrol-live-indicator').textContent).toContain(
-      'Live — Cup Taster, BTC, Throwdown',
+      'Live — Cup Taster, BTC, Throwdown, Liga Seduh',
     );
   });
 });

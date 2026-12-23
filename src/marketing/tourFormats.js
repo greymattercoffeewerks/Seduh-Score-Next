@@ -135,12 +135,27 @@ export const FORMATS = Object.freeze([
     id: 'liga-seduh',
     name: 'Liga Seduh',
     kind: 'League',
-    status: 'planned',
+    status: 'live',
     public: true,
     icon: 'league',
-    description: 'Round robin across a season.',
-    nextText:
-      'A round robin league where a small field brews across rounds and the standings change as each result lands.',
+    description: 'A league in one event. Blind groups of three, then a Final.',
+    section: {
+      kicker: 'League in one event',
+      copy: 'A small field brews the same coffee in blind groups of three, round after round, and nobody meets the same opponent twice. Judges vote for the best cup, points go into a live league table, and the top three brew again in a Final with two extra judges.',
+      gets: [
+        'A drawn schedule, groups of three with duos where the numbers need them',
+        'Votes counted cup by cup, with a judge to break a deadlock',
+        'A live league table, a recorded tie-break and a printable results page',
+      ],
+      note: 'Free on Community for up to 8 brewers. A season across several events is a separate, later build.',
+    },
+    compare: {
+      who: 'Individual brewers in blind groups of three',
+      won: 'Most votes in the group: 3 points for first, 1 for second, 0 for third',
+      shape: 'A few rounds for everyone, a league table, then a Final for the top three',
+      screen: 'Live league table and each match as it lands',
+      goodFor: 'Small fields who want every brewer to play every round',
+    },
     modes: [],
   },
 ]);
