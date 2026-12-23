@@ -119,9 +119,34 @@ export function progressWords(progress, key) {
   return p && p.have < p.need ? `${p.have} of ${p.need}` : null;
 }
 
+/** The SVG path (24 x 24 box) of a badge's symbol, for the share card. */
+export const badgePath = (key) => ICON_PATHS[copyFor(key).icon] ?? GENERIC_ICON;
+
+const TIER_RANK = { gold: 4, silver: 3, bronze: 2, teal: 2.5 };
+/**
+ * The badges worth showing off, best first, as {badge, granted}: the rarest band first (a smaller band is rarer; none sorts
+ * last), then the higher tier, then granted ones (they are the personal ones), then the newest.
+ */
+export function topBadges(badges, limit = 5) {
+  const all = [
+    ...(badges?.earned ?? []).map((badge) => ({ badge, granted: false })),
+    ...(badges?.granted ?? []).map((badge) => ({ badge, granted: true })),
+  ];
+  const rare = (t) => t.badge.band ?? 101;
+  return all
+    .sort(
+      (a, b) =>
+        rare(a) - rare(b) ||
+        (TIER_RANK[b.badge.tier] ?? 0) - (TIER_RANK[a.badge.tier] ?? 0) ||
+        Number(b.granted) - Number(a.granted) ||
+        String(b.badge.on ?? '').localeCompare(String(a.badge.on ?? '')),
+    )
+    .slice(0, limit);
+}
+
 /** The newest earned badge (by date; undated last), for the "Latest unlock" card, or null. */
 export function latestUnlock(badges) {
-  const dated = badges.earned.filter((b) => b.on);
+  const dated = (badges?.earned ?? []).filter((b) => b.on);
   if (dated.length === 0) return null;
   return [...dated].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0))[0];
 }

@@ -591,7 +591,7 @@ function fullPage(root, profile, options, badges = EMPTY_BADGES) {
   const best = bestResult(profile.entries);
   pageShell(
     root,
-    heroFull(profile, options),
+    heroFull(profile, { ...options, badges }),
     stats.length > 0 || best
       ? el(
           'section',

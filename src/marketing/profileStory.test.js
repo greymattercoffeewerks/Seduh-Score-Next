@@ -1,5 +1,6 @@
 // @vitest-environment node
 // The person story card's content: highlights only, honest provenance words, hidden name = no card. Fictional data.
+import { normaliseBadges } from '../core/seduhBadges.js';
 import { describe, expect, it } from 'vitest';
 import { normaliseProfile } from '../core/seduhProfile.js';
 import {
@@ -257,5 +258,56 @@ describe('the Certified line (C6b)', () => {
     expect(JSON.stringify(personStorySpec(profile({ courses: [course()] })))).not.toContain(
       'Q Inst',
     );
+  });
+});
+
+describe('badge story styles', () => {
+  const profile = {
+    handle: 'alpha',
+    identity: { displayName: 'Alpha Test', countryCode: 'BN', foundingNumber: 7 },
+    entries: [],
+    courses: [],
+  };
+  const badges = normaliseBadges({
+    has_badges: true,
+    earned: [
+      { key: 'first_pour', tier: 'bronze', earned_on: '2026-10-01' },
+      { key: 'champion', tier: 'gold', earned_on: '2026-11-27', band: 5 },
+      { key: 'podium', tier: 'silver', earned_on: '2026-10-01' },
+    ],
+    granted: [{ key: 'founder', tier: 'teal', earned_on: '2026-12-01' }],
+    locked: [{ key: 'hat_trick', tier: 'gold', awardable: true }],
+    earned_total: 12,
+  });
+  it('offers the badge styles only when there are badges to show', () => {
+    expect(availableStyles(profile).map((s) => s.key)).toEqual(['record']);
+    expect(availableStyles(profile, badges).map((s) => s.key)).toEqual([
+      'record',
+      'unlock',
+      'badges',
+    ]);
+    expect(availableStyles(profile, normaliseBadges(null)).map((s) => s.key)).toEqual(['record']);
+  });
+  it('the unlock card names the newest badge, how it is earned and when', () => {
+    const spec = personStorySpec(profile, 'unlock', badges);
+    expect(spec.highlight).toEqual({
+      label: 'Achievement unlocked',
+      text: 'Champion',
+      detail: 'Win a competition. · 27 Nov 2026',
+    });
+    expect(spec.badges).toHaveLength(1);
+    expect(spec.badges[0]).toMatchObject({ tier: 'gold', granted: false });
+  });
+  it('the top badges card puts the rarest first, marks granted ones as granted, and never shows a locked badge', () => {
+    const spec = personStorySpec(profile, 'badges', badges);
+    expect(spec.highlight.text).toBe('Champion');
+    expect(spec.badges.map((b) => b.tier)).toEqual(['gold', 'silver', 'teal', 'bronze']);
+    expect(spec.badges.find((b) => b.tier === 'teal').granted).toBe(true);
+    expect(JSON.stringify(spec)).not.toContain('Hat-trick');
+  });
+  it('is null for a badge style with no badges, and never invents a rarity', () => {
+    expect(personStorySpec(profile, 'unlock', normaliseBadges(null))).toBeNull();
+    expect(personStorySpec(profile, 'badges', null)).toBeNull();
+    expect(JSON.stringify(personStorySpec(profile, 'unlock', badges))).not.toMatch(/top \d+%/i);
   });
 });

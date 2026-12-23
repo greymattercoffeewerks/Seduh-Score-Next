@@ -28,6 +28,10 @@ const DEFAULT_THEME = {
   muted: '#b9c4c2',
   accent: '#5eead4',
   gold: '#e0b64a',
+  // badge tier colours (the bronze has no design token: it is a mix of two, which a canvas cannot read)
+  bronze: '#d98f4e',
+  silver: '#c3cac8',
+  teal: '#2dd4c0',
   displayFont: 'sans-serif',
   bodyFont: 'sans-serif',
   monoFont: 'monospace',
@@ -49,6 +53,9 @@ export function storyThemeFrom(element, fallback = DEFAULT_THEME) {
     muted: read('--color-text-secondary', fallback.muted),
     accent: read('--color-accent', fallback.accent),
     gold: read('--color-gold', fallback.gold),
+    bronze: fallback.bronze,
+    silver: read('--clr-petrol-200', fallback.silver),
+    teal: read('--clr-teal-300', fallback.teal),
     displayFont: read('--font-display', fallback.displayFont),
     bodyFont: read('--font-body', fallback.bodyFont),
     monoFont: read('--font-mono', fallback.monoFont),
@@ -225,13 +232,14 @@ export function drawStoryCard(
     y += 250;
   }
 
+  let hy = y;
   if (spec.highlight) {
     ctx.fillStyle = theme.gold;
     ctx.font = font(600, 34, theme.monoFont);
     ctx.fillText(spec.highlight.label.toUpperCase(), MARGIN, y + 30);
     ctx.fillStyle = theme.text;
     ctx.font = font(700, 76, theme.displayFont);
-    let hy = y + 120;
+    hy = y + 120;
     for (const line of wrapLines(spec.highlight.text, measure, inner, 1)) {
       ctx.fillText(line, MARGIN, hy);
       hy += 86;
@@ -242,6 +250,10 @@ export function drawStoryCard(
       ctx.fillText(wrapLines(spec.highlight.detail, measure, inner, 1)[0] ?? '', MARGIN, hy - 8);
     }
   }
+
+  // Badges (optional, up to five): a row of hexagons (earned) or octagons (granted), each with its symbol. `path` is an SVG path
+  // in a 24 x 24 box; `tier` picks the colour; `granted` picks the octagon, so a granted badge never looks like a result.
+  drawBadgeStrip(ctx, theme, spec.badges, hy + 80);
 
   // Footer: the address and provenance on the left, the QR code on the right.
   const qrBox = 260;
@@ -281,6 +293,59 @@ export function drawStoryCard(
       ctx.fillText(line, MARGIN, fy + 24 + n * 42),
     );
   }
+}
+
+const HEX = [
+  [24, 2],
+  [45, 14],
+  [45, 40],
+  [24, 52],
+  [3, 40],
+  [3, 14],
+];
+const OCTAGON = [
+  [16, 2],
+  [32, 2],
+  [46, 16],
+  [46, 38],
+  [32, 52],
+  [16, 52],
+  [2, 38],
+  [2, 16],
+];
+const BADGE_W = 150;
+const BADGE_GAP = 40;
+const MAX_BADGES = 5;
+
+function drawBadgeStrip(ctx, theme, badges, top) {
+  const list = (badges ?? []).slice(0, MAX_BADGES);
+  if (list.length === 0 || typeof ctx.beginPath !== 'function') return;
+  const k = BADGE_W / 48;
+  list.forEach((b, i) => {
+    const x = MARGIN + i * (BADGE_W + BADGE_GAP);
+    const colour = theme[b.tier] ?? theme.gold;
+    ctx.save();
+    ctx.translate(x, top);
+    ctx.scale(k, k);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.fillStyle = theme.surface;
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    (b.granted ? OCTAGON : HEX).forEach(([px, py], n) =>
+      n === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py),
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (typeof Path2D === 'function' && typeof b.path === 'string') {
+      ctx.translate(12, 15);
+      ctx.lineWidth = 2;
+      ctx.stroke(new Path2D(b.path));
+    }
+    ctx.restore();
+  });
 }
 
 /** The QR matrix of `url` as `{ size, isDark }`, or null when it cannot be made. */
