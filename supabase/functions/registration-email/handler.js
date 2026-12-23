@@ -1,6 +1,6 @@
 // registration-email: sends the competitor registration confirmation (phase 3 of docs/specs/REGISTRATION-SPEC-DRAFT.md).
 //
-// Two ways in, both POST JSON (the gateway verifies the JWT, so a caller holds at least the project's anon key):
+// Two ways in, both POST JSON (index.ts checks the caller holds one of the project's public keys; the gateway JWT check is off):
 //   (A) the person who just registered: { registration_id, reference }. The page has both from submit_registration's
 //       answer. The DATABASE decides (public.registration_email_first_begin, service role only): the reference must
 //       match, within 30 minutes of registering, until one is sent (three tries, a minute apart). Anything else gets the same 404.

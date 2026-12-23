@@ -15,6 +15,7 @@ export function finiteNumber(value) {
 const HIGHLIGHT_BY_FORMAT = Object.freeze({
   cup_taster: 'winning-time',
   throwdown: null,
+  liga_seduh: null,
   btc: 'final-score',
 });
 
