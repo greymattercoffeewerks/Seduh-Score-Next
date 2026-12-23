@@ -255,3 +255,41 @@
   width: 1.5rem;
   height: 1.5rem;
 }
+
+/* ---- the Public results card (publishCard.js): console only, never printed ---- */
+.liga-publish-scope {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: var(--border-hairline) solid var(--color-border);
+  padding: var(--space-2);
+}
+
+.liga-publish-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--tap-target-min, 44px);
+}
+
+.liga-publish-option input {
+  margin-top: var(--space-1);
+}
+
+.liga-publish-option label {
+  display: block;
+  min-height: var(--tap-target-min, 44px);
+  font-weight: var(--font-weight-bold);
+}
+
+.liga-publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media print {
+  .liga-no-print {
+    display: none;
+  }
+}

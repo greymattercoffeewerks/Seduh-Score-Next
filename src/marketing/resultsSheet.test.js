@@ -242,6 +242,43 @@ describe('buildResultsSheet', () => {
     expect(sheet.textContent).toContain('round each competitor reached');
   });
 
+  it('prints a Liga Seduh sheet with league points, no score, time or round columns, and explains its placings', () => {
+    const sheet = buildResultsSheet(
+      payload({
+        format: 'liga_seduh',
+        standings: [
+          { place: 1, name: 'Dewi', cafe: 'Kopi', points: 7 },
+          { place: 5, name: 'Eko', cafe: null, points: 1 },
+          { place: 5, name: 'Farah', cafe: null },
+        ],
+      }),
+    );
+    expect([...sheet.querySelectorAll('th')].map((th) => th.textContent)).toEqual([
+      'Place',
+      'Competitor',
+      'Café',
+      'Points',
+    ]);
+    expect(rowText(sheet)).toEqual([
+      ['1', 'Dewi', 'Kopi', '7'],
+      ['5', 'Eko', '—', '1'],
+      ['5', 'Farah', '—', '—'],
+    ]);
+    expect(sheet.textContent).toContain('The Final decides 1st to 3rd');
+    expect(sheet.textContent).not.toContain('correct answers');
+  });
+
+  it('prints a Liga Seduh podium as place, competitor and café only', () => {
+    const sheet = buildResultsSheet(
+      payload({ format: 'liga_seduh', podium: [{ rank: 1, name: 'Dewi', cafe: 'Kopi' }] }),
+    );
+    expect([...sheet.querySelectorAll('th')].map((th) => th.textContent)).toEqual([
+      'Place',
+      'Competitor',
+      'Café',
+    ]);
+  });
+
   it('prints a Throwdown podium as place, competitor and café only', () => {
     const sheet = buildResultsSheet(
       payload({
