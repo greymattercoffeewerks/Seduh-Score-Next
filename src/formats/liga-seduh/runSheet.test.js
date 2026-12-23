@@ -55,7 +55,7 @@ describe('deriveLigaPhases', () => {
     expect(byId(named, 'final').nextAction.label).toBe('Start the Final');
   });
 
-  it('never calls the event Published: that is not read here', () => {
+  it('Published follows the archive read: done, publish, or only a pointer when unknown', () => {
     const finalMatch = match(0, 1, ['e1', 'e2', 'e3'], {
       isFinal: true,
       confirmed: true,
@@ -67,8 +67,30 @@ describe('deriveLigaPhases', () => {
       base({ matches: [regular, finalMatch], entries: entries.slice(0, 3), judges: [{}, {}] }),
     );
     expect(byId(phases, 'final').status).toBe('done');
-    expect(byId(phases, 'published').status).not.toBe('done');
-    expect(currentPhaseLabel(phases)).toBe('Publish the results');
+    const withFinal = (published, event) =>
+      byId(
+        deriveLigaPhases(
+          base({
+            matches: [regular, finalMatch],
+            entries: entries.slice(0, 3),
+            judges: [{}, {}],
+            published,
+            ...(event ? { event } : {}),
+          }),
+        ),
+        'published',
+      );
+    // unknown (null): never tells the organiser to publish
+    expect(withFinal(null)).toMatchObject({
+      status: 'in_progress',
+      nextAction: null,
+      label: 'Results',
+    });
+    expect(withFinal(false)).toMatchObject({ label: 'Publish the results', status: 'in_progress' });
+    expect(withFinal(false).nextAction.label).toBe('Go to the Results card');
+    expect(withFinal(true).status).toBe('done');
+    expect(withFinal(false, { id: 'ev1', is_test: true }).status).toBe('done');
+    expect(currentPhaseLabel(phases)).toBe('Results');
   });
 });
 

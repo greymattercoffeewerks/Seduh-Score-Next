@@ -105,7 +105,29 @@ describe('mountLigaEventDashboardScreen', () => {
     );
     expect(root.querySelector('.liga-champion-name').textContent).toBe('Budi');
     expect(root.querySelector('.stub-publish-card')).not.toBeNull();
-    expect(root.querySelector('.ok-next-title').textContent).toBe('Publish the results');
+    // archive not read (null): the next step does not tell anyone to publish; the strip points at the Results card
+    expect(root.querySelector('.ok-next-title').textContent).toBe('Nothing to do right now');
+    expect(root.querySelector('.runsheet [aria-current]').textContent).toContain(
+      'Check the Results card',
+    );
+  });
+
+  it('once the archive read says published, nothing is left to do', async () => {
+    const regular = match(1, 1, ['e1', 'e2', 'e3'], { confirmed: true, counts: { e1: 2, e2: 1 } });
+    const final = match(0, 1, ['e1', 'e2', 'e3'], {
+      isFinal: true,
+      confirmed: true,
+      counts: { e2: 3 },
+    });
+    await mount(
+      base({
+        matches: [regular, final],
+        entries: entries.slice(0, 3),
+        judges: [{}, {}],
+        published: true,
+      }),
+    );
+    expect(root.querySelector('.ok-next-title').textContent).toBe('Every phase is done');
   });
 
   it('says so, with Retry, when the load fails', async () => {

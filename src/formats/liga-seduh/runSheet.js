@@ -8,7 +8,7 @@
 // Rules this file keeps:
 //   - Who is level, who goes through and what a match resolves to are never worked out here: they come from
 //     standings.js, finalists.js and resolveMatch.js (`matchStage`).
-//   - Whether the results are PUBLISHED is not read here (the Results card checks it), so "Published" is never "done".
+//   - Whether the results are PUBLISHED comes in as `data.published` (true, false, or null when unread); null never says "publish".
 import { deriveStandings } from './standings.js';
 import { pickFinalists } from './finalists.js';
 import { matchStage, resolveMatch } from './resolveMatch.js';
@@ -218,6 +218,9 @@ export function champion(data) {
   return result ? result.placements : [];
 }
 
+// `data.published` is the advisory read of the public archive: true, false, or null when it was not read or failed. The
+// phase never claims something is unfinished that may be done: an unknown answer only points at the Results card, which
+// checks for itself. A test event is never published (D9), so it has nothing left to do here.
 function publishedPhase(data, links, final) {
   const base = { id: 'published', label: 'Published' };
   if (final.status !== 'done')
@@ -228,12 +231,37 @@ function publishedPhase(data, links, final) {
       nextAction: null,
       blockedReason: 'Waiting for the Final.',
     };
+  if (data.event?.is_test)
+    return {
+      ...base,
+      status: 'done',
+      count: 'Test event: nothing is published',
+      nextAction: null,
+      blockedReason: null,
+    };
+  if (data.published === true)
+    return {
+      ...base,
+      status: 'done',
+      count: 'On the public results',
+      nextAction: null,
+      blockedReason: null,
+    };
+  if (data.published === false)
+    return {
+      ...base,
+      label: 'Publish the results',
+      status: 'in_progress',
+      count: 'Use the Results card on this page',
+      nextAction: { label: 'Go to the Results card', href: links.console },
+      blockedReason: null,
+    };
   return {
     ...base,
-    label: 'Publish the results',
+    label: 'Results',
     status: 'in_progress',
-    count: 'Use the Results card on this page',
-    nextAction: { label: 'Go to the Results card', href: links.console },
+    count: 'Check the Results card on this page',
+    nextAction: null,
     blockedReason: null,
   };
 }

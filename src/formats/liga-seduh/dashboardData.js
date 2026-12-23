@@ -5,6 +5,7 @@ import { getSupabase } from '../../core/supabaseClient.js';
 import { findEvent } from '../../core/events.js';
 import { listPendingOperations } from '../../core/outbox.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
+import { findPublishedResultForEvent } from '../../core/publicResults.js';
 import { loadLiga, LIGA_OPERATIONS } from './data.js';
 
 const LIGA_TYPES = new Set(Object.values(LIGA_OPERATIONS));
@@ -14,7 +15,7 @@ export async function countQueuedLigaOperations(listQueued = listPendingOperatio
   return queued.filter((op) => LIGA_TYPES.has(op.type)).length;
 }
 
-/** @returns {Promise<object>} `{ eventId, event, ...loadLiga(), queuedCount }`; `queuedCount` is null if its read failed. */
+/** @returns {Promise<object>} `{ eventId, event, ...loadLiga(), queuedCount, published }`; `queuedCount` and `published` are null if their read failed. */
 export async function loadLigaDashboardData(
   eventId,
   { client = getSupabase(), listQueued = listPendingOperations } = {},
@@ -27,5 +28,11 @@ export async function loadLigaDashboardData(
     Promise.all([findEvent(eventId, client), loadLiga(eventId, client)]),
     DEFAULT_LOAD_TIMEOUT_MS,
   );
-  return { eventId, event, ...liga, queuedCount: await queuedCount };
+  // Advisory too, and only worth asking once a Final is confirmed: null when it was not read or failed.
+  const published = liga.matches.some((m) => m.isFinal && m.confirmed)
+    ? await raceTimeout(findPublishedResultForEvent(eventId, client), DEFAULT_LOAD_TIMEOUT_MS)
+        .then((row) => Boolean(row))
+        .catch(() => null)
+    : null;
+  return { eventId, event, ...liga, queuedCount: await queuedCount, published };
 }
