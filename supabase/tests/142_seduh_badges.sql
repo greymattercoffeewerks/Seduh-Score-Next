@@ -100,12 +100,17 @@ insert into public.public_results (id, org_id, event_id, payload) values
 update events set is_test = true where id = t142.u(304);
 
 -- Behind the Bar: E6 a real event ENDED by Alpha's login (counts); E7 a TEST event ended by Bravo's login (does not count);
--- E8 a real event ended with no person recorded (counts for nobody). Foxtrot is an organisation member who ended nothing.
+-- E8 a real event ended with no person recorded (counts for nobody); E9 a real event ended by Bravo with NO published results. Foxtrot is an organisation member who ended nothing.
 insert into org_members (org_id, user_id, role) values (t142.u(901), t142.u(1), 'organiser'), (t142.u(901), t142.u(6), 'organiser');
 insert into events (id, org_id, format, name, event_date, is_test, ended_at, ended_by, ended_via) values
   (t142.u(306), t142.u(901), 'cup_taster', 'T142 Ended By Alpha', '2026-12-20', false, timestamptz '2026-12-20 20:00:00+08', t142.u(1), 'organiser'),
   (t142.u(307), t142.u(901), 'cup_taster', 'T142 Test Ended', '2026-12-21', true, timestamptz '2026-12-21 20:00:00+08', t142.u(2), 'organiser'),
-  (t142.u(308), t142.u(901), 'cup_taster', 'T142 Ended No Person', '2026-12-22', false, timestamptz '2026-12-22 20:00:00+08', null, 'concluded');
+  (t142.u(308), t142.u(901), 'cup_taster', 'T142 Ended No Person', '2026-12-22', false, timestamptz '2026-12-22 20:00:00+08', null, 'concluded'),
+  (t142.u(309), t142.u(901), 'cup_taster', 'T142 Ended Empty', '2026-12-23', false, timestamptz '2026-12-23 20:00:00+08', t142.u(2), 'organiser');
+-- only E6 and E8 have published results: E9 (ended by Bravo, nothing published) must not count
+insert into public.public_results (id, org_id, event_id, payload) values
+  (t142.u(606), t142.u(901), t142.u(306), jsonb_build_object('format', 'cup_taster', 'eventName', 'T142 Ended By Alpha')),
+  (t142.u(608), t142.u(901), t142.u(308), jsonb_build_object('format', 'cup_taster', 'eventName', 'T142 Ended No Person'));
 -- Bravo also has a real 2nd place at E3 (so Bravo has a podium but no win); the TEST win must not make a champion.
 
 -- ============ ACL and catalog ============

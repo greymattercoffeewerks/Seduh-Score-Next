@@ -1,7 +1,7 @@
 -- Seduh ID badges: Behind the Bar becomes awardable (follow-up to 5.18.0).
 --
 -- The rule (app.seduh_badge_state, same shape and grants as before): a person holds Behind the Bar when their own login ENDED a
--- real event: public.events.ended_by = their account's user_id, the event is not a test and has ended_at set. ended_by is written
+-- real, published event: public.events.ended_by = their account's user_id, the event is not a test, has ended_at set and has published results (a public_results row), so an empty event someone opens and closes does not count. ended_by is written
 -- only by the database trigger (auth.uid() of an organisation member ending the event), so the badge needs a deliberate act, not
 -- just access to an organisation. Shown only while the person shows recorded results, like the other results badges.
 -- Live data on 23 Dec 2026: one event qualifies (ended by its owner); a second real event was concluded by the engine with no
@@ -109,13 +109,14 @@ begin
 
     -- Behind the Bar: this person, signed in as themselves, ENDED a real event. events.ended_by is written only by the database
     -- (trigger, from auth.uid()) when an organisation member ends the event, so it records a deliberate act. Membership of an
-    -- organisation alone is never enough; a test event, an unfinished event, or one the engine concluded with no recorded person
-    -- does not count.
+    -- organisation alone is never enough; a test event, an unfinished event, one with no published results, or one concluded
+    -- with no recorded person does not count.
     select min(coalesce(e.event_date, (e.ended_at at time zone 'Asia/Brunei')::date)) into v_d
       from public.events e
       join app.seduh_accounts oa on oa.user_id = e.ended_by
      where oa.identity_id = p_identity and oa.closed_at is null
-       and not e.is_test and e.ended_at is not null;
+       and not e.is_test and e.ended_at is not null
+       and exists (select 1 from public.public_results pr where pr.event_id = e.id);
     if v_d is not null then
       v_earned := v_earned || jsonb_build_array(jsonb_build_object('key', 'behind_the_bar', 'earned_on', v_d));
     end if;
