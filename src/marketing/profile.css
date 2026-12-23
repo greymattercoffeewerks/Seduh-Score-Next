@@ -567,3 +567,43 @@ body {
     grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
   }
 }
+
+/* Rare (under 10% of competitors): a diamond on the frame, and a shimmer when the person taps the Latest unlock card. */
+.ach-diamond {
+  fill: var(--clr-gold-500);
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+}
+button.ach-latest {
+  inline-size: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ach-sound {
+  justify-self: start;
+  min-block-size: var(--tap-target-min);
+  padding: 0 var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-selector);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+@keyframes ach-shimmer {
+  0% {
+    box-shadow: 0 0 0 0 var(--clr-gold-500);
+  }
+  60% {
+    box-shadow: 0 0 0 var(--space-3) transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.ach-shimmer {
+  animation: ach-shimmer var(--dur-stage) var(--ease-out) 2;
+}

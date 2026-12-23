@@ -3,7 +3,14 @@
 // headline counts, ONE result and the page address; never the record. Nothing is invented: every number is the page's own
 // (`computeStats`), and the result's provenance words are the entry's own labels, so a self-reported result says so on the
 // card. Nothing is called "verified" unless the page's own rule says so (recorded by Seduh Score, or a confirmed membership).
-import { copyFor, badgePath, dateWords, latestUnlock, topBadges } from './profileBadges.js';
+import {
+  bandWords,
+  copyFor,
+  badgePath,
+  dateWords,
+  latestUnlock,
+  topBadges,
+} from './profileBadges.js';
 import { countryName } from '../core/country.js';
 import { PUBLIC_SITE_ORIGIN } from '../core/countryPages.js';
 import { cardCourse, photoSrc } from '../core/seduhProfile.js';
@@ -156,7 +163,7 @@ function badgeStorySpec(profile, style, badges) {
       highlight: {
         label: 'Achievement unlocked',
         text: copyFor(b.key).name,
-        detail: [copyFor(b.key).how, dateWords(b.on)].filter(Boolean).join(' · '),
+        detail: [copyFor(b.key).how, dateWords(b.on), bandWords(b)].filter(Boolean).join(' · '),
       },
       badges: [cardBadge(b, false)],
     };

@@ -5,6 +5,7 @@
 // Artwork: each badge is drawn from the line icon below until the illustrated set exists. When it does, swap `iconFor` for an
 // <img> in this one file; nothing else knows how a badge is drawn.
 import { el, svgEl } from '../core/dom.js';
+import { playRareChime, setSoundEnabled, soundEnabled } from './badgeSound.js';
 
 /** Name, the line that says how it is earned, and the icon, per badge key. An unknown key is drawn generically, never dropped. */
 export const BADGE_COPY = {
@@ -144,6 +145,11 @@ export function topBadges(badges, limit = 5) {
     .slice(0, limit);
 }
 
+/** A badge held by under 10% of competitors is Rare (the band is "top N percent", rounded). */
+export const isRare = (b) => Number.isInteger(b?.band) && b.band <= 10;
+/** "Top 5%" for a badge with a band, else null. */
+export const bandWords = (b) => (Number.isInteger(b?.band) ? `Top ${b.band}%` : null);
+
 /** The newest earned badge (by date; undated last), for the "Latest unlock" card, or null. */
 export function latestUnlock(badges) {
   const dated = (badges?.earned ?? []).filter((b) => b.on);
@@ -173,7 +179,7 @@ const OCTAGON = '16,2 32,2 46,16 46,38 32,52 16,52 2,38 2,16';
 
 // The badge: a hexagon (earned) or an octagon (granted, so a granted badge never passes as a result) with the symbol inside.
 // Drawn as SVG, not CSS, because the design system forbids per-page clip-path polygons.
-function gem(key, granted) {
+function gem(key, granted, rare = false) {
   const svg = svgEl('svg', {
     viewBox: '0 0 48 54',
     class: 'ach-gem',
@@ -191,27 +197,37 @@ function gem(key, granted) {
   });
   inner.appendChild(svgEl('path', { d: ICON_PATHS[copyFor(key).icon] ?? GENERIC_ICON }));
   svg.appendChild(inner);
+  // Rare (held by under 10%): a small diamond on the frame's top-right corner, the Xbox idea in our own shape
+  if (rare)
+    svg.appendChild(svgEl('polygon', { points: '40,1 46,7 40,13 34,7', class: 'ach-diamond' }));
   return svg;
 }
 
 function badgeTile(b, state, progress) {
   const c = copyFor(b.key);
+  const rare = state === 'earned' && isRare(b);
   const when = state === 'locked' ? progressWords(progress, b.key) : dateWords(b.on);
   const sub =
     state === 'locked'
       ? (when ?? (b.awardable === false ? 'Not awarded yet' : 'Locked'))
-      : (when ?? TIER_WORDS[b.tier]);
-  const label = [c.name, TIER_WORDS[b.tier], state === 'locked' ? 'locked' : null, c.how]
+      : ((state === 'earned' ? bandWords(b) : null) ?? when ?? TIER_WORDS[b.tier]);
+  const label = [
+    c.name,
+    TIER_WORDS[b.tier],
+    rare ? 'rare' : null,
+    state === 'locked' ? 'locked' : null,
+    c.how,
+  ]
     .filter(Boolean)
     .join('. ');
   return el(
     'li',
     {
-      className: `ach-tile ach-${b.tier} ach-${state}`,
+      className: `ach-tile ach-${b.tier} ach-${state}${rare ? ' ach-rare' : ''}`,
       attrs: { 'aria-label': label },
     },
     [
-      gem(b.key, state === 'granted'),
+      gem(b.key, state === 'granted', rare),
       el('b', { className: 'ach-name', text: c.name }),
       el('small', { className: 'ach-sub', text: sub }),
     ],
@@ -234,14 +250,50 @@ function shelf(title, count, tiles, extraClass = '') {
 
 function latestCard(b) {
   const c = copyFor(b.key);
-  return el('div', { className: `ach-latest ach-${b.tier}` }, [
-    gem(b.key, false),
+  const rare = isRare(b);
+  const body = [
+    gem(b.key, false, rare),
     el('div', {}, [
       el('span', { className: 'ach-latest-kicker', text: `Latest unlock · ${dateWords(b.on)}` }),
       el('b', { className: 'ach-latest-name', text: c.name }),
-      el('span', { className: 'ach-latest-how', text: c.how }),
+      el('span', {
+        className: 'ach-latest-how',
+        text: rare ? `${c.how} Held by ${bandWords(b).toLowerCase()} of competitors.` : c.how,
+      }),
     ]),
-  ]);
+  ];
+  if (!rare) return el('div', { className: `ach-latest ach-${b.tier}` }, body);
+  // A Rare unlock is a button: the person taps it to see the shimmer and hear the chime. Nothing plays on its own.
+  const card = el(
+    'button',
+    {
+      className: `ach-latest ach-latest-rare ach-${b.tier}`,
+      attrs: { type: 'button', 'aria-label': `${c.name}, rare. Play the unlock moment.` },
+    },
+    body,
+  );
+  card.addEventListener('click', () => {
+    card.classList.remove('ach-shimmer');
+    void card.offsetWidth; // restart the animation
+    card.classList.add('ach-shimmer');
+    playRareChime();
+  });
+  return card;
+}
+
+function soundToggle() {
+  const button = el('button', { className: 'ach-sound', attrs: { type: 'button' } });
+  const paint = () => {
+    const on = soundEnabled();
+    button.textContent = on ? 'Unlock sound: on' : 'Unlock sound: off';
+    button.setAttribute('aria-pressed', String(on));
+  };
+  button.addEventListener('click', () => {
+    setSoundEnabled(!soundEnabled());
+    paint();
+  });
+  paint();
+  return button;
 }
 
 /** The whole badges section, or null when there is nothing to show (no badges, or nothing earned and nothing granted). */
@@ -259,6 +311,7 @@ export function buildBadgesSection(badges) {
         { className: 'panel profile-badges-panel' },
         [
           latest ? latestCard(latest) : null,
+          latest && isRare(latest) ? soundToggle() : null,
           shelf(
             'Badges',
             s.earnedTotal

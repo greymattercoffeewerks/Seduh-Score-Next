@@ -314,15 +314,18 @@ const OCTAGON = [
   [2, 16],
 ];
 const BADGE_W = 150;
+const BADGE_W_SOLO = 300;
 const BADGE_GAP = 40;
 const MAX_BADGES = 5;
 
 function drawBadgeStrip(ctx, theme, badges, top) {
   const list = (badges ?? []).slice(0, MAX_BADGES);
   if (list.length === 0 || typeof ctx.beginPath !== 'function') return;
-  const k = BADGE_W / 48;
+  // one badge (the Latest unlock card) is drawn large; several share a row
+  const w = list.length === 1 ? BADGE_W_SOLO : BADGE_W;
+  const k = w / 48;
   list.forEach((b, i) => {
-    const x = MARGIN + i * (BADGE_W + BADGE_GAP);
+    const x = MARGIN + i * (w + BADGE_GAP);
     const colour = theme[b.tier] ?? theme.gold;
     ctx.save();
     ctx.translate(x, top);

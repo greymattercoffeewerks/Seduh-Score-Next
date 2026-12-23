@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { normaliseBadges } from '../core/seduhBadges.js';
 import {
   BADGE_COPY,
+  bandWords,
+  isRare,
   buildBadgesSection,
   copyFor,
   dateWords,
@@ -84,5 +86,45 @@ describe('buildBadgesSection', () => {
       earned: [{ key: 'x_' + 'a'.repeat(5), tier: 'gold', earned_on: '2026-11-27' }],
     });
     expect(buildBadgesSection(b).querySelector('img,script')).toBeNull();
+  });
+});
+
+describe('Rare badges (under 10% of competitors)', () => {
+  const rareBadges = () =>
+    badges({
+      earned: [
+        { key: 'champion', tier: 'gold', earned_on: '2026-11-27', band: 5 },
+        { key: 'podium', tier: 'silver', earned_on: '2026-10-01', band: 25 },
+        { key: 'first_pour', tier: 'bronze', earned_on: '2026-10-01' },
+      ],
+    });
+  it('is rare at a band of 10 or less, and words the band', () => {
+    expect(isRare({ band: 5 })).toBe(true);
+    expect(isRare({ band: 10 })).toBe(true);
+    expect(isRare({ band: 25 })).toBe(false);
+    expect(isRare({ band: null })).toBe(false);
+    expect(bandWords({ band: 5 })).toBe('Top 5%');
+    expect(bandWords({ band: null })).toBeNull();
+  });
+  it('marks a rare tile with a diamond and the word rare, and shows the band instead of the date', () => {
+    const root = buildBadgesSection(rareBadges());
+    const tiles = [...root.querySelectorAll('.ach-earned')];
+    const champion = tiles.find((t) => t.textContent.includes('Champion'));
+    expect(champion.querySelector('.ach-diamond')).not.toBeNull();
+    expect(champion.getAttribute('aria-label')).toContain('rare');
+    expect(champion.querySelector('.ach-sub').textContent).toBe('Top 5%');
+    const podium = tiles.find((t) => t.textContent.includes('Podium'));
+    expect(podium.querySelector('.ach-diamond')).toBeNull();
+    expect(podium.querySelector('.ach-sub').textContent).toBe('Top 25%');
+    const common = tiles.find((t) => t.textContent.includes('First Pour'));
+    expect(common.querySelector('.ach-sub').textContent).toBe('1 Oct 2026');
+  });
+  it('makes a rare latest unlock a button with a visible sound switch; a common one is not', () => {
+    const rare = buildBadgesSection(rareBadges());
+    expect(rare.querySelector('button.ach-latest-rare')).not.toBeNull();
+    expect(rare.querySelector('.ach-sound').textContent).toMatch(/Unlock sound: (on|off)/);
+    const common = buildBadgesSection(badges());
+    expect(common.querySelector('button.ach-latest-rare')).toBeNull();
+    expect(common.querySelector('.ach-sound')).toBeNull();
   });
 });

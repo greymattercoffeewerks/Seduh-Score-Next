@@ -293,7 +293,7 @@ describe('badge story styles', () => {
     expect(spec.highlight).toEqual({
       label: 'Achievement unlocked',
       text: 'Champion',
-      detail: 'Win a competition. · 27 Nov 2026',
+      detail: 'Win a competition. · 27 Nov 2026 · Top 5%',
     });
     expect(spec.badges).toHaveLength(1);
     expect(spec.badges[0]).toMatchObject({ tier: 'gold', granted: false });
@@ -308,6 +308,11 @@ describe('badge story styles', () => {
   it('is null for a badge style with no badges, and never invents a rarity', () => {
     expect(personStorySpec(profile, 'unlock', normaliseBadges(null))).toBeNull();
     expect(personStorySpec(profile, 'badges', null)).toBeNull();
-    expect(JSON.stringify(personStorySpec(profile, 'unlock', badges))).not.toMatch(/top \d+%/i);
+    const noBand = normaliseBadges({
+      has_badges: true,
+      earned: [{ key: 'champion', tier: 'gold', earned_on: '2026-11-27' }],
+      earned_total: 12,
+    });
+    expect(JSON.stringify(personStorySpec(profile, 'unlock', noBand))).not.toMatch(/top \d+%/i);
   });
 });
