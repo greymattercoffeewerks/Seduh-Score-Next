@@ -20,6 +20,18 @@ const TOKEN_HASH =
   '#access_token=AT-secret&expires_in=3600&refresh_token=RT-secret&token_type=bearer&type=recovery';
 
 describe('readRecoveryArrival', () => {
+  it('takes one hashed token only from a recovery fragment', () => {
+    expect(readRecoveryArrival('#type=recovery&token_hash=opaque')).toEqual({
+      kind: 'recovery',
+      tokenHash: 'opaque',
+    });
+    expect(readRecoveryArrival('#type=signup&token_hash=opaque')).toBeNull();
+    for (const suffix of ['', 'one&token_hash=two']) {
+      expect(readRecoveryArrival('#type=recovery&token_hash=' + suffix)).toEqual({
+        kind: 'link_error',
+      });
+    }
+  });
   it('reads the session out of a recovery link’s hash', () => {
     expect(readRecoveryArrival(TOKEN_HASH)).toEqual({
       kind: 'token',
@@ -345,7 +357,7 @@ describe('createRecoveryFlow', () => {
   it('establishes the link’s session and becomes ready', async () => {
     const client = flowClient();
     const flow = createRecoveryFlow({ client, arrival: tokenArrival });
-    expect(flow.getState().phase).toBe('verifying');
+    expect(flow.getState().phase).toBe('confirm');
     await flow.establish();
     expect(client.auth.setSession).toHaveBeenCalledWith({
       access_token: 'AT',
@@ -424,6 +436,58 @@ describe('createRecoveryFlow', () => {
     const flow = createRecoveryFlow({ client, arrival: tokenArrival });
     await flow.establish();
     expect(flow.getState().phase).toBe('unreachable');
+  });
+
+  it.each([
+    ['late success before retry', false, 'same', 'ready'],
+    ['spent retry before late success', true, 'same', 'ready'],
+    ['authenticator required', true, 'same', 'mfa'],
+    ['different session in another tab', false, 'other', 'invalid'],
+    ['session signed out', true, null, 'invalid'],
+  ])('a timed-out recovery exchange: %s', async (_, retryFirst, current, expected) => {
+    vi.useFakeTimers();
+    try {
+      const client = flowClient({
+        aal: { currentLevel: 'aal1', nextLevel: expected === 'mfa' ? 'aal2' : 'aal1' },
+      });
+      let finish;
+      client.auth.verifyOtp = vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        )
+        .mockResolvedValue({ error: { status: 403, code: 'otp_expired' } });
+      client.auth.getSession = vi
+        .fn()
+        .mockResolvedValue({ data: { session: current && { access_token: current } } });
+      const flow = createRecoveryFlow({
+        client,
+        arrival: { kind: 'recovery', tokenHash: 'test-link' },
+        timeoutMs: 1000,
+      });
+      const first = flow.establish();
+      await vi.advanceTimersByTimeAsync(1001);
+      await first;
+      expect(flow.getState().phase).toBe('unreachable');
+      const retry = retryFirst ? flow.establish() : null;
+      await vi.advanceTimersByTimeAsync(1);
+      finish({ data: { session: { access_token: 'same' } } });
+      await vi.advanceTimersByTimeAsync(1);
+      await (retry ?? flow.establish());
+      expect(client.auth.verifyOtp).toHaveBeenCalledTimes(retryFirst ? 2 : 1);
+      expect(client.auth.getSession).toHaveBeenCalledTimes(1);
+      expect(flow.getState().phase).toBe(expected);
+      expect(client.auth.mfa.getAuthenticatorAssuranceLevel).toHaveBeenCalledTimes(
+        expected === 'invalid' ? 0 : 1,
+      );
+      if (expected === 'mfa') expect(client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+      else expect(client.auth.signOut).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a request that never settles is unreachable', async () => {
@@ -591,7 +655,10 @@ describe('createRecoveryFlow', () => {
     // While the link is still being checked its session does not exist yet: a sign-out then is a stale one.
     const checking = createRecoveryFlow({ client: flowClient(), arrival: tokenArrival });
     expect(checking.sessionEnded()).toBe(false);
+    const pending = checking.establish();
+    expect(checking.sessionEnded()).toBe(false);
     expect(checking.getState().phase).toBe('verifying');
+    await pending;
     // The dead-link and authenticator screens expect no session (the mfa one ended it on purpose).
     const dead = createRecoveryFlow({ client: flowClient(), arrival: { kind: 'link_error' } });
     expect(dead.sessionEnded()).toBe(false);

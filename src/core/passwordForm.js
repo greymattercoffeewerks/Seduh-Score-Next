@@ -20,6 +20,7 @@ import {
 // 12 since 2026-10-29: the cloud project's minimum password length is 12, and a shorter one is refused as
 // `weak_password` (worded as "too easy to guess"), so the form says it before the request is made.
 export const MIN_PASSWORD_LENGTH = 12;
+export const PASSWORD_BUSY_MESSAGE = 'Too many requests just now. Try again in a minute.';
 
 // `minLength` is optional: a console that wants a longer password than the default (the admin console asks for
 // 12) passes its own; everyone else keeps the project minimum.
@@ -44,6 +45,7 @@ function checkNewPassword(password, confirmation, minLength) {
 // the current password is: the one-time password the person was given (the default, the Team screen's
 // flow) or simply their current one (recovery and Change password).
 export function describePasswordError(error, { context = 'one-time' } = {}) {
+  if (error?.code === 'over_request_rate_limit') return PASSWORD_BUSY_MESSAGE;
   if (error?.code === 'same_password') {
     return context === 'current'
       ? 'Choose a different password from your current one.'

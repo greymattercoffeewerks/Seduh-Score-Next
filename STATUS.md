@@ -5,6 +5,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 
 ## Where we are
 
+- **Organiser recovery** D-PW1 shipped. D-PW4 awaits security review and the hosted email template.
 - **5.12.0 released**; judging migrations deliberately not in the cloud.
 - **Request access** live. **Billing** (5.11.0, fake provider): in cloud; reviews owed. **USD estimate** live. **Throwdown Final ends the event** (5.11.1).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
@@ -66,6 +67,5 @@ BTC engine and committee: [`docs/archive/status/handover-2026-11-08.md`](docs/ar
 
 ## Keeping the hot files short
 
-Deferred findings go to `docs/backlog/`, not `ROADMAP.md`. When `CHANGELOG.md` passes about 200 KB,
-move its oldest entries verbatim to `docs/archive/changelog/<period>.md` and add one line each to `CHANGELOG-INDEX.md`.
-`npm run check:docs` fails CI on a blown budget, a broken link, or an indexed heading missing from its archive file.
+Use `docs/backlog/` for deferred findings. At 200 KB, archive oldest changelog entries verbatim in
+`docs/archive/changelog/<period>.md` and index each in `CHANGELOG-INDEX.md`. CI checks budgets, links and headings.

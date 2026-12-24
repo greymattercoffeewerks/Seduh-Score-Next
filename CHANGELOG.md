@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Unreleased · Organiser password recovery (D-PW4, D-PW6, D-PW8)
+
+New recovery emails open the console. Only **Set a new password** spends the link, so a mail scanner opening the page leaves it usable. The owner must install `supabase/templates/recovery.html` after deployment. Recovery still ends other sessions on save. All three organiser forms now state the 12-character minimum up front, local Auth matches it, and a connection limit prompts a retry in a minute.
+
 ## Release 5.21.0 (Menglait), minor · 2026-12-24
 
 Carries PR 801 from `dev` (cut at 5f10d54): **Seduh ID teams and cafés** (T-ID2.CF1), a new usable capability, so a minor (docs/versioning.md).
