@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.20.3 (Menglait), patch · 2026-12-24
+
+Carries PRs 809 (a refused vote scrolls its error into view, so someone who has scrolled down does not miss that the vote was not saved) and 811 (the Throwdown vote buttons are the size they were designed to be, plus print and padding fixes) from `dev`. Both are fixes: a patch. No migration, no function redeploy. PRs 801, 805, 807 and 808 are not in this release.
+
 ## Fix: more rules losing to `.btn` in production, and focus on widening (PR 811) · 2026-12-24
 
 Same cause as the Menu fix below: `components.css` loads after the screen CSS in the production build of `/admin/`, `/app/` and `/judge/`, so a lone-class rule on a `.btn` element loses on equal specificity (the dev server loads them the other way, so nothing showed locally). Found by a source scan, each confirmed in a production build in a browser. Now `.btn.<class>`: **Throwdown vote buttons** `4rem` high with `--text-lg` text (they had been `.btn`-sized, 44px and 16px; 64px and 21px at 360px, no overflow with 70-character names or three-brewer pools; Firdaus said yes), **Results-screen buttons** hidden in print (they printed), **BTC seeding Up/Down** padding. Also from the Menu fix's PC run: widening past 861px with focus on Menu dropped focus to the page body, because the page was still inert when focus moved; the drawer now closes first. Tests: CSS guards for each rule (top-level, final declarations; mutants checked) and the focus order (fails without the fix). No migration.
