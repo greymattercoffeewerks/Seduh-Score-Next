@@ -1,41 +1,14 @@
-/* The claim page (T-ID2.B3b). Own class prefix, shared tokens only: no :root block, no colour or corner of its own. Hero, tag,
-   panel and action are the shared primitives (tokens/base.css); components.css is NOT linked on public pages, so the form
+/* The claim page (T-ID2.B3b). Own class prefix, shared tokens only: no :root block, no colour or corner of its own. The green
+   band is shared (pageBand.css); tag, panel and action are the shared primitives (tokens/base.css); components.css is NOT linked on public pages, so the form
    controls here are styled from tokens too. Phone first: written for 360px, widened with min-width queries. Every control
    is at least --tap-target-min tall; nothing carries meaning by colour alone (an error also says so in words). */
-body {
-  min-width: 320px;
-}
-.claim-page {
-  min-height: 100vh;
-  overflow-x: clip;
-  background: var(--color-canvas);
-  color: var(--color-text);
-}
-.claim-hero,
 .claim-body {
-  width: min(100% - 2rem, 44rem);
-  margin-inline: auto;
-}
-/* a form page, not a landing hero: a smaller headline and less air above it */
-.claim-hero.page-hero {
-  padding-block: clamp(2rem, 6vw, 3.5rem) clamp(1.25rem, 3vw, 2rem);
-}
-.claim-hero h1 {
-  font-size: clamp(var(--text-3xl), 7vw, var(--text-5xl));
-  overflow-wrap: anywhere;
-}
-.claim-hero h1:focus {
-  outline: none;
-}
-.claim-hero .page-hero-intro {
-  margin-top: var(--space-4);
-}
-.claim-body {
-  padding-block: 0 clamp(2rem, 6vw, 4rem);
+  padding-block: clamp(var(--space-5), 4vw, var(--space-7)) clamp(var(--space-7), 8vw, 6rem);
 }
 .claim-card {
   display: grid;
   gap: var(--space-4);
+  max-inline-size: 44rem;
   padding: var(--space-5);
   background: var(--color-surface);
 }

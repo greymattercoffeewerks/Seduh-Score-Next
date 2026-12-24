@@ -1,38 +1,22 @@
 /* "My Seduh ID" (T-ID2.D-b). Own class prefix, shared tokens only. Form controls, hints and the card come from claim.css, the
    year groups from profile.css; this adds layout. Phone first (360px), the same 1160px width as the country and person pages
    on a wide screen. Every control is at least --tap-target-min tall. */
-.me-page {
-  min-height: 100vh;
-  overflow-x: clip;
-  background: var(--color-canvas);
-  color: var(--color-text);
-}
-.me-hero,
-.me-body {
-  width: min(100% - 2rem, 1160px);
-  margin-inline: auto;
-}
-.me-hero.page-hero {
-  padding-block: clamp(2rem, 6vw, 3.5rem) clamp(1.25rem, 3vw, 2rem);
-}
-.me-hero h1 {
-  font-size: clamp(var(--text-3xl), 7vw, var(--text-5xl));
-  overflow-wrap: anywhere;
-}
-.me-hero h1:focus {
-  outline: none;
-}
-.me-hero .page-hero-intro {
-  margin-top: var(--space-4);
-}
-.me-hero-links {
-  overflow-wrap: anywhere;
-}
 .me-hero-actions {
-  margin-top: var(--space-3);
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+.me-hero-actions .claim-link {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .me-body {
-  padding-block: 0 clamp(2rem, 6vw, 4rem);
+  padding-block: clamp(var(--space-5), 4vw, var(--space-7)) clamp(var(--space-7), 8vw, 6rem);
+}
+.me-body .claim-card {
+  max-inline-size: none;
 }
 .me-tabs {
   display: flex;

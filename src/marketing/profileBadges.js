@@ -483,11 +483,11 @@ export function buildBadgesSection(badges, opts = {}) {
   const latest = latestUnlock(badges);
   return el(
     'section',
-    { className: 'profile-body profile-badges', attrs: { 'aria-label': 'Badges' } },
+    { className: 'profile-body profile-badges site-wrap', attrs: { 'aria-label': 'Badges' } },
     [
       el(
         'div',
-        { className: 'panel profile-badges-panel' },
+        { className: 'panel profile-badges-panel', attrs: { 'data-surface': 'stage' } },
         [
           latest ? latestCard(latest) : null,
           latest && isRare(latest) ? soundToggle() : null,

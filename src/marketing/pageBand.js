@@ -36,9 +36,32 @@ export function askDiscoveryOpen() {
 }
 
 /**
- * @param {{ active: string, title?: string, titleId?: string, intro?: string, children?: HTMLElement[],
- *   askDiscovery?: () => Promise<boolean> }} options
+ * The band's heading: the page's one h1, a line about it, and optionally a small line above (`kicker`: which step this is)
+ * and more nodes below (`extra`). `focusable` lets a page move focus to the heading after it redraws.
+ */
+export function buildBandHead({ title, titleId, intro, kicker, extra = [], focusable = false }) {
+  return el(
+    'div',
+    { className: 'site-wrap site-band-head' },
+    [
+      kicker ? el('p', { className: 'site-band-kicker', text: kicker }) : null,
+      el('h1', {
+        className: 'page-title',
+        text: title,
+        ...(titleId && { id: titleId }),
+        ...(focusable && { attrs: { tabindex: '-1' } }),
+      }),
+      intro ? el('p', { className: 'site-band-intro', text: intro }) : null,
+      ...extra,
+    ].filter(Boolean),
+  );
+}
+
+/**
+ * @param {{ active?: string, title?: string, titleId?: string, intro?: string, children?: HTMLElement[],
+ *   surfaceSwitch?: HTMLElement, askDiscovery?: () => Promise<boolean> }} options
  *   `active` marks the current link in the header. Without a `title` the band is only the header (the results sheet).
+ *   `surfaceSwitch` replaces the Night pill on a page with its own first-visit rule (idSurface.js).
  *   `askDiscovery` is for tests; it must never reject.
  */
 export function buildPageBand({
@@ -47,18 +70,14 @@ export function buildPageBand({
   titleId,
   intro,
   children = [],
+  surfaceSwitch = nightPill(),
   askDiscovery = askDiscoveryOpen,
 }) {
-  const header = buildPublicHeader({ onField: true, active, surfaceSwitch: nightPill() });
+  const header = buildPublicHeader({ onField: true, active, surfaceSwitch });
   void askDiscovery().then((open) => {
     if (open) addFindLink(header);
   });
-  const head = title
-    ? el('div', { className: 'site-wrap site-band-head' }, [
-        el('h1', { className: 'page-title', text: title, ...(titleId && { id: titleId }) }),
-        ...(intro ? [el('p', { className: 'site-band-intro', text: intro })] : []),
-      ])
-    : null;
+  const head = title ? buildBandHead({ title, titleId, intro }) : null;
   return el('div', { className: 'field-band site-band', attrs: { 'data-surface': 'field' } }, [
     buildArches(),
     header,

@@ -27,6 +27,8 @@ import { fetchSeduhBadges, EMPTY_BADGES } from '../core/seduhBadges.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { themedPage } from './idSurface.js';
+import { buildBandHead } from './pageBand.js';
+import { buildCareerLine } from './profileCareer.js';
 import { buildShareControl } from './profileShare.js';
 import { buildBadgesSection } from './profileBadges.js';
 import { CONTACT_EMAIL } from './trustContent.js';
@@ -59,35 +61,30 @@ const numberLabel = (profile) => {
 // The badges are an extra: wait for them only briefly, so a slow door never holds the page back.
 const BADGES_TIMEOUT_MS = 3000;
 
-const KICKER = 'Seduh Score / Seduh ID';
-
 // ---- shell and states ----
 
-export function pageShell(root, ...children) {
+// `head` goes in the green band; the rest is the page.
+export function pageShell(root, head, ...children) {
   root.replaceChildren(
-    // The header and footer sit beside <main>, not inside it, so they are the page's banner and contentinfo landmarks.
-    themedPage('profile-page', [
-      el('main', {}, children.filter(Boolean)),
-      buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
-    ]),
+    // The band and footer sit beside <main>, not inside it, so the header and footer are the page's banner and
+    // contentinfo landmarks.
+    themedPage(
+      'profile-page',
+      [
+        el('main', { className: 'profile-main' }, children.filter(Boolean)),
+        buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
+      ],
+      head,
+    ),
   );
 }
 
 export function plainHero({ title, intro, titleId = 'profile-title' }) {
-  return el(
-    'section',
-    { className: 'profile-hero page-hero', attrs: { 'aria-labelledby': titleId } },
-    [
-      el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
-      el('p', { className: 'page-hero-kicker', text: KICKER }),
-      el('h1', { id: titleId, attrs: { tabindex: '-1' }, text: title }),
-      intro ? el('p', { className: 'page-hero-intro', text: intro }) : null,
-    ].filter(Boolean),
-  );
+  return buildBandHead({ title, titleId, intro, focusable: true });
 }
 
 export function stateCard({ title, message, actions = [], role = 'status' }) {
-  return el('section', { className: 'profile-body profile-state' }, [
+  return el('section', { className: 'profile-body profile-state site-wrap' }, [
     el(
       'div',
       { className: 'profile-state-card panel', attrs: { role } },
@@ -159,12 +156,15 @@ function privatePage(root, profile) {
 
 // ---- footer note: whose record this is, what is never shown, and how to ask for a correction ----
 
-function correctionNote(profile) {
+function correctionNote(profile, report = null) {
   const who = profile.identity?.displayName ?? profile.handle;
   const subject = encodeURIComponent(`Seduh ID correction: ${profile.handle}`);
   return el(
     'section',
-    { className: 'profile-body profile-note', attrs: { 'aria-labelledby': 'profile-note-title' } },
+    {
+      className: 'profile-body profile-note site-wrap',
+      attrs: { 'aria-labelledby': 'profile-note-title' },
+    },
     [
       el('h2', {
         id: 'profile-note-title',
@@ -183,6 +183,7 @@ function correctionNote(profile) {
         }),
         document.createTextNode('. We acknowledge within 10 days and finish within 30.'),
       ]),
+      ...(report ? [report] : []),
     ],
   );
 }
@@ -238,75 +239,89 @@ function countryNode(code, { linkCountry }) {
   const label = `${code} · ${name}`;
   return el(
     'li',
-    { className: 'tag' },
+    {},
     link ? [link, document.createTextNode(` ${label}`)] : [document.createTextNode(label)],
   );
 }
 
-function heroFull(profile, options, best = null) {
+// The band of a full page: who this is, their best result with the Share button, the totals, and the career line.
+function heroFull(profile, options, { best, stats, report }) {
   const { identity, handle } = profile;
   const name = identity?.displayName ?? handle;
   const founding = foundingText(identity?.foundingNumber ?? null);
-  const chips = [
+  const facts = [
     founding
       ? el('li', {
-          className: 'tag profile-founding',
+          className: 'profile-founding tabular-nums',
           text: `Seduh ID #${founding}`,
           attrs: { title: 'Assigned when the page was claimed; never reissued' },
         })
       : null,
     identity?.countryCode ? countryNode(identity.countryCode, options) : null,
   ].filter(Boolean);
-  const src = photoSrc(
-    identity?.photoUrl ?? null,
-    options.supabaseUrl ?? import.meta.env?.VITE_SUPABASE_URL,
-  );
-  const report = src ? reportPhoto(handle) : null;
+  // Null when the name is hidden (then there is no identity, and no card).
+  const share = buildShareControl(profile, options);
   return el(
     'section',
-    {
-      className: 'profile-hero page-hero profile-hero-one',
-      attrs: { 'aria-labelledby': 'profile-title' },
-    },
+    { className: 'profile-hero', attrs: { 'aria-labelledby': 'profile-title' } },
     [
-      el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
-      el('p', { className: 'page-hero-kicker', text: KICKER }),
       el(
         'div',
-        { className: `profile-hero-split${best ? ' has-best' : ''}` },
+        { className: 'profile-who site-wrap' },
         [
           el(
             'div',
-            { className: 'profile-hero-main' },
+            { className: 'profile-identity' },
             [
-              el('div', { className: 'profile-identity' }, [
-                avatar(name, src, () => report?.remove()),
-                el(
-                  'div',
-                  { className: 'profile-identity-text' },
-                  [
-                    el('h1', { id: 'profile-title', text: name, attrs: { tabindex: '-1' } }),
-                    // The handle is shown beside a name only (a name is not unique); alone it is already the title.
-                    identity
-                      ? el('p', {
-                          className: 'profile-handle',
-                          text: `seduhscore.com/id/${handle}`,
-                        })
-                      : null,
-                  ].filter(Boolean),
-                ),
-              ]),
-              chips.length
-                ? el('ul', { className: 'profile-labels', attrs: { role: 'list' } }, chips)
+              avatar(name, options.photo, () => report?.remove()),
+              el(
+                'div',
+                { className: 'profile-identity-text' },
+                [
+                  el('h1', {
+                    id: 'profile-title',
+                    className: 'name-title',
+                    text: name,
+                    attrs: { tabindex: '-1' },
+                  }),
+                  // The handle is shown beside a name only (a name is not unique); alone it is already the title.
+                  identity
+                    ? el('p', { className: 'profile-handle', text: `seduhscore.com/id/${handle}` })
+                    : null,
+                ].filter(Boolean),
+              ),
+              facts.length
+                ? el('ul', { className: 'profile-labels', attrs: { role: 'list' } }, facts)
                 : null,
-              report,
-              // Null when the name is hidden (then there is no identity, and no card).
-              buildShareControl(profile, options),
             ].filter(Boolean),
           ),
-          best ? bestCard(best) : null,
+          best || share
+            ? el(
+                'div',
+                { className: 'profile-aside' },
+                [best ? bestCard(best) : null, share].filter(Boolean),
+              )
+            : null,
         ].filter(Boolean),
       ),
+      stats.length > 0 ? statsBlock(stats, hasSelfReported(profile.entries)) : null,
+      buildCareerLine(profile.entries),
+    ].filter(Boolean),
+  );
+}
+
+function statsBlock(stats, selfReported) {
+  return el(
+    'div',
+    { className: 'profile-summary-block site-wrap' },
+    [
+      statsRow(stats),
+      selfReported
+        ? el('p', {
+            className: 'profile-stats-note',
+            text: 'Totals include entries the person reported themselves. A team membership counts once it is confirmed.',
+          })
+        : null,
     ].filter(Boolean),
   );
 }
@@ -316,7 +331,7 @@ function statsRow(stats) {
     'div',
     { className: 'profile-stats', attrs: { role: 'group', 'aria-label': 'Totals' } },
     stats.map((s) =>
-      el('div', { className: 'profile-stat' }, [
+      el('div', { className: `profile-stat${/^podium/.test(s.label) ? ' is-podium' : ''}` }, [
         el('b', { className: 'tabular-nums', text: s.value }),
         el('span', { text: s.label }),
       ]),
@@ -328,7 +343,7 @@ function bestCard({ entry, verified }) {
   return el(
     'div',
     {
-      className: 'profile-best',
+      className: `profile-best${entry.placing <= 3 ? ' is-podium' : ''}`,
       attrs: { role: 'group', 'aria-labelledby': 'profile-best-title' },
     },
     [
@@ -405,7 +420,7 @@ function entryItem(entry, options = {}) {
       ),
       place
         ? el('span', {
-            className: `profile-entry-place${entry.placing === 1 ? ' is-first' : ''}`,
+            className: `profile-entry-place${entry.placing <= 3 ? ' is-podium' : ''}`,
             text: place,
           })
         : null,
@@ -487,7 +502,7 @@ function coursesBlock(courses) {
 function recordSection(entries, options, courses = []) {
   const section = el(
     'section',
-    { className: 'profile-body', attrs: { 'aria-labelledby': 'profile-record-title' } },
+    { className: 'profile-body site-wrap', attrs: { 'aria-labelledby': 'profile-record-title' } },
     [el('h2', { id: 'profile-record-title', className: 'profile-section-title', text: 'Record' })],
   );
   if (entries.length === 0) {
@@ -519,7 +534,7 @@ function recordSection(entries, options, courses = []) {
     const buttons = [['all', 'All'], ...kinds.map((k) => [k, KIND_LABELS[k]])].map(
       ([key, label]) => {
         const button = el('button', {
-          className: 'profile-filter',
+          className: 'tag profile-filter filter-option',
           text: label,
           attrs: { type: 'button', 'aria-pressed': String(key === active) },
         });
@@ -567,7 +582,7 @@ function knockoutSection(knockout) {
   ];
   return el(
     'section',
-    { className: 'profile-body', attrs: { 'aria-labelledby': 'profile-h2h-title' } },
+    { className: 'profile-body site-wrap', attrs: { 'aria-labelledby': 'profile-h2h-title' } },
     [
       el('h2', {
         id: 'profile-h2h-title',
@@ -583,7 +598,7 @@ function worksWithSection(affiliations) {
   if (affiliations.length === 0) return null;
   return el(
     'section',
-    { className: 'profile-body', attrs: { 'aria-labelledby': 'profile-works-title' } },
+    { className: 'profile-body site-wrap', attrs: { 'aria-labelledby': 'profile-works-title' } },
     [
       el('h2', {
         id: 'profile-works-title',
@@ -619,31 +634,23 @@ function worksWithSection(affiliations) {
 function fullPage(root, profile, options, badges = EMPTY_BADGES) {
   const name = profile.identity?.displayName ?? profile.handle;
   document.title = `${name} — Seduh ID — Seduh Score`;
-  const stats = computeStats(profile.entries);
-  const best = bestResult(profile.entries);
+  const photo = photoSrc(
+    profile.identity?.photoUrl ?? null,
+    options.supabaseUrl ?? import.meta.env?.VITE_SUPABASE_URL,
+  );
+  const report = photo ? reportPhoto(profile.handle) : null;
   pageShell(
     root,
-    heroFull(profile, { ...options, badges }, best),
-    stats.length > 0
-      ? el(
-          'section',
-          { className: 'profile-body profile-summary-block', attrs: { 'aria-label': 'Summary' } },
-          [
-            stats.length > 0 ? statsRow(stats) : null,
-            stats.length > 0 && hasSelfReported(profile.entries)
-              ? el('p', {
-                  className: 'profile-stats-note',
-                  text: 'Totals include entries the person reported themselves. A team membership counts once it is confirmed.',
-                })
-              : null,
-          ].filter(Boolean),
-        )
-      : null,
+    heroFull(
+      profile,
+      { ...options, badges, photo },
+      { best: bestResult(profile.entries), stats: computeStats(profile.entries), report },
+    ),
     buildBadgesSection(badges, { numberLabel: numberLabel(profile) }),
     recordSection(profile.entries, options, profile.courses),
     knockoutSection(profile.knockout),
     worksWithSection(profile.affiliations),
-    correctionNote(profile),
+    correctionNote(profile, report),
   );
 }
 

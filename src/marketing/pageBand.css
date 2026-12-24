@@ -44,6 +44,16 @@ body {
   line-height: var(--leading-normal);
 }
 
+.site-band-kicker {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.site-band .page-title:focus {
+  outline: none; /* focus is moved here after a redraw; nobody tabs to it */
+}
+
 @media (min-width: 900px) {
   .site-band-head {
     grid-template-columns: auto minmax(20rem, 1fr);

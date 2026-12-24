@@ -47,7 +47,7 @@ export function buildShareControl(profile, options = {}) {
   const titleId = 'profile-share-title';
   const tabs = styles.map((s) =>
     el('button', {
-      className: 'profile-share-style',
+      className: 'tag profile-share-style filter-option',
       text: s.label,
       attrs: { type: 'button', 'aria-pressed': String(s.key === 'record'), 'data-style': s.key },
     }),

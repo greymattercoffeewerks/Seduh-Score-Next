@@ -304,6 +304,7 @@ body {
   padding: var(--space-2) var(--space-4);
   border: var(--border-hairline) solid transparent;
   border-radius: var(--radius-field);
+  font-family: var(--font-body); /* a <button> does not inherit the page's font by itself */
   font-weight: var(--font-weight-semibold);
   font-size: var(--text-sm);
   text-decoration: none;
