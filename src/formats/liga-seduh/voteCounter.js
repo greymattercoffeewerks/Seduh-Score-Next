@@ -45,14 +45,18 @@ export function tileLabels(names, max = TILE_NAME_MAX) {
     if (group.length === 0) return labels;
     for (const i of group) labels[i] = lengthened(names[i], level);
   }
-  // identical full names: tell them apart by seat order
+  // identical full names: tell them apart by seat order, keeping the short label so the tile stays small
+  // ("Muhammad A. (1)", not the whole name over four lines)
   const seen = {};
   return labels.map((l, i) => {
     const key = bare(l);
     const total = labels.filter((x) => bare(x) === key).length;
     if (total < 2) return l;
     seen[key] = (seen[key] ?? 0) + 1;
-    return `${names[i]} (${seen[key]})`;
+    const one = /\s/.test(String(names[i]).trim())
+      ? lengthened(names[i], 1)
+      : shortName(names[i], max);
+    return `${one} (${seen[key]})`;
   });
 }
 

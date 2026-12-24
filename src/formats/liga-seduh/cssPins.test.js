@@ -36,6 +36,8 @@ describe('Liga organiser screen CSS', () => {
     expect(r).toMatch(/max-width:\s*100%/);
     expect(r).toMatch(/white-space:\s*normal/);
     expect(r).toMatch(/overflow-wrap:\s*anywhere/);
+    // 13px, the design system's smallest text: "Muhammad" is 75px at 14px but a 360px tile has 75px of text, so it broke as "Muhamma / d"
+    expect(r).toMatch(/font-size:\s*var\(--text-xs\)/);
     expect(r).not.toMatch(/text-overflow/);
     expect(r).not.toMatch(/overflow:\s*hidden/);
     expect(r).not.toMatch(/nowrap/);
