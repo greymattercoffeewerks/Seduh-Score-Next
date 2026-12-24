@@ -28,3 +28,32 @@ describe('admin .stage-meta', () => {
     expect(typography).toContain('--text-sm:');
   });
 });
+
+describe('admin Menu button above 861px', () => {
+  // The button is a `.btn` too, and in the production build components.css loads after admin.css (admin/index.html lists
+  // it first, but the bundler orders the files its own way). A `display: none` that is no more specific than `.btn`
+  // therefore loses, the Menu button shows next to the permanent rail and pressing it only dims the page (5.20.1).
+  it('hides it, only inside the 861px media block, with a selector more specific than the single class `.btn`', () => {
+    const start = css.indexOf('@media (min-width: 861px)');
+    expect(start).toBeGreaterThan(-1);
+    // the block, by brace matching (not "to the end of the file", which would let a rule outside it pass)
+    let depth = 0;
+    let end = css.indexOf('{', start);
+    for (let i = end; i < css.length; i += 1) {
+      if (css[i] === '{') depth += 1;
+      if (css[i] === '}') depth -= 1;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    const wide = css.slice(start, end);
+    const rule = wide.match(/([^{}]*adm-menu-toggle[^{}]*)\{\s*display:\s*none/);
+    expect(rule).toBeTruthy();
+    const classes = rule[1].match(/\.[a-z][\w-]*/gi) ?? [];
+    expect(classes.length).toBeGreaterThanOrEqual(2);
+    // and nothing outside it hides the button at every width
+    const outside = css.slice(0, start) + css.slice(end);
+    expect(outside).not.toMatch(/adm-menu-toggle[^{}]*\{[^}]*display:\s*none/);
+  });
+});

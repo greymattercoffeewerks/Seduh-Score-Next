@@ -13,6 +13,7 @@
 // feature), so nothing ever pre-empts the loop or a champion except news (a moment).
 import { el } from '../../core/dom.js';
 import { renderScreenFrame } from '../../core/stageDisplay.js';
+import { revealChampion } from '../../core/stageChampionReveal.js';
 import { renderSide, renderVs } from '../../core/stageMatchCard.js';
 import { paginate, pageRange } from '../../core/pageRotator.js';
 import { createStagePageLoop } from '../../core/stagePageLoop.js';
@@ -214,7 +215,11 @@ const idleScreen = {
   mount(host, payload, context) {
     const frame = renderScreenFrame();
     host.append(frame.el);
-    const loop = createStagePageLoop(frame, { dwellMs: PAGE_DWELL_MS, banner: context?.banner });
+    const loop = createStagePageLoop(frame, {
+      dwellMs: PAGE_DWELL_MS,
+      banner: context?.banner,
+      rankMemory: context?.rankMemory,
+    });
     let signature = null;
 
     function build(next) {
@@ -323,6 +328,7 @@ const championScreen = {
       frame.footerEnd.textContent = 'Results stay on screen';
     }
     paint(payload);
+    revealChampion(frame.main);
     return { update: paint, destroy() {} };
   },
 };

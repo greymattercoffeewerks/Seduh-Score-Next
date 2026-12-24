@@ -11,7 +11,7 @@
 // Same loading/error/retry/toast/focus shape every other BTC screen uses (core/dom.js's withFocusPreservation,
 // core/timeout.js's raceTimeout against a hung request, heading focus on a successful load).
 import { getSupabase } from '../../core/supabaseClient.js';
-import { el, setBusyDisabled, withFocusPreservation } from '../../core/dom.js';
+import { el, setBusyDisabled, withFocusKeptInPlace } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { confirmInPlace } from '../../core/feedback.js';
 import { findEvent } from '../../core/events.js';
@@ -480,7 +480,7 @@ export async function mountStandingsScreen(
 
   function render() {
     if (signal?.aborted) return;
-    withFocusPreservation(root, () => {
+    withFocusKeptInPlace(root, () => {
       // The screen-reader announcer and the actionable refresh note stay attached: a node removed and put back
       // with its text already set is not reliably announced.
       for (const node of [...root.childNodes]) {

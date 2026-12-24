@@ -20,7 +20,7 @@
 // The operation id is written into the local draft BEFORE it is enqueued, so a reload
 // can always ask the server's own ledger what became of that exact operation.
 import { getSupabase } from '../../core/supabaseClient.js';
-import { el, setBusyDisabled, withFocusPreservation } from '../../core/dom.js';
+import { el, setBusyDisabled, withFocusKeptInPlace } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { findEvent } from '../../core/events.js';
 import { findLiveElsewhere, takeOverWarning } from '../../core/publish.js';
@@ -1078,7 +1078,7 @@ export async function mountScoringScreen(
 
   function render() {
     if (signal?.aborted) return;
-    withFocusPreservation(root, () => {
+    withFocusKeptInPlace(root, () => {
       root.innerHTML = '';
       ui = null;
       if (state.loading) {

@@ -209,6 +209,27 @@ describe('mountThrowdownEventDashboardScreen', () => {
       expect(publishThrowdownLive).not.toHaveBeenCalled();
     });
 
+    it('redraws on a what-if count and puts focus back WITHOUT scrolling the page', async () => {
+      await mount(beforeDraw());
+      root.querySelector('[aria-controls="td-plan"]').click();
+      const box = root.querySelector('[data-focus-key="td-plan-count"]');
+      box.focus();
+      const seen = [];
+      const real = HTMLElement.prototype.focus;
+      HTMLElement.prototype.focus = function (options) {
+        if (this.getAttribute?.('data-focus-key') === 'td-plan-count') seen.push(options);
+        return real.call(this, options);
+      };
+      try {
+        box.value = '21';
+        box.dispatchEvent(new Event('change', { bubbles: true }));
+      } finally {
+        HTMLElement.prototype.focus = real;
+      }
+      expect(seen.length).toBeGreaterThan(0);
+      expect(seen.every((o) => o && o.preventScroll === true)).toBe(true);
+    });
+
     it('is gone once the draw is made', async () => {
       await mount(midEvent());
       expect(root.querySelector('#td-preview-h')).toBeNull();

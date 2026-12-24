@@ -222,7 +222,9 @@
 
 /* The move buttons are real buttons, at least tap-target high; at the ends they are marked inert with
    aria-disabled (so focus is never lost), which the shared .btn rule styles. */
-.btc-seeding-move {
+/* `.btn.`: this element is also a `.btn`, and in the production build components.css loads after this file, so a lone
+   class lost its padding to `.btn`. Two classes win in either order. */
+.btn.btc-seeding-move {
   min-height: var(--tap-target-min, 44px);
   padding: var(--space-2) var(--space-3);
 }

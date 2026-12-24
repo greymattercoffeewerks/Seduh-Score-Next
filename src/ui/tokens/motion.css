@@ -8,5 +8,6 @@
   --dur-fast: 140ms; /* hover, focus, small state changes */
   --dur-base: 220ms; /* panels, selection, most transitions */
   --dur-stage: 420ms; /* venue-display moments and screen changes */
+  --dur-step: 120ms; /* the stagger between items of one reveal */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
