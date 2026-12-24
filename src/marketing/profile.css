@@ -738,7 +738,20 @@ button.ach-latest:focus-visible {
   outline-offset: calc(var(--focus-ring-width) * -2);
 }
 
+/* "Works with": a café name is the person's own words (up to 80 characters), so the row WRAPS instead of squeezing the role and the
+   tag: a long name takes its own line (breaking anywhere if it must) and the role and tag drop beneath it. Rows that share
+   .profile-h2h-row elsewhere (the knockout record) are untouched. */
+.profile-works-row {
+  flex-wrap: wrap;
+  align-items: baseline;
+  row-gap: var(--space-1);
+}
 .profile-works-name {
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+.profile-works-role,
+.profile-works-row .tag {
+  flex: none;
+  white-space: nowrap;
 }

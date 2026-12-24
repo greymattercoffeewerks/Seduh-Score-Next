@@ -580,10 +580,12 @@ function worksWithSection(affiliations) {
         affiliations.map((a) =>
           el(
             'li',
-            { className: 'profile-h2h-row' },
+            { className: 'profile-h2h-row profile-works-row' },
             [
               el('span', { className: 'profile-works-name', text: a.name }),
-              a.role ? el('span', { className: 'profile-entry-meta', text: a.role }) : null,
+              a.role
+                ? el('span', { className: 'profile-entry-meta profile-works-role', text: a.role })
+                : null,
               a.status === 'confirmed'
                 ? null
                 : el('span', {
