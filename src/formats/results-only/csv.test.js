@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseResultsCsv } from './csv.js';
+import { parseResultsCsv, SAMPLE_CSV } from './csv.js';
 
 it('reads BOM, CRLF, semicolons, mixed-case aliases and reordered fields', () => {
   expect(
@@ -47,4 +47,27 @@ it('reports original physical lines before sorting, skipping blanks or importing
     { line: 5, code: 'place_invalid' },
     { line: 5, code: 'name_required' },
   ]);
+});
+it('reads placing, competitor and team-or-cafe headings and a tab-separated paste from a spreadsheet', () => {
+  expect(
+    parseResultsCsv('Placing\tName\tTeam or cafe\tCountry\n1\tSam, Lee\tCafe A\tBN').rows,
+  ).toEqual([{ place: '1', name: 'Sam, Lee', team: 'Cafe A', country: 'BN' }]);
+  expect(parseResultsCsv('Rank,Competitor,Cafe\n2,Jo,Club').rows[0]).toEqual({
+    place: '2',
+    name: 'Jo',
+    team: 'Club',
+    country: '',
+  });
+});
+it('refuses the sample file until its example rows are replaced or deleted', () => {
+  const { problems } = parseResultsCsv(SAMPLE_CSV, { validate: true });
+  expect(problems).toEqual([
+    { code: 'example_row', line: 2 },
+    { code: 'example_row', line: 3 },
+  ]);
+  expect(
+    parseResultsCsv(SAMPLE_CSV.split('\r\n').slice(0, 1).join('\r\n') + '\r\n1,Real Person\r\n', {
+      validate: true,
+    }).problems,
+  ).toEqual([]);
 });
