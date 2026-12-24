@@ -176,6 +176,14 @@ export function withFocusPreservation(root, renderFn, { preventScroll = false } 
   }
 }
 
+// The form most screens want: the redraw puts focus back where it was but never scrolls the page to it. A screen that
+// redraws after a save (a tap, a toggle, a score) is redrawn again when the save settles, which can be seconds later, when the
+// person has scrolled on; scrolling back to the control would read as the page jumping. Moving focus on purpose (to an error,
+// a heading, a toast) is the screen's own `focus()` call and is not affected.
+export function withFocusKeptInPlace(root, renderFn) {
+  return withFocusPreservation(root, renderFn, { preventScroll: true });
+}
+
 // Puts a message (or clears it) in a screen's `.screen-feedback` line and sets its tone (`data-tone`:
 // error, success, ...). Extracted when the password screens became the third and fourth to carry this
 // same body; the older copies (loginScreen.js, eventsScreen.js) can move to it when next touched.

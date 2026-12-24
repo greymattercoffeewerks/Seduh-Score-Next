@@ -7,7 +7,7 @@
 // screen shows the server's counts with the queued taps laid over (withPending). The rules live in the pure modules
 // (resolveMatch, schedule, standings, finalists); the database repeats them and is the authority.
 import { getSupabase } from '../../core/supabaseClient.js';
-import { el, labeledField, setBusyDisabled, withFocusPreservation } from '../../core/dom.js';
+import { el, labeledField, setBusyDisabled, withFocusKeptInPlace } from '../../core/dom.js';
 import { findEvent } from '../../core/events.js';
 import { DEMO_CLEARED, describeDemoDataError, renderDemoDataCard } from '../../core/demoData.js';
 import { confirmDialog } from '../../core/feedback.js';
@@ -75,11 +75,6 @@ const NOT_SENT_MESSAGE =
 
 const LABELS = { displayName: 'Name', cafe: 'Café or team' };
 const blankDraft = () => ({ displayName: '', phone: '', phoneCountry: DEFAULT_COUNTRY, cafe: '' });
-
-// The redraw after a save can land seconds after a vote tap, when the organiser has scrolled on. Putting focus back on the
-// rebuilt vote tile must not scroll it back to the middle of the screen (the page "jumped"), so focus returns without scrolling.
-const keepPlace = (root, renderFn) =>
-  withFocusPreservation(root, renderFn, { preventScroll: true });
 
 export async function mountLigaEventScreen(
   root,
@@ -1009,7 +1004,7 @@ export async function mountLigaEventScreen(
   // ---------- render ----------
   function render() {
     if (signal?.aborted) return;
-    keepPlace(root, () => {
+    withFocusKeptInPlace(root, () => {
       root.innerHTML = '';
       const container = el('section', { className: 'screen-container liga-screen' });
       if (state.loading || state.loadError) {

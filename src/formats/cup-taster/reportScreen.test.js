@@ -1974,6 +1974,34 @@ describe('mountReportScreen', () => {
       );
     });
 
+    it('puts focus back on the publish toggle after its rebuild WITHOUT scrolling the page', async () => {
+      const root = document.createElement('div');
+      document.body.appendChild(root);
+      const client = fakeClient({
+        tables: completeEventTables(),
+        rpc: { publish_event_results: { data: null, error: null } },
+      });
+      await mountReportScreen(root, { eventId: 'ev1', client });
+      await flush();
+      const publishButton = root.querySelector('.report-public-results button');
+      publishButton.focus();
+      const seen = [];
+      const real = HTMLElement.prototype.focus;
+      HTMLElement.prototype.focus = function (options) {
+        if (this.getAttribute?.('data-focus-key') === 'public-results-toggle') seen.push(options);
+        return real.call(this, options);
+      };
+      try {
+        publishButton.click();
+        await flush();
+      } finally {
+        HTMLElement.prototype.focus = real;
+      }
+      expect(seen.length).toBeGreaterThan(0);
+      expect(seen.every((o) => o && o.preventScroll === true)).toBe(true);
+      document.body.removeChild(root);
+    });
+
     it('keeps focus on the toggle button across a click-triggered rebuild, instead of dropping it to <body> — found in review (ui-accessibility-reviewer, BLOCKING): the card used to rebuild its own feedback/heading/body together via container.replaceChildren() on every state change, destroying the just-clicked button node with nothing to restore focus afterward', async () => {
       const root = document.createElement('div');
       document.body.appendChild(root);

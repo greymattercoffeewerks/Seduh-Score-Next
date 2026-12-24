@@ -13,7 +13,7 @@
 // successful load, and a toast confirmation) — see that screen's own
 // CLAUDE.md history entry for the three review rounds that shape came from.
 import { getSupabase } from '../../core/supabaseClient.js';
-import { el, labeledField, setBusyDisabled, withFocusPreservation } from '../../core/dom.js';
+import { el, labeledField, setBusyDisabled, withFocusKeptInPlace } from '../../core/dom.js';
 import { confirmInPlace } from '../../core/feedback.js';
 import { describeError } from '../../core/errors.js';
 import { findEvent } from '../../core/events.js';
@@ -843,7 +843,7 @@ export async function mountMatchesScreen(
 
   function render() {
     if (signal?.aborted) return;
-    withFocusPreservation(root, () => {
+    withFocusKeptInPlace(root, () => {
       root.innerHTML = '';
 
       if (state.loading) {
