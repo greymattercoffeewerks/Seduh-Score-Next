@@ -31,6 +31,7 @@ function fakeClient({
           state: live[id].state,
           expires_at: live[id].expires_at ?? null,
           handle: live[id].handle ?? null,
+          email_updated_at: live[id].email_updated_at ?? null,
         })),
         error: null,
       };
@@ -110,6 +111,16 @@ describe('one line per state', () => {
       'Make a new link',
     );
     expect(row(root, 'a').querySelector('#people-claim-revoke-a').textContent).toBe('Cancel link');
+  });
+  it('says when Seduh changed the roster email, and nothing more', async () => {
+    const root = await mount(
+      fakeClient({
+        states: { a: { state: 'can_issue', email_updated_at: '2026-12-23T07:25:00Z' } },
+      }),
+    );
+    expect(row(root, 'a').textContent).toMatch(/Email updated by Seduh on /);
+    const quiet = await mount(fakeClient({ states: { a: { state: 'can_issue' } } }));
+    expect(row(quiet, 'a').textContent).not.toContain('Email updated by Seduh');
   });
   it('shows a claimed person with their handle as a link to their page, and no button', async () => {
     const root = await mount(fakeClient({ states: { a: { state: 'claimed', handle: 'aisha' } } }));

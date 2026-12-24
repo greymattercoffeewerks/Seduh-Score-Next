@@ -163,6 +163,17 @@ describe('claim', () => {
       handle: 'aisha',
     });
   });
+  it('treats an ANSWERED refusal like a raised one, and never trusts an odd hint', async () => {
+    for (const hint of ['email_mismatch', 'organiser_cannot_claim']) {
+      const rpc = async () => ({ data: { status: 'refused', hint }, error: null });
+      expect(await apiFor(rpc).claim(TOKEN, 'aisha', true)).toEqual({ ok: false, hint });
+    }
+    const odd = async () => ({ data: { status: 'refused', hint: 'Not A Hint!' }, error: null });
+    expect(await apiFor(odd).claim(TOKEN, 'aisha', true)).toEqual({
+      ok: false,
+      hint: 'server_error',
+    });
+  });
   it('turns the database’s hint into the page’s hint, and 42501 into "signed out"', async () => {
     for (const hint of [
       'handle_taken',

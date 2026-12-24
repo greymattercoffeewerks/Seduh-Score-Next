@@ -23,6 +23,7 @@ import {
   readDispute,
   readQueueCounts,
   readClaimRequest,
+  readStuckClaim,
   readRegisterRow,
   readRequest,
   readRows,
@@ -39,6 +40,7 @@ const READS = [
   ['admin_dispute_list', (data) => readRows(data, readDispute)],
   ['admin_privacy_request_list', (data) => readRows(data, readRequest)],
   ['admin_claim_requests', (data) => readRows(data, readClaimRequest)],
+  ['admin_claim_stuck', (data) => readRows(data, readStuckClaim)],
 ];
 
 const matchMark = (name, match) =>
@@ -122,10 +124,15 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
 
   // One line per kind of open item, most urgent first. Nothing open says so.
   function needsCard() {
-    const { queue, disputes, requests, claims } = data;
+    const { queue, disputes, requests, claims, stuck } = data;
     const waiting = counts?.feed_queued ?? 0;
     const total =
-      queue.requests_open + queue.disputes_pending + queue.candidates + waiting + claims.length;
+      queue.requests_open +
+      queue.disputes_pending +
+      queue.candidates +
+      waiting +
+      claims.length +
+      stuck.length;
     const heading = (text) =>
       el('h2', { text, attrs: { id: 'adm-needs-heading', tabindex: '-1' } });
     if (total === 0) {
@@ -184,6 +191,17 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
           claims.length === 1 ? 'Claim waiting for approval' : 'Claims waiting for approval',
           `${first.name ?? 'A person'} · ${first.orgName}`,
           open('Decide', 'adm-claims-heading', 'claims waiting for approval'),
+        ),
+      );
+    }
+    if (stuck.length > 0) {
+      const first = stuck[0];
+      lines.push(
+        line(
+          stuck.length,
+          stuck.length === 1 ? 'Stuck claim' : 'Stuck claims',
+          `${first.name ?? 'A person'} · ${first.orgName}`,
+          open('Look', 'adm-stuck-heading', 'stuck claims'),
         ),
       );
     }
@@ -443,6 +461,8 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
       "Hint: their login email matches a registration for this organiser. Anyone can register with another person's phone, so this does not prove it is them.",
     roster:
       'Hint: their login email matches an email on the roster. It is not proof; confirm with the organiser or the person.',
+    admin_fixed:
+      'Hint: the roster email was set by an admin from this login’s own attempt (see the audit log), so it is no evidence. Rely on your own check with the person.',
     none: "Hint: their login email appears nowhere on the organiser's registrations or roster.",
   };
 
@@ -487,6 +507,86 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
         }),
       ]),
     ]);
+  }
+
+  // A claim that is stuck: refused at the last step, or codes sent and nobody claimed. The attempted email is MASKED.
+  function stuckRow(c) {
+    const about = c.name ?? 'A person';
+    const tried = c.emailMasked ? ` with ${c.emailMasked}` : '';
+    const when = c.lastAt ? formatDateTime(c.lastAt) : null;
+    const parts = [
+      el('strong', { text: about }),
+      el('a', {
+        className: 'adm-link-inline',
+        text: 'Open person',
+        attrs: { href: personHref(c.identityId), 'aria-label': `Open ${about}` },
+      }),
+      el('span', {
+        className: 'adm-muted',
+        text: `${c.orgName} · link ends ${c.expiresAt ? formatDateTime(c.expiresAt) : 'later'}`,
+      }),
+    ];
+    if (c.kind === 'no_claim') {
+      parts.push(
+        el('span', {
+          text: `${plural(c.codeSends, 'code')} emailed for this link and nobody has claimed${when ? `, the last on ${when}` : ''}.`,
+        }),
+        el('span', {
+          className: 'adm-muted',
+          text: 'Next step: the email on file may have a typo, or they cannot open that inbox. Ask the organiser to check it with the person.',
+        }),
+      );
+      return el('li', { className: 'adm-item' }, parts);
+    }
+    if (c.reason === 'organiser_cannot_claim') {
+      parts.push(
+        el('span', {
+          text: `Refused ${plural(c.attempts, 'time')}${when ? `, last on ${when}` : ''}: they signed in${tried}, a login that belongs to the organisation that holds this person.`,
+        }),
+        el('span', {
+          className: 'adm-muted',
+          text: 'Next step: nothing to fix here. The person must open the link and sign in with their own email, not an organiser login.',
+        }),
+      );
+      return el('li', { className: 'adm-item' }, parts);
+    }
+    const note = el('input', { attrs: { type: 'text', maxlength: '200' } });
+    const accept = async (node) => {
+      if (!note.value.trim())
+        return say('Write a short note about how you checked first.', 'error');
+      // the full address is read at this moment from the login (never stored here) and the view is logged
+      const shown = await ask(ctx, 'admin_claim_reveal_email', { p_refusal: c.refusalId });
+      if (disposed) return;
+      if (shown.error || typeof shown.data !== 'string')
+        return say(describeAdminError(shown.error), 'error');
+      const sure = await confirmDialog({
+        title: 'Accept this email?',
+        body: `${about} signed in with ${shown.data}. Accepting replaces the organiser's email for them with this address. Phone them on the number you already hold and check that this address is theirs before you accept. Their claim then waits here for your approval.`,
+        confirmLabel: 'Accept this email',
+      });
+      if (!sure || disposed) return;
+      await change(
+        node,
+        'admin_claim_fix_email',
+        { p_refusal: c.refusalId, p_expected: shown.data, p_note: note.value.trim() },
+        'Done: the roster email was changed and the change is in the audit log. Their claim now waits for your approval.',
+        'adm-stuck-heading',
+      );
+    };
+    parts.push(
+      el('span', {
+        text: `Refused ${plural(c.attempts, 'time')}${when ? `, last on ${when}` : ''}: they signed in${tried}, which is not the email the organiser has for them.`,
+      }),
+      el('span', {
+        className: 'adm-muted',
+        text: 'Next step: confirm with the person, on the phone number you hold, that this is their email. If it is, accept it; they then press the same link again. If it is not, leave it: the organiser can correct the roster.',
+      }),
+      field('Note (how you checked)', note, `adm-stuck-note-${c.refusalId}`),
+      el('div', { className: 'adm-actions-row' }, [
+        button('Accept this email', accept, { name: `Accept this email, ${about}` }),
+      ]),
+    );
+    return el('li', { className: 'adm-item' }, parts);
   }
 
   function requestRow(r) {
@@ -608,7 +708,7 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
   }
 
   function paint() {
-    const { requests, disputes, candidates, register, claims } = data;
+    const { requests, disputes, candidates, register, claims, stuck } = data;
     content.replaceChildren(
       needsCard(),
       ...(recording
@@ -621,6 +721,16 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
               'Nothing independent backs these',
               [itemList(claims, claimRow, 'Claims waiting for approval')],
               { id: 'adm-claims-heading' },
+            ),
+          ]
+        : []),
+      ...(stuck.length > 0
+        ? [
+            panel(
+              'Stuck claims',
+              'Refused at the last step, or codes sent and no claim',
+              [itemList(stuck, stuckRow, 'Stuck claims')],
+              { id: 'adm-stuck-heading' },
             ),
           ]
         : []),
@@ -676,8 +786,8 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
     }
     const read = READS.map(([, reader], i) => reader(answers[i].data));
     if (read.includes(null)) return fail(ITEMS_READ_FAILED);
-    const [queue, candidates, register, disputes, requests, claims] = read;
-    data = { queue, candidates, register, disputes, requests, claims };
+    const [queue, candidates, register, disputes, requests, claims, stuck] = read;
+    data = { queue, candidates, register, disputes, requests, claims, stuck };
     setFeedback(feedback, '');
     draw();
     return 'ok';

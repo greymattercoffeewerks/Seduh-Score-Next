@@ -116,7 +116,7 @@ const TEXT = {
   organiser_cannot_claim:
     'This link was made by an organisation you belong to, so it cannot be claimed with that sign-in. The person it is for must open it with their own email address.',
   email_mismatch:
-    'That email address is not the one the organiser has for this person. Go back and use the email address the organiser has on file, or ask them to correct it and send a new link.',
+    'That email address is not the one the organiser has for this person. Go back and use the email address the organiser has on file, or ask the organiser to correct it. This same link keeps working until it expires, so you do not need a new one.',
   signed_out: 'Your sign-in ended. Enter your email address and confirm the code again.',
   // no answer
   offline: 'We could not reach Seduh Score. Check your connection and try again.',

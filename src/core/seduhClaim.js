@@ -23,8 +23,11 @@ export function normaliseStatus(row) {
     typeof row?.handle === 'string' && row.handle.length <= 30 && HANDLE_SHAPE.test(row.handle)
       ? row.handle
       : null;
+  const emailUpdated =
+    typeof row?.email_updated_at === 'string' ? Date.parse(row.email_updated_at) : NaN;
   return {
     state,
+    emailUpdatedAt: Number.isFinite(emailUpdated) ? new Date(emailUpdated) : null,
     expiresAt: Number.isFinite(expiresAt) ? new Date(expiresAt) : null,
     handle: state === 'claimed' ? handle : null,
   };
