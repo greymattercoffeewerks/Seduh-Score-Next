@@ -4,6 +4,8 @@
 // entry. Each chapter's id is its link (#ms-kiarong-btc). No framework and no data: everything is read from the
 // markup, so a new chapter is a new <section class="bts-chapter"> and nothing here changes.
 
+import { watchEdges } from '../core/chipFilter.js';
+
 export const TOPICS = [
   'Formats',
   'In the room',
@@ -13,7 +15,7 @@ export const TOPICS = [
   'Groundwork',
 ];
 
-// Shipped text longer than this folds to four lines behind a toggle.
+// Shipped text longer than this folds to three lines behind a toggle.
 const FOLD_AT = 320;
 
 // Old links that moved when a chapter was split (the Gadong-to-Kiarong move, 2026-11-09).
@@ -103,10 +105,12 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
       item.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     }
     if (list.scrollWidth <= list.clientWidth) return;
+    // Clear of the edge fade (.filter-bar-wrap, 2.5rem) as well as the focus ring.
+    const edge = 44;
     const box = list.getBoundingClientRect();
     const rect = item.getBoundingClientRect();
-    if (rect.left < box.left + inset) list.scrollLeft += rect.left - box.left - inset;
-    else if (rect.right > box.right - inset) list.scrollLeft += rect.right - box.right + inset;
+    if (rect.left < box.left + edge) list.scrollLeft += rect.left - box.left - edge;
+    else if (rect.right > box.right - edge) list.scrollLeft += rect.right - box.right + edge;
   }
 
   // ---- the rail picks a cycle (plain links marked aria-current, not an ARIA tab set: no arrow keys needed) ----
@@ -134,23 +138,26 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
     'aria-label': 'Search the build log',
   });
   const chips = make(doc, 'div', {
-    className: 'bts-chips',
+    className: 'bts-chips filter-bar',
     role: 'group',
     'aria-label': 'Filter by topic',
   });
   const chip = (label, data) =>
     make(doc, 'button', {
       type: 'button',
-      className: 'tag bts-chip',
+      className: 'tag filter-option bts-chip',
       'aria-pressed': 'false',
       ...data,
       text: label,
     });
   const liveChip = chip('Live now', { 'data-live': '' });
   chips.append(liveChip, ...TOPICS.map((t) => chip(t, { 'data-topic': t })));
+  const chipRow = make(doc, 'div', { className: 'filter-bar-wrap' }, [chips]);
+  watchEdges(chipRow, chips);
+  chips.addEventListener('focusin', (event) => reveal(chips, event.target), { signal });
   const tools = make(doc, 'div', { className: 'bts-tools' }, [
     make(doc, 'label', { className: 'bts-search', for: 'bts-search' }, [search]),
-    chips,
+    chipRow,
   ]);
   reader.before(tools);
 
@@ -172,9 +179,11 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
     className: 'bts-toc-list',
     'aria-labelledby': 'bts-toc-label',
   });
+  const tocRow = make(doc, 'div', { className: 'filter-bar-wrap bts-toc-row' }, [tocList]);
+  watchEdges(tocRow, tocList);
   const toc = make(doc, 'nav', { className: 'bts-toc', 'aria-label': 'Chapters' }, [
     tocLabel,
-    tocList,
+    tocRow,
   ]);
   reader.prepend(toc);
   tocList.addEventListener('focusin', (event) => reveal(tocList, event.target.closest('.bts-ch')), {
@@ -234,7 +243,6 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
     for (const button of chips.querySelectorAll('button')) {
       const on = button.hasAttribute('data-live') ? state.live : state.tag === button.dataset.topic;
       button.setAttribute('aria-pressed', String(on));
-      button.classList.toggle('tag-solid', on);
     }
 
     // Chapter list: the selected cycle's chapters.
@@ -352,12 +360,10 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
     const newer = chapters[index - 1];
     const older = chapters[index + 1];
     const pg = (target, label, className) => {
-      const button = make(
-        doc,
-        'button',
-        { type: 'button', className: `bts-pg panel ${className}` },
-        [make(doc, 'small', { text: label }), make(doc, 'span', { text: titleOf(target) })],
-      );
+      const button = make(doc, 'button', { type: 'button', className: `bts-pg ${className}` }, [
+        make(doc, 'small', { text: label }),
+        make(doc, 'span', { text: titleOf(target) }),
+      ]);
       button.addEventListener('click', () => go(target.id, true, 'heading'));
       return button;
     };

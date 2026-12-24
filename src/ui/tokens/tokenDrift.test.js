@@ -426,7 +426,6 @@ const SQUARE_ALLOWLIST = [
     ['.country-tile', '.country-tile-code'],
     'a flag tile and its code label: a fixed-proportion flag image, not a UI box (like the footer flag glyph)',
   ),
-  ...SQUARE('src/marketing/bts.css', 'no-corner', ['.bts'], PAGE_ROOT),
   ...SQUARE('src/marketing/eventDay.css', 'no-corner', ['.day-clock'], BAND),
   ...SQUARE(
     'src/marketing/publicHeader.css',
@@ -887,7 +886,7 @@ const DIRECT_RADIUS = {
   'src/formats/cup-taster/timingScreen.css': [2, LEGACY],
   'src/formats/cup-taster/viewerBody.css': [1, LEGACY],
   'src/marketing/bts.css': [
-    15,
+    2,
     'the public Behind the Seduh page: its own sheet, linked beside the tokens, not a console part',
   ],
   'src/marketing/results.css': [

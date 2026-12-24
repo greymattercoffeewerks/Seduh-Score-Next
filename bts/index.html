@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-surface="stage">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,6 +12,10 @@
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
     <link rel="stylesheet" href="/src/ui/tokens/index.css" />
+    <link rel="stylesheet" href="/src/marketing/publicHeader.css" />
+    <script src="/theme-init.js"></script>
+    <link rel="stylesheet" href="/src/core/consoleSurface.css" />
+    <link rel="stylesheet" href="/src/marketing/pageBand.css" />
     <link rel="stylesheet" href="/src/marketing/bts.css" />
     <!--
       Behind the Seduh. Rebuilt 2026-11-09 (v4.0.0): this page used to live in public/bts/ as a standalone file with
@@ -32,78 +36,83 @@
       says so. History of earlier edits: CHANGELOG.md and docs/archive/changelog/.
     -->
   </head>
-  <body class="bts" data-surface="stage">
+  <body class="bts site-page">
     <a class="bts-skip" href="#bts-build-h">Skip to the build log</a>
-    <div class="bts-wrap">
+    <!-- The green opening band. btsMain.js puts the site header and the logo's arches in it. -->
+    <div class="field-band site-band" data-surface="field" data-bts-band>
+      <div class="site-wrap bts-hero">
+        <div class="bts-hero-text">
+          <a class="bts-crumb" href="/">&larr; Seduh Score Next</a>
+          <p class="bts-eyebrow">Behind the Seduh</p>
+          <h1 class="page-title bts-title">
+            Same brand. A different build — told one phase at a time.
+          </h1>
+        </div>
+        <aside class="bts-board" aria-label="Where the build stands">
+          <p class="bts-board-now">
+            <span class="bts-board-place" data-bts-place>Menglait</span>
+            <span class="bts-board-ver" data-bts-version>v5.13.0</span>
+            <span class="tag bts-current"><span class="status-live-dot"></span>Current</span>
+          </p>
+          <dl class="bts-stats">
+            <div>
+              <dt>cycles</dt>
+              <dd>5</dd>
+            </div>
+            <div>
+              <dt>formats</dt>
+              <dd>3 / 4</dd>
+            </div>
+            <div>
+              <dt>live event</dt>
+              <dd>1</dd>
+            </div>
+            <div>
+              <dt>organisations in production</dt>
+              <dd>2</dd>
+            </div>
+            <div>
+              <dt>community tools</dt>
+              <dd>4</dd>
+            </div>
+            <div>
+              <dt>log entries</dt>
+              <dd>107</dd>
+            </div>
+          </dl>
+          <p class="bts-board-latest">
+            Latest chapter:
+            <a href="#ms-menglait-operator">Seduh ID on the operator side, and a nudge to claim</a>
+            — the operator can now work Seduh ID decisions in the console, and organisers are nudged
+            to get people to claim.
+          </p>
+        </aside>
+      </div>
+    </div>
+    <div class="site-wrap">
       <main>
-        <header class="bts-hero">
-          <div class="bts-hero-text">
-            <a class="bts-crumb" href="/">&larr; Seduh Score Next</a>
-            <h1 class="bts-title">Same brand. A different build — told one phase at a time.</h1>
-            <p class="bts-lede">
-              This is the rebuild, not the pitch.
-              <b
-                >Seduh Score Next is what happens when the guy who built the original Seduh Score
-                decides the receipt-and-group-chat problem deserved a second draft</b
-              >
-              — offline-first this time, a real database instead of Firebase shortcuts, and a fixed
-              advancement bug the old app never quite trusted itself with.
-            </p>
-            <p class="bts-lede">
-              One phase at a time — and on 4 October 2026 it ran a real competition, the first live
-              Cup Taster event. Alongside it, a public shelf for the smaller things a coffee
-              community actually uses between events.
-            </p>
-          </div>
-          <aside class="bts-board panel" aria-label="Where the build stands">
-            <p class="bts-eyebrow">Behind the Seduh</p>
-            <p class="bts-board-now">
-              <span class="bts-board-place" data-bts-place>Menglait</span>
-              <span class="bts-board-ver" data-bts-version>v5.13.0</span>
-              <span class="tag bts-current"><span class="status-live-dot"></span>Current</span>
-            </p>
-            <dl class="bts-stats">
-              <div>
-                <dt>cycles</dt>
-                <dd>5</dd>
-              </div>
-              <div>
-                <dt>formats</dt>
-                <dd>3 / 4</dd>
-              </div>
-              <div>
-                <dt>live event</dt>
-                <dd>1</dd>
-              </div>
-              <div>
-                <dt>organisations in production</dt>
-                <dd>2</dd>
-              </div>
-              <div>
-                <dt>community tools</dt>
-                <dd>4</dd>
-              </div>
-              <div>
-                <dt>log entries</dt>
-                <dd>107</dd>
-              </div>
-            </dl>
-            <p class="bts-board-latest">
-              Latest chapter:
-              <a href="#ms-menglait-operator"
-                >Seduh ID on the operator side, and a nudge to claim</a
-              >
-              — the operator can now work Seduh ID decisions in the console, and organisers are
-              nudged to get people to claim.
-            </p>
-          </aside>
-        </header>
+        <div class="bts-ledes">
+          <p class="bts-lede">
+            This is the rebuild, not the pitch.
+            <b
+              >Seduh Score Next is what happens when the guy who built the original Seduh Score
+              decides the receipt-and-group-chat problem deserved a second draft</b
+            >
+            — offline-first this time, a real database instead of Firebase shortcuts, and a fixed
+            advancement bug the old app never quite trusted itself with.
+          </p>
+          <p class="bts-lede">
+            One phase at a time — and on 4 October 2026 it ran a real competition, the first live
+            Cup Taster event. Alongside it, a public shelf for the smaller things a coffee community
+            actually uses between events.
+          </p>
+        </div>
 
         <section class="bts-moment" aria-labelledby="bts-live-h">
-          <div class="bts-moment-card panel">
+          <div class="bts-moment-card">
             <div class="bts-moment-head">
               <div>
-                <p class="bts-eyebrow bts-gold">4 October 2026</p>
+                <p class="bts-eyebrow">4 October 2026</p>
                 <h2 class="bts-h2" id="bts-live-h">The first live run.</h2>
                 <p class="bts-moment-sub">
                   Grey Matter Cup Taster Competition 2026 — Sports Hub, Bandar Seri Begawan. Not a

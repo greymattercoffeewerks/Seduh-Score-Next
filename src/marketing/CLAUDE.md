@@ -562,7 +562,9 @@ genuine, unlike the handoff's own placeholder photo of the same subject.
 Petrol V2 tokens. It tells the version history, so **any question about versions or place names goes to
 [`docs/versioning.md`](../../docs/versioning.md)** first, which also lists what to change on the page when the place
 moves. `btsPage.test.js` fails when the page's current place or major version disagrees with `src/core/version.js`.
-How to add a chapter is in the comment at the top of `bts/index.html`.
+How to add a chapter is in the comment at the top of `bts/index.html`. V6 look: `btsFrame.js` puts the shared header and
+arches in the static green band and draws the first live run from the figures on the page (gold is the champion only);
+the page follows day and night. The words belong to the page's own thread: a restyle never edits them.
 
 **Courses and certificates (T-ID2.C6a/C6b, 4.19.0).** The person page draws a "Courses and certificates" sub-section INSIDE the Record section (`profileScreen.js` `coursesBlock`; own count, expired rows muted, every row labelled self-reported); `core/seduhProfile.js` `courseEntry` / `cardCourse` rebuild the door's `courses` list, separate from `entries` so no stat counts them. My Seduh ID has a "Courses" tab (`meScreen.js` `coursesPanel`, `meFlow.js` `validateCourseForm`) and `vis_courses` in `SETTINGS`. The story card's "Certified: ..." line is `profileStory.js` `certifiedLine`, drawn in the card's existing `tagline` slot. See CONVENTIONS.md, "Seduh ID: courses and certificates".
 
