@@ -74,4 +74,20 @@ describe('buildTableSearch', () => {
     type('p');
     expect(box.querySelector('[role="status"]').textContent).toMatch(/of 2 rows$/);
   });
+
+  it('re-counts when a filter chip changes after a search was typed, and says plainly when nothing matches', () => {
+    const { scope, box, type } = setup();
+    type('btc');
+    expect(box.querySelector('[role="status"]').textContent).toBe('1 of 3 rows');
+    // A chip hides the only matching row's group, then announces itself.
+    scope.querySelectorAll('[data-search-row]')[1].setAttribute('data-chip-hidden', '');
+    document.dispatchEvent(new CustomEvent('chipfilterchange'));
+    expect(box.querySelector('[role="status"]').textContent).toBe('No rows match.');
+  });
+
+  it('says plainly when a search matches nothing', () => {
+    const { box, type } = setup();
+    type('zzz');
+    expect(box.querySelector('[role="status"]').textContent).toBe('No rows match.');
+  });
 });

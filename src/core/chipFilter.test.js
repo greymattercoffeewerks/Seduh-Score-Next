@@ -45,4 +45,12 @@ describe('buildChipFilter', () => {
   it('names the group for assistive tech', () => {
     expect(setup().bar.querySelector('[role="group"]').getAttribute('aria-label')).toBe('Filter');
   });
+
+  it('announces the change so a search box can recount', () => {
+    const { alpha } = setup();
+    let heard = 0;
+    document.addEventListener('chipfilterchange', () => (heard += 1));
+    alpha.click();
+    expect(heard).toBe(1);
+  });
 });

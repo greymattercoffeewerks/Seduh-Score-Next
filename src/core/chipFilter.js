@@ -26,6 +26,8 @@ export function buildChipFilter({ scope, label, chips, allLabel = 'All' }) {
       if (hide) node.setAttribute('data-chip-hidden', '');
       else node.removeAttribute('data-chip-hidden');
     }
+    // A search box over the same rows recounts what is still visible (core/tableSearch.js listens for this).
+    document.dispatchEvent(new CustomEvent('chipfilterchange'));
   }
   buttons.forEach((button, i) => button.addEventListener('click', () => select(all[i].value)));
 

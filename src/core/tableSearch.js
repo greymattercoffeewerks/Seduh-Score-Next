@@ -52,9 +52,13 @@ export function buildTableSearch({ scope, label, placeholder, noun = 'results' }
     for (const group of scope.querySelectorAll('[data-search-group]')) {
       group.hidden = !group.querySelector('[data-search-row]:not([hidden])');
     }
-    status.textContent = query.trim() ? `${shown} of ${rows.length} ${noun}` : '';
+    if (shown === 0 && rows.length > 0 && query.trim()) status.textContent = `No ${noun} match.`;
+    else if (rows.length === 0) status.textContent = query.trim() ? `No ${noun} match.` : '';
+    else status.textContent = query.trim() ? `${shown} of ${rows.length} ${noun}` : '';
   }
   input.addEventListener('input', apply);
+  // A filter chip changed what is visible: recount, so the status never describes rows that are gone.
+  document.addEventListener('chipfilterchange', apply);
 
   return el('div', { className: 'table-search' }, [
     el('label', { className: 'sr-only', attrs: { for: id }, text: label }),
