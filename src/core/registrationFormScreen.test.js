@@ -281,6 +281,33 @@ describe('registration form screen', () => {
     expect(root.querySelector('#reg-seduh-id').textContent).toBe(SEDUH_ID_THANKS);
     expect(root.textContent).toMatch(/does not take payments/);
   });
+  it('the entry line echoes the first box as it is typed, as text, and is not read out twice', async () => {
+    const { root, p } = setup();
+    await p;
+    const line = root.querySelector('.reg-entry');
+    expect(line.getAttribute('aria-hidden')).toBe('true');
+    expect(line.textContent).toBe('Team name goes here');
+    type(root, 'reg-contact-teamName', '<b>Kopi</b> Crew');
+    expect(line.textContent).toBe('<b>Kopi</b> Crew');
+    expect(line.querySelector('b')).toBeNull();
+    type(root, 'reg-contact-teamName', '  ');
+    expect(line.textContent).toBe('Team name goes here');
+  });
+  it('after registering, the band holds the reference and the heading that takes focus; the form is gone', async () => {
+    const { root, turnstile, p } = setup();
+    await p;
+    fillTeam(root);
+    turnstile.solve();
+    root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await flush();
+    await flush();
+    const band = root.querySelector('.field-band');
+    expect(band.querySelector('.reg-ref-code').textContent).toBe('SS-7K4M-2QX9');
+    expect(band.querySelector('.reg-entry').textContent).toBe('Kopi Kita Crew');
+    expect(document.activeElement).toBe(band.querySelector('h1'));
+    expect(root.querySelector('form')).toBeNull();
+    expect(root.querySelectorAll('h1')).toHaveLength(1);
+  });
   it('a refusal stays on the form, asks for a fresh check and says why', async () => {
     const closed = () => ({
       data: null,
