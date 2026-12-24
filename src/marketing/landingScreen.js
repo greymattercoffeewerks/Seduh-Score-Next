@@ -67,7 +67,7 @@ function buildStatusLine() {
 
   show({
     label: 'Ready to run:',
-    text: 'three formats',
+    text: 'four formats',
     link: el('a', { className: 'home-news-link', text: 'See how', attrs: { href: '/tour/' } }),
   });
 
@@ -325,8 +325,7 @@ const FORMATS = [
     id: 'liga-seduh',
     icon: 'league',
     name: 'Liga Seduh',
-    text: 'A league in rounds, with live standings and a judged final.',
-    soon: true,
+    text: 'A league in one event. Blind groups of three, a live table, then a Final for the top three.',
   },
 ];
 
@@ -337,18 +336,13 @@ function formatsSection() {
       'ul',
       { className: 'home-formats' },
       FORMATS.map((format) =>
-        el('li', { className: `home-format${format.soon ? ' home-format-soon' : ''}` }, [
+        el('li', { className: 'home-format' }, [
           formatShape(format.icon),
           el('h3', { className: 'home-format-name' }, [
-            format.soon
-              ? document.createTextNode(format.name)
-              : el('a', { text: format.name, attrs: { href: `/tour/#${format.id}` } }),
+            el('a', { text: format.name, attrs: { href: `/tour/#${format.id}` } }),
           ]),
           body(format.text),
-          el('p', {
-            className: 'home-format-note',
-            text: format.soon ? 'Coming next' : 'Ready to run',
-          }),
+          el('p', { className: 'home-format-note', text: 'Ready to run' }),
         ]),
       ),
     ),

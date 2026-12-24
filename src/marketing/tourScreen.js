@@ -1,4 +1,4 @@
-// Public format tour. It states the current truth: Cup Taster, BTC and Throwdown are live, the rest is on the way,
+// Public format tour. It states the current truth: Cup Taster, BTC, Throwdown and Liga Seduh are live, the rest is on the way,
 // and Community tools are separate link-out utilities.
 //
 // V6 (Petrol RON 98): the green band names the page and holds the format picker, each format with its own small shape;
@@ -12,7 +12,7 @@ import { el } from '../core/dom.js';
 import { buildTableSearch } from '../core/tableSearch.js';
 import { buildChipFilter } from '../core/chipFilter.js';
 import { formatShape } from './formatShapes.js';
-import { bracketStage, cupStage, teamStage } from './formatStages.js';
+import { bracketStage, cupStage, leagueStage, teamStage } from './formatStages.js';
 import { buildPageBand } from './pageBand.js';
 import { buildPublicFooter } from './publicFooter.js';
 import {
@@ -166,7 +166,12 @@ function buildCompare(formats) {
 // ---------- live format sections ----------
 
 // The only place a format id is named: its stage. A live format with no entry here is a text-only section.
-const STAGES = { 'cup-taster': cupStage, btc: teamStage, throwdown: bracketStage };
+const STAGES = {
+  'cup-taster': cupStage,
+  btc: teamStage,
+  throwdown: bracketStage,
+  'liga-seduh': leagueStage,
+};
 
 function modesList(format) {
   const modes = waysToPlay(format);
@@ -225,7 +230,7 @@ function buildFormat(format, index) {
 
 // ---------- built for the room ----------
 
-// Each claim holds for all three live formats (checked in code 2026-11-13): both audience views (liveSurfaces.js),
+// Each claim holds for all four live formats (checked in code 2026-11-13, Liga Seduh 2026-12-24): both audience views (liveSurfaces.js),
 // the offline outbox, the TEST marking on the live payloads, and the organisation's team logins (core/team.js).
 const SHARED = [
   {

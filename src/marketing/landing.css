@@ -369,15 +369,6 @@
   font-size: var(--text-sm);
 }
 
-.home-format-soon .home-format-name,
-.home-format-soon .home-format-note {
-  color: var(--color-text-muted);
-}
-
-.home-format-soon .format-shape {
-  color: var(--color-text-muted);
-}
-
 @media (min-width: 900px) {
   .home-format {
     grid-template-columns: 72px 260px 1fr 150px;

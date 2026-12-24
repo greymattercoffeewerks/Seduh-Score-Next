@@ -189,8 +189,8 @@ just an empty `alt` or a hopeful `aria-label`.
 `tour/index.html` is a second public entry in this module, composed by `tourMain.js` and
 `tourScreen.js` with `tour.css`. It is a static, link-out page: it must not import the app
 router, auth, Supabase, or a competition implementation. It uses the legacy tour only as
-historical reference while stating the current truth: Cup Taster, BTC and Throwdown are live;
-Liga Seduh is planned; Community is a separate final section.
+historical reference while stating the current truth: Cup Taster, BTC, Throwdown and Liga Seduh are live
+(Liga went live on the public pages with the Liga launch PR, 2026-12); Community is a separate final section.
 
 **Refresh (2026-11-13).** The Tour's format data is one list in `tourFormats.js` (pure, no DOM). Picker, comparison
 table, live sections, "Ways to play", "On the way" and numbering all read it; `tourScreen.js` takes
@@ -210,7 +210,7 @@ and the shared header's Pricing link. It is static like the Tour: no router, aut
   or `text`). Prices are the landing page's. `soon` means not built yet and the page says "Planned" in
   words; never mark a feature `yes` before it exists (the "Known placeholders" rule above).
 - **The matrix is confirmed by the owner (2026-10-17) but not enforced by the product.** Community is
-  limited to 8 competitors for Cup Taster (and Throwdown, and Liga Seduh when it ships), one active event
+  limited to 8 competitors for Cup Taster (and Throwdown, and Liga Seduh), one active event
   at a time, and has **no BTC** (owner, 2026-10-23, reversing the first confirmation: BTC is Per-event and
   Annual only, uncapped; the spec is GATING-SPEC section 6d, key `btc_format`, min tier `per_event`); Per-event is one event in one format; Annual has full access; "Result listing" is Compulsory /
   Optional / Optional. The tentative 5-day Per-event window is deliberately not on the page. Gating (`Handoffs and Specs/GATING-SPEC.md`, D-G2/D-G3)

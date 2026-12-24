@@ -30,6 +30,13 @@ export const FORMAT_OPTIONS = [
     kind: 'Individual · 1 v 1',
     description: 'Head-to-head knockout. Judges pick a winner each match until one is left.',
   },
+  {
+    value: 'liga_seduh',
+    label: 'Liga Seduh',
+    kind: 'Individual · league + Final',
+    description:
+      'Blind groups of three over a few rounds, a league table, then a Final for the top three.',
+  },
 ];
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -162,10 +169,34 @@ function describeThrowdown(event, facts) {
   };
 }
 
+// Liga's own counts (matches played) are not in the home summary yet, so this reads only the roster count every format
+// has. A summary field for matches is a follow-up (it needs a migration to org_event_summaries).
+function describeLiga(event, facts) {
+  const entries = n(facts, 'entries_active');
+  const attention = [];
+  if (!event.ended_at && entries < 2) {
+    attention.push({
+      id: 'few-brewers',
+      severity: 'warning',
+      text: 'needs at least two brewers.',
+      actionLabel: 'Open',
+    });
+  }
+  return {
+    summary: joinParts([plural(entries, 'brewer')]),
+    ready: null,
+    phase: null,
+    next: entries < 2 ? 'next: add the brewers' : null,
+    progress: null,
+    attention,
+  };
+}
+
 const DESCRIBERS = {
   cup_taster: describeCupTaster,
   btc: describeBtc,
   throwdown: describeThrowdown,
+  liga_seduh: describeLiga,
 };
 
 /**

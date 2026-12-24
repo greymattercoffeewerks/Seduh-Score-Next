@@ -74,7 +74,7 @@ function mount(client) {
   const email = field('email', 'Owner email', { type: 'email', maxlength: 254 });
   field('country', 'Country');
   const formats = el('fieldset', {}, [el('legend', { text: 'What do you run?' })]);
-  for (const value of ['Cup Taster', 'BTC', 'Throwdown', 'Not sure']) {
+  for (const value of ['Cup Taster', 'BTC', 'Throwdown', 'Liga Seduh', 'Not sure']) {
     formats.append(
       el('label', { className: 'claim-link' }, [
         el('input', { attrs: { type: 'checkbox', name: 'formats', value } }),

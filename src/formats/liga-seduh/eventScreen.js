@@ -58,7 +58,7 @@ import { buildPublishCard } from './publishCard.js';
 import { buildLiveCard } from '../../core/liveCard.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
 
-import { SETUP_TOUR_ID, setupTourSteps } from './tours.js';
+import { PLAY_TOUR_ID, SETUP_TOUR_ID, playTourSteps, setupTourSteps } from './tours.js';
 import { buildSchedule, addLateBrewer as planLateBrewer } from './schedule.js';
 import { planSetup, planWords, playableRounds, MIN_BREWERS } from './plan.js';
 import {
@@ -722,7 +722,10 @@ export async function mountLigaEventScreen(
       .sort((a, b) => a[0] - b[0])
       .map(([round, list]) => {
         const done = list.every((m) => m.confirmed || m.type === 'rest');
-        const details = el('details', { className: 'liga-card' });
+        const details = el('details', {
+          className: 'liga-card',
+          attrs: { 'data-tour': 'liga-round' },
+        });
         details.open = state.roundOpen.has(round) ? state.roundOpen.get(round) : round === open;
         details.addEventListener('toggle', () => state.roundOpen.set(round, details.open));
         details.append(
@@ -835,7 +838,10 @@ export async function mountLigaEventScreen(
       });
       const wrap = el(
         'section',
-        { className: 'liga-card', attrs: { 'aria-labelledby': 'liga-final-h' } },
+        {
+          className: 'liga-card',
+          attrs: { 'aria-labelledby': 'liga-final-h', 'data-tour': 'liga-final' },
+        },
         [
           el('h2', { id: 'liga-final-h', text: 'The Final' }),
           el('p', {
@@ -881,7 +887,10 @@ export async function mountLigaEventScreen(
     const fp = state.finalPick;
     const section = el(
       'section',
-      { className: 'liga-card', attrs: { 'aria-labelledby': 'liga-final-h' } },
+      {
+        className: 'liga-card',
+        attrs: { 'aria-labelledby': 'liga-final-h', 'data-tour': 'liga-final' },
+      },
       [
         el('h2', { id: 'liga-final-h', text: 'The Final' }),
         el('p', {
@@ -1044,12 +1053,14 @@ export async function mountLigaEventScreen(
       container.append(
         el('h1', { id: 'liga-heading', text: state.event.name, attrs: { tabindex: '-1' } }),
       );
-      if (!started())
-        container.append(
-          tourHelpButton({
-            onClick: () => startTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal }),
-          }),
-        );
+      container.append(
+        tourHelpButton({
+          onClick: () =>
+            started()
+              ? startTour({ id: PLAY_TOUR_ID, steps: playTourSteps, signal })
+              : startTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal }),
+        }),
+      );
       feedbackEl.textContent = state.feedback?.text ?? '';
       if (state.feedback?.tone) feedbackEl.dataset.tone = state.feedback.tone;
       else delete feedbackEl.dataset.tone;
@@ -1067,10 +1078,20 @@ export async function mountLigaEventScreen(
         const finalMatch = matches.find((m) => m.isFinal);
         container.append(...roundsSection(matches, Boolean(finalMatch)));
         container.append(
-          el('section', { className: 'liga-card', attrs: { 'aria-labelledby': 'liga-table-h' } }, [
-            el('h2', { id: 'liga-table-h', text: 'Standings' }),
-            renderStandingsCard(rows, { nameOf, contested: pick.settled ? null : pick.contested }),
-          ]),
+          el(
+            'section',
+            {
+              className: 'liga-card',
+              attrs: { 'aria-labelledby': 'liga-table-h', 'data-tour': 'liga-table' },
+            },
+            [
+              el('h2', { id: 'liga-table-h', text: 'Standings' }),
+              renderStandingsCard(rows, {
+                nameOf,
+                contested: pick.settled ? null : pick.contested,
+              }),
+            ],
+          ),
         );
         const fin = finalSection(matches, rows);
         if (fin) container.append(fin);
@@ -1087,6 +1108,7 @@ export async function mountLigaEventScreen(
         // Final is no longer decided); it is only dropped when nothing was ever published from it.
         if (state.publishCard) {
           state.publishCard.setData(state.data);
+          state.publishCard.card.dataset.tour = 'liga-publish';
           container.append(state.publishCard.card);
         }
         // Before anything is scored a newcomer or a change of rounds is a redraw (the database refuses a late arrival then);
@@ -1124,7 +1146,10 @@ export async function mountLigaEventScreen(
 
   render();
   await refresh();
-  if (state.data && !started()) scheduleTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal });
+  if (state.data) {
+    if (started()) scheduleTour({ id: PLAY_TOUR_ID, steps: playTourSteps, signal });
+    else scheduleTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal });
+  }
   return {
     unmount() {
       globalThis.removeEventListener?.('online', onOnline);

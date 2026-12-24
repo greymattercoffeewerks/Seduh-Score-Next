@@ -492,6 +492,7 @@ describe('mountApp routing', () => {
       ['cup_taster', 'Cup Taster'],
       ['btc', 'BTC'],
       ['throwdown', 'Throwdown'],
+      ['liga_seduh', 'Liga Seduh'],
       ['results_only', 'Results only'],
     ]);
     for (const option of props.formatOptions) expect(option.description).toBeTruthy();
@@ -532,6 +533,7 @@ describe('mountApp routing', () => {
       'cup_taster',
       'btc',
       'throwdown',
+      'liga_seduh',
     ]);
     expect(props.signal).toBeInstanceOf(AbortSignal);
   });

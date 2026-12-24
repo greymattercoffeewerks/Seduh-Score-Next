@@ -56,7 +56,7 @@ describe('landing: title and calls to action', () => {
 });
 
 describe('landing: formats', () => {
-  it('links each live format to its own section of the Tour, and leaves Liga Seduh unlinked', () => {
+  it('links each live format to its own section of the Tour, all four ready to run', () => {
     const root = mount();
     const links = [...root.querySelectorAll('.home-format a')].map((a) => [
       a.textContent,
@@ -66,12 +66,11 @@ describe('landing: formats', () => {
       ['Throwdown', '/tour/#throwdown'],
       ['Cup Taster', '/tour/#cup-taster'],
       ['BTC', '/tour/#btc'],
+      ['Liga Seduh', '/tour/#liga-seduh'],
     ]);
-    const soon = [...root.querySelectorAll('.home-format-soon')];
-    expect(soon).toHaveLength(1);
-    expect(soon[0].textContent).toContain('Liga Seduh');
-    expect(soon[0].textContent).toContain('Coming next');
-    expect(soon[0].textContent).not.toContain('Ready to run');
+    const notes = [...root.querySelectorAll('.home-format-note')].map((n) => n.textContent);
+    expect(notes).toEqual(Array(4).fill('Ready to run'));
+    expect(root.textContent).toContain('four formats');
   });
 
   it('never calls BTC "BBTC" (the Brunei instance, not the format)', () => {

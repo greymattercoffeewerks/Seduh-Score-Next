@@ -1,8 +1,8 @@
-// The three small stages on the Formats page, one per live format: three cups to try, a team match adding itself up, a
-// bracket whose line finds its winner. Each is drawn in its FINISHED state; where the browser can watch scrolling and the
-// visitor has not asked for less motion, the last two reset and play once as they come into view.
+// The four small stages on the Formats page, one per live format: three cups to try, a team match adding itself up, a
+// bracket whose line finds its winner, a league table that settles round by round. Each is drawn in its FINISHED state; where the browser can watch scrolling and the
+// visitor has not asked for less motion, the last three reset and play once as they come into view.
 //
-// The BTC and Throwdown stages are illustrations with invented names: labelled "Sample" and hidden from assistive tech
+// The BTC, Throwdown and Liga Seduh stages are illustrations with invented names: labelled "Sample" and hidden from assistive tech
 // on their outermost element. The cups are a real control, so they are not hidden.
 import { el, svgEl } from '../core/dom.js';
 
@@ -229,6 +229,85 @@ export function bracketStage() {
   ]);
   if (playOnceInView(node, () => node.classList.add('is-playing'))) {
     node.classList.add('is-waiting');
+  }
+  return node;
+}
+
+// ---------- Liga Seduh: the table settles round by round ----------
+
+// Nine invented brewers, three rounds of blind groups of three, each group in finishing order. As in the real format
+// nobody meets twice, and first, second and third earn 3, 1 and 0. The table is derived, so it cannot disagree with
+// the groups.
+export const LEAGUE_BOARD = Object.freeze({
+  brewers: ['Aina', 'Rizal', 'Nur', 'Iqbal', 'Dewi', 'Hana', 'Faiz', 'Mei', 'Omar'],
+  rounds: [
+    [
+      [0, 1, 2],
+      [4, 3, 5],
+      [8, 6, 7],
+    ],
+    [
+      [3, 0, 6],
+      [1, 4, 7],
+      [8, 2, 5],
+    ],
+    [
+      [8, 0, 4],
+      [1, 6, 5],
+      [2, 7, 3],
+    ],
+  ],
+  points: [3, 1, 0],
+  finalists: 3,
+});
+
+/** The table after `played` rounds: [{ brewer, points }], best first, level brewers in list order. */
+export function leagueTable(played, board = LEAGUE_BOARD) {
+  const rows = board.brewers.map((_, brewer) => ({ brewer, points: 0 }));
+  for (const group of board.rounds.slice(0, played).flat())
+    group.forEach((brewer, place) => (rows[brewer].points += board.points[place]));
+  return rows.sort((a, b) => b.points - a.points || a.brewer - b.brewer);
+}
+
+const LEAGUE_ROUND_MS = 1100;
+
+export function leagueStage() {
+  const { brewers, rounds, finalists } = LEAGUE_BOARD;
+  const verdict = 'Three points for first, one for second. The top three brew the Final.';
+  const scores = brewers.map(() => el('span', { className: 'tour-league-points tabular-nums' }));
+  const rows = brewers.map((name, i) =>
+    el('div', { className: 'tour-league-row' }, [el('span', { text: name }), scores[i]]),
+  );
+  const says = el('p', { className: 'tour-stage-says', text: verdict });
+  const node = stage('tour-stage-league', [
+    sampleNote(),
+    el('div', { className: 'tour-league' }, [...rows, el('i', { className: 'tour-league-cut' })]),
+    says,
+  ]);
+  const show = (played) => {
+    leagueTable(played).forEach(({ brewer, points }, place) => {
+      rows[brewer].style.setProperty('--place', String(place));
+      rows[brewer].classList.toggle('is-out', played === rounds.length && place >= finalists);
+      scores[brewer].textContent = String(points);
+    });
+  };
+  show(rounds.length);
+  const play = () => {
+    let played = 0;
+    const timer = setInterval(() => {
+      if (played === rounds.length) {
+        clearInterval(timer);
+        says.textContent = verdict;
+        return;
+      }
+      played += 1;
+      show(played);
+      says.textContent = `Round ${played} of ${rounds.length}`;
+    }, LEAGUE_ROUND_MS);
+  };
+  if (playOnceInView(node, play)) {
+    show(0);
+    says.textContent = 'Nine brewers, blind groups of three.';
   }
   return node;
 }

@@ -15,7 +15,7 @@ Throwdown are live formats and have run real events.
 | **Cup Taster**                                                                 | Live                  | `src/formats/cup-taster/`: roster to champion, timing, scoring, live surfaces                               |
 | **BTC** (Barista Team Championship)                                            | Live (2026-09-23)     | `src/formats/btc/`: setup, matches, standings, bracket                                                      |
 | **Throwdown**                                                                  | Live                  | `src/formats/throwdown/`: 1v1 knockout, judges' votes, redemption round, bracket plan                       |
-| Liga Seduh                                                                     | Planned, not started  | `src/formats/liga-seduh/`                                                                                   |
+| Liga Seduh                                                                     | Live (V6)             | `src/formats/liga-seduh/`                                                                                   |
 | **Seduh ID**                                                                   | Live                  | `/start/`                                                                                                   | Request access (organisers; accounts stay invite-only) |
 | `/id/`: a person's own record, public profile, country pages (behind a switch) |
 | **Guess the Bean**                                                             | Live (Community tool) | `src/community/guess-the-bean/`, plus an Android widget in `android/`                                       |
