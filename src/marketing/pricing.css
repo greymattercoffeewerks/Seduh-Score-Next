@@ -372,6 +372,10 @@ body {
   .pricing-head-tier .pricing-tier-price {
     color: var(--color-text);
     font-size: var(--text-xl);
+    display: flex;
+    align-items: baseline;
+    line-height: 2rem;
+    block-size: 2rem;
     text-transform: none;
   }
   .pricing-head-tier .pricing-price-suffix {
@@ -379,4 +383,7 @@ body {
     margin-left: var(--space-1);
     text-transform: none;
   }
+}
+.pricing-head-tier > [hidden] {
+  display: none;
 }

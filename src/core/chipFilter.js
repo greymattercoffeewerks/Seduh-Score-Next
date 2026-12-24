@@ -29,9 +29,24 @@ export function buildChipFilter({ scope, label, chips, allLabel = 'All' }) {
   }
   buttons.forEach((button, i) => button.addEventListener('click', () => select(all[i].value)));
 
-  return el(
+  const bar = el(
     'div',
     { className: 'filter-bar', attrs: { role: 'group', 'aria-label': label } },
     buttons,
   );
+  // On a phone the chips are one sideways row (no scroll bar); a fade marks the side that has more.
+  const wrap = el('div', { className: 'filter-bar-wrap' }, [bar]);
+  function update() {
+    const max = bar.scrollWidth - bar.clientWidth;
+    wrap.classList.toggle('has-more-start', bar.scrollLeft > 1);
+    wrap.classList.toggle('has-more-end', bar.scrollLeft < max - 1);
+  }
+  bar.addEventListener('scroll', update, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(update).observe(bar);
+  queueMicrotask(update);
+  // A focused chip scrolls into view, so a keyboard user never loses it off the edge.
+  bar.addEventListener('focusin', (event) =>
+    event.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }),
+  );
+  return wrap;
 }

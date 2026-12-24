@@ -37,7 +37,7 @@ function buildHero() {
         TIERS.map((tier) => {
           const amount = bndAmount(tier.price);
           return amount === null
-            ? { value: tier.price, label: `${tier.name} tier` }
+            ? { value: tier.price, label: tier.name }
             : {
                 value: String(amount),
                 label: `BND ${tier.suffix === 'per year' ? 'per year' : 'per event'}`,
@@ -141,7 +141,13 @@ function tierHead(tier) {
               attrs: { 'data-bnd': String(bndAmount(tier.price)), hidden: '' },
             }),
           ]
-        : []),
+        : [
+            // No price to convert: an empty line of the same height, shown with the others, so the buttons line up.
+            el('span', {
+              className: 'pricing-tier-usd pricing-tier-usd-spacer',
+              attrs: { hidden: '', 'aria-hidden': 'true' },
+            }),
+          ]),
       el(
         'a',
         {
@@ -312,7 +318,11 @@ export function mountPricingScreen(root) {
 export async function showUsdEstimates(root, fetchRate = fetchUsdPerBnd) {
   const rate = await fetchRate();
   if (!rate) return;
-  for (const node of root.querySelectorAll('.pricing-tier-usd')) {
+  for (const node of root.querySelectorAll('.pricing-tier-usd-spacer')) {
+    node.textContent = '\u00a0';
+    node.hidden = false;
+  }
+  for (const node of root.querySelectorAll('.pricing-tier-usd:not(.pricing-tier-usd-spacer)')) {
     const text = estimateUsd(Number(node.dataset.bnd), rate);
     if (!text) continue;
     node.textContent = text;
