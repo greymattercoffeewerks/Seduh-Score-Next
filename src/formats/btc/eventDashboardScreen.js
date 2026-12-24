@@ -14,6 +14,7 @@ import { describeError } from '../../core/errors.js';
 import { buildHomepageListingCard } from '../../core/homepageListingCard.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
 import { getDisputePack } from '../../core/disputePack.js';
+import { buildDashboardBand, foldPhases } from '../../core/dashboardBand.js';
 import { buildRunSheet } from '../../core/runSheet.js';
 import { buildNeedsYou } from '../../core/needsYou.js';
 import { buildRunStrip } from '../../core/runStrip.js';
@@ -239,51 +240,38 @@ export async function mountBtcEventDashboardScreen(
     const links = btcLinks(eventId);
 
     root.innerHTML = '';
-    const container = el('section', { className: 'screen-container btc-event-dashboard-screen' });
+    const container = el('section', {
+      className: 'screen-container ok-dash btc-event-dashboard-screen',
+    });
 
     // `is_shadow` is not in the database yet, so findEvent does not return it and no beta band shows. The
     // flag is read off the row as it comes (core/statusBand.js), so the band appears the day the column is
     // selected, with no change here.
-    const band = renderStatusBand(event);
-    if (band) container.appendChild(band);
+    const statusBand = renderStatusBand(event);
+    if (statusBand) root.appendChild(statusBand);
 
     freshSlot = el('div', { className: 'btc-event-fresh' });
     paintFreshness();
-    container.appendChild(el('div', { className: 'btc-event-topbar' }, [freshSlot]));
 
     const sheet = buildRunSheet(phases);
     const [nextCard, runSection] = [...sheet.children];
     nextCard.setAttribute('data-tour', 'btc-next');
 
-    // Page head: a small label, the event name, and the two things an organiser reaches for most.
-    container.appendChild(
-      el('header', { className: 'btc-event-head' }, [
-        el('div', { className: 'btc-event-head-text' }, [
-          el('p', {
-            className: 'eyebrow btc-event-meta',
-            text: metaLine(event, currentPhaseLabel(phases)),
-          }),
-          el('h1', {
-            id: 'btc-event-dashboard-heading',
-            text: event.name,
-            attrs: { tabindex: '-1' },
-          }),
-        ]),
-      ]),
-    );
-
-    // "Next to score" takes the slot the live On-stage hero will have (spec Phase 2), full width above the strip.
-    container.appendChild(
-      tourHelpButton({
-        onClick: () => startTour({ id: DASHBOARD_TOUR_ID, steps: dashboardTourSteps, signal }),
+    const strip = buildRunStrip(phases);
+    strip?.setAttribute('data-tour', 'btc-strip');
+    // "Next to score" takes the slot the live On-stage hero will have (spec Phase 2).
+    root.appendChild(
+      buildDashboardBand({
+        heading: { id: 'btc-event-dashboard-heading', text: event.name },
+        meta: metaLine(event, currentPhaseLabel(phases)),
+        fresh: freshSlot,
+        aside: tourHelpButton({
+          onClick: () => startTour({ id: DASHBOARD_TOUR_ID, steps: dashboardTourSteps, signal }),
+        }),
+        next: nextCard,
+        strip,
       }),
     );
-    container.appendChild(nextCard);
-    const strip = buildRunStrip(phases);
-    if (strip) {
-      strip.setAttribute('data-tour', 'btc-strip');
-      container.appendChild(strip);
-    }
 
     const liveCard = buildLiveCard({
       isLive,
@@ -318,13 +306,7 @@ export async function mountBtcEventDashboardScreen(
     // The results sheet and the public archive (a test event gets a TEST DATA preview instead of Publish).
     container.appendChild(buildPublishCard({ event, client, signal }).card);
 
-    // The phase cards say each phase a second time, with its own actions and reasons: kept, folded away.
-    const allPhases = el('details', { className: 'btc-event-allphases' }, [
-      el('summary', { className: 'tap-target', text: 'All phases, with their actions' }),
-      runSection,
-    ]);
-    if (phases.some((p) => p.status === 'blocked')) allPhases.open = true;
-    container.appendChild(allPhases);
+    container.appendChild(foldPhases(runSection, phases));
     container.appendChild(linksRow(links));
     root.appendChild(container);
 

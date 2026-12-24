@@ -8,6 +8,7 @@
 // future format might not have "stages" at all).
 import { getSupabase } from '../../core/supabaseClient.js';
 import { el } from '../../core/dom.js';
+import { buildDashboardBand } from '../../core/dashboardBand.js';
 import { statusMark } from '../../core/vocabulary.js';
 import { describeError } from '../../core/errors.js';
 import { findEvent } from '../../core/events.js';
@@ -187,26 +188,20 @@ export async function mountEventDashboardScreen(
     }
 
     root.innerHTML = '';
-    const container = el('section', { className: 'screen-container event-dashboard-screen' });
+    const container = el('section', {
+      className: 'screen-container ok-dash event-dashboard-screen',
+    });
 
     if (data.event.is_test) {
-      container.appendChild(
+      root.appendChild(
         el('div', { className: 'is-test-banner', text: 'Test Data — Not a Live Event' }),
       );
     }
 
-    container.appendChild(
-      el('h1', {
-        id: 'event-dashboard-heading',
-        text: data.event.name,
-        attrs: { tabindex: '-1' },
-      }),
-    );
-
-    container.appendChild(renderLiveStatusBadge(data.isLive, data.liveElsewhereEventName));
-
-    container.appendChild(
-      el('div', { className: 'card event-dashboard-actions' }, [
+    const actions = el(
+      'nav',
+      { className: 'event-dashboard-actions', attrs: { 'aria-label': 'Event screens' } },
+      [
         el('a', {
           className: 'btn btn-outline tap-target',
           text: 'Setup',
@@ -222,10 +217,15 @@ export async function mountEventDashboardScreen(
           text: 'Report',
           attrs: { href: `#/events/${eventId}/report` },
         }),
-      ]),
+      ],
     );
-
-    container.appendChild(buildHomepageListingCard(data.event, { client }));
+    root.appendChild(
+      buildDashboardBand({
+        heading: { id: 'event-dashboard-heading', text: data.event.name },
+        meta: renderLiveStatusBadge(data.isLive, data.liveElsewhereEventName),
+        aside: actions,
+      }),
+    );
 
     if (data.stages.length === 0) {
       container.appendChild(
@@ -244,6 +244,7 @@ export async function mountEventDashboardScreen(
         container.appendChild(renderStageCard(eventId, stage, data.hasHeatsFlags[index]));
       });
     }
+    container.appendChild(buildHomepageListingCard(data.event, { client }));
 
     root.appendChild(container);
 

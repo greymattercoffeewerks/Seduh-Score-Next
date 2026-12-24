@@ -98,11 +98,11 @@ describe('mountBtcEventDashboardScreen', () => {
     expect(cells[0].getAttribute('aria-current')).toBe('step');
   });
 
-  it('lays the page out in the concept order: top strip, head, next step, strip, then two columns', async () => {
+  it('lays the page out in the concept order: freshness, name, next step, strip, then two columns', async () => {
     await mount(root, {});
     const order = [
-      '.btc-event-topbar',
-      '.btc-event-head',
+      '.ok-band-fresh',
+      '.ok-band-title',
       '.ok-next',
       '.runsheet',
       '.btc-event-cols',
@@ -117,7 +117,7 @@ describe('mountBtcEventDashboardScreen', () => {
     const headings = [...root.querySelectorAll('.btc-event-cols h2')].map((h) => h.textContent);
     expect(headings).toContain('Standings');
     // The freshness line sits in the top strip (the night switch lives in the shell menu, not on this screen).
-    const strip = root.querySelector('.btc-event-topbar');
+    const strip = root.querySelector('.ok-band-fresh');
     expect(strip.querySelector('.console-surface-switch')).toBeNull();
     expect(strip.querySelector('.btc-event-fresh')).not.toBeNull();
   });
@@ -139,7 +139,7 @@ describe('mountBtcEventDashboardScreen', () => {
     const h1 = root.querySelector('h1');
     expect(h1.textContent).toBe('Regional Bracket');
     expect(document.activeElement).toBe(h1);
-    const meta = root.querySelector('.btc-event-meta').textContent;
+    const meta = root.querySelector('.ok-band-meta').textContent;
     expect(meta).toContain('Hall A');
     expect(meta).toContain('Bandar');
     expect(meta).toContain('2027');

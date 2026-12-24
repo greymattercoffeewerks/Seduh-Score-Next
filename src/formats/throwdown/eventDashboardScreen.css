@@ -10,14 +10,6 @@
   gap: var(--space-4);
 }
 
-.td-event-dashboard-screen > h1 {
-  margin: 0;
-}
-
-.td-event-meta {
-  margin: 0;
-}
-
 .td-event-links {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

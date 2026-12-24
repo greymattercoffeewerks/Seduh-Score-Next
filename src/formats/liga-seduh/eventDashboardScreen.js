@@ -9,6 +9,7 @@ import { getSupabase } from '../../core/supabaseClient.js';
 import { el, withFocusPreservation } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
+import { buildDashboardBand } from '../../core/dashboardBand.js';
 import { buildRunSheet } from '../../core/runSheet.js';
 import { buildNeedsYou } from '../../core/needsYou.js';
 import { buildRunStrip } from '../../core/runStrip.js';
@@ -186,28 +187,15 @@ export async function mountLigaEventDashboardScreen(
     const links = ligaLinks(eventId);
 
     root.innerHTML = '';
-    const container = el('section', { className: 'screen-container liga-event-dashboard-screen' });
+    const container = el('section', {
+      className: 'screen-container ok-dash liga-event-dashboard-screen',
+    });
 
-    const band = renderStatusBand(event);
-    if (band) container.appendChild(band);
+    const statusBand = renderStatusBand(event);
+    if (statusBand) root.appendChild(statusBand);
 
     freshSlot = el('div', { className: 'liga-event-fresh' });
     paintFreshness();
-    container.appendChild(el('div', { className: 'liga-event-topbar' }, [freshSlot]));
-
-    container.appendChild(
-      el('header', { className: 'liga-event-head' }, [
-        el('p', {
-          className: 'eyebrow liga-event-meta',
-          text: metaLine(event, currentPhaseLabel(phases)),
-        }),
-        el('h1', {
-          id: 'liga-event-dashboard-heading',
-          text: event.name,
-          attrs: { tabindex: '-1' },
-        }),
-      ]),
-    );
 
     const champ = championCard(data);
     if (champ) container.appendChild(champ);
@@ -224,9 +212,15 @@ export async function mountLigaEventDashboardScreen(
         heading?.focus();
       }),
     );
-    container.appendChild(nextCard);
-    const strip = buildRunStrip(phases);
-    if (strip) container.appendChild(strip);
+    root.appendChild(
+      buildDashboardBand({
+        heading: { id: 'liga-event-dashboard-heading', text: event.name },
+        meta: metaLine(event, currentPhaseLabel(phases)),
+        fresh: freshSlot,
+        next: nextCard,
+        strip: buildRunStrip(phases),
+      }),
+    );
 
     const liveCard = buildLiveCard({
       isLive,
