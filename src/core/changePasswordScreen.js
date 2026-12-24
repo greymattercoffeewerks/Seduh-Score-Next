@@ -11,6 +11,7 @@ import { el, withFocusPreservation } from './dom.js';
 import {
   mountPasswordFormScreen,
   describePasswordError,
+  MIN_PASSWORD_LENGTH,
   AUTHENTICATOR_REQUIRED_MESSAGE,
   savedMessage,
 } from './passwordForm.js';
@@ -75,8 +76,7 @@ export async function mountChangePasswordScreen(root, { client = getSupabase(), 
     mountPasswordFormScreen(root, {
       heading: 'Change password',
       headingId: 'change-password-heading',
-      intro:
-        'Enter your current password, then choose a new one. Your other devices will be signed out.',
+      intro: `Enter your current password, then choose a new one of at least ${MIN_PASSWORD_LENGTH} characters. Your other devices will be signed out.`,
       signal,
       // The project requires the current password to set a new one.
       askCurrent: true,

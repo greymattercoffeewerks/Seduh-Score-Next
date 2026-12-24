@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import {
   captureRankState,
   playRankMotion,
@@ -7,7 +7,10 @@ import {
   markRankRow,
   RANK_KEY_ATTR,
   TICK_CLASS,
+  RANK_COUNT,
+  RANK_VALUE_ATTR,
 } from './rankMotion.js';
+import { COUNT_CLASS } from './countUp.js';
 
 // jsdom has no layout, so each row's `top` is stubbed from a map the test controls.
 function board(rows) {
@@ -155,5 +158,88 @@ describe('rankMotion', () => {
         throw new Error('boom');
       }),
     ).toThrow('boom');
+  });
+});
+
+describe('rankMotion count-up', () => {
+  beforeEach(() => {
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const rows = (value) => board([{ key: 'A', top: 0, value }]);
+  const play = (from, to, mark) => {
+    const before = captureRankState(rows(from));
+    const next = rows(to);
+    if (mark) next.querySelector('span').setAttribute(RANK_VALUE_ATTR, RANK_COUNT);
+    next.getBoundingClientRect = () => ({ top: 0 });
+    playRankMotion(next, before, { reduced: false });
+    return next.querySelector('span');
+  };
+
+  it('counts a whole-number cell marked "count", with the final number already in it', () => {
+    const cell = play('35', '44', true);
+    expect(cell.classList.contains(COUNT_CLASS)).toBe(true);
+    expect(cell.classList.contains(TICK_CLASS)).toBe(false);
+    expect(cell.firstChild.textContent).toBe('44');
+  });
+
+  it('ticks an unmarked cell, and a marked cell that is not a whole number', () => {
+    expect(play('35', '44', false).classList.contains(TICK_CLASS)).toBe(true);
+    expect(play('1:20.0', '1:23.4', true).classList.contains(TICK_CLASS)).toBe(true);
+  });
+
+  it('counts nothing under reduced motion', () => {
+    const before = captureRankState(rows('35'));
+    const next = rows('44');
+    next.querySelector('span').setAttribute(RANK_VALUE_ATTR, RANK_COUNT);
+    expect(playRankMotion(next, before, { reduced: true })).toBe(0);
+    expect(next.querySelector(`.${COUNT_CLASS}`)).toBeNull();
+  });
+});
+
+describe('rankMotion memory (a board that was not on screen when its numbers changed)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const rows = (value) => {
+    const r = board([{ key: 'A', top: 0, value }]);
+    r.querySelector('span').setAttribute(RANK_VALUE_ATTR, RANK_COUNT);
+    return r;
+  };
+
+  it('compares an empty screen with the last numbers the room saw, and remembers what it drew', () => {
+    const memory = new Map([['A', ['35 pts']]]);
+    const empty = document.createElement('div');
+    withRankMotion(empty, () => empty.append(...rows('44 pts').childNodes), { memory });
+    const cell = empty.querySelector('span');
+    expect(cell.classList.contains(COUNT_CLASS)).toBe(true);
+    expect(memory.get('A')).toEqual(['44 pts']);
+  });
+
+  it('prefers what is on screen over memory, and does nothing with neither', () => {
+    const root = rows('35 pts');
+    const memory = new Map([['A', ['1 pts']]]);
+    withRankMotion(root, () => root.replaceChildren(...rows('35 pts').childNodes), { memory });
+    expect(root.querySelector(`.${COUNT_CLASS}`)).toBeNull(); // unchanged against the screen, not against memory
+    const fresh = document.createElement('div');
+    withRankMotion(fresh, () => fresh.append(...rows('9 pts').childNodes));
+    expect(fresh.querySelector(`.${COUNT_CLASS}`)).toBeNull();
+  });
+
+  it('never reads a running count-up overlay as the cell value', () => {
+    const root = rows('35 pts');
+    const before = captureRankState(root);
+    const next = rows('44 pts');
+    playRankMotion(next, before, { reduced: false });
+    expect(captureRankState(next).get('A').values).toEqual(['44 pts']); // not "44 pts35 pts"
   });
 });

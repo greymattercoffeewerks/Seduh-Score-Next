@@ -123,12 +123,17 @@ const isVouched = (e) => e.provenance !== PROVENANCE_SELF;
 const isVerified = (e) =>
   e.provenance === 'seduh_score' || (isVouched(e) && e.membership === 'confirmed');
 
+// A team link the person made themselves does not move the totals until the team's captain, the organiser or Seduh confirms it
+// (it still shows in the record below, labelled). Only team links carry a `membership`, so no other entry is affected.
+const isUnconfirmedTeamLink = (e) => e.membership === 'self_reported';
+
 /**
- * The stats row. It counts EVERYTHING on the page (self-reported too) by kind, and podiums among competed entries, so it
- * always agrees with the record below it; the screen says that self-reported entries are included. Only kinds that
- * occur are shown. Empty when the page has no entries.
+ * The stats row. It counts everything on the page by kind, and podiums among competed entries, EXCEPT a team link whose
+ * membership is not confirmed yet (that one waits; the record below still lists it). Self-reported entries of the person's
+ * own are counted, and the screen says so. Only kinds that occur are shown. Empty when nothing is left to count.
  */
-export function computeStats(entries) {
+export function computeStats(allEntries) {
+  const entries = allEntries.filter((e) => !isUnconfirmedTeamLink(e));
   if (entries.length === 0) return [];
   const stats = [];
   for (const kind of ENTRY_KINDS) {
@@ -144,10 +149,9 @@ export function computeStats(entries) {
   return stats;
 }
 
-/** True when any entry in the list is self-reported (the stats note says so). */
-// (a team link's membership is the person's own claim until it is confirmed, so it counts as reported by them too)
+/** True when any entry that the totals count is self-reported (the stats note says so). An unconfirmed team link is not counted. */
 export const hasSelfReported = (entries) =>
-  entries.some((e) => !isVouched(e) || e.membership === 'self_reported');
+  entries.some((e) => !isUnconfirmedTeamLink(e) && !isVouched(e));
 
 const bestOf = (candidates) => {
   let best = null;

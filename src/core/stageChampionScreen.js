@@ -9,6 +9,7 @@
 // a republish never replays anything. Format-agnostic.
 import { renderScreenFrame } from './stageDisplay.js';
 import { renderChampion } from './stageVocabulary.js';
+import { revealChampion } from './stageChampionReveal.js';
 
 export const CHAMPION_MIN_DWELL_MS = 60_000;
 
@@ -39,6 +40,7 @@ export function createChampionScreen({
         frame.footerEnd.textContent = view.footerEnd ?? '';
       }
       draw(payload);
+      revealChampion(frame.main);
       return { update: draw, destroy() {} };
     },
   };

@@ -6,13 +6,7 @@ import { createTenant, localStack } from './support/tenants.js';
 // request a link from the sign-in screen, read the email, open the link, choose a new password, and prove the
 // old password and the other session are dead.
 //
-// What this does NOT prove, and why:
-//  * Where the link lands. The local allow-list (`additional_redirect_urls` in config.toml) holds the site root
-//    only, so Auth redirects a recovery link to the root, not to `/app/`. The spec follows the link itself
-//    (no redirect followed), takes the fragment from the Location header, and opens `/app/` with it: exactly
-//    what a browser has after the real redirect to `/app/`. In production, `https://www.seduhscore.com/app/`
-//    must be on the project's redirect allow-list (a dashboard setting) or the link lands on the home page.
-//  * Delivery from the real sender (D-PW2): the local mail catcher accepts anything.
+// Mailpit accepts anything, so this does not prove delivery from the hosted sender.
 const MAILPIT = process.env.MAILPIT_URL || 'http://127.0.0.1:54424';
 const { api, anonKey } = localStack();
 
@@ -46,16 +40,6 @@ async function recoveryLinkFor(email) {
   const match = body.match(/https?:\/\/[^\s"'<>]+type=recovery[^\s"'<>]*/);
   if (!match) throw new Error('no recovery link in the email');
   return match[0].replaceAll('&amp;', '&');
-}
-
-// Opens the link the way a mail client would, without following the redirect, and returns the fragment Auth
-// puts on it: a session on success, an error once the one-time code is spent.
-async function fragmentOfLink(link) {
-  const response = await fetch(link, { redirect: 'manual' });
-  const location = response.headers.get('location') ?? '';
-  const hash = new URL(location).hash;
-  if (!hash) throw new Error(`the link redirected without a fragment (status ${response.status})`);
-  return hash;
 }
 
 test.describe('password recovery (D-PW1)', () => {
@@ -104,16 +88,35 @@ test.describe('password recovery (D-PW1)', () => {
     await expect(answer).toHaveText('If that address has an account, we sent a link.');
     expect(await messagesTo(stranger)).toHaveLength(0);
 
-    // 3. Open the emailed link: the form replaces the console, and the token is out of the address bar.
+    // 3. Use the actual Mailpit href. A scanner and a second open must leave it unspent.
     const link = await recoveryLinkFor(tenant.email);
-    const hash = await fragmentOfLink(link);
-    expect(hash).toContain('access_token=');
-    // A full page load, as a mail client's browser makes (not a hash change inside the open tab).
-    await page.goto('about:blank');
-    await page.goto(`/app/${hash}`);
+    const url = new URL(link);
+    expect(url.origin + url.pathname).toBe('http://127.0.0.1:5273/app/');
+    expect(url.search).toBe('');
+    expect(new URLSearchParams(url.hash.slice(1)).has('token_hash')).toBe(true);
+    let checks = 0;
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/auth/v1/verify') checks++;
+    });
+    const confirm = page.getByRole('button', { name: 'Set a new password' });
+    await page.setViewportSize({ width: 360, height: 760 });
+    for (let i = 0; i < 2; i++) {
+      await page.goto('about:blank');
+      await page.goto(link);
+      await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeFocused();
+      await expect(confirm).toBeVisible();
+      expect((await confirm.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        360,
+      );
+      expect(new URL(page.url()).hash).toBe('');
+      expect(checks).toBe(0);
+      await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
+    }
+    await confirm.click();
     await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeFocused();
-    expect(page.url()).not.toContain('access_token');
+    expect(checks).toBe(1);
     expect(page.url()).not.toContain('#');
     await expect(page.locator('.events-org-eyebrow')).toHaveCount(0);
 
@@ -147,10 +150,10 @@ test.describe('password recovery (D-PW1)', () => {
     expect(refresh.status).toBe(400);
 
     // 7. The link is spent: opening it again says so, in words, with a way to ask for a new one.
-    const spent = await fragmentOfLink(link);
-    expect(spent).toContain('error_code=otp_expired');
     await page.goto('about:blank');
-    await page.goto(`/app/${spent}`);
+    await page.goto(link);
+    await confirm.click();
+    await expect(page.getByText(/expired or was already used/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
     expect(page.url()).not.toContain('error');
     await page.getByRole('link', { name: 'Request a new link' }).click();

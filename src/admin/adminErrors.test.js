@@ -253,6 +253,8 @@ const NOT_FOR_THE_CONSOLE = {
   too_many_entries: 'Seduh ID own record',
   bad_valid_until: 'Seduh ID own record',
   too_many_courses: 'Seduh ID own record',
+  too_many_cafes: 'Seduh ID own record',
+  not_available: 'Seduh ID own record',
   not_current: 'Seduh ID own record',
   not_found: 'Seduh ID own record',
   team_not_found: 'Seduh ID own record',

@@ -41,6 +41,24 @@ describe('the country page', () => {
     expect(document.title).toContain('Brunei');
   });
 
+  it('names a team\u2019s opted-in members as links, and says so when a membership is not confirmed', async () => {
+    const raw = structuredClone(FICTIONAL_RECORD);
+    raw.championships[0].teams[0].members = [
+      { handle: 'ada', display_name: 'Ada Fictional', membership: 'confirmed' },
+      { handle: 'bo', display_name: 'Bo Fictional', membership: 'self_reported' },
+    ];
+    await mount(normaliseCountryRecord({ ...raw, country_code: 'BN' }));
+    const rows = [...root.querySelectorAll('.country-member')];
+    expect(rows.map((r) => r.querySelector('a').getAttribute('href'))).toEqual([
+      '/id/ada/',
+      '/id/bo/',
+    ]);
+    expect(rows[0].textContent).not.toContain('Self-reported');
+    expect(rows[1].textContent).toContain('Self-reported');
+    // a team with no members shows no Members line
+    expect(root.querySelectorAll('.country-members').length).toBe(1);
+  });
+
   it('shows derived stats and the best finish', async () => {
     await mount();
     const stats = [...root.querySelectorAll('.country-stat')].map((n) => n.textContent);

@@ -168,7 +168,7 @@ site_url = "http://127.0.0.1:5273"
 # servers can run simultaneously on this machine without clashing; matches
 # the same offset convention this file's own [api]/[db]/[studio]/etc. ports
 # already use for the same reason (see this file's own top comment).
-additional_redirect_urls = ["http://127.0.0.1:5273"]
+additional_redirect_urls = ["http://127.0.0.1:5273", "http://127.0.0.1:5273/app/"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -187,7 +187,7 @@ enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-minimum_password_length = 6
+minimum_password_length = 12
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
 password_requirements = ""
@@ -258,6 +258,11 @@ otp_expiry = 3600
 [auth.email.template.magic_link]
 subject = "Your Seduh Score sign-in code"
 content_path = "./supabase/templates/magic_link.html"
+
+# Local Mailpit. The owner copies this template to hosted Auth after deployment.
+[auth.email.template.recovery]
+subject = "Reset your Seduh Score password"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

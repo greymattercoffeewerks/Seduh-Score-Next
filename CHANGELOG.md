@@ -27,9 +27,37 @@ Owner brief: the big headers on the public sub pages push the first content two 
 - **Not in this part:** Results' latest-result hero and event view, Formats and Pricing as an index with search (part 2). No "Share your results" banner and nothing about Liga.
 - **Reviews:** `ui-accessibility-reviewer` found the phone tab fade covered labels at rest (fixed: fades only while more tabs wait), tab names read the number and pitch (fixed: hidden from assistive tech), selected state was colour only (fixed: edge too), phone intro was removed from the accessibility tree (fixed). `code-reviewer`: unused hub card variant removed, missing height on the screenshot added, hash and arrow-key tests added.
 
-## Release 5.20.2 (Menglait), patch · 2026-12-24
+## Release 5.21.1 (Menglait), patch · 2026-12-24
 
-Carries PRs 800 (a redraw after a save no longer scrolls the page back, in Liga, BTC, Throwdown and Cup Taster), 802 and 804 (results-only: printed sheet title, screen polish, CSV sample download and spreadsheet paste; results-only is unreleased, so nobody can use it yet) and 806 (the admin Menu button no longer shows beside the rail on wide screens) from `dev`. All fixes or groundwork: a patch. No migration, no function redeploy. PRs 801, 805, 807, 808 and 809 are not in this release.
+Organiser password recovery (PR 808, D-PW4, D-PW6, D-PW8) from `dev`: a fix and hardening of an existing flow, so a patch (docs/versioning.md). It needs no migration and no function redeploy, and it works with today's reset email. PRs 805, 815 and 820 are not in this release.
+
+New recovery emails open the console. Only **Set a new password** spends the link, so a mail scanner opening the page leaves it usable. The owner must install `supabase/templates/recovery.html` after deployment. Recovery still ends other sessions on save. All three organiser forms now state the 12-character minimum up front, local Auth matches it, and a connection limit prompts a retry in a minute.
+
+## Release 5.21.0 (Menglait), minor · 2026-12-24
+
+Carries PR 801 from `dev` (cut at 5f10d54): **Seduh ID teams and cafés** (T-ID2.CF1), a new usable capability, so a minor (docs/versioning.md).
+
+- **Teams:** country pages list each team's opted-in members as links, tagged "Self-reported" until the owner confirms them. A team link a person made themselves stays out of their totals (competed, podiums) until confirmed, and still shows in their Record, labelled.
+- **Cafés (pilot only):** a person's own list of cafés they say they work with (a name in their own words and a role), behind an owner-only allow-list that the database enforces. A "My café" tab and a "Self-reported" tag in "Works with" appear only for allow-listed accounts; `public_seduh_profile` shows a café only for them.
+- **Needs migration `20270123100000_seduh_cafe_links`, applied to the cloud BEFORE this release merges** (the profile door and the My café tab call it). Nobody is in the pilot after it applies; switching on the owner's own account is a separate owner SQL step (CONVENTIONS.md). No function redeploy.
+- **Visible effect:** the owner's own Seduh ID page drops from 9 to 5 competed until their team links are confirmed.
+- **Reviews:** `code-reviewer` (Phase 1) 5 nits, all fixed; `security-reviewer` (Phase 2) clean, one test bug in pgTAP `146` fixed. PRs 805, 808 and 815 are not in this release.
+
+## Release 5.20.4 (Menglait), patch · 2026-12-24
+
+Carries PR 807 from `dev` (cut at 0d1c56a): one shared score count-up and one shared champion reveal on the Cup Taster, BTC, Throwdown and Liga projector screens (Guess the Bean keeps its own confetti). It adds motion to screens that already exist and nothing new to use, so it is polish: a patch (docs/versioning.md). No migration, no function redeploy. PRs 801, 805, 808 and 815 are not in this release.
+
+## Release 5.20.3 (Menglait), patch · 2026-12-24
+
+Carries PRs 809 (a refused vote scrolls its error into view, so someone who has scrolled down does not miss that the vote was not saved) and 811 (the Throwdown vote buttons are the size they were designed to be, plus print and padding fixes) from `dev`. Both are fixes: a patch. No migration, no function redeploy. PRs 801, 805, 807 and 808 are not in this release.
+
+## Fix: more rules losing to `.btn` in production, and focus on widening (PR 811) · 2026-12-24
+
+Same cause as the Menu fix below: `components.css` loads after the screen CSS in the production build of `/admin/`, `/app/` and `/judge/`, so a lone-class rule on a `.btn` element loses on equal specificity (the dev server loads them the other way, so nothing showed locally). Found by a source scan, each confirmed in a production build in a browser. Now `.btn.<class>`: **Throwdown vote buttons** `4rem` high with `--text-lg` text (they had been `.btn`-sized, 44px and 16px; 64px and 21px at 360px, no overflow with 70-character names or three-brewer pools; Firdaus said yes), **Results-screen buttons** hidden in print (they printed), **BTC seeding Up/Down** padding. Also from the Menu fix's PC run: widening past 861px with focus on Menu dropped focus to the page body, because the page was still inert when focus moved; the drawer now closes first. Tests: CSS guards for each rule (top-level, final declarations; mutants checked) and the focus order (fails without the fix). No migration.
+
+**Reviews:** `code-reviewer`, `module-boundary-checker`, `ui-accessibility-reviewer` clean (vote buttons measured at 360/768/1280, day and night, 1v1 and pool, disabled). `test-auditor`: print, BTC-padding and vote tests all passed wrongly on some mutants (rule outside print, empty body, a later overriding declaration, a media block); rewritten to read top-level final declarations, mutants now fail. Not run: Playwright e2e here; the PC run is separate.
+
+---
 
 ## Fix: Menu button showed beside the permanent rail in the admin console (PR 806) · 2026-12-24
 
@@ -38,6 +66,12 @@ On the live console, a window 861px or wider showed the Menu button next to the 
 **Same class, not fixed here (logged):** other single-class rules that lose to `.btn` on the three pages where `components.css` loads last (`/admin/`, `/app/`, `/judge/`): `.td-no-print { display: none }` in `@media print` (throwdown `eventScreen.css`), so the two Results-screen buttons still print; `.td-vote` `min-height: 4rem` and `font-size` (the Throwdown vote button is `.btn`-sized); `.btc-seeding-move` `padding`. Cosmetic apart from the print rule.
 
 **Reviews:** `code-reviewer` and `module-boundary-checker` clean. `test-auditor`: the CSS test let a hide rule outside the 861px block pass; now brace-matched (an unconditional rule fails it). `ui-accessibility-reviewer`: focus fell to `<body>` on widening, and a failed sign-out at 861px+ opened the dim-and-lock state; both fixed. Not run: Playwright e2e (no Docker in the cloud session).
+
+---
+
+## Release 5.20.2 (Menglait), patch · 2026-12-24
+
+Carries PRs 800 (a redraw after a save no longer scrolls the page back, in Liga, BTC, Throwdown and Cup Taster), 802 and 804 (results-only: printed sheet title, screen polish, CSV sample download and spreadsheet paste; results-only is unreleased, so nobody can use it yet) and 806 (the admin Menu button no longer shows beside the rail on wide screens) from `dev`. All fixes or groundwork: a patch. No migration, no function redeploy. PRs 801, 805, 807, 808 and 809 are not in this release.
 
 ---
 
