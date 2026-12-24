@@ -6,7 +6,7 @@
 // Lives here, not core/: the phases, the routes and the live publish are Throwdown's. Same shape as BTC's dashboard
 // (copied, not imported: a format never imports another format).
 import { getSupabase } from '../../core/supabaseClient.js';
-import { el, withFocusPreservation } from '../../core/dom.js';
+import { el, withFocusKeptInPlace } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { buildHomepageListingCard } from '../../core/homepageListingCard.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
@@ -196,7 +196,7 @@ export async function mountThrowdownEventDashboardScreen(
     const warnings = deriveThrowdownWarnings({ ...data, eventId });
     const links = throwdownLinks(eventId);
 
-    withFocusPreservation(root, () => paint(event, phases, warnings, links));
+    withFocusKeptInPlace(root, () => paint(event, phases, warnings, links));
   }
 
   function paint(event, phases, warnings, links) {
