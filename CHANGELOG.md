@@ -17,6 +17,14 @@ On the redesign branch (PR 825) until 1 January. Look only: the same words, move
 - **Owed by the page's own thread:** the V6 and Liga chapter ("Next" still says Liga is coming), Kiarong's "12 chapters" (the page has 13), and "Read left to right" in the place-names note (on a phone the road now runs down).
 - **Reviews:** `code-reviewer` (three nits, fixed), `ui-accessibility-reviewer` (two Important, fixed: no focus ring on a chapter opened by keyboard, a focused chip under the edge fade), `test-auditor` (one nit, fixed), `module-boundary-checker` clean. Playwright still to run on the PC.
 
+## Behind the Seduh: the V6 and Liga chapters, version 6.0.0 · 2026-12-25
+
+On the redesign branch (PR 825) until 1 January. Three chapters (18 entries, words read by the owner): Liga Seduh, the new look, and a closing Menglait chapter. The version becomes 6.0.0 and the place moves.
+
+- **The place is a working name.** `Jerudong` holds the slot until the owner picks. To change it, replace `Jerudong` and `jerudong` in `bts/index.html`, `src/core/version.js`, `docs/versioning.md` and `ROADMAP.md`.
+- **Corrected against the code before landing:** in the Final the three brewers vote with the two Final judges; a team link is confirmed by Seduh, not by the team; "Accept this email" shipped in 5.20.0. Kiarong has 13 chapters, not 12.
+- **Results-only events are live since 5.14.0**; the 5.20.2 note and `STATUS.md` called them unreleased.
+
 ## Liga Seduh's launch pages in the V6 look · 2026-12-24
 
 Merges PR 789's branch (28961095) into the redesign branch (PR 825); both go live on 1 January. No migration.

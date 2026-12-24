@@ -32,9 +32,8 @@ Rules of thumb:
 
 ### When there are no new formats left
 
-Majors are rare on purpose. After Liga Seduh (the fourth format, planned 5.0), the number can stay on 5.x for as long
-as it takes: 5.1, 5.2 … 5.23 is fine (the legacy site sat at 5.16). A long run on one place means the platform has
-settled, not that it stopped moving. A 6.0 needs a relaunch, for example:
+Majors are rare on purpose. After Liga Seduh (the fourth format, 6.0), the number can stay on 6.x for as long as it takes: 6.1, 6.2 … 6.23 is fine (the legacy site sat at 5.16). A long run on one place means the platform has
+settled, not that it stopped moving. A 7.0 needs a relaunch, for example:
 
 - Seduh ID becomes something competitors use themselves (their own profile and history), not only an organiser's record.
 - Paid plans go live, so it becomes a commercial product.
@@ -80,16 +79,17 @@ Each major takes a Bruneian place, in the legacy site's order (Kiulap → Gadong
 Jerudong → Seria). This build is a separate run that started again at Kiulap (owner decision, 2026-09-05: a rewrite, not
 a patch on the old app). The place moves on **ship order**, not on which format arrives: BTC took Gadong although the
 plan had Throwdown there, and Berakas was used early for the landing page. A place's name is chosen when its cycle
-starts, not before; the planned order is `ROADMAP.md`'s "Version cycle plan". Still unused: Jerudong, Seria (Liga Seduh takes
-the next one when it ships).
+starts, not before; the planned order is `ROADMAP.md`'s "Version cycle plan". Jerudong is the working name for v6 (Liga Seduh);
+the owner has not picked it yet.
 
-| Version | Place    | Moved      | Trigger                                                                                                    |
-| ------- | -------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
-| v5.x    | Menglait | 2026-12-07 | The Admin World console, a relaunch of the operator's side (owner decision 2026-11-26). Not a format.      |
-| v4.x    | Kiarong  | 2026-11-09 | Throwdown, the third format (shipped 2026-11-03 as 3.6.0; the bump caught up with no feature change).      |
-| v3.x    | Gadong   | 2026-09-23 | BTC, the second format: schema, bracket, organiser screens and the public site went live the same day.     |
-| v2.x    | Berakas  | 2026-09-07 | The public landing page, the site's first front door (console moved to `/app/`). Jumped the planned order. |
-| v1.x    | Kiulap   | 2026-09-05 | Cup Taster and the Phase 6 hardening.                                                                      |
+| Version | Place    | Moved      | Trigger                                                                                                     |
+| ------- | -------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
+| v6.x    | Jerudong | 2027-01-01 | Liga Seduh, the fourth format, with a new look for the whole site. A working name until the owner picks it. |
+| v5.x    | Menglait | 2026-12-07 | The Admin World console, a relaunch of the operator's side (owner decision 2026-11-26). Not a format.       |
+| v4.x    | Kiarong  | 2026-11-09 | Throwdown, the third format (shipped 2026-11-03 as 3.6.0; the bump caught up with no feature change).       |
+| v3.x    | Gadong   | 2026-09-23 | BTC, the second format: schema, bracket, organiser screens and the public site went live the same day.      |
+| v2.x    | Berakas  | 2026-09-07 | The public landing page, the site's first front door (console moved to `/app/`). Jumped the planned order.  |
+| v1.x    | Kiulap   | 2026-09-05 | Cup Taster and the Phase 6 hardening.                                                                       |
 
 The move tracks code shipping to the repo, not the separate deploy step.
 
