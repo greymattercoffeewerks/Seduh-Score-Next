@@ -102,6 +102,25 @@ body {
   --tag-ink: var(--color-gold);
 }
 
+/* The best result sits in the hero: under the name on a phone, in the empty space beside it on a wide screen. */
+.profile-hero-split {
+  display: grid;
+  gap: var(--space-4);
+}
+.profile-hero-main {
+  min-inline-size: 0;
+}
+.profile-hero-split > .profile-best {
+  align-self: start;
+}
+@media (min-width: 900px) {
+  .profile-hero-split.has-best {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: var(--space-6);
+    align-items: start;
+  }
+}
+
 /* ---- Summary: one compact row of totals, then the best result on the gold tint ---- */
 .profile-summary-block {
   display: grid;
@@ -374,22 +393,6 @@ body {
   align-items: center;
   min-block-size: var(--tap-target-min, 44px);
   color: var(--color-accent);
-}
-
-/* Wide screens: the same width as the country pages, the summary beside the best-result card (years stay in one column) */
-@media (min-width: 900px) {
-  .profile-summary-block {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
-    column-gap: var(--space-6);
-  }
-  .profile-summary-block > .profile-stats-note {
-    grid-column: 1;
-  }
-  .profile-summary-block > .profile-best {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
 }
 
 /* ---- Share to story (T-ID2.C3): the button in the hero and the dialog with the card preview ---- */
