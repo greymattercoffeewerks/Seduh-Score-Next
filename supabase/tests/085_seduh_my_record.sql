@@ -450,6 +450,10 @@ drop function if exists app.seduh_my_account(boolean);
 drop function if exists app.seduh_team_key(uuid);
 drop function if exists app.seduh_entry_clean(integer, text, text, text, text, text, integer, text);
 drop function if exists app.seduh_clean_text(text, integer, boolean, text);
+drop function if exists public.seduh_remove_cafe(bigint); -- 20270123100000
+drop function if exists public.seduh_add_cafe(text, text); -- 20270123100000
+drop function if exists public.seduh_my_cafes(); -- 20270123100000
+drop function if exists app.seduh_cafe_pilot_account(uuid); -- 20270123100000
 drop function if exists app.seduh_cafe_link_json(app.seduh_cafe_links); -- 20270123100000
 drop table if exists app.seduh_cafe_links; -- 20270123100000 (it holds a check that uses seduh_text_ok)
 drop table if exists app.seduh_cafe_pilot; -- 20270123100000

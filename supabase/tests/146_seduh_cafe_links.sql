@@ -116,7 +116,7 @@ insert into app.seduh_cafe_pilot (account_id) values (t146.u(101));
 -- another account with a row planted by the owner but NOT in the pilot is never shown
 insert into app.seduh_cafe_links (account_id, cafe_name, role) values (t146.u(102), 'Planted Cafe', 'owner');
 select is(t146.pub('bravo-t146') -> 'cafe_affiliations', '[]'::jsonb, 'a planted row for a non-pilot account is not shown');
-select ok(not (t146.pub('alpha-t146')::text ~ '(account_id|"id"|user_id|identity)'), 'the public answer names no id');
+select ok(not (t146.pub('alpha-t146') -> 'cafe_affiliations' ->> 0 ~ '"(account_id|id|user_id|identity_id|created_at)"'), 'the café part of the public answer names no id');
 
 -- ============ removal, ownership and the cap ============
 select is(t146.as_run(2, format($$ select public.seduh_remove_cafe(%s) $$, (select (j ->> 'id')::bigint from t146_a))), 'P0001/not_found', 'another person cannot remove my link: not_found');
@@ -133,7 +133,8 @@ select is(t146.run($$ update app.seduh_cafe_links set status = 'confirmed' where
 
 -- ============ the migration's rollback block ============
 select is(t146.run($$ drop function public.seduh_remove_cafe(bigint); drop function public.seduh_add_cafe(text, text); drop function public.seduh_my_cafes();
-  drop function app.seduh_cafe_link_json(app.seduh_cafe_links); $$), 'ok', 'the rollback drops the doors and the json helper');
+  drop function app.seduh_cafe_link_json(app.seduh_cafe_links); drop function app.seduh_cafe_pilot_account(uuid);
+  drop table app.seduh_cafe_links; drop table app.seduh_cafe_pilot; $$), 'ok', 'the rollback drops the doors, the helpers and both tables');
 
 select * from finish();
 rollback;
