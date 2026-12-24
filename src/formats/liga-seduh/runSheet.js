@@ -253,7 +253,8 @@ function publishedPhase(data, links, final) {
       label: 'Publish the results',
       status: 'in_progress',
       count: 'Use the Results card on this page',
-      nextAction: { label: 'Go to the Results card', href: links.console },
+      // this page: the dashboard scrolls to its own Results card when the link is used
+      nextAction: { label: 'Go to the Results card', href: links.home },
       blockedReason: null,
     };
   return {

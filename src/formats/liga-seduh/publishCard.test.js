@@ -111,6 +111,28 @@ describe('the Liga Seduh Public results card', () => {
     expect(payload.standings).toHaveLength(3);
   });
 
+  it('tells the page when it publishes and when it unpublishes, and not when the database refuses', async () => {
+    const changes = [];
+    const { card, ready } = buildPublishCard({
+      event: realEvent,
+      data: decided,
+      client: {},
+      onPublishedChange: (v) => changes.push(v),
+    });
+    await ready;
+    mocks.publish.mockRejectedValueOnce(new Error('refused'));
+    click(card, 'Publish results');
+    await settle();
+    expect(changes).toEqual([]);
+    click(card, 'Publish results');
+    await settle();
+    expect(changes).toEqual([true]);
+    mocks.unpublish.mockResolvedValue(undefined);
+    click(card, 'Unpublish');
+    await settle();
+    expect(changes).toEqual([true, false]);
+  });
+
   it('publishes the podium only when that is chosen', async () => {
     const { card, ready } = buildPublishCard({ event: realEvent, data: decided, client: {} });
     await ready;

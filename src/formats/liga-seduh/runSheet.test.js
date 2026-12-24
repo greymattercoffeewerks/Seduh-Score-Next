@@ -87,7 +87,10 @@ describe('deriveLigaPhases', () => {
       label: 'Results',
     });
     expect(withFinal(false)).toMatchObject({ label: 'Publish the results', status: 'in_progress' });
-    expect(withFinal(false).nextAction.label).toBe('Go to the Results card');
+    expect(withFinal(false).nextAction).toEqual({
+      label: 'Go to the Results card',
+      href: '#/events/ev1',
+    });
     expect(withFinal(true).status).toBe('done');
     expect(withFinal(false, { id: 'ev1', is_test: true }).status).toBe('done');
     expect(currentPhaseLabel(phases)).toBe('Results');

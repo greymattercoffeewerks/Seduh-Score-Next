@@ -5,10 +5,14 @@ vi.mock('./liveSession.js', () => ({
   publishLigaLive: (...args) => publishLigaLive(...args),
 }));
 // the Results card checks the archive itself; it has its own tests
+const publishCardOptions = vi.hoisted(() => ({ current: null }));
 vi.mock('./publishCard.js', () => ({
-  buildPublishCard: () => {
+  buildPublishCard: (options) => {
+    publishCardOptions.current = options;
     const card = document.createElement('section');
     card.className = 'stub-publish-card';
+    card.append(document.createElement('h2'));
+    card.scrollIntoView = vi.fn();
     return { card, setData() {} };
   },
 }));
@@ -110,6 +114,55 @@ describe('mountLigaEventDashboardScreen', () => {
     expect(root.querySelector('.runsheet [aria-current]').textContent).toContain(
       'Check the Results card',
     );
+  });
+
+  it('follows the Results card: publishing finishes the last step, unpublishing reopens it', async () => {
+    const regular = match(1, 1, ['e1', 'e2', 'e3'], { confirmed: true, counts: { e1: 2, e2: 1 } });
+    const final = match(0, 1, ['e1', 'e2', 'e3'], {
+      isFinal: true,
+      confirmed: true,
+      counts: { e2: 3 },
+    });
+    await mount(
+      base({
+        matches: [regular, final],
+        entries: entries.slice(0, 3),
+        judges: [{}, {}],
+        published: false,
+      }),
+    );
+    expect(root.querySelector('.ok-next-title').textContent).toBe('Publish the results');
+    publishCardOptions.current.onPublishedChange(true);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(root.querySelector('.ok-next-title').textContent).toBe('Every phase is done');
+    publishCardOptions.current.onPublishedChange(false);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(root.querySelector('.ok-next-title').textContent).toBe('Publish the results');
+  });
+
+  it('"Go to the Results card" stays on the dashboard and moves to the card', async () => {
+    const regular = match(1, 1, ['e1', 'e2', 'e3'], { confirmed: true, counts: { e1: 2, e2: 1 } });
+    const final = match(0, 1, ['e1', 'e2', 'e3'], {
+      isFinal: true,
+      confirmed: true,
+      counts: { e2: 3 },
+    });
+    await mount(
+      base({
+        matches: [regular, final],
+        entries: entries.slice(0, 3),
+        judges: [{}, {}],
+        published: false,
+      }),
+    );
+    const link = root.querySelector('.ok-next-action');
+    expect(link.getAttribute('href')).toBe('#/events/ev1');
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    const card = root.querySelector('.stub-publish-card');
+    expect(card.scrollIntoView).toHaveBeenCalled();
+    expect(document.activeElement).toBe(card.querySelector('h2'));
   });
 
   it('once the archive read says published, nothing is left to do', async () => {

@@ -214,6 +214,16 @@ export async function mountLigaEventDashboardScreen(
 
     const sheet = buildRunSheet(phases);
     const [nextCard] = [...sheet.children];
+    // "Go to the Results card" points at this very page (the card is on it): scroll to the card instead of reloading.
+    nextCard.querySelectorAll(`a[href="${links.home}"]`).forEach((link) =>
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        const heading = publishCard?.card.querySelector('h2');
+        publishCard?.card.scrollIntoView?.({ block: 'start' });
+        heading?.setAttribute('tabindex', '-1');
+        heading?.focus();
+      }),
+    );
     container.appendChild(nextCard);
     const strip = buildRunStrip(phases);
     if (strip) container.appendChild(strip);
@@ -228,7 +238,17 @@ export async function mountLigaEventDashboardScreen(
     const finalMatch = data.matches.find((m) => m.isFinal);
     const left = [buildNeedsYou(warnings), liveCard.element];
     if (finalMatch?.confirmed) {
-      publishCard ??= buildPublishCard({ event, data, client, signal });
+      // The card publishes and unpublishes itself; the phase and the next step must follow it without a reload.
+      publishCard ??= buildPublishCard({
+        event,
+        data,
+        client,
+        signal,
+        onPublishedChange: (published) => {
+          data.published = published;
+          setTimeout(() => render(), 0);
+        },
+      });
       publishCard.setData(data);
       left.push(publishCard.card);
     }
