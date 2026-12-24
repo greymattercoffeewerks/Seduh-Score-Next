@@ -52,7 +52,7 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
       if (error) throw new Error(error.message);
     }, event.id);
     await page.goto('about:blank');
-    await page.goto(`/app/#/events/${event.id}`);
+    await page.goto(`/app/#/events/${event.id}/liga/matches`);
 
     await expect(page.locator('.is-test-banner')).toBeVisible();
     await page.getByRole('button', { name: 'Load demo' }).click();

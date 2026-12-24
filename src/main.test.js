@@ -211,6 +211,10 @@ const mountLigaEventScreen = vi.fn();
 vi.mock('./formats/liga-seduh/eventScreen.js', () => ({
   mountLigaEventScreen: (...args) => mountLigaEventScreen(...args),
 }));
+const mountLigaEventDashboardScreen = vi.fn();
+vi.mock('./formats/liga-seduh/eventDashboardScreen.js', () => ({
+  mountLigaEventDashboardScreen: (...args) => mountLigaEventDashboardScreen(...args),
+}));
 const stopTrackingInputModality = vi.fn();
 const trackInputModality = vi.fn(() => stopTrackingInputModality);
 vi.mock('./core/inputModality.js', () => ({
@@ -408,16 +412,18 @@ describe('mountApp routing', () => {
     expect(mountBtcEventDashboardScreen).not.toHaveBeenCalled();
   });
 
-  it("#/events/:eventId routes a Liga Seduh event to its own hub screen, with every format's handlers", async () => {
+  it("#/events/:eventId routes a Liga Seduh event to its run-sheet dashboard, with every format's handlers", async () => {
     stubScreen(mountEventsScreen, 'EVENTS_SCREEN');
-    stubScreen(mountLigaEventScreen, 'LIGA_SCREEN');
+    stubScreen(mountLigaEventDashboardScreen, 'LIGA_SCREEN');
     const ligaEvent = { id: 'ev1', format: 'liga_seduh', name: 'Liga' };
     findEvent.mockResolvedValueOnce(ligaEvent).mockResolvedValueOnce(ligaEvent);
     const { root } = await startApp();
     location.hash = '#/events/ev1';
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(root.textContent).toContain('LIGA_SCREEN');
-    const props = mountLigaEventScreen.mock.calls[0][1];
+    const props = mountLigaEventDashboardScreen.mock.calls[0][1];
+    expect(props.audienceLinks).not.toBeNull();
+    expect(mountLigaEventScreen).not.toHaveBeenCalled();
     expect(props.eventId).toBe('ev1');
     expect(props.signal).toBeInstanceOf(AbortSignal);
     expect(props.handlers).toEqual(
@@ -428,6 +434,17 @@ describe('mountApp routing', () => {
     expect(mountEventDashboardScreen).not.toHaveBeenCalled();
     expect(mountThrowdownEventDashboardScreen).not.toHaveBeenCalled();
     expect(mountBtcEventDashboardScreen).not.toHaveBeenCalled();
+  });
+
+  it('#/events/:eventId/liga/matches mounts the Liga console', async () => {
+    stubScreen(mountEventsScreen, 'EVENTS_SCREEN');
+    stubScreen(mountLigaEventScreen, 'LIGA_CONSOLE');
+    const { root } = await startApp();
+    location.hash = '#/events/ev1/liga/matches';
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(root.textContent).toContain('LIGA_CONSOLE');
+    expect(mountLigaEventScreen.mock.calls[0][1].eventId).toBe('ev1');
+    expect(mountLigaEventDashboardScreen).not.toHaveBeenCalled();
   });
 
   it('#/events/:eventId/throwdown/matches mounts the existing Throwdown console with the same arguments as before', async () => {

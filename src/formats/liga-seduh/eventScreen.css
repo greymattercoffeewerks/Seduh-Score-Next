@@ -131,7 +131,9 @@
   overflow-wrap: anywhere;
   text-align: center;
   line-height: 1.2;
-  font-size: var(--text-sm);
+  /* the design system's smallest text size: "Muhammad", a very common name here, is 75px wide at --text-sm and would
+     not fit the 75px of text a tile has on a 360px phone (it broke as "Muhamma / d"); at this size it is 69px */
+  font-size: var(--text-xs);
 }
 
 .liga-cup-count {

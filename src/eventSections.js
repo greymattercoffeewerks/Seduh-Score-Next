@@ -95,6 +95,16 @@ const FORMATS = {
     // event without the module shows no trace of it in the bar.
     leaves: { '/events/:eventId/throwdown/redemption': 'Redemption round', ...REGISTRATION_LEAVES },
   },
+  // Liga Seduh (hidden from organisers for now): the run-sheet dashboard and the console it links to. No registration,
+  // banners or sponsors tabs until the owner decides Liga offers them.
+  liga_seduh: {
+    sections: [HOME, { key: 'console', label: 'Console', path: '/liga/matches' }],
+    patterns: {
+      '/events/:eventId': 'home',
+      '/events/:eventId/liga/matches': 'console',
+    },
+    leaves: {},
+  },
 };
 
 /**

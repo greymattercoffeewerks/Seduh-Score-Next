@@ -63,6 +63,13 @@ describe('tileLabels: two cups in one match never read the same', () => {
     expect(alike(labels)).toBe(false);
     expect(new Set(labels).size).toBe(names.length);
   });
+  it('two identical long names are told apart by a number on the SHORT label, not the whole name', () => {
+    expect(tileLabels(['Muhammad Abdurrahman', 'Muhammad Abdurrahman', 'Eko'])).toEqual([
+      'Muhammad A. (1)',
+      'Muhammad A. (2)',
+      'Eko',
+    ]);
+  });
   it('leaves distinct short names exactly as they were', () => {
     expect(tileLabels(['Dewi', 'Eko', 'Nur Aisyah Binti Mohd Zulkifli'])).toEqual([
       'Dewi',
