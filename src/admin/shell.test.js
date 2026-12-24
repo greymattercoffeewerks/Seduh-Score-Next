@@ -290,6 +290,7 @@ describe('the shell', () => {
         open([panel('orgs')]);
         menu().click();
         expect(rail().classList.contains('adm-rail-open')).toBe(false);
+        expect(menu().getAttribute('aria-expanded')).toBe('false');
       } finally {
         window.matchMedia = original;
       }
