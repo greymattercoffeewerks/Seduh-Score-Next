@@ -565,3 +565,8 @@ moves. `btsPage.test.js` fails when the page's current place or major version di
 How to add a chapter is in the comment at the top of `bts/index.html`.
 
 **Courses and certificates (T-ID2.C6a/C6b, 4.19.0).** The person page draws a "Courses and certificates" sub-section INSIDE the Record section (`profileScreen.js` `coursesBlock`; own count, expired rows muted, every row labelled self-reported); `core/seduhProfile.js` `courseEntry` / `cardCourse` rebuild the door's `courses` list, separate from `entries` so no stat counts them. My Seduh ID has a "Courses" tab (`meScreen.js` `coursesPanel`, `meFlow.js` `validateCourseForm`) and `vis_courses` in `SETTINGS`. The story card's "Certified: ..." line is `profileStory.js` `certifiedLine`, drawn in the card's existing `tagline` slot. See CONVENTIONS.md, "Seduh ID: courses and certificates".
+
+**The shared page frame (V6 look, 2026-12-24).** Every public sub page opens with `buildPageBand()` (`pageBand.js`): header, h1, one
+line, and the page's own first content as `children`. Its HTML entry must link `theme-init.js`, `consoleSurface.css` and
+`pageBand.css` (a test checks). The band also asks once whether Seduh ID search is open; the build-time prerender never asks.
+Seduh ID pages use `themedPage` (`idSurface.js`) instead, because they open in night mode by the owner's rule.

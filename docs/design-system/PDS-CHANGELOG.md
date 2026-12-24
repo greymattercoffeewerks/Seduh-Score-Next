@@ -6,16 +6,16 @@ live in `CHANGELOG.md` and `docs/archive/changelog/`; those stay the detailed so
 
 ## At a glance
 
-| Release                                                      | Date                     | App version                                                    | What it was                                                     | Status                                        |
-| ------------------------------------------------------------ | ------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------- |
-| Editorial                                                    | before 2026-09-11        | not recorded                                                   | Clay neutrals, ember accent                                     | Replaced                                      |
-| Cherry                                                       | 2026-09-11               | not recorded                                                   | Green-black neutrals, chartreuse accent                         | Replaced after two days                       |
-| **Petrol V1**                                                | 2026-09-13               | 2.0.11 (release #87)                                           | Teal accent, graphite neutrals, zero radius, angular cuts       | Superseded by V2                              |
-| **Petrol V2 "RON 95"** (P1 to P3, drift guard, public pages) | 2026-11-08 to 2026-11-09 | 3.6.6 (dev #434, release #435)                                 | Token-layer tune-up: Hybrid shape, motion tokens, bevel buttons | Shipped                                       |
-| **Petrol Kaizen P4**                                         | 2026-11-13               | 4.6.0 (release #459)                                           | Feedback ladder                                                 | Shipped; real-device check owed               |
-| **Petrol Kaizen P5**                                         | 2026-11-13               | 4.7.0 (dev #458, release #460)                                 | Vocabulary                                                      | Shipped; real-device check owed               |
-| **Petrol Kaizen P6**                                         | 2026-11-13               | 4.8.0 (dev #461; reached main in release #462, which is 4.9.0) | Token roles and density                                         | Shipped; real-device check owed               |
-| **Petrol RON 98** (foundation)                               | 2026-12-24               | none yet; planned with Liga Seduh, 1 January 2027              | Third surface (field), logo arches, calmer type, stricter gold  | Foundation + landing page built, not released |
+| Release                                                      | Date                     | App version                                                    | What it was                                                     | Status                              |
+| ------------------------------------------------------------ | ------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------- |
+| Editorial                                                    | before 2026-09-11        | not recorded                                                   | Clay neutrals, ember accent                                     | Replaced                            |
+| Cherry                                                       | 2026-09-11               | not recorded                                                   | Green-black neutrals, chartreuse accent                         | Replaced after two days             |
+| **Petrol V1**                                                | 2026-09-13               | 2.0.11 (release #87)                                           | Teal accent, graphite neutrals, zero radius, angular cuts       | Superseded by V2                    |
+| **Petrol V2 "RON 95"** (P1 to P3, drift guard, public pages) | 2026-11-08 to 2026-11-09 | 3.6.6 (dev #434, release #435)                                 | Token-layer tune-up: Hybrid shape, motion tokens, bevel buttons | Shipped                             |
+| **Petrol Kaizen P4**                                         | 2026-11-13               | 4.6.0 (release #459)                                           | Feedback ladder                                                 | Shipped; real-device check owed     |
+| **Petrol Kaizen P5**                                         | 2026-11-13               | 4.7.0 (dev #458, release #460)                                 | Vocabulary                                                      | Shipped; real-device check owed     |
+| **Petrol Kaizen P6**                                         | 2026-11-13               | 4.8.0 (dev #461; reached main in release #462, which is 4.9.0) | Token roles and density                                         | Shipped; real-device check owed     |
+| **Petrol RON 98**                                            | 2026-12-24               | none yet; planned with Liga Seduh, 1 January 2027              | Third surface (field), logo arches, calmer type, stricter gold  | Built across the site, not released |
 
 "RON 95" appears only in `Handoffs and Specs/MARCH-2027-BOARD-PLAN.md` (local only) §2 (the V2 plan). The shipped changelog entries say "Petrol V2".
 
@@ -248,7 +248,7 @@ No new Petrol identity release is recorded after Kaizen P6; the 4.29.0 muted ste
 
 - **Audience match list, 4.31.1 · 2026-11-27:** from the Throwdown phone view (4.30.5 first made results winner-first; the owner then found it too condensed and picked the scoreboard layout, R3). New in `vocabulary.css` with builders in `core/vocabulary.js`: `.result-row` (winner band with a big number, loser row below), `.match-block` (an undecided match, one name per line) and `.round` (a collapsible round header with an eyebrow, title, count and chevron, a native `<details>`). Additive: no token changed. First consumer Throwdown; Cup Taster and BTC phone and projector views can take them. Rules in `DESIGN.md` "Audience match list"; tested in `core/vocabulary.test.js`.
 
-## Petrol RON 98 · 2026-12-24 (foundation, not released)
+## Petrol RON 98 · 2026-12-24 (built, not released)
 
 A new grade, because the identity's voice changes. Owner brief: Petrol was loud and edgy to win attention; the platform is
 now mature, so it should say "we are here, ready, tested and able" without shouting, and keep a bit of the edge.
@@ -262,6 +262,9 @@ the foundation first.
   per screen, caused by something real.
 - **Unchanged:** every existing token value, the fonts, radii, bevel button, spacing, density and the violet test rule.
 - **Held by tests:** `fieldSurface.test.js` (4.5:1 for every ink on the ground and on the arches, 3:1 for edges).
+- **Rolled out the same day** (redesign branch): the main page, every public sub page, Seduh ID, the registration form, the four event
+  dashboards and the audience phone view. The projector keeps the stage surface.
+- **Removed with it:** the compact page header and its golden-ratio rings (`.page-hero-compact`, `.page-hero-rings`), `.index-stats`.
 - **Codename:** none yet; the owner names it.
 
 Rules: `DESIGN.md` "Petrol RON 98".

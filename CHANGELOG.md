@@ -7,6 +7,19 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## The rest of the site in the V6 look · 2026-12-24
+
+Third step of the V6 look, on the redesign branch (PR 825) until the 1 January release. Look only: no migration, no change to scoring, writes, addresses or what a page reads, apart from the search check named below. Merged PR 820's Seduh ID layout first, so both arrive as one.
+
+- **Public sub pages** share one frame (`marketing/pageBand.js`): a slim green band with the header, the page's name and the page's own first content. Results opens on the latest winner, Formats on a drawn shape per format, Pricing on the plans. About, Contact, Privacy, Terms, Neutrality and Request access use it too, and now follow day and night. The free tools keep a slimmer version (`toolChrome.js`).
+- **Seduh ID:** name, photo and best result sit in the band, with a **career line**: one point per entry, rising for podiums, drag or arrow to read. Still opens in night mode by the owner's 23 December rule.
+- **Search in every header:** each public page asks `seduh_discovery_open` once (a yes or no; nothing about the person viewed), so a Seduh ID page now makes three calls, not two.
+- **Registration form:** the band shows the event, places left and the entry line filling in as you type; the reference number takes the band after registering.
+- **Event dashboards** (all four formats, `core/dashboardBand.js`): next step and run sheet in the band, phase cards folded under "All phases, with their actions". Buttons go where they went.
+- **Phone view** (all four formats, `core/viewerHero.js`): the newest result or the champion leads, gold only for a win. Cup Taster names who is in front, not in gold, until there is a champion; a bye never leads. Its standings take one line per cupper on a phone. The phone view is still light only.
+- **Retired:** the compact page header, golden-ratio rings, index figures and scroll reveal (`pageHeroRings`, `indexStats`, `scrollReveal`). `.page-hero` stays for the country pages, which are not public yet.
+- **Reviews:** `code-reviewer` twice (public pages; event screens), `ui-accessibility-reviewer`, `module-boundary-checker`, `test-auditor`. One Important confirmed by reading the specs and fixed: two Seduh ID e2e specs did not expect the search check. One Important **wrong**: the run sheet's list does carry its name (`runStrip.js`). Nits fixed: Liga's run sheet lost its words on a phone, Cup Taster could headline a cupper with nothing correct, "All phases" closed itself on a repaint, a focused badge lost its description when the row scrolled, missing padding on an empty profile, two e2e leak checks did not read the band, dead code. Left: 42px-wide "Pricing" link and in-sentence links under 44px (WCAG exempts them). Boundary check clean. **Owed:** Playwright e2e on the PC, and a real-phone check.
+
 ## The landing page in the V6 look: the product is the hero · 2026-12-24
 
 Second step of the V6 look, on the redesign branch until the 1 January release. Replaces the "Petrol" landing page (photo hero, ticker, problem list, proof card) with the owner-approved round 4 design.

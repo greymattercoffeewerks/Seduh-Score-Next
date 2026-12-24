@@ -611,8 +611,22 @@ arches (`src/marketing/eventDay.css`). It stays on that page.
 **The public header on the field** is `buildPublicHeader({ onField: true })`: no fill, not sticky, sentence case, and its
 "Request access" is an outline because the page's own button is the band's one light thing.
 
-**Retired as each page is rebuilt:** `.page-hero-grid`, `.page-hero-rings`, `.page-hero-kicker` and
-the uppercase rule on `.page-hero h1`.
+**The four bands built on it.** Reuse one before drawing another:
+
+| Band                                 | For               | Its one moment                              |
+| ------------------------------------ | ----------------- | ------------------------------------------- |
+| `marketing/pageBand.js`              | Public sub pages  | The page's own first content, passed in     |
+| `core/dashboardBand.js`              | Event dashboards  | None: the next step and its button          |
+| `core/viewerHero.js`                 | Audience phone    | `.win-line` under a new result, once        |
+| `core/registrationFormScreen.js/css` | Registration form | The arches sweep when the entry is accepted |
+
+- **Gold on the phone view needs `won: true`.** Someone in front is not a winner: name them in the plain ink.
+- **`.status[data-state='live']` is gold on the field**, because the accent there is paper.
+- **A short band and an open phone menu:** `.field-band` clips its arches, so while the menu is open it stops clipping and
+  hides them (`base.css`). A band needs a `z-index` above the content below it.
+
+**Retired:** the compact header and its rings. `.page-hero`, `.page-hero-grid` and `.page-hero-kicker` remain only for the
+country pages (not public) and go when those are rebuilt.
 
 ## Drift guard
 
