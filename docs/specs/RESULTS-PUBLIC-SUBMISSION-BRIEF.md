@@ -48,7 +48,7 @@ forwarded. `verify_jwt = false`, `requireProjectKey` like the other public doors
 4. No markup or script runs anywhere a value is shown: console, public page, sheet, emails. Test each field with `<img onerror>`,
    `javascript:` in `proof_url` (refused: https only), bidi and zero-width characters (stripped or refused), and formula cells
    (`=`, `+`, `-`, `@`) kept as text.
-5. Limits: 64 placings, 120 chars per name, request under 30 KB, at most 3 pending per address, 10 per source per day,
+5. Limits: 64 placings, 120 chars per name, request under 30 KB, at most 3 pending per address, 200 pending in total,
    one pending entry per address + event name + date.
 6. A non-owner platform admin cannot list or decide (`signup_owner_required`); a non-admin gets the gate refusal.
 7. Approve cannot publish twice, cannot run on a changed row (`submission_changed`), and always writes one audit row.
@@ -77,7 +77,8 @@ the payload keys (plus `organiser_name`), reject keeps nothing public. Update `0
 1. Merge to `dev`; PC runs full e2e on a reset database.
 2. Cloud: apply the migration; deploy `results-submit` (`verify_jwt: false`); secrets `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY` exist.
 3. Owner SQL: create the community organisation (admin console) and `insert into app.results_public_settings values (true, '<org id>')`.
-   Its plan must not cap events (the event-create entitlement hook).
+   Its plan must not cap events (the event-create entitlement hook), and the OWNER must be a member of it (approve creates the event
+   through the normal membership gate; the owner cannot be added through the console, so owner SQL adds the `org_members` row).
 4. Live test with a throwaway sender, approve, check the public page and sheet, then reject-path.
 5. Release; only then link the page and add the banner. Fallback if not ready by 8 Jan: an organiser account for Borneo Coffee
    Collective on the signed-in results-only page.
@@ -88,3 +89,5 @@ the payload keys (plus `organiser_name`), reject keeps nothing public. Update `0
 - The community organisation owns every approved event; a group that later signs up cannot move one (a row never changes
   organisation): republish under their account and retire the old one by hand.
 - Claim and dispute for these results arrive with the Seduh ID phase 3; until then a "Report a problem" link emails the owner.
+
+- The forwarded address (`x-forwarded-for` last hop) is assumed to be the caller's. If the gateway shares one address for everyone, the per-address limit (30 per 10 minutes) becomes a global one. Check by logging two clients at the live test; the per-source figure is only a review signal.

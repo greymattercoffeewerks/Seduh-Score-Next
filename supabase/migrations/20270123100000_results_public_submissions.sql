@@ -35,7 +35,7 @@ create table app.results_public_submissions (
   placings         jsonb not null check (jsonb_typeof(placings) = 'array' and jsonb_array_length(placings) between 1 and 64),
   consent_at       timestamptz not null,
   email_verified_at timestamptz not null,
-  -- keyed hash of the sender's address (never the address): how many submissions came from one source lately
+  -- keyed hash of the caller's network address (never the address): a signal for the owner's review, not a limit
   source_fp        text not null check (char_length(source_fp) <= 128),
   created_at       timestamptz not null default now(),
   reviewed_by      uuid,
@@ -86,13 +86,14 @@ begin
       'format', 'results_only',
       'source', 'organiser_reported',
       'competition_name', s.competition_name,
-      'organiser_name', s.organiser_name,
       'event_name', s.event_name,
       'event_date', s.event_date,
       'venue', s.venue,
       'city', s.city,
       'placings', s.placings,
-      'consent', jsonb_build_object('by_role', 'organiser', 'at', s.consent_at)),
+      'consent', jsonb_build_object('by_role', 'organiser', 'at', s.consent_at))
+      -- only an open submission carries the group the sender named; an organisation's own payload keeps exactly its old keys
+      || case when s.organiser_name is not null then jsonb_build_object('organiser_name', s.organiser_name) else '{}'::jsonb end,
     p_by)
   on conflict (event_id) do update
     set payload = excluded.payload,
@@ -254,7 +255,7 @@ begin
   v_proof := app.results_only_clean(p_form ->> 'proof_url');
   if v_sname is null or char_length(v_sname) > 80 or not app.results_only_text_ok(v_sname)
      or v_org is null or char_length(v_org) > 120 or not app.results_only_text_ok(v_org)
-     or (v_proof is not null and v_proof !~ '^https://[^[:space:][:cntrl:]]{4,290}$') then
+     or (v_proof is not null and (v_proof !~ '^https://[^[:space:][:cntrl:]]{4,290}$' or not app.results_only_text_ok(v_proof))) then
     raise exception 'submit_results_public: sender' using errcode = '22023', hint = 'sender_invalid';
   end if;
   v_ev := app.results_public_event(p_form -> 'event');
@@ -263,7 +264,8 @@ begin
   if (select count(*) from app.results_public_submissions where sender_email = v_email and status = 'pending') >= 3 then
     raise exception 'submit_results_public: too many waiting' using errcode = 'P0001', hint = 'too_many_pending';
   end if;
-  if (select count(*) from app.results_public_submissions where source_fp = p_fp and created_at > now() - interval '1 day') >= 10 then
+  -- a global ceiling, not a per-source one: the gateway's forwarded address may be shared, so it cannot be a hard limit here
+  if (select count(*) from app.results_public_submissions where status = 'pending') >= 200 then
     raise exception 'submit_results_public: busy' using errcode = 'P0001', hint = 'rate_limited';
   end if;
   begin
@@ -348,7 +350,7 @@ begin
     raise exception 'admin_review_results_public: note' using errcode = '22023', hint = 'note_invalid';
   end if;
   select * into s from app.results_public_submissions where id = p_id for update;
-  if not found or s.status <> 'pending' then
+  if not found or s.status <> 'pending' or s.expires_at <= now() then
     raise exception 'admin_review_results_public: closed' using errcode = 'P0001', hint = 'already_reviewed';
   end if;
   -- the owner decides on what they opened: the exact timestamp text the list returned
@@ -363,6 +365,12 @@ begin
     select community_org_id into v_org from app.results_public_settings;
     if v_org is null then
       raise exception 'admin_review_results_public: no community organisation' using errcode = 'P0001', hint = 'community_org_missing';
+    end if;
+    -- the event insert runs the same membership gate as every tenant write (app.refuse_non_member), so the owner must be a member
+    -- of the community organisation (owner SQL, rollout step 3). Said plainly here instead of as a bare 42501 from a trigger.
+    if not app.is_org_member(v_org) then
+      raise exception 'admin_review_results_public: owner is not a member of the community organisation'
+        using errcode = 'P0001', hint = 'community_org_member_required';
     end if;
     insert into public.events (org_id, format, name, event_date, venue, city, status, is_test, ended_at, ended_by, ended_via)
     values (v_org, 'results_only', s.event_name, s.event_date, s.venue, s.city, 'concluded', false, now(), auth.uid(), 'concluded')
