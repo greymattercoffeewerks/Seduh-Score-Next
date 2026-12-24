@@ -221,17 +221,18 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, on
   function importRows() {
     const { rows: incoming, problems } = parseResultsCsv(csv.input.value, { validate: true });
     if (problems.length) {
-      importError = problems
-        .map(
-          ({ code, line }) =>
-            'Line ' +
-            line +
-            ' · ' +
-            (code === 'too_many' && line === 201 ? 'Use up to 200 lines.' : problemWords[code]),
-        )
-        .join('\n');
+      importError =
+        'Check the CSV lines before importing.\n' +
+        problems
+          .map(
+            ({ code, line }) =>
+              'Line ' +
+              line +
+              ' · ' +
+              (code === 'too_many' && line === 201 ? 'Use up to 200 lines.' : problemWords[code]),
+          )
+          .join('\n');
       csv.show(importError);
-      feedback.say('Check the CSV lines before importing.');
       refresh();
       csv.input.focus();
       return;
