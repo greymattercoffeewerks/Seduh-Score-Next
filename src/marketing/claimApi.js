@@ -89,6 +89,14 @@ export function createClaimApi({ client } = {}) {
           CALL_TIMEOUT_MS,
         );
         if (error) return { ok: false, hint: hintFromRpcError(error) };
+        // two refusals are ANSWERED, not raised, so the database can record them for the admin console
+        if (data?.status === 'refused') {
+          return {
+            ok: false,
+            hint:
+              typeof data.hint === 'string' && HINT.test(data.hint) ? data.hint : 'server_error',
+          };
+        }
         const claimedHandle = text(data?.handle, 30);
         // a claim nothing independent backs waits for the operator: no number yet
         if (data?.status === 'pending' && claimedHandle) {

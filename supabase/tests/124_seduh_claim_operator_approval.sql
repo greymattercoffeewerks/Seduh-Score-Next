@@ -82,6 +82,8 @@ begin
   perform t123.as_kind(kind);
   begin
     r := public.claim_seduh_id(current_setting('t123.tok' || n), handle, true)::text;
+    -- refusals an admin can act on are ANSWERED, not raised (20270122100000)
+    if r::jsonb ->> 'status' = 'refused' then r := 'P0001|' || (r::jsonb ->> 'hint'); end if;
   exception when others then
     get stacked diagnostics h = pg_exception_hint;
     r := sqlstate || '|' || coalesce(h, '');
