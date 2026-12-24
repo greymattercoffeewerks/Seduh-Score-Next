@@ -63,7 +63,7 @@ export function renderSponsorsPage(sponsors) {
   ]);
 }
 
-export function createStagePageLoop(frame, { dwellMs, banner = null }) {
+export function createStagePageLoop(frame, { dwellMs, banner = null, rankMemory = null }) {
   const ring = createProgressRing();
   let rotator = null;
   const failedUrls = new Set(); // banners that would not load: never offered again by this loop
@@ -117,7 +117,9 @@ export function createStagePageLoop(frame, { dwellMs, banner = null }) {
         onPage(index, { dwellMs: heldMs, startedAt }) {
           const page = pages[index];
           onPage?.(page, index);
-          withRankMotion(frame.main, () => frame.main.replaceChildren(...page.render()));
+          withRankMotion(frame.main, () => frame.main.replaceChildren(...page.render()), {
+            memory: rankMemory,
+          });
           frame.footerStart.textContent =
             page.kind === 'banner'
               ? ''

@@ -34,7 +34,11 @@ export function createLoopScreen({
     mount(host, payload, context) {
       const frame = renderScreenFrame();
       host.append(frame.el);
-      const loop = createStagePageLoop(frame, { dwellMs, banner: context?.banner });
+      const loop = createStagePageLoop(frame, {
+        dwellMs,
+        banner: context?.banner,
+        rankMemory: context?.rankMemory,
+      });
       let signature = null;
       function update(next) {
         const nextSignature = signatureOf(next);
