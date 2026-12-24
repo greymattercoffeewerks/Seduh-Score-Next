@@ -22,6 +22,14 @@ const errors = {
   placings_invalid: 'Check the placings and try again.',
   placings_too_many: 'Submit no more than 64 placings.',
   name_required: 'Enter the missing name before submitting.',
+  // the open page (results-submit)
+  code_invalid: 'Check the code, or ask for a new one.',
+  rate_limited: 'Too many attempts. Please wait 10 minutes and try again.',
+  turnstile_failed: 'Complete the verification again.',
+  too_many_pending: 'You already have three submissions waiting for review.',
+  already_submitted: 'You already sent these results and they are waiting for review.',
+  sender_invalid: 'Check your name, the organising group and the link.',
+  email_failed: 'We could not send the code. Check the address and try again.',
 };
 export function submitErrorWords(hint, code) {
   if (code === '42501') return 'Organisation not found.';

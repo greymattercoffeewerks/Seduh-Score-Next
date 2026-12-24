@@ -1,0 +1,26 @@
+.rs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-block-end: var(--border-hairline) solid var(--color-border);
+}
+.rs-header a {
+  min-height: var(--tap-target-min);
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+.rs-brand {
+  font-family: var(--font-display);
+  color: var(--color-text) !important;
+}
+.rs-main {
+  min-height: 60vh;
+}
+.rs-main .ro-entry h2 {
+  font-size: var(--text-lg);
+}
