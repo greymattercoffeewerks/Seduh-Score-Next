@@ -20,4 +20,24 @@ describe('Liga organiser screen CSS', () => {
     expect(r).toMatch(/white-space:\s*normal/);
     expect(r).toMatch(/overflow:\s*visible/);
   });
+  it('the screen has its own width, so a flex-column parent cannot size it to the table', () => {
+    const r = rule('.liga-screen');
+    expect(r).toMatch(/width:\s*100%/);
+    expect(r).toMatch(/box-sizing:\s*border-box/);
+  });
+  it('the table is compact and its name column can shrink, so six columns fit a 360px phone', () => {
+    expect(rule('.liga-table')).toMatch(/font-size:\s*var\(--text-sm\)/);
+    const name = rule(".liga-table th[scope='row']");
+    const min = Number(name.match(/min-width:\s*([\d.]+)rem/)?.[1]);
+    expect(min).toBeLessThanOrEqual(5);
+  });
+  it('a vote tile name wraps onto more lines instead of being clipped, so two names can never be cut to look alike', () => {
+    const r = rule('.liga-cup-name');
+    expect(r).toMatch(/max-width:\s*100%/);
+    expect(r).toMatch(/white-space:\s*normal/);
+    expect(r).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(r).not.toMatch(/text-overflow/);
+    expect(r).not.toMatch(/overflow:\s*hidden/);
+    expect(r).not.toMatch(/nowrap/);
+  });
 });
