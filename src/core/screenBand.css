@@ -1,0 +1,88 @@
+/* The organiser's working screens in the V6 look: a screen's own title becomes a slim green band, edge to edge, with the
+   logo's arches. Look only. No screen builds anything for it: the shared shape is `.screen-container` with its `h1` as
+   a direct child (Events and Results-only keep theirs in a header block), so the markup, the reading order, focus and
+   every control stay as they were. Event dashboards have their own, taller band (dashboardBand.css) and are not
+   matched: their h1 is inside it.
+   Screen only: a printed report keeps plain dark words on white. Loaded last on the console (app/index.html). */
+@media screen {
+  .app-shell-outlet {
+    overflow-x: clip; /* the band is as wide as the window and starts from a centred column */
+  }
+
+  /* The field surface's values (tokens/field.css), by hand: a rule cannot set data-surface. screenBand.test.js holds
+     the two together. */
+  .app-shell-outlet
+    :is(.screen-container > h1, .screen-container > .events-header, .ro-entry > header) {
+    --color-canvas: var(--clr-field-700);
+    --color-arch: var(--clr-field-650);
+    --color-text: var(--clr-petrol-50);
+    --color-text-secondary: var(--clr-petrol-100);
+    --color-text-muted: var(--clr-field-100);
+    --color-accent: var(--clr-petrol-50);
+    --color-accent-hover: var(--clr-white);
+    --color-accent-contrast: var(--clr-field-900);
+    --color-focus-ring: var(--clr-petrol-50);
+    --btn-primary-bg: var(--color-accent);
+    --btn-primary-fg: var(--color-accent-contrast);
+    --btn-primary-hover: var(--color-accent-hover);
+
+    position: relative;
+    isolation: isolate;
+    padding-block: var(--space-5);
+    color: var(--color-text);
+  }
+
+  [data-surface='stage']
+    .app-shell-outlet
+    :is(.screen-container > h1, .screen-container > .events-header, .ro-entry > header) {
+    --color-canvas: var(--clr-field-900);
+    --color-arch: var(--clr-field-800);
+  }
+
+  /* First on the screen: meet the console's header. A test event's banner stays first, whole, above the band. */
+  .app-shell-outlet .screen-container > :is(h1, .events-header):first-child {
+    margin-block-start: calc(-1 * var(--space-5));
+  }
+
+  /* A compact screen has less room above its title (components.css); pulling up further would cover the event's links. */
+  .app-shell-outlet .screen-container[data-density='compact'] > :is(h1, .events-header):first-child,
+  .app-shell-outlet
+    [data-density='compact']
+    .screen-container
+    > :is(h1, .events-header):first-child {
+    margin-block-start: calc(-1 * var(--density-card-pad));
+  }
+
+  .app-shell-outlet .screen-container > h1 {
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    overflow-wrap: anywhere;
+  }
+
+  /* Focus is moved to the title after a load; nobody tabs to it (the dashboards' title does the same). */
+  .app-shell-outlet .screen-container > h1:focus {
+    outline: none;
+  }
+
+  /* The green, then the arches over it. Both sit behind the words and take no taps. */
+  .app-shell-outlet
+    :is(.screen-container > h1, .screen-container > .events-header, .ro-entry > header)::before,
+  .app-shell-outlet
+    :is(.screen-container > h1, .screen-container > .events-header, .ro-entry > header)::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    width: 100vw;
+    margin-left: -50vw;
+    z-index: -1;
+    background: var(--color-canvas);
+    pointer-events: none;
+  }
+
+  .app-shell-outlet
+    :is(.screen-container > h1, .screen-container > .events-header, .ro-entry > header)::after {
+    background: var(--color-arch);
+    mask: url('/arches.svg') right -6rem bottom -0.25rem / 28rem auto no-repeat;
+  }
+}

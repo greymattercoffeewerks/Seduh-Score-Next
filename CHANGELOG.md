@@ -17,6 +17,15 @@ On the redesign branch (PR 825) until 1 January. Look only: the same words, move
 - **Owed by the page's own thread:** the V6 and Liga chapter ("Next" still says Liga is coming), Kiarong's "12 chapters" (the page has 13), and "Read left to right" in the place-names note (on a phone the road now runs down).
 - **Reviews:** `code-reviewer` (three nits, fixed), `ui-accessibility-reviewer` (two Important, fixed: no focus ring on a chapter opened by keyboard, a focused chip under the edge fade), `test-auditor` (one nit, fixed), `module-boundary-checker` clean. Playwright still to run on the PC.
 
+## Every organiser screen opens on the green band · 2026-12-25
+
+On the redesign branch (PR 825). Look only: one stylesheet, no screen's markup, wording, buttons or reading order changed.
+
+- **`src/core/screenBand.css`** turns the title of every console screen (sign in and passwords, Events, New event, Team, People, Branding, Banners, Sponsors, Billing, Registrations, Results-only, and the working screens of the four formats) into a slim edge-to-edge green band with the logo's arches (`public/arches.svg`), day and night. Where a test event's banner opens the screen it stays above the band, whole. Nothing prints. The loaded BTC sign-off sheet keeps its title in its print toolbar, so it has no band.
+- **Events** drops its small capitals and mono counts for plain text; the "Events" link on New event was the browser's default blue.
+- **Reviews:** `code-reviewer`: one Important, fixed (on compact screens the band covered part of the event's links), two wording nits fixed. `ui-accessibility-reviewer`: contrast passes day and night (lowest 5.4:1); its unchecked items (forced colours, long names, print) were then run in the browser.
+- `screenBand.test.js` holds its colours to `tokens/field.css` and keeps it the console's last stylesheet.
+
 ## Behind the Seduh: the V6 and Liga chapters, version 6.0.0 · 2026-12-25
 
 On the redesign branch (PR 825) until 1 January. Three chapters (18 entries, words read by the owner): Liga Seduh, the new look, and a closing Menglait chapter. The version becomes 6.0.0 and the place moves.
