@@ -79,7 +79,9 @@ export function startCountUp(cell, fromText, toText) {
   const started = performance.now();
   function frame(now) {
     if (finished) return;
-    const t = Math.min(1, (now - started) / duration);
+    // A frame's time can be a hair BEFORE the start (frame clocks and performance.now() are read at different
+    // moments), which would make t negative and the number run below where it began: clamp both ends.
+    const t = Math.min(1, Math.max(0, (now - started) / duration));
     const eased = 1 - (1 - t) ** 3;
     draw(Math.round(from + (to - from) * eased));
     if (t < 1 && cell.isConnected) requestAnimationFrame(frame);

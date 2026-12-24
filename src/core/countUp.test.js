@@ -94,4 +94,18 @@ describe('countUp', () => {
     vi.stubGlobal('requestAnimationFrame', undefined);
     expect(startCountUp(cell('9'), '5', '9')).toBe(false);
   });
+
+  it('never shows a number outside from..to, even when a frame time is just before the start', () => {
+    const frames = [];
+    vi.stubGlobal('requestAnimationFrame', (fn) => frames.push(fn));
+    const c = cell('35 pts');
+    startCountUp(c, '0 pts', '35 pts');
+    const overlay = c.querySelector(`.${COUNT_OVERLAY_CLASS}`);
+    const started = performance.now();
+    frames.shift()(started - 40); // the browser's frame time is earlier than the start we read
+    expect(overlay.textContent).toBe('0 pts'); // not "-6 pts"
+    frames.shift()(started + 100_000); // and a late frame lands exactly on the end, not past it
+    expect(c.querySelector(`.${COUNT_OVERLAY_CLASS}`)).toBeNull();
+    expect(c.textContent).toBe('35 pts');
+  });
 });
