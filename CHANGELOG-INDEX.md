@@ -2,6 +2,9 @@
 
 One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most recent entries are in [`CHANGELOG.md`](CHANGELOG.md).
 
+- Throwdown: event dashboard routed, organisers vote on the Matches page · 4.28.0 · 2026-11-22 → [`2026-11-H2-l`](docs/archive/changelog/2026-11-H2-l.md)
+- Throwdown: event dashboard, Phase B (not routed yet) · no version bump · 2026-11-22 → [`2026-11-H2-l`](docs/archive/changelog/2026-11-H2-l.md)
+- Throwdown: undo a confirmed match, and the vote screen survives a dropped connection · 4.27.0 · 2026-11-21 → [`2026-11-H2-l`](docs/archive/changelog/2026-11-H2-l.md)
 - Throwdown projector on the shared projector kit · 4.26.0 · 2026-11-21 → [`2026-11-H2-k`](docs/archive/changelog/2026-11-H2-k.md)
 - Throwdown: vote cap (a match takes no more taps than judges) · 4.25.1 · 2026-11-20 → [`2026-11-H2-k`](docs/archive/changelog/2026-11-H2-k.md)
 - Country Share-to-story tests: wait on the outcome, not on ticks · test-only · 2026-11-20 → [`2026-11-H2-k`](docs/archive/changelog/2026-11-H2-k.md)

@@ -413,6 +413,12 @@ const SQUARE_ALLOWLIST = [
     DECOR,
   ),
   ...SQUARE('src/marketing/pageBand.css', 'no-corner', ['.site-page'], PAGE_ROOT),
+  ...SQUARE(
+    'src/marketing/previewSamples.css',
+    'no-corner',
+    ['.preview-samples-note'],
+    'a full-width strip above the page',
+  ),
   ...SQUARE('src/marketing/country.css', 'no-corner', ['.country-page'], PAGE_ROOT),
   ...SQUARE(
     'src/marketing/country.css',
