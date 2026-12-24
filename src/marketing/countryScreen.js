@@ -252,8 +252,6 @@ function bestFinishCard(best) {
   );
 }
 
-// A team's row: its name and stage always, its round scores only on request (a native <details>: keyboard and screen-reader
-// accessible, a visible open/closed cue, no script). A team with no published scores is a plain row.
 // The team's opted-in members, each a link to their page; a membership the person has not had confirmed says so.
 function membersLine(team) {
   if (team.members.length === 0) return null;
@@ -279,6 +277,8 @@ function membersLine(team) {
   ]);
 }
 
+// A team's row: its name and stage always, its round scores only on request (a native <details>: keyboard and screen-reader
+// accessible, a visible open/closed cue, no script). A team with no published scores is a plain row.
 function teamRow(team) {
   const rounds = roundsText(team.rounds);
   const members = membersLine(team);

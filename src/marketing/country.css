@@ -358,7 +358,7 @@ body {
 .country-members-label {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-sm);
 }
 .country-member-list {
   display: flex;
@@ -372,9 +372,13 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-block-size: var(--tap-target-min);
+  min-inline-size: 0;
 }
 .country-member-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target-min);
   color: var(--color-accent);
   font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
 }
