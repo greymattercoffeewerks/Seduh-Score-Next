@@ -8,12 +8,8 @@
 // Built with core/dom.js's el() (textContent only, no innerHTML).
 import { el, svgEl } from '../core/dom.js';
 import { cleanOrgName } from '../core/orgLabel.js';
-import {
-  applyConsoleSurface,
-  buildSurfaceSwitch,
-  initConsoleSurface,
-} from '../core/consoleSurface.js';
 import { buildEventDay } from './eventDayDemo.js';
+import { nightPill } from './pageBand.js';
 import { TIERS } from './pricingContent.js';
 import { buildPublicFooter } from './publicFooter.js';
 import {
@@ -419,16 +415,6 @@ function pricingSection() {
       textLink('Open the tools', '/community/'),
     ]),
   ]);
-}
-
-// The Night pill, saved with the same choice as the rest of the site and applied to the whole document.
-function nightPill() {
-  const doc = document.documentElement;
-  return buildSurfaceSwitch({
-    target: doc,
-    initial: initConsoleSurface(),
-    onChange: (surface) => applyConsoleSurface(doc, surface),
-  });
 }
 
 /**

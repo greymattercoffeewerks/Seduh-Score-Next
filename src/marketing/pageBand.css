@@ -1,0 +1,100 @@
+/*
+ * The public sub pages' shared frame (V6, Petrol RON 98): the page root, the content width, the green opening band and
+ * the section heading. pageBand.js builds the band. A page's own sheet holds only what that page alone has.
+ */
+body {
+  min-width: 320px;
+}
+
+.site-page {
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.site-wrap {
+  width: min(77.5rem, 100% - 2 * clamp(20px, 5vw, 72px));
+  margin-inline: auto;
+}
+
+.site-page .public-footer-wrap {
+  max-width: calc(77.5rem + 2 * clamp(20px, 5vw, 72px));
+  padding-inline: clamp(20px, 5vw, 72px);
+}
+
+/* ---- the opening band ---- */
+.site-band {
+  /* the open phone menu hangs below a short band */
+  z-index: 1;
+}
+
+.site-band-head {
+  display: grid;
+  gap: var(--space-2) var(--space-7);
+  padding-block: clamp(0.625rem, 2vw, 1.5rem) clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.site-band-intro {
+  margin: 0;
+  max-width: 48ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+}
+
+@media (min-width: 900px) {
+  .site-band-head {
+    grid-template-columns: auto minmax(20rem, 1fr);
+    align-items: end;
+  }
+}
+
+@media (max-width: 899px) {
+  /* Gone to the eye on a phone, still read aloud: the content comes first. */
+  .site-band-head:has(~ *) .site-band-intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---- sections ---- */
+.site-section {
+  padding-top: clamp(var(--space-7), 6vw, 5rem);
+}
+
+.site-section:last-of-type {
+  padding-bottom: clamp(var(--space-8), 8vw, 7rem);
+}
+
+.site-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-5);
+}
+
+.site-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.8vw, 2.25rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+.site-note {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+}

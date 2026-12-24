@@ -120,7 +120,7 @@ describe('the headline pages open on the shared page hero', () => {
     expect(hero.querySelector(':scope > .page-hero-intro'), `${page} intro`).not.toBeNull();
   };
 
-  it('tour, pricing, community hub and results', async () => {
+  it('tour, pricing and community hub; results has moved to the green band', async () => {
     expectSharedHero(mount(mountTourScreen), 'tour');
     expectSharedHero(mount(mountPricingScreen), 'pricing');
 
@@ -138,7 +138,12 @@ describe('the headline pages open on the shared page hero', () => {
       then: (resolve) => resolve({ data: [row], error: null }),
     };
     await mountResultsScreen(results, { client: { from: () => builder } });
-    expectSharedHero(results, 'results');
+    const band = results.querySelector('.site-band');
+    expect(band.getAttribute('data-surface')).toBe('field');
+    expect(band.querySelector(':scope > .arches')?.getAttribute('aria-hidden')).toBe('true');
+    expect(band.querySelector(':scope > .public-header-field')).not.toBeNull();
+    expect(band.querySelector('h1.page-title')).not.toBeNull();
+    expect(results.querySelector('.page-hero')).toBeNull();
   });
 
   const read = (path) => readFileSync(join(process.cwd(), path), 'utf8');
