@@ -73,25 +73,6 @@
   color: var(--color-text-secondary);
 }
 
-.liga-aud-champion {
-  border: var(--border-strong) solid var(--color-accent);
-  text-align: center;
-}
-
-.liga-aud-kicker {
-  margin: 0;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-weight: var(--font-weight-bold);
-}
-
-.liga-aud-champion-name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  overflow-wrap: anywhere;
-}
-
 /* ---------- venue display ---------- */
 .liga-stage-list {
   list-style: none;

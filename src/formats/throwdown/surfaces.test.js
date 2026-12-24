@@ -68,28 +68,28 @@ describe('the phone body', () => {
     expect(text).toContain('Being decided');
     expect(text).toContain('Now playing');
   });
-  it('Latest results come before Now playing and read as a scoreboard: winner first with their count, then the loser', () => {
+  it('the band leads with the newest result, winner first; earlier ones follow, before Now playing, as a scoreboard', () => {
     const root = document.createElement('div');
     const [m1, m2] = live.rounds[0].matches;
-    body.renderBody(root, {
-      ...live,
-      // the sides are in bracket order: the loser is listed first, so the old line said "0 to 1"
-      recent: [{ ...m1, sides: [side('Bima', 1, false), side('Ana', 2, true)] }, m2],
-    });
+    // the sides are in bracket order: the loser is listed first, so the old line said "0 to 1"
+    const flipped = { ...m1, sides: [side('Bima', 1, false), side('Ana', 2, true)] };
+    body.renderBody(root, { ...live, recent: [flipped, m2, { ...flipped, id: 'm0' }] });
+    const [lead, second] = root.querySelectorAll('.viewer-hero-line');
+    expect(lead.textContent).toBe('Latest result Winner: Ana2');
+    expect(second.textContent).toBe('Bima1');
+    expect(second.dataset.won).toBeUndefined();
     const heads = [...root.querySelectorAll('.td-phone-card > h2')].map((h) => h.textContent);
-    expect(heads.indexOf('Latest results')).toBeGreaterThanOrEqual(0);
-    expect(heads.indexOf('Latest results')).toBeLessThan(heads.indexOf('Now playing'));
-    const latest = root.querySelector('.td-phone-card');
-    const rows = latest.querySelectorAll('.result-row');
+    expect(heads.slice(0, 2)).toEqual(['Earlier results', 'Now playing']);
+    const rows = root.querySelector('.td-phone-card').querySelectorAll('.result-row');
     expect(rows).toHaveLength(2);
-    const [win, lose] = rows[0].querySelectorAll('.result-row-line');
+    expect(rows[0].querySelector('.result-row-win .result-row-score').textContent).toBe('Walkover');
+    expect(rows[0].querySelectorAll('.result-row-score')).toHaveLength(1);
+    const [win, lose] = rows[1].querySelectorAll('.result-row-line');
     expect(win.querySelector('.result-row-text').textContent).toBe('Ana');
     expect(win.querySelector('.result-row-score').textContent).toBe('2');
     expect(lose.querySelector('.result-row-name').textContent).toBe('Bima');
     expect(lose.querySelector('.result-row-score').textContent).toBe('1');
-    expect(rows[0].textContent).not.toContain('wins');
-    expect(rows[1].querySelector('.result-row-win .result-row-score').textContent).toBe('Walkover');
-    expect(rows[1].querySelectorAll('.result-row-score')).toHaveLength(1);
+    expect(rows[1].textContent).not.toContain('wins');
   });
   it('shows each round under a header that can be collapsed; the newest is open, and a choice survives a live update', () => {
     const rounds = [
@@ -159,6 +159,7 @@ describe('the phone body', () => {
       ...live,
       recent: [{ id: 'b1', decided: true, resultKind: 'bye', sides: [side('Gita', null, true)] }],
     });
+    expect(root.querySelector('.viewer-hero h2')).toBeNull(); // a bye never leads the band
     const row = root.querySelector('.result-row');
     expect(row.querySelector('.result-row-text').textContent).toBe('Gita');
     expect(row.querySelector('.result-row-score').textContent).toBe('Bye');

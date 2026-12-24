@@ -447,11 +447,13 @@ describe('mountProjector', () => {
 });
 
 describe('mountPhone', () => {
-  it("shows Cup Taster's phone body, with the identity chrome and no data-surface, for a cup_taster session", async () => {
+  it("shows Cup Taster's phone body, with the identity chrome and only the green band's surface, for a cup_taster session", async () => {
     const root = document.createElement('div');
     await mountPhone(root, { orgId: 'org1', client: fakeClient(cupTasterSession) });
     expect(root.querySelector('.viewer-chrome')).not.toBeNull();
-    expect(root.querySelectorAll('[data-surface]')).toHaveLength(0);
+    // the page itself stays on the visitor's day or night: only the band sets a surface
+    const surfaces = [...root.querySelectorAll('[data-surface]')].map((n) => n.dataset.surface);
+    expect(new Set(surfaces)).toEqual(new Set(['field']));
     expect(root.querySelector('.standings-table')).not.toBeNull();
     expect(root.textContent).toContain('Alex');
     expect(root.querySelector('.stage-standings')).toBeNull();

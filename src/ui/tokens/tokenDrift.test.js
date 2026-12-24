@@ -877,11 +877,10 @@ const DIRECT_RADIUS = {
   'src/formats/btc/bracketScreen.css': [2, LEGACY],
   'src/formats/btc/matchesScreen.css': [3, LEGACY],
   'src/formats/btc/scoringScreen.css': [2, LEGACY],
-  'src/formats/btc/viewerBody.css': [1, LEGACY],
   'src/formats/cup-taster/heatsScreen.css': [1, LEGACY],
   'src/formats/cup-taster/reportScreen.css': [3, LEGACY],
   'src/formats/cup-taster/timingScreen.css': [2, LEGACY],
-  'src/formats/cup-taster/viewerBody.css': [2, LEGACY],
+  'src/formats/cup-taster/viewerBody.css': [1, LEGACY],
   'src/marketing/bts.css': [
     15,
     'the public Behind the Seduh page: its own sheet, linked beside the tokens, not a console part',

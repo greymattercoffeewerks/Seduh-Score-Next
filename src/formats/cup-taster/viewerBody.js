@@ -63,6 +63,7 @@
 // `ct_heat_entries.elapsed_secs`, never a second write path for one.
 import { markRankRow } from '../../core/rankMotion.js';
 import { el, withSrExpansion } from '../../core/dom.js';
+import { createViewerHero } from '../../core/viewerHero.js';
 import { chainComparators } from '../../core/ranking.js';
 import { renderCountdown } from '../../core/countdownDisplay.js';
 import { formatDuration, formatDurationLong } from '../../core/duration.js';
@@ -324,14 +325,32 @@ function renderRecentHeats(recentHeats) {
 // a safety-relevant mistake; a champion reveal is a celebratory moment, not
 // an urgent one, so it stays in the same polite bucket as every other
 // content update this passive "watch and wait" surface already makes.
-function renderChampionHero(name) {
-  return el('div', { className: 'viewer-champion-hero' }, [
-    el('p', { className: 'viewer-champion-label', text: 'Champion' }),
-    el('h2', { className: 'viewer-champion-name' }, [
-      el('span', { text: '🏆', attrs: { 'aria-hidden': 'true' } }),
-      document.createTextNode(` ${name}`),
-    ]),
-  ]);
+//
+// Until then the band names who is in front (never gold: nobody has won yet); level at the top, it names nobody.
+function heroOf(payload) {
+  const base = { eventName: payload.eventName };
+  if (payload.champion) {
+    return {
+      ...base,
+      className: 'viewer-champion-hero',
+      kicker: 'Champion',
+      lines: [{ name: payload.champion, won: true }],
+    };
+  }
+  const first = (payload.standings ?? []).filter((row) => row.position === 1);
+  if (first.length !== 1) return base;
+  const { displayName, numCorrect } = first[0];
+  return {
+    ...base,
+    kicker: payload.stage ? `In front, ${stageKindLabel(payload.stage.kind)}` : 'In front',
+    lines: [
+      {
+        name: displayName,
+        score:
+          payload.stage?.setCount != null ? `${numCorrect}/${payload.stage.setCount}` : numCorrect,
+      },
+    ],
+  };
 }
 
 // The renderBody callback viewer-shell.js's mountViewerShell calls once
@@ -348,12 +367,11 @@ function renderChampionHero(name) {
 // Sections are grouped into a main group (champion, standings) and a side
 // group (active heat, recent heats). Both groups are `display: contents`
 // (viewerBody.css), so the sections lay out as flat siblings.
-export function mountViewerBody(container, payload) {
+// `buildHero` keeps what it last showed, so whoever mounts a body for an event passes one in (liveSurfaces.js).
+export function mountViewerBody(container, payload, { buildHero = createViewerHero() } = {}) {
+  const hero = heroOf(payload);
   const sections = [];
   const side = [];
-  if (payload.champion) {
-    sections.push(renderChampionHero(payload.champion));
-  }
   // Standings can arrive without a `stage` descriptor (see the payload-shape
   // comment above) — render the table on its own rather than silently
   // dropping real standings data, which would leave the shell's "Live"
@@ -384,6 +402,6 @@ export function mountViewerBody(container, payload) {
   const groups = [];
   if (sections.length > 0) groups.push(el('div', { className: 'viewer-body-main' }, sections));
   if (side.length > 0) groups.push(el('div', { className: 'viewer-body-side' }, side));
-  container.append(...groups);
+  container.append(...(hero.eventName || hero.lines ? [buildHero(hero)] : []), ...groups);
   return cleanup;
 }

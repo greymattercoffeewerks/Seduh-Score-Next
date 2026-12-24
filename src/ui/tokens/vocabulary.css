@@ -53,6 +53,10 @@
 .status[data-state='live'] {
   --status-ink: var(--color-accent);
 }
+/* On the green band the accent is plain paper, so live takes its own colour there: gold is live or won. */
+[data-surface='field'] .status[data-state='live'] {
+  --status-ink: var(--color-gold);
+}
 .status[data-state='live']::before {
   background: currentColor;
 }

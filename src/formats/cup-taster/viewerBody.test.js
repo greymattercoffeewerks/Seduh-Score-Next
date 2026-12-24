@@ -107,7 +107,7 @@ describe('mountViewerBody — standings', () => {
       stage: { kind: 'finals', setCount: 5 },
       standings: [{ position: 1, displayName: 'Alex', numCorrect: 5, totalElapsedSecs: 200 }],
     });
-    expect(container.querySelector('h2').textContent).toBe('Finals standings');
+    expect(container.querySelector('.viewer-body-main h2').textContent).toBe('Finals standings');
   });
 
   it('renders standings without a heading, and a bare correct-count, when the payload has no stage', () => {
@@ -115,7 +115,7 @@ describe('mountViewerBody — standings', () => {
     mountViewerBody(container, {
       standings: [{ position: 1, displayName: 'Alex', numCorrect: 5, totalElapsedSecs: 200 }],
     });
-    expect(container.querySelector('h2')).toBeNull();
+    expect(container.querySelector('.viewer-body-main h2')).toBeNull();
     expect(container.querySelector('table')).not.toBeNull();
     expect(container.querySelector('tbody tr').textContent).toContain('5');
     expect(container.querySelector('tbody tr').textContent).not.toContain('undefined');
@@ -187,7 +187,35 @@ describe('mountViewerBody — champion hero', () => {
     expect(container.querySelector('.viewer-champion-hero')).toBeNull();
   });
 
-  it("renders the champion's name in a hero card, with a trophy emoji, ABOVE the standings table — not instead of it", () => {
+  it('names who is in front before the end, never as a winner; level at the top names nobody', () => {
+    const row = (position, displayName) => ({
+      position,
+      displayName,
+      numCorrect: 4,
+      totalElapsedSecs: 200,
+    });
+    const container = document.createElement('div');
+    const stage = { kind: 'prelims', setCount: 5 };
+    mountViewerBody(container, {
+      eventName: 'Cup',
+      stage,
+      standings: [row(1, 'Alex'), row(2, 'B')],
+    });
+    const lead = container.querySelector('.viewer-hero h2');
+    expect(lead.textContent).toMatch(/^In front, .+ Alex4\/5$/);
+    expect(lead.dataset.won).toBeUndefined();
+    expect(container.querySelector('.viewer-hero .win-line')).toBeNull();
+    container.replaceChildren();
+    mountViewerBody(container, {
+      eventName: 'Cup',
+      stage,
+      standings: [row(1, 'Alex'), row(1, 'B')],
+    });
+    expect(container.querySelector('.viewer-hero h2')).toBeNull();
+    expect(container.querySelector('.viewer-hero').textContent).toBe('Cup');
+  });
+
+  it("renders the champion's name in the green band, as the winner, ABOVE the standings table — not instead of it", () => {
     const container = document.createElement('div');
     mountViewerBody(container, {
       champion: 'Alex',
@@ -199,10 +227,8 @@ describe('mountViewerBody — champion hero', () => {
     });
     const hero = container.querySelector('.viewer-champion-hero');
     expect(hero).not.toBeNull();
-    expect(hero.querySelector('.viewer-champion-label').textContent).toBe('Champion');
-    const nameEl = hero.querySelector('.viewer-champion-name');
-    expect(nameEl.textContent).toBe('🏆 Alex');
-    expect(nameEl.querySelector('span[aria-hidden="true"]').textContent).toBe('🏆');
+    expect(hero.querySelector('h2').textContent).toBe('Champion Winner: Alex');
+    expect(hero.querySelector('h2').dataset.won).toBe('true');
     // The full final standings (with medals) are still there underneath —
     // this is an addition, not a replacement.
     expect(container.querySelector('.standings-table')).not.toBeNull();
@@ -211,9 +237,7 @@ describe('mountViewerBody — champion hero', () => {
     // screen" (the user's own framing for this feature). Sections sit inside
     // the layout-only groups (display: contents off the projector), so the
     // order that matters is the order across the groups' children.
-    const sections = [...container.children].flatMap((group) => [...group.children]);
-    expect(sections[0]).toBe(hero);
-    expect(hero.parentElement.className).toBe('viewer-body-main');
+    expect(container.firstElementChild).toBe(hero);
   });
 });
 
@@ -634,11 +658,9 @@ describe('mountViewerBody — section composition', () => {
     });
     // Two layout groups, main (standings) then side (heats): display:
     // contents on the phone, side-by-side columns on the projector.
-    expect([...container.children].map((g) => g.className)).toEqual([
-      'viewer-body-main',
-      'viewer-body-side',
-    ]);
-    const sections = [...container.children].flatMap((group) => [...group.children]);
+    const groups = [...container.children].slice(1); // after the band
+    expect(groups.map((g) => g.className)).toEqual(['viewer-body-main', 'viewer-body-side']);
+    const sections = groups.flatMap((group) => [...group.children]);
     const sectionOrder = sections.map((node) =>
       node.matches('h2, .viewer-active-heat, .viewer-recent-heats, table')
         ? node.className || node.tagName.toLowerCase()
