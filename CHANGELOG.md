@@ -14,7 +14,7 @@ First step of the V6 look (owner-approved prototypes; goes live with Liga Seduh 
 - **Field surface** (`data-surface="field"`, `tokens/field.css`): the brand green as a page's opening band. It re-points the same semantic tokens as stage, so existing parts work on it unedited, by day and by night.
 - **Parts** (`tokens/base.css`, `core/arches.js`): `.field-band`, `.arches` with one event-driven sweep, `.page-title`, `.name-title`, `.win-line`. New tokens `--text-page`, `--text-name`, `--leading-name`, `--dur-draw`, `--clr-gold-300`, `--color-arch`.
 - **Rules** in `DESIGN.md` "Petrol RON 98"; history in `docs/design-system/PDS-CHANGELOG.md`; live in `tokens/preview.html`.
-- **Reviews:** REVIEWS_PENDING
+- **Reviews:** `code-reviewer`: no Important, two nits (stale file list in `DESIGN.md`, fixed; the sweep's light is briefly under 4.5:1, written down as a rule). `ui-accessibility-reviewer`, in the browser at 360px, day, night, reduced motion and forced colours: clean, one nit on a weak parity assertion (the contrast tests carry the invariant, left). Full unit suite passes; Playwright e2e is owed on the PC before the release.
 
 ## Release 5.22.0 (Menglait), minor · 2026-12-24
 

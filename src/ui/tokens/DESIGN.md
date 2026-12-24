@@ -1,6 +1,6 @@
 # Seduh Score Next — Design System ("Petrol")
 
-_Tokens live in `colors.css`, `typography.css`, `spacing.css`, `motion.css`, `base.css` — import
+_Tokens live in `colors.css`, `field.css`, `typography.css`, `spacing.css`, `motion.css`, `base.css` — import
 `index.css`. This file explains the reasoning; the CSS is the source of truth for values._
 
 _Reworked again (2026-09-13) — "Petrol" replaces "Cherry" (2026-09-11: chartreuse-green
@@ -431,11 +431,11 @@ only by `core/tablist.js`.
 
 Three layers, each reading only the one below (Ant Design's seed, map and alias, in Petrol's words):
 
-| Layer    | Where                                 | Names                                                            | Holds                                          |
-| -------- | ------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
-| ramp     | `colors.css`, `spacing.css`           | `--clr-teal-700`, `--clr-petrol-400`, `--radius-md`              | the raw values                                 |
-| semantic | `colors.css` (paper and stage)        | `--color-accent`, `--color-border-input`, `--radius-sm`          | what a value means; `data-surface` flips it    |
-| role     | `roles.css` (imported by `index.css`) | `--btn-primary-bg`, `--field-edge`, `--box-edge`, `--radius-box` | what a **part** uses; a bare `var()`, no value |
+| Layer    | Where                                       | Names                                                            | Holds                                          |
+| -------- | ------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
+| ramp     | `colors.css`, `spacing.css`                 | `--clr-teal-700`, `--clr-petrol-400`, `--radius-md`              | the raw values                                 |
+| semantic | `colors.css` (paper and stage), `field.css` | `--color-accent`, `--color-border-input`, `--radius-sm`          | what a value means; `data-surface` flips it    |
+| role     | `roles.css` (imported by `index.css`)       | `--btn-primary-bg`, `--field-edge`, `--box-edge`, `--radius-box` | what a **part** uses; a bare `var()`, no value |
 
 A role token is a renaming layer: it never holds a literal and never aliases another role, so a part moved onto one
 renders the same pixels (checked in a real browser, old tokens against new, over the preview and a synthetic page with
@@ -593,7 +593,8 @@ its scores. This is the foundation; no shipped screen uses it yet, and nothing e
   headlines cross them; `fieldSurface.test.js` holds that by day and by night. Do not lighten the arches without it.
 - **`.win-line`** is the gold stroke under the name that won. One per screen. It draws once (`--dur-draw`).
 - **`sweepArches()`** runs one sweep of light through the arches. Call it when a result goes out or a connection comes
-  back, never on a timer and never on load for decoration.
+  back, never on a timer and never on load for decoration. The passing light is brighter than the
+  4.5:1 rule allows (about a third of a second at its peak), so sweep only when nothing on the band must be read that instant.
 - **`--clr-gold-300`** is gold on the field (`--color-gold` picks it there); `gold-500` is only 3.5:1 on the day green.
 - **`--text-page` and `--text-name`** are fluid. `--text-name` is for a person or a winner, never a page's title.
 
