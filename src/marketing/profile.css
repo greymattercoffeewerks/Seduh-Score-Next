@@ -61,13 +61,14 @@ body {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 5rem;
-  block-size: 5rem;
+  /* Big on purpose: people like to show off their identity. 96px on a phone, 144px on a wide screen. */
+  inline-size: clamp(6rem, 18vw, 9rem);
+  block-size: clamp(6rem, 18vw, 9rem);
   background: var(--color-accent);
   border-radius: var(--radius-full);
   color: var(--color-accent-contrast);
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: clamp(var(--text-2xl), 6vw, 3rem);
   font-weight: var(--font-weight-bold);
 }
 /* The photo takes the initials' place: the same circle, cropped to fill it. */
@@ -590,7 +591,7 @@ body {
     display: grid;
     place-items: center;
     position: absolute;
-    inset-block-start: 1.75rem;
+    inset-block-start: 1.25rem;
     inline-size: var(--tap-target-min, 44px);
     block-size: var(--tap-target-min, 44px);
     padding: 0;
@@ -611,7 +612,7 @@ body {
   }
 }
 .ach-tile {
-  flex: 0 0 6.25rem; /* three and a bit fit at 360px, so the next one peeks in */
+  flex: 0 0 5rem; /* four and a bit fit at 360px, so the next one peeks in */
   scroll-snap-align: start;
   display: grid;
   align-content: start;
@@ -620,7 +621,7 @@ body {
   text-align: center;
 }
 .ach-gem {
-  inline-size: 4.25rem;
+  inline-size: 3.75rem;
   block-size: auto;
   aspect-ratio: 1; /* the artwork is square: the line-icon stand-in takes the same box, so the swap does not move the page */
 }
@@ -665,8 +666,63 @@ body {
 }
 @media (min-width: 900px) {
   .ach-tile {
-    flex-basis: 6.75rem;
+    flex-basis: 5.5rem;
   }
+}
+/* The badge and its name are one button (hover, tap, Tab): it shows the short description below the row. */
+.ach-hit {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  inline-size: 100%;
+  min-block-size: var(--tap-target-min, 44px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.ach-hit:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.ach-tip {
+  position: absolute;
+  z-index: 3;
+  inline-size: min(16rem, 100%);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-box);
+  background: var(--color-surface-raised, var(--color-surface));
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  pointer-events: none;
+}
+.ach-tip[hidden] {
+  display: none;
+}
+.ach-tip-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+}
+/* One compact line: the tile shows the badge and its name. The tier, date and how-to stay in the page for screen readers
+   and in the tile's title, but not on screen (the dimmed artwork already says "locked"). */
+.ach-tile .ach-sub,
+.ach-tile .ach-how {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ach-tile {
+  position: relative;
 }
 
 /* Rare (under 10% of competitors): a diamond on the frame, and a shimmer when the person taps the Latest unlock card. */
