@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COMMUNITY_HUB_HREF, COMMUNITY_TOOLS, otherCommunityTools } from './communityTools.js';
 import { buildCommunityToolChrome } from './toolChrome.js';
-import { communityToolCard } from './toolCard.js';
+import { communityToolStripCard } from './toolCard.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -38,16 +38,20 @@ describe('the list of community tools', () => {
     app.id = 'app';
     document.body.append(app);
     await import('./communityHub.js');
-    const cards = [...app.querySelectorAll('.community-tool-card')];
-    expect(cards.map((card) => card.querySelector('h2').textContent)).toEqual(
+    const tabs = [...app.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((tab) => tab.childNodes[1].textContent)).toEqual(
       COMMUNITY_TOOLS.map((tool) => tool.title),
     );
-    expect(cards.map((card) => card.getAttribute('href'))).toEqual(
-      COMMUNITY_TOOLS.map((tool) => tool.href),
-    );
-    expect(cards.map((card) => card.querySelector('.community-card-body').textContent)).toEqual(
-      COMMUNITY_TOOLS.map((tool) => tool.body),
-    );
+    // Exactly one tab is selected at a time, and its panel carries the tool's own words and link.
+    for (const [i, tool] of COMMUNITY_TOOLS.entries()) {
+      tabs[i].click();
+      expect(tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true')).toEqual([tabs[i]]);
+      const panel = app.querySelector('#community-tool-panel');
+      expect(panel.querySelector('h2').textContent).toBe(tool.title);
+      expect(panel.querySelector('.community-detail-copy').textContent).toBe(tool.body);
+      expect(panel.querySelector('a').getAttribute('href')).toBe(tool.href);
+      expect(panel.getAttribute('aria-labelledby')).toBe(tabs[i].id);
+    }
 
     // The strip on a tool page names the same tools with the same words as the hub does.
     const chrome = buildCommunityToolChrome({
@@ -195,31 +199,23 @@ describe('the tool entries that adopt the chrome', () => {
   });
 });
 
-describe('the community tool card', () => {
+describe('the community tool strip card', () => {
   const tool = COMMUNITY_TOOLS.find((t) => t.id === 'brew-planner');
 
-  it('writes the same eyebrow, name, pitch and address in the hub card and the strip card', () => {
-    const hub = communityToolCard(tool, { variant: 'hub' });
-    const strip = communityToolCard(tool, { variant: 'strip' });
-    for (const card of [hub, strip]) {
-      expect(card.getAttribute('href')).toBe(tool.href);
-      expect(card.textContent).toContain(tool.eyebrow);
-      expect(card.textContent).toContain(tool.title);
-      expect(card.textContent).toContain(tool.body);
-    }
-    expect(hub.querySelector('h2').textContent).toBe(tool.title);
-    expect(strip.querySelector('.ct-tool-open').textContent).toBe(`Open ${tool.title} →`);
+  it("writes the tool's eyebrow, name, pitch and address", () => {
+    const card = communityToolStripCard(tool);
+    expect(card.getAttribute('href')).toBe(tool.href);
+    expect(card.textContent).toContain(tool.eyebrow);
+    expect(card.textContent).toContain(tool.title);
+    expect(card.textContent).toContain(tool.body);
+    expect(card.querySelector('.ct-tool-open').textContent).toBe(`Open ${tool.title} →`);
   });
 
   it('marks an external download as noopener and uses its own link text', () => {
     const widget = COMMUNITY_TOOLS.find((t) => t.external);
-    const card = communityToolCard(widget, { variant: 'hub' });
+    const card = communityToolStripCard(widget);
     expect(card.getAttribute('rel')).toBe('noopener');
-    expect(card.querySelector('.community-card-arrow').textContent).toBe(widget.arrowText);
-  });
-
-  it('refuses an unknown variant', () => {
-    expect(() => communityToolCard(tool, { variant: 'x' })).toThrow(/unknown variant/);
+    expect(card.querySelector('.ct-tool-open').textContent).toBe(widget.arrowText);
   });
 });
 
@@ -249,5 +245,40 @@ describe('night mode in the tool chrome', () => {
     localStorage.setItem('seduh.consoleSurface', 'night');
     buildCommunityToolChrome({ toolId: 'timer', toolName: 'Timer' });
     expect(document.documentElement.getAttribute('data-surface')).toBe('stage');
+  });
+});
+
+describe('the community hub tool picker', () => {
+  async function mount(hash) {
+    vi.resetModules();
+    document.body.innerHTML = '<div id="app"></div>';
+    window.location.hash = hash;
+    await import('./communityHub.js');
+    return document.querySelector('#app');
+  }
+
+  it('opens the tool named in the address, and the first tool for an unknown one', async () => {
+    let app = await mount('#brew-planner');
+    expect(app.querySelector('#community-tool-panel h2').textContent).toBe('Brew Planner');
+    app = await mount('#nope');
+    expect(app.querySelector('#community-tool-panel h2').textContent).toBe(
+      COMMUNITY_TOOLS[0].title,
+    );
+  });
+
+  it('writes the chosen tool into the address', async () => {
+    const app = await mount('');
+    app.querySelector('#community-tool-tab-random-selector').click();
+    expect(window.location.hash).toBe('#random-selector');
+  });
+
+  it('moves between tools with the up and down arrows too', async () => {
+    const app = await mount('');
+    const first = app.querySelector('[role="tab"]');
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(app.querySelector('#community-tool-panel h2').textContent).toBe(
+      COMMUNITY_TOOLS[1].title,
+    );
   });
 });

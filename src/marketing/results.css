@@ -13,6 +13,7 @@ body {
 }
 .results-hero,
 .results-latest,
+.results-earlier,
 .results-archive {
   width: min(100% - 2.5rem, 1160px);
   margin-inline: auto;
@@ -27,21 +28,22 @@ body {
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 /* ---- Hero ----
    Spacing, headline, kicker, intro and grid are the shared .page-hero (tokens/base.css); the stats are this page's. */
 .results-stats {
   display: grid;
-  margin-top: var(--space-8);
+  margin-top: var(--space-4);
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
-  padding-top: var(--space-5);
+  gap: var(--space-4);
+  padding-top: var(--space-3);
   border-top: var(--border-hairline) solid var(--color-border);
 }
 .results-stat b {
   display: block;
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-size: clamp(1.25rem, 3.5vw, 1.75rem);
   color: var(--color-accent);
 }
 .results-stat p {
@@ -52,7 +54,7 @@ body {
 
 /* ---- Latest result ---- */
 .results-latest {
-  padding-block: clamp(2rem, 5vw, 3.5rem);
+  padding-block: clamp(1.25rem, 3vw, 2rem);
 }
 .results-latest-heading {
   display: flex;
@@ -64,7 +66,9 @@ body {
 .results-latest-heading h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
 }
 .results-latest-meta {
   /* The organiser's name is free text: a long unbroken word must wrap, not push the heading row wide. */
@@ -217,8 +221,39 @@ body {
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
 }
-.results-archive-row:last-child td {
+.results-archive-item:last-child:not(:has(.results-archive-detail:not([hidden])))
+  .results-archive-row
+  td,
+.results-archive-item:last-child .results-archive-detail td {
   border-bottom: none;
+}
+/* The toggle that opens a row's details: a text button, not a second link, so the row still reads as one line. */
+.results-archive-toggle {
+  display: inline-block;
+  margin-top: var(--space-1);
+  padding: var(--space-2) 0;
+  min-block-size: var(--tap-target-min);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+/* The details row sits inside a table that scrolls sideways at 360px, so its content is pinned to the left edge and
+   limited to the visible width, which keeps the prose readable without scrolling across. */
+.results-archive-detail td {
+  padding-block: 0 var(--space-3);
+}
+.results-archive-detail-body {
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: min(100%, calc(100vw - 4.5rem));
+  display: grid;
+  gap: var(--space-2);
+  padding-inline: var(--space-4);
 }
 .results-archive-name {
   display: block;
@@ -367,11 +402,6 @@ body {
 }
 .results-record-note:empty {
   display: none;
-}
-.results-archive-records {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
 }
 @media (prefers-reduced-motion: reduce) {
   .results-record-summary {
@@ -754,4 +784,147 @@ body {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
+}
+
+/* ---- Earlier strip: the next results after the latest, as cards with a fade and arrows (core/stripScroller.js) ---- */
+.results-earlier {
+  padding-block: 0 clamp(1.25rem, 3vw, 2rem);
+}
+.strip {
+  position: relative;
+}
+.strip-track {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  /* Room for the 2px focus ring (2px offset) on a card at either end, which the scroll box would clip. */
+  padding: var(--space-1);
+  scroll-padding-inline: var(--space-1);
+}
+.strip-track::-webkit-scrollbar {
+  display: none;
+}
+.strip::before,
+.strip::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inline-size: 3.5rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+  z-index: 1;
+}
+.strip::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to right, var(--color-canvas), transparent);
+}
+.strip::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to left, var(--color-canvas), transparent);
+}
+.strip.has-more-start::before,
+.strip.has-more-end::after {
+  opacity: 1;
+}
+.strip-arrow {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  z-index: 2;
+  display: none;
+  inline-size: var(--tap-target-min);
+  block-size: var(--tap-target-min);
+  border: var(--border-hairline) solid var(--field-edge);
+  border-radius: var(--radius-field);
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.strip-arrow-prev {
+  inset-inline-start: var(--space-1);
+}
+.strip-arrow-next {
+  inset-inline-end: var(--space-1);
+}
+.strip.has-more-start .strip-arrow-prev,
+.strip.has-more-end .strip-arrow-next {
+  display: block;
+}
+.results-earlier-card {
+  flex: 0 0 min(15rem, 72vw);
+  scroll-snap-align: start;
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+.results-earlier-card:hover {
+  border-color: var(--color-accent);
+}
+.results-earlier-meta {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.results-earlier-name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+.results-earlier-winner {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.results-earlier-rank {
+  margin-inline-end: var(--space-2);
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+}
+
+/* ---- Phone: the winner first. Spacing only, so the first result's podium starts on the first screen. ---- */
+@media (max-width: 719px) {
+  .results-stats {
+    margin-top: var(--space-3);
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+  }
+  .results-stat p {
+    margin-top: 0;
+    font-size: var(--text-xs);
+  }
+  .results-latest {
+    padding-block: var(--space-3) var(--space-4);
+  }
+  .results-latest-heading {
+    gap: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+  .results-latest-heading h2 {
+    font-size: 1.5rem;
+  }
+  .results-latest-summary {
+    padding: var(--space-3) var(--space-4);
+  }
+  .results-eyebrow {
+    margin-bottom: var(--space-2);
+  }
+  .results-fact-list {
+    gap: var(--space-1) var(--space-4);
+  }
+  .results-sheet-link-row {
+    margin-top: var(--space-2);
+  }
+  .results-share {
+    margin-top: var(--space-2);
+  }
+  .results-podium-row {
+    padding: var(--space-3) var(--space-4);
+  }
 }

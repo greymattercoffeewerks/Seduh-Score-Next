@@ -7,6 +7,26 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Sub pages, part 2: search on Pricing and the Results archive, a bolder latest result · 2026-12-24
+
+Second half of the sub page redesign (same brief as part 1). The main page is untouched; every address, filter and `?sheet=` link works as before.
+
+- **Table search** (`core/tableSearch.js`, format-agnostic): a labelled search field that hides non-matching rows and any group left empty, with a polite live count. Rows stay in the DOM, only `hidden` changes. On Pricing it searches the feature matrix; on Results it appears only from six archive rows (`ARCHIVE_SEARCH_MIN_ROWS`).
+- **Results latest result** now has a larger uppercase headline and accent corner marks (`.brk`, `tokens/base.css`).
+- **Results "Earlier" strip** (`core/stripScroller.js`): up to eight podium events as cards with a fade and arrow instead of a scroll bar. A card opens that event's existing results sheet (`/results/?sheet=<id>`), so there is one version of an event's results and Back returns to the list. **Formats:** numbered picker and a search over the comparison table. The "Share your results" banner and Liga stay out until each launches.
+- **Archive rows expand in place:** the results sheet link and "How it was scored" disclosure now sit in a hidden details row under each event (one `<tbody>` per event, opened by a Details button with `aria-expanded`), replacing the repeated block below the table. The search matches only the visible row. **Rings** now run to the window edge (the compact header clips only vertically).
+- **Pricing and Formats in the index style (owner's pick):** stat figures under the headline, a search box with filter chips (Pricing: one chip per feature group; Formats: one per kind of format, hiding picker cards and comparison columns together), and the comparison as the page. Pricing's three tier cards are folded into the table's column heads (name, price, USD estimate, button) with "In a line", founding-rate and archive-rule rows, so no tier wording is lost; on a phone the heads stack as cards. New shared `core/chipFilter.js` and `core/indexStats.js`. On a phone the filter chips are one sideways row with a fade (no scroll bar) and the three Pricing figures stay on one line, so the plans start higher. Fixes before release: the search count recounts when a filter chip changes and says "No … match." when empty (`chipfilterchange` event); on a phone the first result's winner row now starts at about 614px (was 731), spacing only. Not built: the prototype's flip-tile animation and sticky first column (Pricing uses cards on a phone instead).
+- **Reviews:** `code-reviewer` clean (one nit on clipped corner marks, fixed). `ui-accessibility-reviewer`: two Important (headline overflowed at 360px for one long word; search field edge 1.34:1) and three nits, all fixed (`overflow-wrap`, `--field-edge`, 16px text, marks inset to 0); no separate checker run on those two, both reproduced by measurement. Strip review: keyboard focus handed to the row when an arrow hides, focus ring room at the strip edges (fixed). Full suite passes; Playwright e2e is owed on the PC.
+
+## Sub pages, part 1: a compact header and a Community tool rail · 2026-12-24
+
+Owner brief: the big headers on the public sub pages push the first content two swipes down now that the pages are dense. Part 1 of a redesign prototyped in the artifact "Sub page redesign" (owner chose the mix: Results content-first, Community tools side rail, Formats and Pricing as an index).
+
+- **Shared compact header** (`.page-hero-compact`, `tokens/base.css`; rings in `core/pageHeroRings.js`): one-line headline, tight spacing, seven concentric rings each 1/1.618 the size of the last (varied weight, tone, dash). On Results, Formats, Pricing and Community tools. The intro is visually hidden on a phone (still read aloud). Main page untouched.
+- **Community tools** is now a rail of the six tools and one detail panel with a real screenshot (`public/community/shots`, 10 to 27 KB WebP each); `#tool-id` in the address opens a tool. Tabs use the shared tablist (`vertical` option added, up and down arrows). The old card grid and its unused hub card variant are gone; every tool address is unchanged.
+- **Not in this part:** Results' latest-result hero and event view, Formats and Pricing as an index with search (part 2). No "Share your results" banner and nothing about Liga.
+- **Reviews:** `ui-accessibility-reviewer` found the phone tab fade covered labels at rest (fixed: fades only while more tabs wait), tab names read the number and pitch (fixed: hidden from assistive tech), selected state was colour only (fixed: edge too), phone intro was removed from the accessibility tree (fixed). `code-reviewer`: unused hub card variant removed, missing height on the screenshot added, hash and arrow-key tests added.
+
 ## Release 5.21.1 (Menglait), patch · 2026-12-24
 
 Organiser password recovery (PR 808, D-PW4, D-PW6, D-PW8) from `dev`: a fix and hardening of an existing flow, so a patch (docs/versioning.md). It needs no migration and no function redeploy, and it works with today's reset email. PRs 805, 815 and 820 are not in this release.
