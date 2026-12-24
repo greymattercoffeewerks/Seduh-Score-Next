@@ -62,6 +62,8 @@ Read this first; the identity history below explains how it got here and describ
 - **The status line is always there** and only its words change (live, else newest result, else a fixed line), so a late
   answer never moves the page. What was the "live now" bar and the proof card's latest block below are now this line and
   the first `.home-record`; the reads, timeouts and field limits described above are unchanged.
+- The demo is illustrative AND interactive, so it is labelled a sample and is not `aria-hidden`; the "`aria-hidden` on every
+  illustrative element" rule further down is for pictures, not for this.
 - Gold means won (bracket line, champion) or live (the status line's blip). Nothing else.
 
 ## Identity history — four attempts, real lessons each time

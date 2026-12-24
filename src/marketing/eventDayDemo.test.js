@@ -74,6 +74,17 @@ describe('the event-day demo', () => {
     expect(wifi().getAttribute('aria-checked')).toBe('false');
   });
 
+  it('drops the wifi again from the "Wifi drops" jump after the visitor restored it', () => {
+    const drop = [...band.querySelectorAll('.day-jumps button')].find(
+      (button) => button.textContent === 'Wifi drops',
+    );
+    drop.click();
+    wifi().click();
+    expect(wifi().getAttribute('aria-checked')).toBe('true');
+    drop.click();
+    expect(wifi().getAttribute('aria-checked')).toBe('false');
+  });
+
   it('marks results that have not been sent on the bracket', () => {
     at(870);
     wifi().click();

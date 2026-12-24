@@ -168,7 +168,10 @@ export function buildPublicHeader({
       toggle.focus();
     }
   });
-  panel.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
+  // On the panel, not on each link: a page may add a link later (addFindLink).
+  panel.addEventListener('click', (event) => {
+    if (event.target.closest('a')) closeMenu();
+  });
 
   return el(
     'header',

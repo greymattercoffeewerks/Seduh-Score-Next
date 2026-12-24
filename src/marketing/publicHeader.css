@@ -93,6 +93,7 @@
 }
 /* The button is the shared .menu-toggle (tokens/base.css); only its place in this bar is here. */
 .public-header-toggle {
+  flex: none;
   margin-left: auto;
 }
 .public-header-toggle-icon {
@@ -282,7 +283,6 @@
   border-bottom: 0;
 }
 .public-header-field .public-header-bar {
-  flex-wrap: nowrap;
   gap: var(--space-3) clamp(10px, 1.8vw, 24px);
   max-width: calc(77.5rem + 2 * clamp(20px, 5vw, 72px));
   padding: var(--space-2) clamp(20px, 5vw, 72px);

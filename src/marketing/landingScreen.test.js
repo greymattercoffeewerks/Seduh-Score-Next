@@ -308,10 +308,13 @@ describe('landing: Find a competitor (Seduh ID discovery)', () => {
       await settle();
       const scrolled = vi.fn();
       root.querySelector('.home-find').scrollIntoView = scrolled;
+      const menu = root.querySelector('.public-header-toggle');
+      if (selector.includes('mobile')) menu.click();
       const click = new MouseEvent('click', { bubbles: true, cancelable: true });
       root.querySelector(selector).dispatchEvent(click);
       expect(click.defaultPrevented).toBe(true);
       expect(scrolled).toHaveBeenCalled();
+      expect(menu.getAttribute('aria-expanded')).toBe('false');
       expect(document.activeElement).toBe(root.querySelector('.home-find input'));
     },
   );

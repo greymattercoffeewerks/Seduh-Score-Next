@@ -17,7 +17,7 @@ Second step of the V6 look, on the redesign branch until the 1 January release. 
 - **Shared header:** the landing page's own nav is gone; it uses `buildPublicHeader({ onField: true })`. The links now fold into the menu below 1080px (was 840px) on every public page.
 - **Day and night:** the page was dark only. It now follows the device, with the same Night pill and saved choice as the console and Seduh ID.
 - **Copy:** format rows link to their Tour section (they went to the console's sign-in). Prices still come from `pricingContent.js`.
-- **Reviews:** REVIEWS_PENDING
+- **Reviews:** `code-reviewer`: no Important, three nits, all fixed (the phone menu stayed open after "Find a competitor", the "Wifi drops" jump did nothing after the wifi was restored, a stale rule in `src/marketing/CLAUDE.md`). `ui-accessibility-reviewer`: two Important, both fixed and measured again (the menu button left the screen at 200% text on a phone, the stuck clock covered focused buttons on a phone held sideways), one nit on small targets (jump buttons fixed; the Night pill already has a 44px hit area). No separate checker ran on those two: both were reproduced by measurement. Playwright e2e is owed on the PC before the release.
 
 ## Petrol RON 98 foundation: a third surface, the arches, calmer type · 2026-12-24
 

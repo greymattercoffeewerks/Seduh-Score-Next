@@ -426,6 +426,7 @@ export function buildEventDay(band) {
       const button = el('button', { text: label, attrs: { type: 'button' } });
       button.addEventListener('click', () => {
         cutAt = null;
+        restored = false;
         run(minute, Math.max(60, Math.abs(minute - now) / JUMP_SECONDS));
       });
       return button;

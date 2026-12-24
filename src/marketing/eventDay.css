@@ -503,6 +503,7 @@
 }
 
 .day-jumps button {
+  min-width: var(--tap-target-min);
   min-height: var(--tap-target-min);
   padding: 0;
   border: 0;
@@ -517,6 +518,13 @@
 
 .day-jumps button:hover {
   color: var(--color-text);
+}
+
+/* On a short screen (a phone on its side) a stuck clock would cover half the page and whatever has focus under it. */
+@media (max-height: 520px) {
+  .day-clock {
+    position: static;
+  }
 }
 
 @media (forced-colors: active) {
