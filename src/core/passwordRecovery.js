@@ -126,7 +126,8 @@ export function readRecoveryArrival(rawHash) {
         ? { kind: 'recovery', tokenHash }
         : { kind: 'link_error' };
     }
-    // Keep already-sent implicit links working during the dashboard template rollout.
+    // Remove this legacy access_token branch once the new email template has been live
+    // for one full link lifetime (otp_expiry = 3600 seconds) and old links have expired.
     const accessToken = params.get('access_token');
     if (accessToken) {
       return { kind: 'token', accessToken, refreshToken: params.get('refresh_token') ?? '' };
@@ -174,31 +175,71 @@ export function createRecoveryFlow({ client, arrival, timeoutMs = DEFAULT_LOAD_T
   let othersSignedOut = true;
   let establishing = null;
 
+  // raceTimeout does not cancel verifyOtp. Supabase may still store the session
+  // and resolve that exact request after the screen has offered a retry.
+  let recoveredToken = null;
+  const pending = new Set();
+
+  async function resumeExchange() {
+    if (!recoveredToken && pending.size) await raceTimeout(Promise.allSettled(pending), timeoutMs);
+    if (phase === 'closed' || !recoveredToken) return null;
+    const { data, error } = await raceTimeout(client.auth.getSession(), timeoutMs);
+    if (error) throw error;
+    // Never adopt a pre-existing login or a session from a different link or tab.
+    return data?.session?.access_token === recoveredToken ? data.session : null;
+  }
+
+  async function exchange() {
+    const result = await client.auth.verifyOtp(tokens);
+    if (tokens && !result.error && result.data?.session?.access_token) {
+      recoveredToken = result.data.session.access_token;
+    }
+    return result;
+  }
+
   async function run() {
     let result;
     try {
-      const request = tokens.token_hash
-        ? client.auth.verifyOtp(tokens)
-        : client.auth.setSession(tokens);
-      result = await raceTimeout(request, timeoutMs);
+      if (!tokens.token_hash) {
+        result = await raceTimeout(client.auth.setSession(tokens), timeoutMs);
+      } else if (!recoveredToken) {
+        // Skip resending if the original check finished while Try again was visible.
+        const request = exchange();
+        pending.add(request);
+        const clear = () => pending.delete(request);
+        request.then(clear, clear);
+        result = await raceTimeout(request, timeoutMs);
+      }
     } catch {
       if (phase !== 'closed') phase = 'unreachable';
       return;
     }
     // Left while the link was being checked (signed out in this or another tab): nothing may reopen it.
     if (phase === 'closed') return;
-    if (result.error?.code === 'over_request_rate_limit' || result.error?.status === 429) {
+    if (result?.error?.code === 'over_request_rate_limit' || result?.error?.status === 429) {
       phase = 'busy';
       return;
     }
     // A server fault or no connection says nothing about the link: keep it, so Try again can use it. Only
     // a refusal (a spent, expired or malformed code: a 4xx, or no status at all) makes it invalid.
-    if (result.error?.name === 'AuthRetryableFetchError' || result.error?.status >= 500) {
+    if (result?.error?.name === 'AuthRetryableFetchError' || result?.error?.status >= 500) {
       phase = 'unreachable';
       return;
     }
+    // The retry may have been refused before the original success reached this tab.
+    let session = result?.error ? null : result?.data?.session;
+    if (!session && (pending.size || recoveredToken)) {
+      try {
+        session = await resumeExchange();
+      } catch {
+        if (phase !== 'closed') phase = 'unreachable';
+        return;
+      }
+      if (phase === 'closed') return;
+    }
+    recoveredToken = null;
     tokens = null;
-    if (result.error || !result.data?.session) {
+    if (!session) {
       phase = 'invalid';
       return;
     }
@@ -240,6 +281,7 @@ export function createRecoveryFlow({ client, arrival, timeoutMs = DEFAULT_LOAD_T
     },
     close() {
       phase = 'closed';
+      recoveredToken = null;
       tokens = null;
     },
     // The login's session ended (Sign out here, or in another tab) while a form that needs it was on show:

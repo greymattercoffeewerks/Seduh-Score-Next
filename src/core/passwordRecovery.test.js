@@ -438,6 +438,58 @@ describe('createRecoveryFlow', () => {
     expect(flow.getState().phase).toBe('unreachable');
   });
 
+  it.each([
+    ['late success before retry', false, 'same', 'ready'],
+    ['spent retry before late success', true, 'same', 'ready'],
+    ['authenticator required', true, 'same', 'mfa'],
+    ['different session in another tab', false, 'other', 'invalid'],
+    ['session signed out', true, null, 'invalid'],
+  ])('a timed-out recovery exchange: %s', async (_, retryFirst, current, expected) => {
+    vi.useFakeTimers();
+    try {
+      const client = flowClient({
+        aal: { currentLevel: 'aal1', nextLevel: expected === 'mfa' ? 'aal2' : 'aal1' },
+      });
+      let finish;
+      client.auth.verifyOtp = vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        )
+        .mockResolvedValue({ error: { status: 403, code: 'otp_expired' } });
+      client.auth.getSession = vi
+        .fn()
+        .mockResolvedValue({ data: { session: current && { access_token: current } } });
+      const flow = createRecoveryFlow({
+        client,
+        arrival: { kind: 'recovery', tokenHash: 'test-link' },
+        timeoutMs: 1000,
+      });
+      const first = flow.establish();
+      await vi.advanceTimersByTimeAsync(1001);
+      await first;
+      expect(flow.getState().phase).toBe('unreachable');
+      const retry = retryFirst ? flow.establish() : null;
+      await vi.advanceTimersByTimeAsync(1);
+      finish({ data: { session: { access_token: 'same' } } });
+      await vi.advanceTimersByTimeAsync(1);
+      await (retry ?? flow.establish());
+      expect(client.auth.verifyOtp).toHaveBeenCalledTimes(retryFirst ? 2 : 1);
+      expect(client.auth.getSession).toHaveBeenCalledTimes(1);
+      expect(flow.getState().phase).toBe(expected);
+      expect(client.auth.mfa.getAuthenticatorAssuranceLevel).toHaveBeenCalledTimes(
+        expected === 'invalid' ? 0 : 1,
+      );
+      if (expected === 'mfa') expect(client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+      else expect(client.auth.signOut).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('a request that never settles is unreachable', async () => {
     vi.useFakeTimers();
     try {
