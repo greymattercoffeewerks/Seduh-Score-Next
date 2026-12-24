@@ -1,0 +1,542 @@
+/*
+ * The landing page's playable event day (eventDayDemo.js): a bracket, three screens and a clock on the green field.
+ * Cutting the venue wifi adds .is-offline to the band: the green drains away and graphite with broken arches is left.
+ * Gold is the winner's line and the champion only.
+ */
+.home-opening > * {
+  color: var(--color-text);
+}
+
+/* The field pieces re-read their tokens when the wifi is down: neutral lines and words, no green. */
+.is-offline [data-surface='field'] {
+  --color-canvas: var(--clr-petrol-800);
+  --color-surface: var(--clr-petrol-800);
+  --color-surface-sunken: var(--clr-petrol-900);
+  --color-chrome: var(--clr-petrol-800);
+  --color-border: var(--clr-petrol-500);
+  --color-text-muted: var(--clr-petrol-200);
+}
+
+[data-surface='stage'] .is-offline [data-surface='field'] {
+  --color-canvas: var(--clr-petrol-950);
+  --color-surface: var(--clr-petrol-950);
+  --color-chrome: var(--clr-petrol-950);
+}
+
+/* ---- backdrop ---- */
+.day-backdrop,
+.day-green {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.day-backdrop {
+  z-index: -1;
+  background: var(--clr-petrol-800);
+}
+
+[data-surface='stage'] .day-backdrop {
+  background: var(--clr-petrol-950);
+}
+
+.home-opening .day-green {
+  isolation: isolate; /* the arches sit behind (z-index: -1) but in front of this fill */
+  background: var(--clr-field-700);
+}
+
+[data-surface='stage'] .home-opening .day-green {
+  background: var(--clr-field-900);
+}
+
+.is-offline .day-green {
+  clip-path: circle(0);
+}
+
+/* Here the arches stand on the bracket's lower edge, across the whole band. */
+.day-green .arches,
+.day-ghost {
+  position: absolute;
+  top: var(--day-arch-top, 120px);
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  width: max(1180px, 100%);
+  height: auto;
+  transform: translateX(-50%);
+}
+
+.day-ghost path {
+  fill: none;
+  stroke: var(--clr-petrol-500);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 11;
+}
+
+/* ---- bracket ---- */
+.day-bracket {
+  display: block;
+  width: 100%;
+  height: max(248px, min(330px, 100svh - 500px));
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+@media (min-width: 900px) {
+  .day-bracket {
+    width: min(77.5rem, 100% - 2 * clamp(20px, 5vw, 72px));
+    height: clamp(270px, 100svh - 512px, 400px);
+    margin-inline: auto;
+    overflow: visible;
+  }
+}
+
+.day-bracket text {
+  fill: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.day-bracket .is-out {
+  opacity: 0.72;
+}
+
+.day-bracket .is-hidden {
+  opacity: 0;
+}
+
+.day-lines {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+.day-win {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 4;
+  stroke-dasharray: 1;
+  transition: stroke var(--dur-stage) var(--ease-out);
+}
+
+/* Scored on the tablet, not yet sent: white until the wifi carries it out. */
+.day-win.is-waiting {
+  stroke: var(--clr-white);
+}
+
+.day-bracket .day-champion:not(.is-waiting) {
+  fill: var(--color-gold);
+}
+
+/* ---- the three screens ---- */
+.day-screens {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  width: min(77.5rem, 100% - 2 * clamp(20px, 5vw, 72px));
+  margin-inline: auto;
+  padding-block: 22px 26px;
+}
+
+.day-figure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.day-figure > :first-child {
+  flex: 1;
+  transition:
+    filter var(--dur-stage) var(--ease-out),
+    outline-color var(--dur-stage) var(--ease-out);
+}
+
+.day-figure-projector {
+  grid-column: 1 / -1;
+}
+
+.day-caption {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.day-projector {
+  display: flex;
+  flex-direction: column;
+  min-height: 216px;
+  overflow: hidden;
+  container-type: inline-size;
+  border: var(--border-hairline) solid var(--color-border-card);
+  border-radius: var(--radius-box);
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+
+.day-projector-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.day-projector-row strong {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.day-projector-stage {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-4);
+  text-align: center;
+}
+
+.day-projector-stage p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .day-projector-stage {
+    animation: day-arrive var(--dur-stage) var(--ease-out);
+  }
+}
+
+@keyframes day-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.day-big {
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 9cqw, 3.375rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.day-small {
+  color: var(--color-text-secondary);
+}
+
+.day-champion-label {
+  justify-self: center;
+  margin-bottom: var(--space-1);
+  padding: 3px var(--space-3);
+  border-radius: var(--radius-field);
+  background: var(--color-gold);
+  color: var(--color-gold-contrast);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.day-screen {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-height: 176px;
+  padding: 14px;
+  outline: 3px solid transparent;
+  border: var(--border-hairline) solid var(--color-border-card);
+  border-radius: var(--radius-box);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.day-screen p {
+  margin: 0;
+}
+
+.day-screen-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.day-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.day-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.day-list span,
+.day-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.day-waiting {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-mono);
+}
+
+/* Wifi down: the two screens in the room go grey, the tablet is picked out. The captions say the same in words. */
+.is-offline .day-projector,
+.is-offline .day-figure-phone .day-screen {
+  filter: grayscale(1) brightness(0.78);
+}
+
+.is-offline .day-figure-tablet .day-screen {
+  outline-color: var(--clr-petrol-50);
+}
+
+@media (max-width: 899px) {
+  .day-list-stacked li {
+    display: block;
+  }
+  .day-list-stacked strong {
+    display: block;
+    line-height: var(--leading-snug);
+  }
+}
+
+@media (min-width: 900px) {
+  .day-screens {
+    grid-template-columns: 1.5fr 1fr 0.72fr;
+  }
+  .day-figure-projector {
+    grid-column: auto;
+  }
+  .day-screen {
+    padding: 18px;
+  }
+}
+
+/* ---- the clock: stays at the thumb while the demo is on screen ---- */
+.day-clock {
+  position: sticky;
+  z-index: 10;
+  bottom: 0;
+  padding-block: 10px max(6px, env(safe-area-inset-bottom));
+  border-top: var(--border-hairline) solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+
+.day-clock-inner {
+  display: flex;
+  flex-direction: column;
+  width: min(77.5rem, 100% - 2 * clamp(20px, 5vw, 72px));
+  margin-inline: auto;
+}
+
+.day-clock-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.day-time {
+  flex: none;
+  width: 5.5rem;
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-mono);
+}
+
+.day-play {
+  min-width: 4.75rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+}
+
+.day-wifi {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target-min);
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.day-wifi-track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border: var(--border-strong) solid var(--color-text-muted);
+  border-radius: var(--radius-box);
+  background: var(--day-track, transparent);
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+
+.day-wifi-track::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-field);
+  background: var(--color-text-muted);
+  content: '';
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.day-wifi[aria-checked='true'] .day-wifi-track {
+  --day-track: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.day-wifi[aria-checked='true'] .day-wifi-track::after {
+  background: var(--color-accent-contrast);
+  transform: translateX(18px);
+}
+
+.day-saying {
+  display: flex;
+  order: -1;
+  align-items: center;
+  min-height: 43px;
+  margin: 0;
+  line-height: var(--leading-snug);
+}
+
+.day-range {
+  width: 100%;
+  height: var(--tap-target-min);
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.day-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: var(--radius-field);
+  background: linear-gradient(
+    90deg,
+    var(--color-accent) var(--day-progress),
+    var(--color-border) var(--day-progress)
+  );
+}
+
+.day-range::-moz-range-track {
+  height: 8px;
+  border-radius: var(--radius-field);
+  background: linear-gradient(
+    90deg,
+    var(--color-accent) var(--day-progress),
+    var(--color-border) var(--day-progress)
+  );
+}
+
+.day-range::-webkit-slider-thumb {
+  width: 34px;
+  height: 34px;
+  margin-top: -13px;
+  appearance: none;
+  border: 0;
+  border-radius: var(--bevel-lg) var(--radius-field);
+  background: var(--color-accent);
+}
+
+.day-range::-moz-range-thumb {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--bevel-lg) var(--radius-field);
+  background: var(--color-accent);
+}
+
+.day-jumps {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .day-clock-inner {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 28px;
+    align-items: center;
+  }
+  .day-clock-row {
+    gap: 20px;
+  }
+  .day-wifi {
+    margin-left: 0;
+  }
+  .day-saying {
+    order: 0;
+    min-height: var(--tap-target-min);
+    font-size: var(--text-md);
+  }
+  .day-range,
+  .day-jumps {
+    grid-column: 1 / -1;
+  }
+  .day-jumps {
+    display: flex;
+    gap: 26px;
+  }
+}
+
+.day-jumps button {
+  min-height: var(--tap-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.day-jumps button:hover {
+  color: var(--color-text);
+}
+
+@media (forced-colors: active) {
+  .day-ghost {
+    display: none;
+  }
+  .day-bracket text {
+    fill: CanvasText;
+  }
+  .day-lines {
+    stroke: CanvasText;
+  }
+  .day-win {
+    stroke: Highlight;
+  }
+  .day-wifi-track::after,
+  .day-range::-webkit-slider-runnable-track {
+    background: ButtonText;
+  }
+  .day-range::-webkit-slider-thumb {
+    background: Highlight;
+  }
+}

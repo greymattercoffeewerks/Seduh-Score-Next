@@ -56,15 +56,13 @@ describe('public pages use the shared primitives', () => {
     expect(cls(footer.querySelector('.public-footer-version'), 'tag')).toBe(true);
   });
 
-  it('the landing page: tags, nav toggle, pricing plate, and bevelled primary action', () => {
+  it('the landing page: menu toggle, tools panel, and bevelled primary action', () => {
     const root = mount((r) => mountLandingScreen(r));
-    expect(root.querySelectorAll('.tag').length).toBeGreaterThan(0);
-    expect(root.querySelector('.petrol-tag')).toBeNull();
-    expect(cls(root.querySelector('.petrol-nav-toggle'), 'menu-toggle')).toBe(true);
-    expect(cls(root.querySelector('.petrol-plate'), 'panel')).toBe(true);
-    // The BIG primary button (hero) is bevelled; the small nav one is not (Hybrid rule, tokens/base.css).
-    expect(cls(root.querySelector('.petrol-hero .action-primary'), 'btn-bevel')).toBe(true);
-    expect(cls(root.querySelector('.petrol-nav-desktop .action-primary'), 'btn-bevel')).toBe(false);
+    expect(cls(root.querySelector('.public-header-toggle'), 'menu-toggle')).toBe(true);
+    expect(cls(root.querySelector('.home-tools'), 'panel')).toBe(true);
+    // The BIG primary button (title) is bevelled; the small header one is not (Hybrid rule, tokens/base.css).
+    expect(cls(root.querySelector('.home-title .action-primary'), 'btn-bevel')).toBe(true);
+    expect(cls(root.querySelector('.public-header-action'), 'btn-bevel')).toBe(false);
     expect(cls(root.querySelector('.action-outline'), 'action')).toBe(true);
   });
 
@@ -84,7 +82,7 @@ describe('public pages use the shared primitives', () => {
     });
     mountLandingScreen(root, { loadLive });
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(cls(root.querySelector('.petrol-live-bar-dot'), 'status-live-dot')).toBe(true);
+    expect(cls(root.querySelector('.home-news-blip'), 'status-live-dot')).toBe(true);
   });
 
   it('pricing: cards, rows and the soon word are shared shapes', () => {

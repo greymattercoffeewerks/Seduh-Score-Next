@@ -48,6 +48,22 @@ registration in it. Do not widen what is read without checking the Privacy page.
 nothing is edge-cached today; the cost is bounded by one cheap query per page view (see the migration header);
 add a short Cloudflare cache only if traffic ever calls for it.
 
+## The page today: V6, "Petrol RON 98" (2026-12-24)
+
+Read this first; the identity history below explains how it got here and describes files as they were then.
+
+- `eventDay.js` is the sample day as pure data (`roomAt(now, held)`: what the tablet knows against what the crowd knows);
+  `eventDayDemo.js` draws it and owns the clock; `eventDay.css` styles it. Invented names only, always labelled a sample.
+- `landingScreen.js` is the page: status line, shared header (`onField`), title, demo, search, proof, formats, prices.
+- The band's pieces carry `data-surface="field"` one by one, never the band, so the tablet and phone inside keep the
+  page's day or night surface.
+- **Day and night:** `theme-init.js` in the head plus the Night pill, applied to `<html>`. This replaces "No day/night
+  toggle" below.
+- **The status line is always there** and only its words change (live, else newest result, else a fixed line), so a late
+  answer never moves the page. What was the "live now" bar and the proof card's latest block below are now this line and
+  the first `.home-record`; the reads, timeouts and field limits described above are unchanged.
+- Gold means won (bracket line, champion) or live (the status line's blip). Nothing else.
+
 ## Identity history — four attempts, real lessons each time
 
 "Editorial" (2026-09-07) and "Cherry" (2026-09-11) both got the same user-testing

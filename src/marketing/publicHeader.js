@@ -56,6 +56,59 @@ export function publicNavItems({ countryPagesPublic = COUNTRY_PAGES_PUBLIC } = {
   ];
 }
 
+function statusLabels(liveNames) {
+  return [
+    el('span', { className: 'public-header-live' }, [
+      el('span', {
+        className: 'public-header-live-dot status-live-dot',
+        attrs: { 'aria-hidden': 'true' },
+      }),
+      document.createTextNode(`Live — ${liveNames.join(', ')}`),
+    ]),
+    el('span', {
+      className: 'public-header-secondary',
+      text: 'No install · no wifi dependency',
+    }),
+  ];
+}
+
+export const FIND_HREF = '/id/';
+export const FIND_TEXT = 'Find a competitor';
+
+// The way into Seduh ID search: a search glyph in the bar (with its words where there is room) and a line in the menu.
+// Added after the page has asked the database whether search is open, so a closed search is never advertised.
+export function addFindLink(header, { onOpen } = {}) {
+  const glyph = svgEl('svg', {
+    class: 'public-header-find-icon',
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'aria-hidden': 'true',
+  });
+  glyph.append(
+    svgEl('circle', { cx: '10.5', cy: '10.5', r: '6.5' }),
+    svgEl('path', { d: 'M15.5 15.5L21 21' }),
+  );
+  const link = el(
+    'a',
+    { className: 'public-header-find', attrs: { href: FIND_HREF, 'aria-label': FIND_TEXT } },
+    [glyph, el('span', { className: 'public-header-find-text', text: FIND_TEXT })],
+  );
+  const menuLink = navLink(FIND_TEXT, FIND_HREF);
+  (
+    header.querySelector('.public-header-surface') ?? header.querySelector('.public-header-toggle')
+  ).before(link);
+  header.querySelector('.public-header-mobile-links .public-header-action').before(menuLink);
+  if (onOpen)
+    for (const each of [link, menuLink])
+      each.addEventListener('click', (event) => {
+        event.preventDefault();
+        onOpen();
+      });
+}
+
 // `liveNames`: the live formats the indicator names (the Tour passes its list; other pages keep the default).
 // `countryPagesPublic` is for tests; production reads the one switch (core/countryPages.js, spec CP4). While it is off
 // the header has no Records link, and nothing public points at the country pages.
@@ -64,6 +117,7 @@ export function buildPublicHeader({
   liveNames = ['Cup Taster', 'BTC', 'Throwdown'],
   countryPagesPublic = COUNTRY_PAGES_PUBLIC,
   surfaceSwitch = null, // the Night pill, for pages that have day and night (Seduh ID); the rest are dark by design
+  onField = false, // the V6 header: it sits inside the page's green opening band and is not sticky
 }) {
   const links = publicNavItems({ countryPagesPublic }).map((item) =>
     navLink(item.text, item.href, item.key !== null && active === item.key),
@@ -118,7 +172,10 @@ export function buildPublicHeader({
 
   return el(
     'header',
-    { className: `public-header${surfaceSwitch ? ' public-header-themed' : ''}` },
+    {
+      className: `public-header${onField ? ' public-header-field' : surfaceSwitch ? ' public-header-themed' : ''}`,
+      ...(onField && { attrs: { 'data-surface': 'field' } }),
+    },
     [
       el(
         'div',
@@ -132,17 +189,7 @@ export function buildPublicHeader({
             },
             [brandLockup()],
           ),
-          el('span', { className: 'public-header-live' }, [
-            el('span', {
-              className: 'public-header-live-dot status-live-dot',
-              attrs: { 'aria-hidden': 'true' },
-            }),
-            document.createTextNode(`Live — ${liveNames.join(', ')}`),
-          ]),
-          el('span', {
-            className: 'public-header-secondary',
-            text: 'No install · no wifi dependency',
-          }),
+          ...(onField ? [] : statusLabels(liveNames)),
           el('div', { className: 'public-header-desktop' }, [
             el('div', { className: 'public-header-links' }, links),
             el('a', {

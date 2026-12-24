@@ -305,8 +305,8 @@ specific to Petrol:
   `--clr-chart-1..8` (the categorical chart palette). Behind the Seduh (`bts/index.html`) links the tokens like any
   other page since 2026-11-09 (it used to keep a copy in `public/bts/`), so `src/marketing/bts.css` is drift-guarded.
 - **Motion exceptions** (named, deliberately not on the tokens): ambient loops (splash glow, Guess the Bean
-  float/bob/spin, landing marquee, the live blip's 4s breathe), the Guess the Bean
-  celebration (pop, confetti, burst), the splash intro, the landing hero fade (1.1s), and stepped animations (Random
+  float/bob/spin, the live blip's 4s breathe), the Guess the Bean
+  celebration (pop, confetti, burst), the splash intro, the landing demo's wifi drain (scripted, `eventDayDemo.js`), and stepped animations (Random
   Selector flip, timer blink).
 
 ## Public pages: shared primitives
@@ -573,7 +573,7 @@ on it; everything else is quiet. Tested in `core/vocabulary.test.js` and `throwd
 
 Owner direction for V6: Seduh no longer has to shout to be noticed. It should read as ready, tested and able, and keep
 some of its edge. So the edge moves out of loud lettering and into three things only Seduh has: its green, its mark and
-its scores. This is the foundation; no shipped screen uses it yet, and nothing existing changed value.
+its scores. No existing token changed value. The landing page is the first to use it.
 
 | Before (RON 95)                                              | From RON 98                                                                               |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -602,7 +602,16 @@ its scores. This is the foundation; no shipped screen uses it yet, and nothing e
 Organiser screens: the band is for the event's own header at most; working screens stay calm. The projector keeps the
 stage surface: a hall screen needs dark, not green.
 
-**Retired as each page is rebuilt**, not in this change: `.page-hero-grid`, `.page-hero-rings`, `.page-hero-kicker` and
+**A band that holds paper or stage objects** (the landing page's tablet and phone) puts `data-surface="field"` on each piece
+of the band, not on the band itself, so those objects keep the page's own day or night surface.
+
+**Offline** is the landing demo's own state, not a surface: `.is-offline` on its band drains the green to graphite with broken
+arches (`src/marketing/eventDay.css`). It stays on that page.
+
+**The public header on the field** is `buildPublicHeader({ onField: true })`: no fill, not sticky, sentence case, and its
+"Request access" is an outline because the page's own button is the band's one light thing.
+
+**Retired as each page is rebuilt:** `.page-hero-grid`, `.page-hero-rings`, `.page-hero-kicker` and
 the uppercase rule on `.page-hero h1`.
 
 ## Drift guard

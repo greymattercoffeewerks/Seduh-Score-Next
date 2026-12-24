@@ -246,20 +246,6 @@ const ALLOWLIST = [
     'the reduced-motion reset: durations forced to ~0 so animations end instantly (same idiom as base.css)',
   ),
   ...allow(
-    'src/marketing/landing.css',
-    'motion',
-    `${NO_PREF}.petrol-hero-photo`,
-    ['1.1s', 'ease'],
-    'the 1.1s landing hero fade (DESIGN.md motion exceptions)',
-  ),
-  ...allow(
-    'src/marketing/landing.css',
-    'motion',
-    `${NO_PREF}.petrol-track`,
-    ['32s', 'linear'],
-    'landing marquee: a constant-speed ambient loop (DESIGN.md motion exceptions)',
-  ),
-  ...allow(
     'src/tools/random-selector/randomSelector.css',
     'motion',
     `${NO_PREF}.selector-flap.is-flipping`,
@@ -409,14 +395,23 @@ const SQUARE = (file, kind, selectors, reason) =>
   selectors.map((selector) => ({ file, kind, selector, reason }));
 const BAND =
   'full-bleed page band or bar: touches both screen edges, stays square (DESIGN.md "Public pages")';
-const ROW =
-  'edge-to-edge row or divider inside a band, not a free-standing box (DESIGN.md "Public pages")';
 const PAGE_ROOT = 'the page root fills the viewport: a background, not a box';
 const DECOR = 'decorative or atmospheric fill, not a UI element (DESIGN.md "Public pages")';
 
 const LANDING = 'src/marketing/landing.css';
 const SQUARE_ALLOWLIST = [
-  ...SQUARE(LANDING, 'no-corner', ['.petrol-page'], PAGE_ROOT),
+  ...SQUARE(LANDING, 'no-corner', ['.home-page'], PAGE_ROOT),
+  ...SQUARE(
+    'src/marketing/eventDay.css',
+    'no-corner',
+    [
+      '.day-backdrop',
+      "[data-surface='stage'] .day-backdrop",
+      '.home-opening .day-green',
+      "[data-surface='stage'] .home-opening .day-green",
+    ],
+    DECOR,
+  ),
   ...SQUARE('src/marketing/pricing.css', 'no-corner', ['.pricing-page'], PAGE_ROOT),
   ...SQUARE('src/marketing/results.css', 'no-corner', ['.results-page'], PAGE_ROOT),
   ...SQUARE('src/marketing/country.css', 'no-corner', ['.country-page'], PAGE_ROOT),
@@ -433,22 +428,7 @@ const SQUARE_ALLOWLIST = [
   ...SQUARE('src/marketing/bts.css', 'no-corner', ['.bts'], PAGE_ROOT),
   ...SQUARE('src/marketing/trust.css', 'no-corner', ['.trust-page'], PAGE_ROOT),
   ...SQUARE('src/community/communityHub.css', 'no-corner', ['.community-hub'], PAGE_ROOT),
-  ...SQUARE(
-    LANDING,
-    'no-corner',
-    [
-      '.petrol-nav',
-      '.petrol-nav-mobile-panel',
-      '.petrol-ticker',
-      '.petrol-band',
-      '.petrol-live-bar',
-      '.petrol-cta-copy',
-      '@media (max-width: 640px) > .petrol-story-copy',
-    ],
-    BAND,
-  ),
-  ...SQUARE(LANDING, 'no-corner', ['.petrol-format-row-dimmed:nth-of-type(even)'], ROW),
-  ...SQUARE(LANDING, 'no-corner', ['.petrol-hero-scrim', '.petrol-cta-accent'], DECOR),
+  ...SQUARE('src/marketing/eventDay.css', 'no-corner', ['.day-clock'], BAND),
   ...SQUARE(
     'src/marketing/publicHeader.css',
     'no-corner',
@@ -456,6 +436,7 @@ const SQUARE_ALLOWLIST = [
       '.public-header',
       '.public-header-mobile-panel',
       '.public-header-themed',
+      '.public-header-field .public-header-mobile-panel',
       "[data-surface='stage'] .public-header-themed",
       '.public-header-themed .public-header-mobile-panel',
       "[data-surface='stage'] .public-header-themed .public-header-mobile-panel",
@@ -761,7 +742,6 @@ const LEFT_AS_IS = [
     'ok-live-status',
     'ok-records-status',
     'ok-signoff-status',
-    'petrol-format-status',
     'results-sheet-status',
     'results-sheet-status-title',
     'rs-board-status',

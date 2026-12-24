@@ -11,8 +11,8 @@ const ROUTES = [
   {
     output: 'index.html',
     url: 'https://www.seduhscore.com/',
-    rootMarker: '<div class="petrol-page"',
-    marker: 'Every cup brewed',
+    rootMarker: '<div class="home-page"',
+    marker: 'From the first draw to the last result.',
   },
   {
     output: 'tour/index.html',

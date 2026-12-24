@@ -301,17 +301,16 @@ describe('mountPricingScreen', () => {
 
 describe('the landing page and the pricing page agree on what each tier costs', () => {
   it("shows the landing page's three pricing columns with the pricing content's name, price and suffix", () => {
-    // Only the reduced-motion queries answer true: the landing page's carousel starts a
-    // timer when "no-preference" is true, and this test must not leave one running.
+    // Only the reduced-motion queries answer true, so the landing page's demo stays still and leaves no timer.
     vi.stubGlobal('matchMedia', (query) => ({ matches: query.includes('reduce') }));
     const landing = document.createElement('div');
     mountLandingScreen(landing);
 
-    const columns = [...landing.querySelectorAll('#pricing .petrol-plate-col')];
+    const columns = [...landing.querySelectorAll('#pricing .home-price')];
     const shown = columns.map((column) => [
-      column.querySelector('.petrol-tier-label').textContent,
-      column.querySelector('.petrol-tier-price').firstChild.textContent,
-      column.querySelector('.petrol-price-suffix')?.textContent ?? null,
+      column.querySelector('.home-price-name').textContent,
+      column.querySelector('.home-price-amount').textContent,
+      column.querySelector('.home-price-suffix')?.textContent.trim() ?? null,
     ]);
     expect(shown).toEqual(TIERS.map((tier) => [tier.name, tier.price, tier.suffix]));
   });

@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## The landing page in the V6 look: the product is the hero · 2026-12-24
+
+Second step of the V6 look, on the redesign branch until the 1 January release. Replaces the "Petrol" landing page (photo hero, ticker, problem list, proof card) with the owner-approved round 4 design.
+
+- **A playable sample event day** (`eventDay.js` pure model, `eventDayDemo.js` drawing, `eventDay.css`): a bracket, the projector, tablet and crowd phone, a clock, and a venue wifi switch. Cut the wifi and the two room screens hold while the tablet keeps scoring. On a phone the view travels to each match and the bracket can be swiped. It says it is a sample, uses invented names and makes no request. It plays once on load (with a Pause button) and stays still under reduced motion.
+- **Status line** above the header, always one row, so nothing moves when news arrives: a listed live event, else the newest published result, else "three formats". Same two anonymous reads and the same fields as before; no competitor or score is read.
+- **Find a competitor** keeps its database switch and its form to `/id/`; when open it is now also in the header and menu.
+- **Shared header:** the landing page's own nav is gone; it uses `buildPublicHeader({ onField: true })`. The links now fold into the menu below 1080px (was 840px) on every public page.
+- **Day and night:** the page was dark only. It now follows the device, with the same Night pill and saved choice as the console and Seduh ID.
+- **Copy:** format rows link to their Tour section (they went to the console's sign-in). Prices still come from `pricingContent.js`.
+- **Reviews:** REVIEWS_PENDING
+
 ## Petrol RON 98 foundation: a third surface, the arches, calmer type · 2026-12-24
 
 First step of the V6 look (owner-approved prototypes; goes live with Liga Seduh on 1 January, so it stays on the redesign branch until that release). Additive: no existing token changed value and no screen uses it yet.
