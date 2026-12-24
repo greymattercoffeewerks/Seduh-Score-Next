@@ -737,7 +737,7 @@ section only records the conventions a new screen or token needs to follow.
   stylesheet relying on the shapes without linking this one. A surface that needs a different look overrides
   the specific property in its own CSS, after this file (see `src/admin/admin.css`), and says why.
 - **Projector motion is shared, never a format's own keyframes (24 Dec 2026).** A standings screen uses `core/stageVocabulary.js`'s
-  `renderStandingsTable` (rows slide and changed numbers count up, via `core/rankMotion.js` and `core/countUp.js`); a champion
+  `renderStandingsTable` (rows slide and a changed first number counts up, words held still, via `core/rankMotion.js` and `core/countUp.js`); a champion
   screen calls `core/stageChampionReveal.js`'s `revealChampion(frame.main)` once, right after mount. Both are decoration: the
   true text is in the DOM from the first moment, nothing waits on them, no motion under reduced motion, and a winner appears
   only through the format's own "decided" selector. Durations are `--dur-stage` and `--dur-step`. Guess the Bean's celebration

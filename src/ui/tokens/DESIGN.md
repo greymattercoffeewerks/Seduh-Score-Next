@@ -285,9 +285,10 @@ specific to Petrol:
   and `stagePageLoop` (every projector standings page) redraw through it, so rows slide (FLIP, `--dur-stage`,
   `--ease-out`) and changed numbers tick in. Reduced motion: no motion, instant update. A key that appears twice
   is not animated. Cup Taster and BTC use it; Throwdown has no standings list yet and uses it unedited when it does.
-- **Count-up and champion reveal (shared projector motion):** a standings cell that changes to another whole
-  number counts up to it (`core/countUp.js`, opt-in with `data-rank-value="count"`, which `renderStandingsTable`
-  sets on every non-position cell; times and other text still tick). The cell already holds the true number, the
+- **Count-up and champion reveal (shared projector motion):** a standings cell whose first number changes counts
+  that number up (`core/countUp.js`, opt-in with `data-rank-value="count"`, which `renderStandingsTable` sets on
+  every non-position cell): "12 pts" goes 9, 10, 11, 12 with "pts" held still, "6/8" counts the 6. Times, decimals
+  and cells with markup still tick. The cell already holds the true number, the
   climb is an `aria-hidden` overlay for one `--dur-stage`, and a timer always restores it. The champion screen's
   label, name, score and podium rise in one after another (`core/stageChampionReveal.js`, called once from each
   format's champion `mount`; the class drops at the end so an in-place republish never replays it). Both are

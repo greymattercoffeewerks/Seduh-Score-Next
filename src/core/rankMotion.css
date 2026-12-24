@@ -38,10 +38,11 @@
 .rank-count-overlay {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
   padding: inherit;
+  text-align: inherit;
+  vertical-align: inherit;
   color: var(--color-text);
+  font: inherit;
   font-variant-numeric: tabular-nums;
+  white-space: inherit;
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { startCountUp, isWholeNumber, COUNT_CLASS, COUNT_OVERLAY_CLASS } from './countUp.js';
+import { startCountUp, countableNumber, COUNT_CLASS, COUNT_OVERLAY_CLASS } from './countUp.js';
 
 function cell(text) {
   const c = document.createElement('td');
@@ -20,12 +20,38 @@ afterEach(() => {
 });
 
 describe('countUp', () => {
-  it('recognises whole numbers only', () => {
-    expect(isWholeNumber('42')).toBe(true);
-    expect(isWholeNumber(' -3 ')).toBe(true);
-    expect(isWholeNumber('1:23.4')).toBe(false);
-    expect(isWholeNumber('4.5')).toBe(false);
-    expect(isWholeNumber('')).toBe(false);
+  it('finds the first whole number, and refuses times and decimals', () => {
+    expect(countableNumber('42')).toBe(42);
+    expect(countableNumber('12 pts')).toBe(12);
+    expect(countableNumber('6/8')).toBe(6);
+    expect(countableNumber('2 played')).toBe(2);
+    expect(countableNumber('1:23.4')).toBeNull();
+    expect(countableNumber('4.5')).toBeNull();
+    expect(countableNumber('—')).toBeNull();
+    expect(countableNumber('')).toBeNull();
+  });
+
+  it('counts only the number and leaves the words still', () => {
+    const c = cell('12 pts');
+    expect(startCountUp(c, '9 pts', '12 pts')).toBe(true);
+    const overlay = c.querySelector(`.${COUNT_OVERLAY_CLASS}`);
+    expect(overlay.textContent).toBe('9 pts');
+    vi.advanceTimersByTime(60);
+    expect(overlay.textContent).toMatch(/^\d+ pts$/);
+    expect(c.firstChild.textContent).toBe('12 pts');
+  });
+
+  it('counts the first number of a fraction and leaves the rest', () => {
+    const c = cell('6/8');
+    expect(startCountUp(c, '5/8', '6/8')).toBe(true);
+    expect(c.querySelector(`.${COUNT_OVERLAY_CLASS}`).textContent).toBe('5/8');
+  });
+
+  it('leaves a time, and a cell with markup inside it, to the tick', () => {
+    expect(startCountUp(cell('1:23.4'), '1:20.0', '1:23.4')).toBe(false);
+    const withMarkup = cell('');
+    withMarkup.append(document.createElement('span'));
+    expect(startCountUp(withMarkup, '5', '6')).toBe(false);
   });
 
   it('declines (so the caller ticks) for non-numbers and for no change', () => {
