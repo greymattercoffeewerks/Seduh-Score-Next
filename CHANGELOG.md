@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Fix: Menu button showed beside the permanent rail in the admin console (PR 806) · 2026-12-24
+
+On the live console, a window 861px or wider showed the Menu button next to the always-open rail; pressing it dimmed and locked the page and opened nothing . Cause: Menu is also a `.btn`; in the production build `components.css` loads after `admin.css`, so the single-class `display: none` lost on equal specificity (the dev server loads them the other way round). Now `.btn.adm-menu-toggle`, and `shell.js` ignores a Menu click on a wide page. Tests in `admin.css.test.js` and `shell.test.js` fail without it. Production build: `display` is `inline-flex` at 700px, `none` at 861px+. No migration.
+
+**Same class, not fixed here (logged):** other single-class rules that lose to `.btn` on the three pages where `components.css` loads last (`/admin/`, `/app/`, `/judge/`): `.td-no-print { display: none }` in `@media print` (throwdown `eventScreen.css`), so the two Results-screen buttons still print; `.td-vote` `min-height: 4rem` and `font-size` (the Throwdown vote button is `.btn`-sized); `.btc-seeding-move` `padding`. Cosmetic apart from the print rule.
+
+**Reviews:** `code-reviewer` and `module-boundary-checker` clean. `test-auditor`: the CSS test let a hide rule outside the 861px block pass; now brace-matched (an unconditional rule fails it). `ui-accessibility-reviewer`: focus fell to `<body>` on widening, and a failed sign-out at 861px+ opened the dim-and-lock state; both fixed. Not run: Playwright e2e (no Docker in the cloud session).
+
+---
+
 ## Release 5.20.1 (Menglait), patch · 2026-12-24
 
 Carries PRs 795 (Liga event dashboard) and 797 (a common wide name fits one line on a 360px vote tile) from `dev`. Liga is still hidden from organisers, so nobody can use it yet: a patch (docs/versioning.md, "groundwork nobody can use yet"). No migration, no function redeploy.
