@@ -536,7 +536,7 @@ body {
   border-radius: var(--radius-field);
   background: var(--field-bg);
   color: var(--color-text);
-  font-family: var(--font-mono);
+  font-family: inherit;
   font-size: var(--text-base);
 }
 .table-search-input:focus-visible {
@@ -547,8 +547,7 @@ body {
   min-block-size: 1.25em;
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* ---- Corner brackets ----------------------------------------------------------------------------------------
@@ -663,9 +662,12 @@ body {
   min-block-size: var(--tap-target-min);
   padding-inline: var(--space-3);
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: normal;
+  text-transform: none;
 }
 .filter-option[aria-pressed='true'] {
   border-color: var(--color-accent);
@@ -755,6 +757,21 @@ body {
 .name-title {
   font-size: var(--text-name);
   line-height: var(--leading-name);
+}
+
+/* A format's own small drawing (marketing/formatShapes.js): one colour, from the text it sits in. */
+.format-shape {
+  width: 3.25rem;
+  height: 3.25rem;
+  overflow: visible;
+  color: var(--color-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+.format-shape-solid {
+  fill: currentColor;
+  stroke: none;
 }
 
 /* The winner's line: the one gold stroke on a screen, under the name that won. It draws itself once when it arrives. */

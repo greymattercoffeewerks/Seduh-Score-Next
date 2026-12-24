@@ -352,18 +352,8 @@
   border-top: var(--border-hairline) solid var(--color-border);
 }
 
-.home-format-shape {
+.home-format .format-shape {
   grid-row: 1 / 4;
-  width: 52px;
-  height: 52px;
-  fill: none;
-  stroke: var(--color-accent);
-  stroke-width: 2.5;
-}
-
-.home-format-solid {
-  fill: var(--color-accent);
-  stroke: none;
 }
 
 .home-format-name {
@@ -384,8 +374,8 @@
   color: var(--color-text-muted);
 }
 
-.home-format-soon .home-format-shape {
-  stroke: var(--color-text-muted);
+.home-format-soon .format-shape {
+  color: var(--color-text-muted);
 }
 
 @media (min-width: 900px) {
@@ -394,7 +384,7 @@
     column-gap: 32px;
     align-items: center;
   }
-  .home-format-shape {
+  .home-format .format-shape {
     grid-row: auto;
   }
   .home-format-note {

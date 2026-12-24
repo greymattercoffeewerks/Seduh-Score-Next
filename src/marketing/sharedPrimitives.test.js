@@ -120,8 +120,8 @@ describe('the headline pages open on the shared page hero', () => {
     expect(hero.querySelector(':scope > .page-hero-intro'), `${page} intro`).not.toBeNull();
   };
 
-  it('tour, pricing and community hub; results has moved to the green band', async () => {
-    expectSharedHero(mount(mountTourScreen), 'tour');
+  it('pricing and community hub; tour and results have moved to the green band', async () => {
+    expect(mount(mountTourScreen).querySelector('.site-band h1.page-title')).not.toBeNull();
     expectSharedHero(mount(mountPricingScreen), 'pricing');
 
     const hub = document.createElement('div');

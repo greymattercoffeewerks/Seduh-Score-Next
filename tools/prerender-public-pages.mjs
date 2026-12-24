@@ -17,7 +17,7 @@ const ROUTES = [
   {
     output: 'tour/index.html',
     url: 'https://www.seduhscore.com/tour/',
-    rootMarker: '<main class="tour-page"',
+    rootMarker: '<main class="tour-page site-page"',
     marker: 'A better way to ',
   },
   {

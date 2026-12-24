@@ -48,6 +48,10 @@
      Not a text or surface colour: nothing but --color-chrome reads it. (Night console concept, 2026-11-26) */
   --clr-petrol-975: #070a0b;
 
+  /* Coffee in a cup, seen from above. Illustration only (the Formats page's three cups), never an interface colour. */
+  --clr-coffee-700: #4a2814;
+  --clr-coffee-500: #7a4a24;
+
   /* Teal — primary brand/interactive accent. Dropped the coffee-cherry
      meaning Cherry's chartreuse accent carried; teal here reads as
      instrumentation/telemetry (racing HUD, timing displays) — this

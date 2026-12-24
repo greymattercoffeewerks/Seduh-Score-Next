@@ -6,9 +6,10 @@
 // anonymous door, and none of them ever empties or moves what is already there: see mountLandingScreen.
 //
 // Built with core/dom.js's el() (textContent only, no innerHTML).
-import { el, svgEl } from '../core/dom.js';
+import { el } from '../core/dom.js';
 import { cleanOrgName } from '../core/orgLabel.js';
 import { buildEventDay } from './eventDayDemo.js';
+import { formatShape } from './formatShapes.js';
 import { nightPill } from './pageBand.js';
 import { TIERS } from './pricingContent.js';
 import { buildPublicFooter } from './publicFooter.js';
@@ -300,55 +301,34 @@ function proofSection() {
 
 // ---- formats ----
 
-// Each format's own shape: three cups with one odd, a bracket, teams meeting, a league table.
+// This page's own short words for each format. `icon` names its shared drawing (formatShapes.js).
 const FORMATS = [
   {
     id: 'throwdown',
+    icon: 'bracket',
     name: 'Throwdown',
     text: 'One against one. The judges vote, and the winner moves on.',
-    lines: 'M4 10h16v32H4M20 26h14',
-    solid: [[41, 26, 6]],
   },
   {
     id: 'cup-taster',
+    icon: 'cup',
     name: 'Cup Taster',
     text: 'Three cups, one is different. Most correct wins, and time breaks a tie.',
-    open: [
-      [26, 13, 9],
-      [13, 37, 9],
-    ],
-    solid: [[39, 37, 9]],
   },
   {
     id: 'btc',
+    icon: 'team',
     name: 'BTC',
     text: 'Teams meet cup by cup over two rounds, then the top eight play a knockout.',
-    lines: 'M4 6h12v12H4M4 34h12v12H4M16 12h12v28H16M28 26h9',
-    solid: [[43, 26, 6]],
   },
   {
     id: 'liga-seduh',
+    icon: 'league',
     name: 'Liga Seduh',
     text: 'A league in rounds, with live standings and a judged final.',
-    lines: 'M6 10h40M6 26h28M6 42h18',
     soon: true,
   },
 ];
-
-function formatShape({ lines, open = [], solid = [] }) {
-  const svg = svgEl('svg', {
-    class: 'home-format-shape',
-    viewBox: '0 0 52 52',
-    'aria-hidden': 'true',
-  });
-  const circle = ([cx, cy, r], className) => svgEl('circle', { cx, cy, r, class: className });
-  if (lines) svg.append(svgEl('path', { d: lines }));
-  svg.append(
-    ...open.map((at) => circle(at, 'home-format-open')),
-    ...solid.map((at) => circle(at, 'home-format-solid')),
-  );
-  return svg;
-}
 
 function formatsSection() {
   return el('section', { className: 'home-section home-wrap', id: 'formats' }, [
@@ -358,7 +338,7 @@ function formatsSection() {
       { className: 'home-formats' },
       FORMATS.map((format) =>
         el('li', { className: `home-format${format.soon ? ' home-format-soon' : ''}` }, [
-          formatShape(format),
+          formatShape(format.icon),
           el('h3', { className: 'home-format-name' }, [
             format.soon
               ? document.createTextNode(format.name)
