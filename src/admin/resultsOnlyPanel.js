@@ -17,6 +17,25 @@ function button(label, action, primary = false) {
   return node;
 }
 
+// The database returns the exact timestamp (microseconds) that the stale check needs; the card shows a plain one.
+function friendlyTime(value) {
+  const date = new Date(
+    String(value)
+      .replace(' ', 'T')
+      .replace(/([+-]\d\d)$/, '$1:00'),
+  );
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'UTC',
+      }) + ' UTC';
+}
+
 function pending(row) {
   return (
     row?.status === 'submitted' &&
@@ -71,7 +90,7 @@ export function mountResultsOnlyPanel(host, ctx) {
               'p',
               [row.event_date, plural(row.placings.length, 'placing')].filter(Boolean).join(' · '),
             ),
-            text('small', 'Submitted ' + row.submitted_at),
+            text('small', 'Submitted ' + friendlyTime(row.submitted_at)),
             button('Review results', () => detail(row)),
           ]),
         );

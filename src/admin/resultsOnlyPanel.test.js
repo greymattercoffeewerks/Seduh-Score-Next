@@ -34,9 +34,17 @@ it('registers an isolated pending list and renders an empty queue', async () => 
 it('keeps names in the detail only and renders public fields as text', async () => {
   const { host, click } = setup({ data: [row] });
   await vi.waitFor(() => expect(host.textContent).toContain('Review results'));
-  for (const value of [row.org_name, row.event_name, row.event_date, row.submitted_at, '1 placing'])
+  for (const value of [
+    row.org_name,
+    row.event_name,
+    row.event_date,
+    '20 Dec 2026, 01:08 UTC',
+    '1 placing',
+  ])
     expect(host.textContent).toContain(value);
   expect(host.textContent).not.toContain('Jo');
+  // the exact timestamp (microseconds) is kept for the stale check, never shown
+  expect(host.textContent).not.toContain('123456');
   click('Review results');
   for (const value of ['Organiser-reported', 'Jo <img>', 'Cafe', 'BN'])
     expect(host.textContent).toContain(value);
