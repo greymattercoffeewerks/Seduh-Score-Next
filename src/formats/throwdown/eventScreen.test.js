@@ -78,6 +78,58 @@ beforeEach(async () => {
   document.body.innerHTML = '';
 });
 
+// A semi-final decided and a Final waiting: the table the undo tests start from.
+function undoTables() {
+  const tables = {
+    td_rounds: [
+      { id: 'r1', position: 1, kind: 'pair', phase: 'main' },
+      { id: 'r2', position: 2, kind: 'pair', phase: 'main' },
+    ],
+    td_matches: [
+      {
+        id: 'm1',
+        round_id: 'r1',
+        position: 1,
+        result_kind: 'walkover',
+        confirmed_at: 't',
+        walkover_winner_position: 1,
+      },
+      {
+        id: 'm2',
+        round_id: 'r1',
+        position: 2,
+        result_kind: 'walkover',
+        confirmed_at: 't',
+        walkover_winner_position: 1,
+      },
+      {
+        id: 'm3',
+        round_id: 'r2',
+        position: 1,
+        result_kind: null,
+        confirmed_at: null,
+        walkover_winner_position: null,
+      },
+    ],
+    td_slots: [
+      { id: 'a', match_id: 'm1', position: 1, entry_id: 'eAna' },
+      { id: 'b', match_id: 'm1', position: 2, entry_id: 'eBima' },
+      { id: 'c', match_id: 'm2', position: 1, entry_id: 'eCitra' },
+      { id: 'd', match_id: 'm2', position: 2, entry_id: 'eDani' },
+      { id: 'e', match_id: 'm3', position: 1, entry_id: 'eAna' },
+      { id: 'f', match_id: 'm3', position: 2, entry_id: 'eCitra' },
+    ],
+    td_votes: [],
+    td_settings: [{ event_id: 'ev', judge_count: 3, third_place: false, modules: {} }],
+    event_entries: ['Ana', 'Bima', 'Citra', 'Dani'].map((n) => ({
+      id: `e${n}`,
+      display_name: n,
+      withdrawn: false,
+    })),
+  };
+  return tables;
+}
+
 describe('the Throwdown organiser screen', () => {
   it('says TEST on a test event, from the first screen', async () => {
     const root = await mount({ event_entries: entries });
@@ -190,53 +242,7 @@ describe('the Throwdown organiser screen', () => {
     });
 
     it('a refused undo whose button is gone (another device started the Final) leaves focus on the Bracket heading', async () => {
-      const tables = {
-        td_rounds: [
-          { id: 'r1', position: 1, kind: 'pair', phase: 'main' },
-          { id: 'r2', position: 2, kind: 'pair', phase: 'main' },
-        ],
-        td_matches: [
-          {
-            id: 'm1',
-            round_id: 'r1',
-            position: 1,
-            result_kind: 'walkover',
-            confirmed_at: 't',
-            walkover_winner_position: 1,
-          },
-          {
-            id: 'm2',
-            round_id: 'r1',
-            position: 2,
-            result_kind: 'walkover',
-            confirmed_at: 't',
-            walkover_winner_position: 1,
-          },
-          {
-            id: 'm3',
-            round_id: 'r2',
-            position: 1,
-            result_kind: null,
-            confirmed_at: null,
-            walkover_winner_position: null,
-          },
-        ],
-        td_slots: [
-          { id: 'a', match_id: 'm1', position: 1, entry_id: 'eAna' },
-          { id: 'b', match_id: 'm1', position: 2, entry_id: 'eBima' },
-          { id: 'c', match_id: 'm2', position: 1, entry_id: 'eCitra' },
-          { id: 'd', match_id: 'm2', position: 2, entry_id: 'eDani' },
-          { id: 'e', match_id: 'm3', position: 1, entry_id: 'eAna' },
-          { id: 'f', match_id: 'm3', position: 2, entry_id: 'eCitra' },
-        ],
-        td_votes: [],
-        td_settings: [{ event_id: 'ev', judge_count: 3, third_place: false, modules: {} }],
-        event_entries: ['Ana', 'Bima', 'Citra', 'Dani'].map((n) => ({
-          id: `e${n}`,
-          display_name: n,
-          withdrawn: false,
-        })),
-      };
+      const tables = undoTables();
       const client = clientWith({ events: [EVENT], ...tables });
       client.rpc = async (name) => {
         if (name !== 'td_reopen_match') return { error: null, status: 200 };
@@ -263,6 +269,72 @@ describe('the Throwdown organiser screen', () => {
       expect(document.activeElement).toBe(root.querySelector('#td-bracket-h'));
       const live = [...root.querySelectorAll('[aria-live]')].map((n) => n.textContent).join(' ');
       expect(live).toContain('The next round has already started');
+    });
+
+    describe('a refused undo the organiser has scrolled away from', () => {
+      function pretendFeedbackIsAt(top) {
+        const scrolled = [];
+        const realRect = Element.prototype.getBoundingClientRect;
+        const realScroll = Element.prototype.scrollIntoView;
+        Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+        Element.prototype.getBoundingClientRect = function () {
+          if (this.classList?.contains('screen-feedback')) {
+            return { top, bottom: top + 40, left: 0, right: 300, width: 300, height: 40 };
+          }
+          return realRect.call(this);
+        };
+        Element.prototype.scrollIntoView = function (options) {
+          scrolled.push({ el: this, options });
+        };
+        return {
+          scrolled,
+          restore() {
+            Element.prototype.getBoundingClientRect = realRect;
+            Element.prototype.scrollIntoView = realScroll;
+          },
+        };
+      }
+      async function refuseUndo(top) {
+        const tables = undoTables();
+        const client = clientWith({ events: [EVENT], ...tables });
+        // refused, but nothing changed: the Undo button is still there afterwards
+        client.rpc = async (name) => ({
+          error:
+            name === 'td_reopen_match'
+              ? { code: 'P0001', message: 'busy', hint: 'td_next_round_started' }
+              : null,
+          status: name === 'td_reopen_match' ? 400 : 200,
+        });
+        const { dataHandlers } = await import('./data.js');
+        const root = document.createElement('div');
+        document.body.append(root);
+        await mountThrowdownEventScreen(root, {
+          eventId: 'ev',
+          client,
+          handlers: dataHandlers(client),
+        });
+        const view = pretendFeedbackIsAt(top);
+        try {
+          root.querySelector('[aria-label^="Undo result: Semi-finals, Ana"]').click();
+          byText(root, 'Yes, undo').click();
+          await waitUntil(() => root.querySelector('.screen-feedback')?.dataset.tone === 'error');
+          await new Promise((r) => setTimeout(r, 100));
+        } finally {
+          view.restore();
+        }
+        return { root, scrolled: view.scrolled };
+      }
+      it('brings the refusal into view', async () => {
+        const { root, scrolled } = await refuseUndo(-400);
+        expect(root.querySelector('.screen-feedback').textContent).not.toBe('');
+        expect(scrolled.length).toBeGreaterThan(0);
+        expect(scrolled.every((c) => c.el === root.querySelector('.screen-feedback'))).toBe(true);
+        expect(scrolled[0].options).toMatchObject({ block: 'center' });
+      });
+      it('leaves the page alone when the refusal is already on screen', async () => {
+        const { scrolled } = await refuseUndo(100);
+        expect(scrolled).toHaveLength(0);
+      });
     });
 
     it('...also when a reload was already running as the undo was refused', async () => {

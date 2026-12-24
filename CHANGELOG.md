@@ -7,9 +7,17 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Release 5.20.2 (Menglait), patch · 2026-12-24
+## Release 5.20.3 (Menglait), patch · 2026-12-24
 
-Carries PRs 800 (a redraw after a save no longer scrolls the page back, in Liga, BTC, Throwdown and Cup Taster), 802 and 804 (results-only: printed sheet title, screen polish, CSV sample download and spreadsheet paste; results-only is unreleased, so nobody can use it yet) and 806 (the admin Menu button no longer shows beside the rail on wide screens) from `dev`. All fixes or groundwork: a patch. No migration, no function redeploy. PRs 801, 805, 807, 808 and 809 are not in this release.
+Carries PRs 809 (a refused vote scrolls its error into view, so someone who has scrolled down does not miss that the vote was not saved) and 811 (the Throwdown vote buttons are the size they were designed to be, plus print and padding fixes) from `dev`. Both are fixes: a patch. No migration, no function redeploy. PRs 801, 805, 807 and 808 are not in this release.
+
+## Fix: more rules losing to `.btn` in production, and focus on widening (PR 811) · 2026-12-24
+
+Same cause as the Menu fix below: `components.css` loads after the screen CSS in the production build of `/admin/`, `/app/` and `/judge/`, so a lone-class rule on a `.btn` element loses on equal specificity (the dev server loads them the other way, so nothing showed locally). Found by a source scan, each confirmed in a production build in a browser. Now `.btn.<class>`: **Throwdown vote buttons** `4rem` high with `--text-lg` text (they had been `.btn`-sized, 44px and 16px; 64px and 21px at 360px, no overflow with 70-character names or three-brewer pools; Firdaus said yes), **Results-screen buttons** hidden in print (they printed), **BTC seeding Up/Down** padding. Also from the Menu fix's PC run: widening past 861px with focus on Menu dropped focus to the page body, because the page was still inert when focus moved; the drawer now closes first. Tests: CSS guards for each rule (top-level, final declarations; mutants checked) and the focus order (fails without the fix). No migration.
+
+**Reviews:** `code-reviewer`, `module-boundary-checker`, `ui-accessibility-reviewer` clean (vote buttons measured at 360/768/1280, day and night, 1v1 and pool, disabled). `test-auditor`: print, BTC-padding and vote tests all passed wrongly on some mutants (rule outside print, empty body, a later overriding declaration, a media block); rewritten to read top-level final declarations, mutants now fail. Not run: Playwright e2e here; the PC run is separate.
+
+---
 
 ## Fix: Menu button showed beside the permanent rail in the admin console (PR 806) · 2026-12-24
 
@@ -18,6 +26,12 @@ On the live console, a window 861px or wider showed the Menu button next to the 
 **Same class, not fixed here (logged):** other single-class rules that lose to `.btn` on the three pages where `components.css` loads last (`/admin/`, `/app/`, `/judge/`): `.td-no-print { display: none }` in `@media print` (throwdown `eventScreen.css`), so the two Results-screen buttons still print; `.td-vote` `min-height: 4rem` and `font-size` (the Throwdown vote button is `.btn`-sized); `.btc-seeding-move` `padding`. Cosmetic apart from the print rule.
 
 **Reviews:** `code-reviewer` and `module-boundary-checker` clean. `test-auditor`: the CSS test let a hide rule outside the 861px block pass; now brace-matched (an unconditional rule fails it). `ui-accessibility-reviewer`: focus fell to `<body>` on widening, and a failed sign-out at 861px+ opened the dim-and-lock state; both fixed. Not run: Playwright e2e (no Docker in the cloud session).
+
+---
+
+## Release 5.20.2 (Menglait), patch · 2026-12-24
+
+Carries PRs 800 (a redraw after a save no longer scrolls the page back, in Liga, BTC, Throwdown and Cup Taster), 802 and 804 (results-only: printed sheet title, screen polish, CSV sample download and spreadsheet paste; results-only is unreleased, so nobody can use it yet) and 806 (the admin Menu button no longer shows beside the rail on wide screens) from `dev`. All fixes or groundwork: a patch. No migration, no function redeploy. PRs 801, 805, 807, 808 and 809 are not in this release.
 
 ---
 
