@@ -584,6 +584,9 @@ function worksWithSection(affiliations) {
             [
               el('span', { text: a.name }),
               a.role ? el('span', { className: 'profile-entry-meta', text: a.role }) : null,
+              a.status === 'confirmed'
+                ? null
+                : el('span', { className: 'profile-provenance tag', text: 'Self-reported' }),
             ].filter(Boolean),
           ),
         ),

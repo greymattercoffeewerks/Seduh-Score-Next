@@ -22,11 +22,14 @@ import {
   KIND_CHOICES,
   LIMITS,
   ORGANISERS_EXPLAINED,
+  CAFE_NAME_MAX,
+  CAFE_ROLE_CHOICES,
   COURSE_LIMIT,
   SETTINGS,
   TEAM_LINK_LIMIT,
   TEAM_ROLE_CHOICES,
   DISPUTE_REASON_MAX,
+  cafeRoleWord,
   describeMeHint,
   disputeWords,
   fieldForHint,
@@ -50,6 +53,7 @@ const TABS = [
   ['courses', 'Courses'],
   ['recorded', 'Recorded results'],
   ['teams', 'My teams'],
+  ['cafe', 'My café'], // hidden until the database says this account may use it (the café pilot)
   ['photo', 'Photo'],
   ['privacy', 'Privacy'],
 ];
@@ -317,6 +321,7 @@ export function mountMeScreen(
     let record = initial;
     let tab = 'record';
     let teamCountry = HOME_COUNTRY;
+    let cafes = { available: false, links: [], limit: 10 };
     // Privacy saves run one after another for the life of the screen (not per redraw), the last choice winning.
     let settingsQueue = Promise.resolve();
     const pendingByKey = new Map();
@@ -336,8 +341,20 @@ export function mountMeScreen(
         attrs: { type: 'button', id: `me-tab-${key}`, 'aria-current': String(key === tab) },
       });
       b.addEventListener('click', () => go(key));
+      if (key === 'cafe') b.hidden = true;
       return b;
     });
+    const cafeTabButton = tabButtons[TABS.findIndex(([k]) => k === 'cafe')];
+
+    // The café tab exists only while the database says this account is in the pilot (seduh_my_cafes answers available = false otherwise).
+    async function loadCafes() {
+      if (typeof api.loadCafes !== 'function') return false;
+      const result = await api.loadCafes();
+      if (destroyed || !result.ok) return false;
+      cafes = result.cafes;
+      cafeTabButton.hidden = !cafes.available;
+      return true;
+    }
 
     function go(key) {
       tab = key;
@@ -374,9 +391,11 @@ export function mountMeScreen(
               ? recordedPanel()
               : tab === 'teams'
                 ? teamsPanel()
-                : tab === 'photo'
-                  ? photoPanel()
-                  : privacyPanel(),
+                : tab === 'cafe'
+                  ? cafePanel()
+                  : tab === 'photo'
+                    ? photoPanel()
+                    : privacyPanel(),
       );
     }
 
@@ -942,6 +961,119 @@ export function mountMeScreen(
       }
       view();
       return row;
+    }
+
+    function cafePanel() {
+      const nameInput = el('input', {
+        className: 'claim-input',
+        attrs: {
+          id: 'me-cafe-name',
+          name: 'cafe_name',
+          type: 'text',
+          maxlength: String(CAFE_NAME_MAX),
+          autocomplete: 'off',
+          placeholder: 'For example Noice',
+        },
+      });
+      const roleSelect = el(
+        'select',
+        { className: 'claim-input', attrs: { id: 'me-cafe-role', name: 'role' } },
+        CAFE_ROLE_CHOICES.map(([value, label]) => el('option', { text: label, attrs: { value } })),
+      );
+      const add = button('Add café', { primary: true, type: 'submit' });
+      const form = el('form', { className: 'me-form', attrs: { novalidate: '' } }, [
+        el('label', {
+          className: 'claim-label',
+          text: 'Café name',
+          attrs: { for: 'me-cafe-name' },
+        }),
+        nameInput,
+        el('label', {
+          className: 'claim-label',
+          text: 'Your role',
+          attrs: { for: 'me-cafe-role' },
+        }),
+        roleSelect,
+        add,
+      ]);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        busy([add], true);
+        const result = await api.addCafe(nameInput.value, roleSelect.value);
+        if (destroyed) return;
+        busy([add], false);
+        if (!result.ok) {
+          failed(result);
+          return;
+        }
+        say('Café added. It shows on your page as “Self-reported” until the café confirms it.');
+        await loadCafes();
+        if (!destroyed && tab === 'cafe') {
+          draw();
+          document.getElementById('me-cafe-title')?.focus();
+        }
+      });
+      const list = el(
+        'ul',
+        { className: 'me-entry-list', attrs: { role: 'list' } },
+        cafes.links.map((link) => {
+          const remove = button('Remove', {
+            label: `Remove ${link.name} from my page`,
+            className: 'me-remove',
+          });
+          remove.addEventListener('click', async () => {
+            busy([remove], true);
+            const result = await api.removeCafe(link.id);
+            if (destroyed) return;
+            if (!result.ok) {
+              busy([remove], false);
+              failed(result);
+              return;
+            }
+            say('Café removed.');
+            await loadCafes();
+            if (!destroyed && tab === 'cafe') {
+              draw();
+              document.getElementById('me-cafe-title')?.focus();
+            }
+          });
+          return el('li', { className: 'me-entry' }, [
+            el('div', { className: 'me-entry-main' }, [
+              el('span', { className: 'me-entry-title', text: link.name }),
+              el('span', { className: 'me-entry-meta', text: cafeRoleWord(link.role) }),
+              el('span', {
+                className: 'me-link-state tag',
+                text: link.status === 'confirmed' ? 'Confirmed by the café' : 'Self-reported',
+              }),
+            ]),
+            el('div', { className: 'me-entry-actions' }, [remove]),
+          ]);
+        }),
+      );
+      return el(
+        'section',
+        { className: 'me-section', attrs: { 'aria-labelledby': 'me-cafe-title' } },
+        [
+          el('h2', {
+            id: 'me-cafe-title',
+            className: 'claim-h2',
+            text: 'My café',
+            attrs: { tabindex: '-1' },
+          }),
+          el('p', {
+            className: 'claim-hint',
+            text: 'Say where you work. The café is just a name in your own words: it has no page here. It shows under “Works with” on your page as “Self-reported” until the café confirms it, which is not possible yet. You can remove it at any time, and the Privacy tab can hide it.',
+          }),
+          el('p', {
+            className: 'me-count',
+            text: `${cafes.links.length} of ${cafes.limit} cafés`,
+          }),
+          cafes.links.length > 0
+            ? list
+            : el('p', { className: 'claim-hint', text: 'No café linked yet.' }),
+          cafes.links.length < cafes.limit ? form : null,
+        ].filter(Boolean),
+      );
     }
 
     function teamsPanel() {
@@ -1793,6 +1925,7 @@ export function mountMeScreen(
       ]),
     ]);
     draw();
+    loadCafes();
   }
 
   // ---- start ----
