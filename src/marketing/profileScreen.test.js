@@ -212,6 +212,9 @@ describe('the full page', () => {
     expect(root.querySelector('.profile-stats').textContent).toMatch(/2competed/);
     expect(root.querySelector('.profile-best-finish').textContent).toBe('1st · Kiulap Open');
     expect(root.querySelector('.profile-best-detail').textContent).toContain('8 / 8 correct');
+    // The best result sits in the hero beside the name, not in the summary row.
+    expect(root.querySelector('.profile-hero .profile-best')).not.toBeNull();
+    expect(root.querySelector('.profile-summary-block .profile-best')).toBeNull();
     expect(t).toContain('Head to head');
     expect(t).toContain('7 won · 3 lost');
     expect(t).toContain('v Aidil H.');
