@@ -13,6 +13,7 @@
 // published before they existed): the band then has no event name and the idle loop has no "up next" page.
 import { el, withSrExpansion } from '../../core/dom.js';
 import { renderScreenFrame } from '../../core/stageDisplay.js';
+import { revealChampion } from '../../core/stageChampionReveal.js';
 import { renderCountdown } from '../../core/countdownDisplay.js';
 import { formatDuration, formatDurationLong } from '../../core/duration.js';
 import { paginate, pageRange } from '../../core/pageRotator.js';
@@ -343,6 +344,7 @@ const championScreen = {
       frame.footerEnd.textContent = 'Final standings stay on screen';
     }
     paint(payload);
+    revealChampion(frame.main);
     return { update: paint, destroy() {} };
   },
 };

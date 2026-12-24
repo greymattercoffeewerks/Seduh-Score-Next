@@ -191,7 +191,7 @@ organiser's accent is checked against the new, lighter ones (the engine returns 
 ## Motion
 
 `motion.css` is the one vocabulary: `--dur-press` 80ms (pressed), `--dur-fast` 140ms (hover,
-focus), `--dur-base` 220ms (most transitions), `--dur-stage` 420ms (venue-display moments),
+focus), `--dur-base` 220ms (most transitions), `--dur-stage` 420ms (venue-display moments), `--dur-step` 120ms (the stagger inside one reveal),
 `--ease-out` `cubic-bezier(.2,.8,.2,1)`. Use these, not a hand-picked pair (16 ad-hoc pairs
 existed before V2; they migrate in P2/P3). `base.css` has one global
 `prefers-reduced-motion: reduce` rule that cuts every animation and transition to 0.01ms
@@ -285,6 +285,14 @@ specific to Petrol:
   and `stagePageLoop` (every projector standings page) redraw through it, so rows slide (FLIP, `--dur-stage`,
   `--ease-out`) and changed numbers tick in. Reduced motion: no motion, instant update. A key that appears twice
   is not animated. Cup Taster and BTC use it; Throwdown has no standings list yet and uses it unedited when it does.
+- **Count-up and champion reveal (shared projector motion):** a standings cell that changes to another whole
+  number counts up to it (`core/countUp.js`, opt-in with `data-rank-value="count"`, which `renderStandingsTable`
+  sets on every non-position cell; times and other text still tick). The cell already holds the true number, the
+  climb is an `aria-hidden` overlay for one `--dur-stage`, and a timer always restores it. The champion screen's
+  label, name, score and podium rise in one after another (`core/stageChampionReveal.js`, called once from each
+  format's champion `mount`; the class drops at the end so an in-place republish never replays it). Both are
+  decoration: no motion under reduced motion, nothing waits on them, and a winner is only ever on screen once the
+  format's own selector says the event is decided.
 - **Loading placeholder:** `core/skeletonBoard.js` draws a board-shaped placeholder under the "Connecting…" card,
   in the `connecting` phase only. Dashed hollow outlines, never animated, `aria-hidden`; the TEST banner host is
   untouched.

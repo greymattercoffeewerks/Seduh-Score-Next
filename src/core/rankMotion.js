@@ -13,9 +13,14 @@
 // and a screen reader or a script reads the final text immediately. With reduced motion (the OS setting) nothing
 // is animated at all: the update is instant. Durations and easing are the Petrol V2 motion tokens
 // (--dur-stage, --ease-out), applied by core/rankMotion.css.
+import { startCountUp } from './countUp.js';
+
 export const RANK_KEY_ATTR = 'data-rank-key';
 export const RANK_VALUE_ATTR = 'data-rank-value';
 export const TICK_CLASS = 'rank-tick';
+// A value cell marked data-rank-value="count" counts up to a changed whole number (core/countUp.js) instead of
+// fading in; any other change, and any other cell, ticks as before.
+export const RANK_COUNT = 'count';
 
 // Mark a drawn row for motion: its key, and the cells whose text may change. Returns the row.
 export function markRankRow(row, key, valueCells = []) {
@@ -82,7 +87,8 @@ export function playRankMotion(root, previous, { reduced = reducedMotion() } = {
     if (Math.abs(delta) >= 1) moves.push({ row, delta });
     const cells = Array.from(row.querySelectorAll(`[${RANK_VALUE_ATTR}]`));
     cells.forEach((cell, i) => {
-      if (before.values[i] !== undefined && before.values[i] !== cell.textContent) ticks.push(cell);
+      if (before.values[i] !== undefined && before.values[i] !== cell.textContent)
+        ticks.push({ cell, from: before.values[i] });
     });
   }
   // The row is a rank-moving element only for the length of the slide; clean up whatever happens.
@@ -103,7 +109,13 @@ export function playRankMotion(root, previous, { reduced = reducedMotion() } = {
       { once: true },
     );
   }
-  for (const cell of ticks) {
+  for (const { cell, from } of ticks) {
+    if (
+      cell.getAttribute(RANK_VALUE_ATTR) === RANK_COUNT &&
+      startCountUp(cell, from, cell.textContent)
+    ) {
+      continue;
+    }
     cell.classList.remove(TICK_CLASS);
     void cell.offsetWidth; // restart the animation if one is still running
     cell.classList.add(TICK_CLASS);

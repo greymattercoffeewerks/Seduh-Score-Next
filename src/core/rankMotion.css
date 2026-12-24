@@ -25,3 +25,23 @@
     transform: translateY(0);
   }
 }
+
+/* Count-up (core/countUp.js): the cell already holds the true number; for one stage duration its own text is
+   transparent and an aria-hidden overlay in the same place shows the number on its way. core/countUp.js removes
+   both, with a fail-safe timer, so a score is never left hidden. Only added under motion (rankMotion.js returns
+   early for reduced motion), and the global reduced-motion rule is the backstop. */
+.rank-counting {
+  position: relative;
+  color: transparent;
+}
+
+.rank-count-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: inherit;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}

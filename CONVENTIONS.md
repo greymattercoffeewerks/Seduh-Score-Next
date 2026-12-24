@@ -736,6 +736,12 @@ section only records the conventions a new screen or token needs to follow.
   source order decided which rendered): `components.test.js` fails CI for it, and for a page that links a
   stylesheet relying on the shapes without linking this one. A surface that needs a different look overrides
   the specific property in its own CSS, after this file (see `src/admin/admin.css`), and says why.
+- **Projector motion is shared, never a format's own keyframes (24 Dec 2026).** A standings screen uses `core/stageVocabulary.js`'s
+  `renderStandingsTable` (rows slide and changed numbers count up, via `core/rankMotion.js` and `core/countUp.js`); a champion
+  screen calls `core/stageChampionReveal.js`'s `revealChampion(frame.main)` once, right after mount. Both are decoration: the
+  true text is in the DOM from the first moment, nothing waits on them, no motion under reduced motion, and a winner appears
+  only through the format's own "decided" selector. Durations are `--dur-stage` and `--dur-step`. Guess the Bean's celebration
+  is the one named exception (`DESIGN.md`).
 - **State words and tab rows come from `src/ui/tokens/vocabulary.css` and `core/tablist.js`, not local classes (Petrol Kaizen P5).** A status mark is `.status` with a `data-state` (`live`, `queued`, `done`, `attention`, `failed`, `offline`, `test`); `test` is the only violet. A tab row is `buildTablist()`. A new badge, chip or pill class must use these or be listed in `LEFT_AS_IS` in `src/ui/tokens/tokenDrift.test.js` with its reason; the vocabulary drift guard fails otherwise.
 - **An organiser's brand (BR-D1, BR-D2) follows three rules, each held by a test** (`brandColor.test.js`,
   `brandSlot.test.js`, `brandAttribution.test.js`). (1) **Brand styling goes only on nodes a surface owns, never on
