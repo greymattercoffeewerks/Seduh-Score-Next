@@ -2,7 +2,11 @@
 
 One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most recent entries are in [`CHANGELOG.md`](CHANGELOG.md).
 
-- Throwdown: edit a competitor · 4.25.0 · 2026-11-20 → [`2026-11-H2-j`](docs/archive/changelog/2026-11-H2-j.md)
+- Throwdown projector on the shared projector kit · 4.26.0 · 2026-11-21 → [`2026-11-H2-k`](docs/archive/changelog/2026-11-H2-k.md)
+- Throwdown: vote cap (a match takes no more taps than judges) · 4.25.1 · 2026-11-20 → [`2026-11-H2-k`](docs/archive/changelog/2026-11-H2-k.md)
+- Country Share-to-story tests: wait on the outcome, not on ticks · test-only · 2026-11-20 → [`2026-11-H2-k`](docs/archive/changelog/2026-11-H2-k.md)
+- Throwdown scoresheet: range inside the box, Petrol field errors · 4.25.0 · 2026-11-20 → [`2026-11-H2-k`](docs/archive/changelog/2026-11-H2-k.md)
+- Throwdown: edit a competitor · 4.25.0 · 2026-11-20 → [`2026-11-H2-k`](docs/archive/changelog/2026-11-H2-k.md)
 - Throwdown on the Seduh ID profile (step 2) · 4.24.0 · 2026-11-20 → [`2026-11-H2-j`](docs/archive/changelog/2026-11-H2-j.md)
 - Throwdown: publish results (Seduh ID feed, step 1) · 4.24.0 · 2026-11-20 → [`2026-11-H2-i`](docs/archive/changelog/2026-11-H2-i.md)
 - Throwdown: competitors register with a phone (Seduh ID link) · 4.24.0 · 2026-11-20 → [`2026-11-H2-i`](docs/archive/changelog/2026-11-H2-i.md)

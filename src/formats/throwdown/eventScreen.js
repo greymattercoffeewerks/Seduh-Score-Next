@@ -6,7 +6,13 @@
 // Every write goes through formats/throwdown/data.js (the shared outbox), so a tap made on a bad connection is kept
 // and replayed; the counts shown are the server's plus the taps still waiting (pendingVoteDeltas).
 import { getSupabase } from '../../core/supabaseClient.js';
-import { el, labeledField, setBusyDisabled, withFocusKeptInPlace } from '../../core/dom.js';
+import {
+  el,
+  labeledField,
+  revealIfOffScreen,
+  setBusyDisabled,
+  withFocusKeptInPlace,
+} from '../../core/dom.js';
 import { findEvent } from '../../core/events.js';
 import { DEMO_CLEARED, renderDemoDataCard } from '../../core/demoData.js';
 import { loadDemo, clearDemo, describeLoaded, DEMO_INTRO, DEMO_WARNING } from './demo.js';
@@ -1924,6 +1930,11 @@ export async function mountThrowdownEventScreen(
           target.focus();
           return true;
         }
+      }
+      // A refused save puts its message at the top; bring it into view the first time it appears (not on every redraw).
+      if (state.feedback?.tone === 'error' && state.feedback !== state.feedbackRevealed) {
+        state.feedbackRevealed = state.feedback;
+        revealIfOffScreen(fb);
       }
       return false;
     });

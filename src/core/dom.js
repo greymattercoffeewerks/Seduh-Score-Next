@@ -184,6 +184,19 @@ export function withFocusKeptInPlace(root, renderFn) {
   return withFocusPreservation(root, renderFn, { preventScroll: true });
 }
 
+// A refused save puts its message at the top of the screen. If the person has scrolled on (to the vote they just tapped, say),
+// the message lands off screen and nothing tells them the save failed. This brings it into view, and only then: a message
+// already fully visible never moves the page. It does not move focus (the message's own live region announces it), and it is
+// one-way: nothing scrolls back afterwards.
+export function revealIfOffScreen(node) {
+  if (!node || !node.isConnected) return false;
+  const box = node.getBoundingClientRect();
+  const viewport = window.innerHeight || document.documentElement.clientHeight;
+  if (box.top >= 0 && box.bottom <= viewport) return false;
+  node.scrollIntoView?.({ block: 'center' });
+  return true;
+}
+
 // Puts a message (or clears it) in a screen's `.screen-feedback` line and sets its tone (`data-tone`:
 // error, success, ...). Extracted when the password screens became the third and fourth to carry this
 // same body; the older copies (loginScreen.js, eventsScreen.js) can move to it when next touched.
