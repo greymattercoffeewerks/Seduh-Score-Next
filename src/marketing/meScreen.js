@@ -1007,7 +1007,8 @@ export function mountMeScreen(
           return;
         }
         say('Café added. It shows on your page as “Self-reported” until the café confirms it.');
-        await loadCafes();
+        if (!(await loadCafes()) && !destroyed)
+          say('Saved, but the list could not be refreshed. Reload the page to see it.', 'error');
         if (!destroyed && tab === 'cafe') {
           draw();
           document.getElementById('me-cafe-title')?.focus();
@@ -1031,7 +1032,11 @@ export function mountMeScreen(
               return;
             }
             say('Café removed.');
-            await loadCafes();
+            if (!(await loadCafes()) && !destroyed)
+              say(
+                'Saved, but the list could not be refreshed. Reload the page to see it.',
+                'error',
+              );
             if (!destroyed && tab === 'cafe') {
               draw();
               document.getElementById('me-cafe-title')?.focus();

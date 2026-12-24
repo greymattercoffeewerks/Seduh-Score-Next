@@ -582,11 +582,14 @@ function worksWithSection(affiliations) {
             'li',
             { className: 'profile-h2h-row' },
             [
-              el('span', { text: a.name }),
+              el('span', { className: 'profile-works-name', text: a.name }),
               a.role ? el('span', { className: 'profile-entry-meta', text: a.role }) : null,
               a.status === 'confirmed'
                 ? null
-                : el('span', { className: 'profile-provenance tag', text: 'Self-reported' }),
+                : el('span', {
+                    className: 'profile-provenance tag profile-prov-self_reported',
+                    text: 'Self-reported',
+                  }),
             ].filter(Boolean),
           ),
         ),

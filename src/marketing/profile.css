@@ -737,3 +737,8 @@ button.ach-latest {
 button.ach-latest:focus-visible {
   outline-offset: calc(var(--focus-ring-width) * -2);
 }
+
+.profile-works-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
