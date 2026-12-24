@@ -88,7 +88,16 @@ export function mountResultsOnlyStatus(root, props) {
       const { row, published } = await raceTimeout(readStatus(props), DEFAULT_LOAD_TIMEOUT_MS);
       if (signal?.aborted) return;
       title.textContent = row.event_name;
-      card.append(el('h2', { text: statusWords(row.status) }));
+      const heading = published
+        ? 'Published'
+        : row.status === 'approved'
+          ? 'Unpublished'
+          : statusWords(row.status);
+      card.append(el('h2', { text: heading }));
+      if (row.status === 'submitted')
+        card.append(
+          el('p', { text: 'The platform owner reviews a first submission before it goes public.' }),
+        );
       if (row.status === 'rejected' && row.review_note)
         card.append(el('p', { text: row.review_note }));
       if (published) {

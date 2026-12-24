@@ -39,5 +39,6 @@ export const problemWords = {
   too_few: 'Add at least one placing.',
   too_many: 'Use up to 64 placings.',
   csv_quotes: 'Check the quotation marks.',
+  example_row: 'This is an example row from the sample. Replace it or delete it.',
   csv_columns: 'Check the column names and the number of fields.',
 };

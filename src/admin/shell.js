@@ -83,8 +83,9 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
       if (!result?.ok) {
         busy = false;
         for (const other of signOutButtons) setBusyDisabled(other, false);
-        // The message lives in the rail: show the rail, or a drawer closed meanwhile would hide it.
-        setDrawer(true);
+        // The message lives in the rail: show the rail, or a drawer closed meanwhile would hide it. (Beside the page there is
+        // no drawer: opening one would only dim and lock the page.)
+        if (!wide?.matches) setDrawer(true);
         setFeedback(feedback, SIGN_OUT_FAILED, 'error');
       }
     });
@@ -150,14 +151,21 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
     }
   }
   const drawerOpen = () => rail.classList.contains('adm-rail-open');
-  toggle.addEventListener('click', () => setDrawer(!drawerOpen(), { restoreFocus: true }));
+  toggle.addEventListener('click', () => {
+    // From 861px the rail is beside the page and there is no drawer: opening one would only dim and lock the page.
+    if (wide?.matches) return;
+    setDrawer(!drawerOpen(), { restoreFocus: true });
+  });
   scrim.addEventListener('click', () => setDrawer(false, { restoreFocus: true }));
   function onKeydown(event) {
     if (event.key === 'Escape' && drawerOpen() && !asking) setDrawer(false, { restoreFocus: true });
   }
   // A wide window has the rail beside the page: forget the drawer, so narrowing again starts closed.
   function onWidth() {
-    if (wide?.matches) setDrawer(false);
+    if (!wide?.matches) return;
+    // The Menu button (or the drawer) the focus is on is about to go: keep it on the page, not on <body>.
+    if (rail.contains(document.activeElement) || document.activeElement === toggle) host.focus();
+    setDrawer(false);
   }
   document.addEventListener('keydown', onKeydown);
   wide?.addEventListener?.('change', onWidth);

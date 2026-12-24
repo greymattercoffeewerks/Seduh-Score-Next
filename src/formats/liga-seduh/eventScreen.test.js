@@ -225,6 +225,25 @@ describe('the Liga Seduh organiser screen: play', () => {
     expect(table.textContent).toContain('Bima');
     expect(table.querySelector('tbody tr').textContent).toContain('Bima');
   });
+  it('after a vote tap the redraw puts focus back on the tile WITHOUT scrolling the page', async () => {
+    const { root } = await mount(playing(false));
+    const tile = () => root.querySelector('[data-match="m1"] .liga-less[aria-label*="Ana"]');
+    tile().focus();
+    const seen = [];
+    const real = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      if (this.dataset?.focusKey?.includes('-less-')) seen.push(options);
+      return real.call(this, options);
+    };
+    try {
+      tile().click(); // the screen redraws at once (the vote is laid over the table), then again once the save settles
+      await waitUntil(() => seen.length >= 1);
+    } finally {
+      HTMLElement.prototype.focus = real;
+    }
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((o) => o && o.preventScroll === true)).toBe(true);
+  });
   it('a tap on a cup sets that cup’s count (absolute) through the outbox', async () => {
     const { root, client } = await mount(playing(false));
     root.querySelector('[data-match="m1"] [data-cup="eCitra"]').click();

@@ -7,7 +7,7 @@
 // screen shows the server's counts with the queued taps laid over (withPending). The rules live in the pure modules
 // (resolveMatch, schedule, standings, finalists); the database repeats them and is the authority.
 import { getSupabase } from '../../core/supabaseClient.js';
-import { el, labeledField, setBusyDisabled, withFocusPreservation } from '../../core/dom.js';
+import { el, labeledField, setBusyDisabled, withFocusKeptInPlace } from '../../core/dom.js';
 import { findEvent } from '../../core/events.js';
 import { DEMO_CLEARED, describeDemoDataError, renderDemoDataCard } from '../../core/demoData.js';
 import { confirmDialog } from '../../core/feedback.js';
@@ -1004,7 +1004,7 @@ export async function mountLigaEventScreen(
   // ---------- render ----------
   function render() {
     if (signal?.aborted) return;
-    withFocusPreservation(root, () => {
+    withFocusKeptInPlace(root, () => {
       root.innerHTML = '';
       const container = el('section', { className: 'screen-container liga-screen' });
       if (state.loading || state.loadError) {
