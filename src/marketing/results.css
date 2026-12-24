@@ -221,8 +221,39 @@ body {
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
 }
-.results-archive-row:last-child td {
+.results-archive-item:last-child:not(:has(.results-archive-detail:not([hidden])))
+  .results-archive-row
+  td,
+.results-archive-item:last-child .results-archive-detail td {
   border-bottom: none;
+}
+/* The toggle that opens a row's details: a text button, not a second link, so the row still reads as one line. */
+.results-archive-toggle {
+  display: inline-block;
+  margin-top: var(--space-1);
+  padding: var(--space-2) 0;
+  min-block-size: var(--tap-target-min);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+/* The details row sits inside a table that scrolls sideways at 360px, so its content is pinned to the left edge and
+   limited to the visible width, which keeps the prose readable without scrolling across. */
+.results-archive-detail td {
+  padding-block: 0 var(--space-3);
+}
+.results-archive-detail-body {
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: min(100%, calc(100vw - 4.5rem));
+  display: grid;
+  gap: var(--space-2);
+  padding-inline: var(--space-4);
 }
 .results-archive-name {
   display: block;
@@ -371,11 +402,6 @@ body {
 }
 .results-record-note:empty {
   display: none;
-}
-.results-archive-records {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
 }
 @media (prefers-reduced-motion: reduce) {
   .results-record-summary {

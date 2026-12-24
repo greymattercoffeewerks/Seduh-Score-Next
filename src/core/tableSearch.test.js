@@ -49,4 +49,22 @@ describe('buildTableSearch', () => {
     const { box } = setup();
     expect(box.querySelector('label').getAttribute('for')).toBe(box.querySelector('input').id);
   });
+
+  it('searches only the named visible part of a row and ignores button text', () => {
+    const scope = document.createElement('div');
+    scope.innerHTML = `<div data-search-row><p data-search-main>Bandung Open <button>Details</button></p><p>How it was scored</p></div>`;
+    const box = buildTableSearch({ scope, label: 'S', placeholder: 'S' });
+    document.body.append(scope, box);
+    const input = box.querySelector('input');
+    const row = scope.firstElementChild;
+    for (const [value, hidden] of [
+      ['scored', true],
+      ['details', true],
+      ['bandung', false],
+    ]) {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      expect(row.hidden).toBe(hidden);
+    }
+  });
 });

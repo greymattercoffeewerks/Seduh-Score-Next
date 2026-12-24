@@ -371,7 +371,9 @@ body {
    the pages got dense). Add `page-hero-compact` beside `page-hero`: a one-line headline, tight spacing, a short intro
    that drops away on a phone, and the golden-ratio rings (core/pageHeroRings.js) instead of the page's own art. */
 .page-hero.page-hero-compact {
-  overflow: clip;
+  /* Clip only vertically: the rings and grid run out to the window edge instead of ending at the content's edge. */
+  overflow-x: visible;
+  overflow-y: clip;
   padding-block: clamp(1.25rem, 3vw, 2rem) clamp(0.75rem, 2vw, 1.25rem);
 }
 .page-hero.page-hero-compact .page-hero-kicker {

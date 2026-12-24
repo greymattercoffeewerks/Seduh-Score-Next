@@ -1,10 +1,18 @@
 // A search box for a table of rows (Pricing's feature matrix, the Results archive). It hides the rows that do not contain
 // what was typed, hides a group whose rows are all hidden, and says how many remain in a polite live region. The page
 // marks what is searchable: `data-search-row` on a row, `data-search-group` on a container of rows (a table body). The
-// rows stay in the DOM, only `hidden` changes, so nothing is rebuilt and printing or copying is unaffected. Format-agnostic.
+// A row may name the part of it that is searched with `data-search-main` (the visible line, not a collapsed detail
+// panel), and buttons are never searched. The rows stay in the DOM, only `hidden` changes, so nothing is rebuilt and printing or copying is unaffected. Format-agnostic.
 import { el } from './dom.js';
 
 let counter = 0;
+
+function searchableText(row) {
+  const part = row.querySelector('[data-search-main]') ?? row;
+  const copy = part.cloneNode(true);
+  for (const button of copy.querySelectorAll('button')) button.remove();
+  return copy.textContent;
+}
 
 /** Pure. Does a row's text contain every word of the query (case-insensitive)? An empty query matches everything. */
 export function rowMatches(text, query) {
@@ -36,7 +44,7 @@ export function buildTableSearch({ scope, label, placeholder, noun = 'results' }
     const rows = [...scope.querySelectorAll('[data-search-row]')];
     let shown = 0;
     for (const row of rows) {
-      const match = rowMatches(row.textContent, query);
+      const match = rowMatches(searchableText(row), query);
       row.hidden = !match;
       if (match) shown += 1;
     }

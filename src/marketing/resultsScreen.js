@@ -265,7 +265,7 @@ function buildLatestResult(event, client, chipFor) {
   );
 }
 
-function archiveRow(event) {
+function archiveRow(event, client) {
   // `payload` is caller-assembled, unvalidated jsonb. Two shapes reach here: a podium entry, and (T-ARC.4) a named-only
   // STUB (`listing: 'named_only'`, no podium) that the archive pipeline writes for an event whose organiser did not list its
   // results. The stub is shown by name with no winner, never dropped: an unlisted event is still named (spec D-G21).
@@ -283,7 +283,9 @@ function archiveRow(event) {
     .join(', ');
   // Whose event it is (rows published before the name was stamped have none: nothing is shown for them).
   const organiser = publishedOrgName(event);
-  return el('tr', { className: 'results-archive-row', attrs: { 'data-search-row': '' } }, [
+  const hasDetails = Boolean(winner) && !reported;
+  const detailId = `archive-detail-${encodeURIComponent(event.eventId ?? name)}`;
+  const row = el('tr', { className: 'results-archive-row', attrs: { 'data-search-main': '' } }, [
     el('td', { className: 'results-archive-date' }, [
       el('span', {
         className: 'tabular-nums',
@@ -302,6 +304,7 @@ function archiveRow(event) {
             ]),
           ]
         : []),
+      ...(hasDetails ? [archiveToggle(detailId, name)] : []),
     ]),
     el('td', { text: event.city ?? '—' }),
     el('td', {
@@ -314,6 +317,47 @@ function archiveRow(event) {
       winner ? [scoreCell(winner.correct, winner.total)] : [document.createTextNode('—')],
     ),
   ]);
+  // One <tbody> per event: the row, and (for a podium event) a hidden detail row holding the results sheet link and the
+  // "How it was scored" disclosure. The search box hides the whole group, so a row never loses its details.
+  const detail = hasDetails
+    ? el('tr', { className: 'results-archive-detail', attrs: { id: detailId, hidden: '' } }, [
+        el('td', { attrs: { colspan: '5' } }, [
+          el('div', { className: 'results-archive-detail-body' }, [
+            buildSheetLink(event, { withName: true }),
+            buildScoringRecord(event.eventId, { client, title: event.eventName }),
+          ]),
+        ]),
+      ])
+    : null;
+  return el(
+    'tbody',
+    { className: 'results-archive-item', attrs: { 'data-search-row': '' } },
+    detail ? [row, detail] : [row],
+  );
+}
+
+// The button that opens an archive row's details. Kept a real button (Enter and Space), with its state in aria-expanded.
+function archiveToggle(detailId, name) {
+  const button = el('button', {
+    className: 'results-archive-toggle',
+    text: 'Details',
+    attrs: {
+      type: 'button',
+      'aria-expanded': 'false',
+      'aria-controls': detailId,
+      'aria-label': `Details: ${name}`,
+    },
+  });
+  button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Hide details' : 'Details';
+    // The accessible name must contain the visible words (WCAG 2.5.3), so it changes with the text.
+    button.setAttribute('aria-label', `${open ? 'Hide details' : 'Details'}: ${name}`);
+    const detail = button.closest('tbody')?.querySelector('.results-archive-detail');
+    if (detail) detail.hidden = !open;
+  });
+  return button;
 }
 
 // "Earlier": the next results after the latest one, as a strip of cards. Each card opens that event's printable
@@ -405,21 +449,9 @@ function buildArchive(events, client) {
                 el('th', { attrs: { scope: 'col' }, text: 'Result' }),
               ]),
             ]),
-            el('tbody', {}, events.map(archiveRow).filter(Boolean)),
+            ...events.map((event) => archiveRow(event, client)).filter(Boolean),
           ]),
         ],
-      ),
-      // Outside the (horizontally scrolling) table on purpose: this is prose and must reflow
-      // at 360px, and a full-width row per event would also break the table's semantics.
-      el(
-        'div',
-        { className: 'results-archive-records' },
-        events
-          .filter((event) => event.podium?.[0])
-          .flatMap((event) => [
-            buildSheetLink(event, { withName: true }),
-            buildScoringRecord(event.eventId, { client, title: event.eventName }),
-          ]),
       ),
     ],
   );

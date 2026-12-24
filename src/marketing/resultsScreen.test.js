@@ -188,10 +188,12 @@ describe('mountResultsScreen', () => {
     expect(root.querySelector('.results-latest .results-record summary').textContent).toBe(
       'How “Jakarta Cup Tasters #09” was scored',
     );
-    expect(root.querySelectorAll('.results-table td[colspan]')).toHaveLength(0);
-    expect(root.querySelectorAll('.results-table tbody tr')).toHaveLength(3);
+    // Each podium event's disclosure lives in its own hidden details row inside the table (one <tbody> per event),
+    // opened by the row's own "Details" button; one plain row per event stays in the table.
+    expect(root.querySelectorAll('.results-archive-row')).toHaveLength(3);
+    expect(root.querySelectorAll('.results-archive-detail')).toHaveLength(3);
     expect(
-      [...root.querySelectorAll('.results-archive-records .results-record summary')].map(
+      [...root.querySelectorAll('.results-archive-detail .results-record summary')].map(
         (summary) => summary.textContent,
       ),
     ).toEqual([
@@ -199,7 +201,18 @@ describe('mountResultsScreen', () => {
       'How “Jakarta Youth Cup” was scored',
       'How “Pop-Up Cupping” was scored',
     ]);
-    expect(root.querySelector('.results-table .results-record')).toBeNull();
+    expect([...root.querySelectorAll('.results-archive-detail')].every((r) => r.hidden)).toBe(true);
+    const toggle = root.querySelector('.results-archive-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const opened = document.getElementById(toggle.getAttribute('aria-controls'));
+    expect(opened.hidden).toBe(false);
+    expect(opened.querySelector('.results-sheet-link').getAttribute('href')).toBe(
+      '/results/?sheet=ev2',
+    );
+    toggle.click();
+    expect(opened.hidden).toBe(true);
 
     // ev3 has no eventDate — the archive date column falls back to an
     // em dash rather than throwing (formatDate(null) would crash).
@@ -500,9 +513,9 @@ describe('mountResultsScreen', () => {
     ];
     await mountResultsScreen(root, { client: fakeClient({ data: rows, error: null }) });
 
-    expect(root.querySelectorAll('.results-table tbody tr')).toHaveLength(1);
+    expect(root.querySelectorAll('.results-archive-row')).toHaveLength(1);
     expect(
-      [...root.querySelectorAll('.results-archive-records summary')].map((s) => s.textContent),
+      [...root.querySelectorAll('.results-archive-detail summary')].map((s) => s.textContent),
     ).toEqual(['How “Has Podium” was scored']);
   });
 
