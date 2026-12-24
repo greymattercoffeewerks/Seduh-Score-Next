@@ -150,7 +150,11 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
     }
   }
   const drawerOpen = () => rail.classList.contains('adm-rail-open');
-  toggle.addEventListener('click', () => setDrawer(!drawerOpen(), { restoreFocus: true }));
+  toggle.addEventListener('click', () => {
+    // From 861px the rail is beside the page and there is no drawer: opening one would only dim and lock the page.
+    if (wide?.matches) return;
+    setDrawer(!drawerOpen(), { restoreFocus: true });
+  });
   scrim.addEventListener('click', () => setDrawer(false, { restoreFocus: true }));
   function onKeydown(event) {
     if (event.key === 'Escape' && drawerOpen() && !asking) setDrawer(false, { restoreFocus: true });

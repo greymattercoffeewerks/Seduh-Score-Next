@@ -28,3 +28,16 @@ describe('admin .stage-meta', () => {
     expect(typography).toContain('--text-sm:');
   });
 });
+
+describe('admin Menu button above 861px', () => {
+  // The button is a `.btn` too, and in the production build components.css loads after admin.css (admin/index.html lists
+  // it first, but the bundler orders the files its own way). A `display: none` that is no more specific than `.btn`
+  // therefore loses, the Menu button shows next to the permanent rail and pressing it only dims the page (5.20.1).
+  it('hides it with a selector more specific than the single class `.btn`', () => {
+    const wide = css.slice(css.indexOf('@media (min-width: 861px)'));
+    const rule = wide.match(/([^{}]*adm-menu-toggle[^{}]*)\{\s*display:\s*none/);
+    expect(rule).toBeTruthy();
+    const classes = rule[1].match(/\.[a-z][\w-]*/gi) ?? [];
+    expect(classes.length).toBeGreaterThanOrEqual(2);
+  });
+});

@@ -279,6 +279,22 @@ describe('the shell', () => {
       expect(rail().classList.contains('adm-rail-open')).toBe(false);
     });
 
+    it('does nothing when Menu is pressed on a wide page (the rail is already beside it)', () => {
+      const original = window.matchMedia;
+      window.matchMedia = () => ({
+        matches: true,
+        addEventListener() {},
+        removeEventListener() {},
+      });
+      try {
+        open([panel('orgs')]);
+        menu().click();
+        expect(rail().classList.contains('adm-rail-open')).toBe(false);
+      } finally {
+        window.matchMedia = original;
+      }
+    });
+
     it('stops listening for Escape once unmounted', () => {
       open([panel('orgs')]);
       menu().click();

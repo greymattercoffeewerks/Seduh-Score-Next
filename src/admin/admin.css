@@ -600,7 +600,10 @@
     transition: none;
   }
 
-  .adm-menu-toggle {
+  /* Two classes, not one: the Menu button is also a `.btn` (display: inline-flex), and in the production build
+     components.css loads AFTER this file, so a single-class `display: none` loses to it and Menu shows beside the
+     permanent rail (pressing it then dims and locks a page whose rail never moves). */
+  .btn.adm-menu-toggle {
     display: none;
   }
 
