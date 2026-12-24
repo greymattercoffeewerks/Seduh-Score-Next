@@ -44,3 +44,52 @@ describe('Throwdown print rule on elements that are also .btn', () => {
     expect(outside).not.toMatch(/td-no-print[^{}]*\{[^}]*display:\s*none/);
   });
 });
+
+// Top-level rules only (not inside any at-rule), by brace matching: [{ selector, decls }], later declarations winning.
+function topLevelRules(source) {
+  const rules = [];
+  let depth = 0;
+  let head = 0;
+  let open = -1;
+  for (let i = 0; i < source.length; i += 1) {
+    if (source[i] === '{') {
+      if (depth === 0) open = i;
+      depth += 1;
+    } else if (source[i] === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        const selector = source.slice(head, open).trim();
+        const body = source.slice(open + 1, i);
+        if (!selector.startsWith('@')) {
+          const decls = {};
+          for (const part of body.split(';')) {
+            const [name, ...value] = part.split(':');
+            if (name.trim() && value.length) decls[name.trim()] = value.join(':').trim();
+          }
+          rules.push({ selector, decls });
+        }
+        head = i + 1;
+      }
+    }
+  }
+  return rules;
+}
+
+// The vote buttons (`btn btn-primary tap-target td-vote`) were designed 4rem high with large text; the lone class lost
+// both to `.btn` in the production CSS order, so they rendered .btn-sized.
+describe('Throwdown vote buttons', () => {
+  it('are styled by a top-level `.btn.td-vote` rule whose final min-height and font-size are the big ones', () => {
+    const rules = topLevelRules(css).filter((r) => /\.td-vote\b/.test(r.selector));
+    // every rule that names .td-vote names it with .btn (no lone class, alone or in a list)
+    for (const rule of rules) {
+      for (const sel of rule.selector.split(',')) {
+        if (/\.td-vote\b/.test(sel)) expect(sel.trim()).toBe('.btn.td-vote');
+      }
+    }
+    expect(css).not.toMatch(/(^|[\s,}])\.td-vote\s*[,{]/m);
+    const decls = Object.assign({}, ...rules.map((r) => r.decls));
+    expect(decls['min-height']).toBe('4rem');
+    expect(decls['font-size']).toBe('var(--text-lg)');
+    expect(rules.length).toBeGreaterThan(0);
+  });
+});
