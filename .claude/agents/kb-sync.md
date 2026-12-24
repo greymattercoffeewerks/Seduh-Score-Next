@@ -66,7 +66,7 @@ For each task completed:
    the orchestrating session to commit alongside the CHANGELOG.md entry. Skip this step
    only if the task made no shippable change at all (e.g. a pure investigation with no
    code/doc edits) — a closed task with nothing to show shouldn't still move the counter.
-8a. **Handbook line (2026-12-24).** End the CHANGELOG entry's closing notes with one line: `Handbook: updated` or
+   8a. **Handbook line (2026-12-24).** End the CHANGELOG entry's closing notes with one line: `Handbook: updated` or
    `Handbook: no change needed`. Say "updated" when the task changed a decision, a rule, a format, pricing or a
    runbook that the owner's private handbook records; the handbook is updated by the orchestrating session or the daily
    handbook task, never from this repo. Write nothing about the handbook's contents here.
