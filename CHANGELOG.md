@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.20.4 (Menglait), patch · 2026-12-24
+
+Carries PR 807 from `dev` (cut at 0d1c56a): one shared score count-up and one shared champion reveal on the Cup Taster, BTC, Throwdown and Liga projector screens (Guess the Bean keeps its own confetti). It adds motion to screens that already exist and nothing new to use, so it is polish: a patch (docs/versioning.md). No migration, no function redeploy. PRs 801, 805, 808 and 815 are not in this release.
+
 ## Release 5.20.3 (Menglait), patch · 2026-12-24
 
 Carries PRs 809 (a refused vote scrolls its error into view, so someone who has scrolled down does not miss that the vote was not saved) and 811 (the Throwdown vote buttons are the size they were designed to be, plus print and padding fixes) from `dev`. Both are fixes: a patch. No migration, no function redeploy. PRs 801, 805, 807 and 808 are not in this release.
