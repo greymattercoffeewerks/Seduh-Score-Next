@@ -200,3 +200,46 @@ describe('rankMotion count-up', () => {
     expect(next.querySelector(`.${COUNT_CLASS}`)).toBeNull();
   });
 });
+
+describe('rankMotion memory (a board that was not on screen when its numbers changed)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const rows = (value) => {
+    const r = board([{ key: 'A', top: 0, value }]);
+    r.querySelector('span').setAttribute(RANK_VALUE_ATTR, RANK_COUNT);
+    return r;
+  };
+
+  it('compares an empty screen with the last numbers the room saw, and remembers what it drew', () => {
+    const memory = new Map([['A', ['35 pts']]]);
+    const empty = document.createElement('div');
+    withRankMotion(empty, () => empty.append(...rows('44 pts').childNodes), { memory });
+    const cell = empty.querySelector('span');
+    expect(cell.classList.contains(COUNT_CLASS)).toBe(true);
+    expect(memory.get('A')).toEqual(['44 pts']);
+  });
+
+  it('prefers what is on screen over memory, and does nothing with neither', () => {
+    const root = rows('35 pts');
+    const memory = new Map([['A', ['1 pts']]]);
+    withRankMotion(root, () => root.replaceChildren(...rows('35 pts').childNodes), { memory });
+    expect(root.querySelector(`.${COUNT_CLASS}`)).toBeNull(); // unchanged against the screen, not against memory
+    const fresh = document.createElement('div');
+    withRankMotion(fresh, () => fresh.append(...rows('9 pts').childNodes));
+    expect(fresh.querySelector(`.${COUNT_CLASS}`)).toBeNull();
+  });
+
+  it('never reads a running count-up overlay as the cell value', () => {
+    const root = rows('35 pts');
+    const before = captureRankState(root);
+    const next = rows('44 pts');
+    playRankMotion(next, before, { reduced: false });
+    expect(captureRankState(next).get('A').values).toEqual(['44 pts']); // not "44 pts35 pts"
+  });
+});

@@ -22,6 +22,18 @@ export function countableNumber(text) {
   return m ? Number(m[0]) : null;
 }
 
+// A cell's own text, never the count-up overlay on top of it. Everything that reads a cell's value (capturing the
+// board before a redraw, comparing before and after, the count itself) goes through here, so a second pass that runs
+// while a count is on show reads the real number and never "7 pts6 pts".
+export function cellText(cell) {
+  let text = '';
+  for (const node of cell.childNodes) {
+    if (node.nodeType === 1 && node.classList.contains(COUNT_OVERLAY_CLASS)) continue;
+    text += node.textContent;
+  }
+  return text;
+}
+
 function stageMs(cell) {
   const raw = getComputedStyle(cell).getPropertyValue('--dur-stage').trim();
   const ms = raw.endsWith('ms')
@@ -41,10 +53,15 @@ export function startCountUp(cell, fromText, toText) {
   const to = countableNumber(toText);
   if (from === null || to === null || from === to) return false;
   const finalText = String(toText);
-  cell.querySelector(`.${COUNT_OVERLAY_CLASS}`)?.remove(); // a count still running is replaced
+  const running = cell.querySelector(`.${COUNT_OVERLAY_CLASS}`);
+  // One overlay per cell: a count already on its way to this same text is left alone (a second redraw layer asking
+  // for the same thing); one going elsewhere is replaced.
+  if (running?.dataset.countTo === finalText) return true;
+  running?.remove();
   const overlay = document.createElement('span');
   overlay.className = COUNT_OVERLAY_CLASS;
   overlay.setAttribute('aria-hidden', 'true');
+  overlay.dataset.countTo = finalText;
   const draw = (n) => {
     overlay.textContent = finalText.replace(FIRST_NUMBER, String(n));
   };

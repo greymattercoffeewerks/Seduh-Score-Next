@@ -288,7 +288,7 @@ specific to Petrol:
 - **Count-up and champion reveal (shared projector motion):** a standings cell whose first number changes counts
   that number up (`core/countUp.js`, opt-in with `data-rank-value="count"`, which `renderStandingsTable` sets on
   every non-position cell): "12 pts" goes 9, 10, 11, 12 with "pts" held still, "6/8" counts the 6. Times, decimals
-  and cells with markup still tick. The cell already holds the true number, the
+  and cells with markup still tick. A table that comes back after a result and rank moment counts from the numbers the room last saw (the display's `rankMemory`). The cell already holds the true number, the
   climb is an `aria-hidden` overlay for one `--dur-stage`, and a timer always restores it. The champion screen's
   label, name, score and podium rise in one after another (`core/stageChampionReveal.js`, called once from each
   format's champion `mount`; the class drops at the end so an in-place republish never replays it). Both are
