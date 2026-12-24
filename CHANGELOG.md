@@ -7,7 +7,9 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Unreleased · Organiser password recovery (D-PW4, D-PW6, D-PW8)
+## Release 5.21.1 (Menglait), patch · 2026-12-24
+
+Organiser password recovery (PR 808, D-PW4, D-PW6, D-PW8) from `dev`: a fix and hardening of an existing flow, so a patch (docs/versioning.md). It needs no migration and no function redeploy, and it works with today's reset email. PRs 805, 815 and 820 are not in this release.
 
 New recovery emails open the console. Only **Set a new password** spends the link, so a mail scanner opening the page leaves it usable. The owner must install `supabase/templates/recovery.html` after deployment. Recovery still ends other sessions on save. All three organiser forms now state the 12-character minimum up front, local Auth matches it, and a connection limit prompts a retry in a minute.
 
