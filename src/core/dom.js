@@ -132,6 +132,11 @@ export function setBusyDisabled(node, isBusy) {
 // genuinely unfocusable (real `disabled`, or gone entirely), the browser's
 // own `.focus()` no-op is the fallback, same as focusing nothing.
 //
+// `{ preventScroll: true }` puts focus back WITHOUT scrolling the page. Off by default, so every existing caller
+// behaves as before. A screen that redraws after a save (a vote tap, say) needs it: the redraw after the save can
+// land seconds after the tap, when the person has scrolled on; a plain `.focus()` on the rebuilt control that is now
+// off screen scrolls it back to the middle of the screen, which reads as the page jumping.
+//
 // `renderFn` may return `true` to mean "I already moved focus somewhere
 // deliberately this render (e.g. an error announcement)" — that opts out
 // of the restore below, so this helper never fights an intentional focus
@@ -144,7 +149,7 @@ function escapeSelectorValue(value) {
   return String(value).replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`);
 }
 
-export function withFocusPreservation(root, renderFn) {
+export function withFocusPreservation(root, renderFn, { preventScroll = false } = {}) {
   const active = document.activeElement;
   let selector = null;
   if (active && root.contains(active)) {
@@ -164,7 +169,11 @@ export function withFocusPreservation(root, renderFn) {
     else if (active.id) selector = `#${escapeSelectorValue(active.id)}`;
   }
   const focusHandled = renderFn();
-  if (!focusHandled && selector) root.querySelector(selector)?.focus();
+  if (!focusHandled && selector) {
+    const next = root.querySelector(selector);
+    if (preventScroll) next?.focus({ preventScroll: true });
+    else next?.focus();
+  }
 }
 
 // Puts a message (or clears it) in a screen's `.screen-feedback` line and sets its tone (`data-tone`:

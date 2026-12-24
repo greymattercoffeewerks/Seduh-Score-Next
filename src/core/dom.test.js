@@ -112,6 +112,35 @@ describe('withFocusPreservation', () => {
     document.body.removeChild(root);
   });
 
+  it('can restore focus without scrolling the page, and by default still scrolls as before', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const options = [];
+    const rebuild = (opts) => {
+      root.appendChild(el('button', { attrs: { 'data-focus-key': 'tile' } }));
+      root.querySelector('[data-focus-key="tile"]').focus();
+      withFocusPreservation(
+        root,
+        () => {
+          root.innerHTML = '';
+          const b = el('button', { attrs: { 'data-focus-key': 'tile' } });
+          const real = b.focus.bind(b);
+          b.focus = (o) => {
+            options.push(o);
+            real(o);
+          };
+          root.appendChild(b);
+        },
+        opts,
+      );
+      root.innerHTML = '';
+    };
+    rebuild();
+    rebuild({ preventScroll: true });
+    expect(options).toEqual([undefined, { preventScroll: true }]);
+    document.body.removeChild(root);
+  });
+
   it('falls back to data-field when data-focus-key is absent', () => {
     const root = document.createElement('div');
     document.body.appendChild(root);

@@ -76,6 +76,11 @@ const NOT_SENT_MESSAGE =
 const LABELS = { displayName: 'Name', cafe: 'Café or team' };
 const blankDraft = () => ({ displayName: '', phone: '', phoneCountry: DEFAULT_COUNTRY, cafe: '' });
 
+// The redraw after a save can land seconds after a vote tap, when the organiser has scrolled on. Putting focus back on the
+// rebuilt vote tile must not scroll it back to the middle of the screen (the page "jumped"), so focus returns without scrolling.
+const keepPlace = (root, renderFn) =>
+  withFocusPreservation(root, renderFn, { preventScroll: true });
+
 export async function mountLigaEventScreen(
   root,
   { eventId, client = getSupabase(), signal, handlers, audienceLinks = null } = {},
@@ -1004,7 +1009,7 @@ export async function mountLigaEventScreen(
   // ---------- render ----------
   function render() {
     if (signal?.aborted) return;
-    withFocusPreservation(root, () => {
+    keepPlace(root, () => {
       root.innerHTML = '';
       const container = el('section', { className: 'screen-container liga-screen' });
       if (state.loading || state.loadError) {
