@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  adaptResultsOnly,
   buildResultsSheet,
   mountResultsSheet,
   sheetContentFor,
@@ -920,6 +921,12 @@ describe('an organiser-reported results-only sheet', () => {
     // rows without a usable name or place are dropped, the rest keep the organiser's order
     const names = [...sheet.querySelectorAll('.results-sheet-name')].map((td) => td.textContent);
     expect(names).toEqual(['Second Person', 'First Person']);
+  });
+
+  it('keeps the event name and date when the payload was already adapted by the mount (adapts twice)', () => {
+    const sheet = buildResultsSheet(adaptResultsOnly(payload), { countryPagesPublic: false });
+    expect(sheet.querySelector('h1').textContent).toBe('WCBC Brunei 2027');
+    expect(sheet.textContent).toContain('2027');
   });
 
   it('does not treat a payload without the organiser-reported source as results-only input', () => {
