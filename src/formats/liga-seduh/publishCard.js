@@ -43,6 +43,7 @@ export function buildPublishCard({
   client = getSupabase(),
   signal,
   storage = globalThis.localStorage,
+  onPublishedChange = null,
 }) {
   const card = el('section', {
     className: 'card liga-card liga-no-print liga-publish',
@@ -262,6 +263,7 @@ export function buildPublishCard({
         const was = published;
         published = true;
         publishedScope = chosenScope;
+        onPublishedChange?.(true);
         noteSection.update({ published: true });
         setFeedback(
           was
@@ -329,6 +331,7 @@ export function buildPublishCard({
       await unpublishEventResults(event.org_id, event.id, client);
       if (signal?.aborted) return;
       published = false;
+      onPublishedChange?.(false);
       publishedScope = null;
       scope = DEFAULT_PUBLISH_SCOPE;
       noteSection.update({ published: false });

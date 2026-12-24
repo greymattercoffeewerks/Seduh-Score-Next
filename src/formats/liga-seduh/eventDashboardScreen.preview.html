@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Liga event dashboard: preview</title>
+    <link rel="stylesheet" href="/src/ui/tokens/index.css" />
+    <link rel="stylesheet" href="/src/ui/tokens/components.css" />
+    <link rel="stylesheet" href="/src/core/appShell.css" />
+    <link rel="stylesheet" href="/src/core/viewer-shell.css" />
+    <link rel="stylesheet" href="/src/formats/liga-seduh/eventScreen.css" />
+    <link rel="stylesheet" href="/src/formats/liga-seduh/eventDashboardScreen.css" />
+  </head>
+  <body>
+    <!-- Demo-only harness (not part of the shipped module graph). No Supabase: the data is a fixture and the client
+         answers every read with nothing. ?s=start|mid|final, &night=1 for the night surface. -->
+    <div id="app" style="padding: 1rem"></div>
+    <script type="module">
+      import { mountLigaEventDashboardScreen } from './eventDashboardScreen.js';
+      import { base, match, entries } from './dashboardFixtures.js';
+      const q = new URLSearchParams(location.search);
+      const s = q.get('s') ?? 'mid';
+      if (q.get('night')) document.documentElement.dataset.surface = 'stage';
+      const ev = {
+        id: 'ev1',
+        org_id: 'org1',
+        name: 'Liga Seduh Demo',
+        event_date: '2027-03-14',
+        venue: 'Kampong Ayer Hall',
+      };
+      const c = (round, pos, ids, counts, extra = {}) =>
+        match(round, pos, ids, { counts, confirmed: true, ...extra });
+      const r1 = [
+        c(1, 1, ['e1', 'e2', 'e3'], { e2: 2, e1: 1 }),
+        c(1, 2, ['e4', 'e5', 'e6'], { e4: 2, e5: 1 }),
+        c(1, 3, ['e7', 'e8'], { e8: 2 }),
+      ];
+      const mid = [
+        ...r1,
+        c(2, 1, ['e2', 'e4', 'e7'], { e2: 2, e4: 1 }),
+        match(2, 2, ['e1', 'e5', 'e8'], { counts: { e1: 1, e5: 1, e8: 1 } }),
+        match(2, 3, ['e3', 'e6'], { type: 'walkover' }),
+      ];
+      const fin = match(0, 1, ['e2', 'e4', 'e8'], {
+        isFinal: true,
+        confirmed: true,
+        counts: { e2: 3, e4: 2 },
+      });
+      const data = {
+        start: base({}),
+        mid: base({ matches: mid }),
+        final: base({
+          matches: [
+            ...r1,
+            c(2, 1, ['e2', 'e4', 'e7'], { e2: 2, e4: 1 }),
+            c(2, 2, ['e1', 'e5', 'e8'], { e8: 2, e1: 1 }),
+            c(2, 3, ['e3', 'e6'], { e3: 2 }),
+            fin,
+          ],
+          judges: [{ slot: 1 }, { slot: 2 }],
+        }),
+      }[s];
+      const client = {
+        from: () => {
+          const b = {
+            select: () => b,
+            eq: () => b,
+            order: () => b,
+            maybeSingle: () => Promise.resolve({ data: null, error: null }),
+            then: (r) => Promise.resolve({ data: null, error: null }).then(r),
+          };
+          return b;
+        },
+      };
+      mountLigaEventDashboardScreen(document.getElementById('app'), {
+        eventId: 'ev1',
+        client,
+        loadData: async () => ({ ...data, event: ev }),
+        audienceLinks: { projector: 'https://example.test/p', phone: 'https://example.test/m' },
+      });
+    </script>
+  </body>
+</html>
