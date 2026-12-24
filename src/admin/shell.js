@@ -163,9 +163,11 @@ export function mountShell(root, { panels, email, ctx, onSignOut, onSignOutEvery
   // A wide window has the rail beside the page: forget the drawer, so narrowing again starts closed.
   function onWidth() {
     if (!wide?.matches) return;
-    // The Menu button (or the drawer) the focus is on is about to go: keep it on the page, not on <body>.
-    if (rail.contains(document.activeElement) || document.activeElement === toggle) host.focus();
+    // The Menu button (or the drawer) the focus is on is about to go: keep it on the page, not on <body>. The page is
+    // inert while the drawer is open, and an inert element cannot take focus, so close the drawer FIRST.
+    const lose = rail.contains(document.activeElement) || document.activeElement === toggle;
     setDrawer(false);
+    if (lose) host.focus();
   }
   document.addEventListener('keydown', onKeydown);
   wide?.addEventListener?.('change', onWidth);
