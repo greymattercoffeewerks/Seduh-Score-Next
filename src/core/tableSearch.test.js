@@ -67,4 +67,11 @@ describe('buildTableSearch', () => {
       expect(row.hidden).toBe(hidden);
     }
   });
+
+  it('does not count rows that a filter chip hides', () => {
+    const { scope, box, type } = setup();
+    scope.querySelectorAll('[data-search-row]')[2].setAttribute('data-chip-hidden', '');
+    type('p');
+    expect(box.querySelector('[role="status"]').textContent).toMatch(/of 2 rows$/);
+  });
 });

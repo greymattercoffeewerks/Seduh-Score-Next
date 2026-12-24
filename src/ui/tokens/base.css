@@ -577,3 +577,62 @@ body {
   border-inline-start: 0;
   border-block-start: 0;
 }
+
+/* ---- Index page parts (core/indexStats.js, core/chipFilter.js) ----------------------------------------------
+   The figures under an index page's headline, and the filter chips beside its search box. */
+[data-chip-hidden] {
+  display: none !important;
+}
+.index-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin: var(--space-3) 0 0;
+}
+.index-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.index-stat-value {
+  margin: 0;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  line-height: var(--leading-tight);
+}
+.index-stat-label {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2) var(--space-3);
+}
+.filter-option {
+  background: transparent;
+  min-block-size: var(--tap-target-min);
+  padding-inline: var(--space-3);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+.filter-option[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  /* A second cue besides colour: a heavier underline edge. */
+  box-shadow: inset 0 calc(-1 * var(--border-strong)) 0 var(--color-accent);
+}
+@media (forced-colors: active) {
+  /* Forced colours drop shadows and recolour borders: keep a cue that survives. */
+  .filter-option[aria-pressed='true'] {
+    outline: var(--border-strong) solid currentColor;
+    outline-offset: -2px;
+  }
+}

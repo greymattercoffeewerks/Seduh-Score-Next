@@ -1,0 +1,37 @@
+// A row of filter chips ("All", then one per group) that hides the page's own elements by a value they carry. The page
+// marks what a chip can hide with `data-chip="<value>"` (a table group, a column cell, a card); an element with no
+// `data-chip` is never hidden. Chips are real buttons with aria-pressed, one pressed at a time, "All" first. The hidden
+// state is its own attribute (`data-chip-hidden`), so a search box that sets `hidden` on the same element cannot undo it.
+// Format-agnostic. Used by the Formats and Pricing indexes.
+import { el } from './dom.js';
+
+/**
+ * @param {{ scope: HTMLElement, label: string, chips: { value: string, label: string }[], allLabel?: string }} options
+ * @returns {HTMLElement}
+ */
+export function buildChipFilter({ scope, label, chips, allLabel = 'All' }) {
+  const all = [{ value: '', label: allLabel }, ...chips];
+  const buttons = all.map((chip) =>
+    el('button', {
+      className: 'filter-option tag',
+      text: chip.label,
+      attrs: { type: 'button', 'aria-pressed': chip.value === '' ? 'true' : 'false' },
+    }),
+  );
+
+  function select(value) {
+    all.forEach((chip, i) => buttons[i].setAttribute('aria-pressed', String(chip.value === value)));
+    for (const node of scope.querySelectorAll('[data-chip]')) {
+      const hide = value !== '' && !node.dataset.chip.split(' ').includes(value);
+      if (hide) node.setAttribute('data-chip-hidden', '');
+      else node.removeAttribute('data-chip-hidden');
+    }
+  }
+  buttons.forEach((button, i) => button.addEventListener('click', () => select(all[i].value)));
+
+  return el(
+    'div',
+    { className: 'filter-bar', attrs: { role: 'group', 'aria-label': label } },
+    buttons,
+  );
+}

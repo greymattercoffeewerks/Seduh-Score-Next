@@ -15,6 +15,8 @@
 import { el, svgEl } from '../core/dom.js';
 import { buildPageHeroRings } from '../core/pageHeroRings.js';
 import { buildTableSearch } from '../core/tableSearch.js';
+import { buildChipFilter } from '../core/chipFilter.js';
+import { buildIndexStats } from '../core/indexStats.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import {
@@ -127,6 +129,11 @@ function sectionLabel(number, text) {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
+const kindSlug = (kind) =>
+  String(kind ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 
 // ---------- hero and picker ----------
 
@@ -136,7 +143,11 @@ function pickCard(format, index) {
     'a',
     {
       className: `tour-pick panel${live ? '' : ' tour-pick-future'}`,
-      attrs: { href: live ? `#${format.id}` : '#next', 'data-format': format.id },
+      attrs: {
+        href: live ? `#${format.id}` : '#next',
+        'data-format': format.id,
+        'data-chip': kindSlug(format.kind),
+      },
     },
     [
       el('span', { className: 'tour-pick-top' }, [
@@ -189,6 +200,10 @@ function buildHero(formats) {
         className: 'page-hero-intro',
         text: `${countWord(liveCount)} live competition formats in one organiser console, with live audience screens built in. Plus free Community tools for everything around the competition.`,
       }),
+      buildIndexStats([
+        { value: pad(liveCount), label: 'live formats' },
+        { value: pad(1), label: 'organiser console' },
+      ]),
       el('div', { className: 'tour-picker-head' }, [
         el('span', { text: 'The formats' }),
         el('span', { className: 'tour-picker-count', text: countLine(formats) }),
@@ -228,19 +243,39 @@ function buildCompare(formats) {
             el('thead', {}, [
               el('tr', {}, [
                 el('th', { attrs: { scope: 'col' }, text: 'At a glance' }),
-                ...cols.map((f) => el('th', { attrs: { scope: 'col' }, text: f.name })),
+                ...cols.map((f) =>
+                  el('th', { attrs: { scope: 'col', 'data-chip': kindSlug(f.kind) } }, [
+                    f.section
+                      ? el('a', {
+                          className: 'tour-col-name',
+                          text: f.name,
+                          attrs: { href: `#${f.id}` },
+                        })
+                      : el('span', { className: 'tour-col-name', text: f.name }),
+                    el('span', { className: 'tour-col-kind', text: f.kind }),
+                  ]),
+                ),
               ]),
             ]),
-            el(
-              'tbody',
-              {},
-              COMPARE_ROWS.map((row) =>
+            el('tbody', {}, [
+              el('tr', { attrs: { 'data-search-row': '' } }, [
+                el('th', { attrs: { scope: 'row' }, text: 'In a line' }),
+                ...cols.map((f) =>
+                  el('td', { text: f.description ?? '', attrs: { 'data-chip': kindSlug(f.kind) } }),
+                ),
+              ]),
+              ...COMPARE_ROWS.map((row) =>
                 el('tr', { attrs: { 'data-search-row': '' } }, [
                   el('th', { attrs: { scope: 'row' }, text: row.label }),
-                  ...cols.map((f) => el('td', { text: f.compare[row.key] ?? '' })),
+                  ...cols.map((f) =>
+                    el('td', {
+                      text: f.compare[row.key] ?? '',
+                      attrs: { 'data-chip': kindSlug(f.kind) },
+                    }),
+                  ),
                 ]),
               ),
-            ),
+            ]),
           ]),
         ],
       ),
@@ -718,5 +753,26 @@ export function mountTourScreen(root, { formats = FORMATS } = {}) {
         }),
       ].filter(Boolean),
     ),
+  );
+  addKindFilter(root, formats);
+}
+
+// The filter chips beside the comparison's search box: one per kind of live format ("Individual", "Teams", "1v1").
+// They hide the other kinds' picker cards and comparison columns together, so they scope the whole page.
+function addKindFilter(root, formats) {
+  const kinds = [];
+  for (const f of liveFormats(formats).filter((x) => x.compare)) {
+    if (f.kind && !kinds.some((k) => k.value === kindSlug(f.kind))) {
+      kinds.push({ value: kindSlug(f.kind), label: f.kind });
+    }
+  }
+  const search = root.querySelector('.tour-compare .table-search');
+  if (!search || kinds.length < 2) return;
+  search.after(
+    buildChipFilter({
+      scope: root.querySelector('main'),
+      label: 'Show one kind of format',
+      chips: kinds,
+    }),
   );
 }

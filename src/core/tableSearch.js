@@ -41,7 +41,8 @@ export function buildTableSearch({ scope, label, placeholder, noun = 'results' }
 
   function apply() {
     const query = input.value;
-    const rows = [...scope.querySelectorAll('[data-search-row]')];
+    // A row a filter chip hides is not part of what the count describes.
+    const rows = [...scope.querySelectorAll('[data-search-row]:not([data-chip-hidden])')];
     let shown = 0;
     for (const row of rows) {
       const match = rowMatches(searchableText(row), query);

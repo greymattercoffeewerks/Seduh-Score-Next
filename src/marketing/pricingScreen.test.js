@@ -74,7 +74,7 @@ describe('mountPricingScreen', () => {
   });
 
   it('shows all three tiers with their price and the call to action the content names', () => {
-    const cards = [...root.querySelectorAll('.pricing-card')];
+    const cards = [...root.querySelectorAll('.pricing-head-tier')];
     expect(cards.map((card) => card.querySelector('.pricing-tier-name').textContent)).toEqual(
       TIERS.map((tier) => tier.name),
     );
@@ -87,9 +87,7 @@ describe('mountPricingScreen', () => {
   });
 
   it('says on each card whether results go to the archive: always on Community, optional on the paid tiers', () => {
-    const notes = [...root.querySelectorAll('.pricing-card')].map(
-      (card) => card.querySelector('.pricing-tier-note').textContent,
-    );
+    const notes = [...root.querySelectorAll('.pricing-tier-note')].map((note) => note.textContent);
     const unlisted =
       'You choose whether to publish results to the public archive. If you do not, the event is still named there, with no results.';
     expect(notes).toEqual([
@@ -215,7 +213,7 @@ describe('mountPricingScreen', () => {
   });
 
   it('gives each tier call to action a distinct accessible name', () => {
-    const names = [...root.querySelectorAll('.pricing-card a.pricing-cta')].map(
+    const names = [...root.querySelectorAll('.pricing-head-tier a.pricing-cta')].map(
       (link) => link.textContent,
     );
     expect(names).toHaveLength(TIERS.length);
@@ -224,9 +222,13 @@ describe('mountPricingScreen', () => {
 
   it('builds a table with a header for each tier and a row for each feature', () => {
     const headers = [...root.querySelectorAll('thead th')].map((th) => th.textContent);
-    expect(headers).toEqual(['Feature', ...TIERS.map((tier) => tier.name)]);
+    expect(headers[0]).toBe('Feature');
+    expect(
+      [...root.querySelectorAll('thead .pricing-tier-name')].map((name) => name.textContent),
+    ).toEqual(TIERS.map((tier) => tier.name));
+    // Every feature row, plus the three prose rows: "In a line", the founding rate and the archive rule.
     const rows = [...root.querySelectorAll('tbody .pricing-row')];
-    expect(rows).toHaveLength(ALL_ROWS.length);
+    expect(rows).toHaveLength(ALL_ROWS.length + 3);
     for (const row of rows) {
       expect(row.querySelectorAll('th[scope="row"]')).toHaveLength(1);
       expect(row.querySelectorAll('td')).toHaveLength(TIERS.length);
@@ -234,7 +236,9 @@ describe('mountPricingScreen', () => {
   });
 
   it('puts the right word in every cell: each state in its own word, a symbol never alone', () => {
-    const rows = [...root.querySelectorAll('tbody .pricing-row')];
+    // Only the feature rows: the prose rows ("In a line", founding rate, archive rule) have no state words.
+    const rows = [...root.querySelectorAll('.pricing-group[data-chip] .pricing-row')];
+    expect(rows).toHaveLength(ALL_ROWS.length);
     rows.forEach((row, r) => {
       const [name, , cells] = ALL_ROWS[r];
       expect(row.querySelector('.pricing-feature-name').textContent).toBe(name);
@@ -349,5 +353,31 @@ describe('the pricing page is wired into the build', () => {
     expect(prerender).toContain("output: 'pricing/index.html'");
     expect(prerender).toContain(`rootMarker: '${smoke[1]}'`);
     expect(prerender).toContain(`marker: '${smoke[2]}'`);
+  });
+});
+
+describe('group filter and search', () => {
+  it('shows one group of features at a time and search narrows rows inside it', () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    mountPricingScreen(root);
+    const chips = [...root.querySelectorAll('.filter-option')];
+    expect(chips.map((c) => c.textContent)).toEqual(['All', ...FEATURE_GROUPS.map((g) => g.title)]);
+    chips[1].click();
+    const shown = [...root.querySelectorAll('.pricing-group[data-chip]:not([data-chip-hidden])')];
+    expect(shown).toHaveLength(1);
+    expect(shown[0].querySelector('.pricing-group-title').textContent).toBe(
+      FEATURE_GROUPS[0].title,
+    );
+    chips[0].click();
+    expect(root.querySelectorAll('[data-chip-hidden]')).toHaveLength(0);
+  });
+
+  it('puts every tier price and the founding rate in the table', () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    mountPricingScreen(root);
+    expect(root.querySelector('.pricing-tier-founding').textContent).toBe(TIERS[2].founding);
+    expect(root.querySelector('.index-stats').textContent).toContain('500');
   });
 });
