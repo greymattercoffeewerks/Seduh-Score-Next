@@ -9,7 +9,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## Release 5.20.0 (Menglait), minor · 2026-12-23
 
-Carries PRs 787 and 788 from `dev` (cut at 8a3af82). The minor is **refused Seduh ID claims in the World Console** with an audited "Accept this email" fix (a new operator capability). PR 788 sets the page surface behind Seduh ID pages so a dark page has no light edge. **Needs migration `20270122100000_seduh_claim_refusals`, applied to the cloud BEFORE this release merges** (until it is in, the admin Seduh ID screen would fail and a wrong-email claim would show a vague error). No function redeploy.
+Carries PRs 787, 788 and 791 from `dev` (cut at a0a471d). PR 791 is Liga-only and still hidden from organisers: the table and vote tiles fit a 360px phone, and two cups in one match never read the same on a vote button. The minor is **refused Seduh ID claims in the World Console** with an audited "Accept this email" fix (a new operator capability). PR 788 sets the page surface behind Seduh ID pages so a dark page has no light edge. **Needs migration `20270122100000_seduh_claim_refusals`, applied to the cloud BEFORE this release merges** (until it is in, the admin Seduh ID screen would fail and a wrong-email claim would show a vague error). No function redeploy.
 
 ### Refused Seduh ID claims show in the World Console
 
