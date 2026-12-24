@@ -66,10 +66,6 @@ For each task completed:
    the orchestrating session to commit alongside the CHANGELOG.md entry. Skip this step
    only if the task made no shippable change at all (e.g. a pure investigation with no
    code/doc edits) — a closed task with nothing to show shouldn't still move the counter.
-   8a. **Handbook line (2026-12-24).** End the CHANGELOG entry's closing notes with one line: `Handbook: updated` or
-   `Handbook: no change needed`. Say "updated" when the task changed a decision, a rule, a format, pricing or a
-   runbook that the owner's private handbook records; the handbook is updated by the orchestrating session or the daily
-   handbook task, never from this repo. Write nothing about the handbook's contents here.
 9. **Reset `state.json`'s reset contract (2026-09-08).** Only `kb-sync` sets
    `task.status` to `"done"` and resets the file for the next task — no other agent or
    manual edit does this (same single-writer discipline as `elapsed_secs`/
@@ -98,6 +94,11 @@ For each task completed:
    today's date (matches the file's existing convention — see its current contents for
    the exact shape). `state.json` is gitignored (deliberately ephemeral scratch state,
    see `.gitignore`'s own comment above the entry) — resetting it needs no commit.
+
+10. **Handbook line (2026-12-24).** End the CHANGELOG entry's closing notes with one line: `Handbook: updated` or
+    `Handbook: no change needed`. Say "updated" when the task changed a decision, a rule, a format, pricing or a
+    runbook that the owner's private handbook records; the handbook is updated by the orchestrating session or the daily
+    handbook task, never from this repo. Write nothing about the handbook's contents here.
 
 Keep entries terse and factual. This is a record for future reference, not a narrative —
 optimise for someone skimming months of entries to find why a decision was made.
