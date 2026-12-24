@@ -7,6 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Petrol RON 98 foundation: a third surface, the arches, calmer type · 2026-12-24
+
+First step of the V6 look (owner-approved prototypes; goes live with Liga Seduh on 1 January, so it stays on the redesign branch until that release). Additive: no existing token changed value and no screen uses it yet.
+
+- **Field surface** (`data-surface="field"`, `tokens/field.css`): the brand green as a page's opening band. It re-points the same semantic tokens as stage, so existing parts work on it unedited, by day and by night.
+- **Parts** (`tokens/base.css`, `core/arches.js`): `.field-band`, `.arches` with one event-driven sweep, `.page-title`, `.name-title`, `.win-line`. New tokens `--text-page`, `--text-name`, `--leading-name`, `--dur-draw`, `--clr-gold-300`, `--color-arch`.
+- **Rules** in `DESIGN.md` "Petrol RON 98"; history in `docs/design-system/PDS-CHANGELOG.md`; live in `tokens/preview.html`.
+- **Reviews:** REVIEWS_PENDING
+
 ## Release 5.22.0 (Menglait), minor · 2026-12-24
 
 Carries PR 815 from `dev` (cut at 58b1255): the sub page redesign. Results, Formats, Pricing and Community get a compact header; Community has a tool rail, Results a latest-result strip with a search, Formats and Pricing an index-style comparison, and Pricing search recounts as a chip is picked. A minor under `docs/versioning.md` (a visible redesign). No migrations, functions or cloud settings, checked from the diff against main. The full browser run on the release PR covers the last two small changes the PC did not run (the Pricing recount and the phone spacing on Results). PRs 805 and 820 are not in this release.

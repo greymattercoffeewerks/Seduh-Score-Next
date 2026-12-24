@@ -569,6 +569,41 @@ phone and projector views take them instead of drawing their own. Throwdown is t
 Rule of thumb for any list of matches on a phone: the result is read first, so the name and the number are the two biggest things
 on it; everything else is quiet. Tested in `core/vocabulary.test.js` and `throwdown/surfaces.test.js`.
 
+## Petrol RON 98: the field, the arches and one gold line (2026-12-24)
+
+Owner direction for V6: Seduh no longer has to shout to be noticed. It should read as ready, tested and able, and keep
+some of its edge. So the edge moves out of loud lettering and into three things only Seduh has: its green, its mark and
+its scores. This is the foundation; no shipped screen uses it yet, and nothing existing changed value.
+
+| Before (RON 95)                                              | From RON 98                                                                               |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Uppercase bold headlines, accent words in teal               | Sentence case, semibold, one colour (`.page-title`, `.name-title`)                        |
+| Mono uppercase kicker above most headings                    | None by default. `.eyebrow` stays for table heads, stats and run-sheet cells              |
+| Grid backdrop and golden-ratio rings behind a header         | The logo's arches (`core/arches.js`) on a green band                                      |
+| Gold for podiums, live, and as decoration (rings, underline) | Gold means **live now** or **won** (a podium, a champion, a career of them). Nothing else |
+| Several moving parts on a page                               | One moment per screen, always caused by something real                                    |
+
+- **`data-surface="field"`** (`field.css`) is the third surface, beside paper and stage. It re-points the same semantic tokens, so
+  buttons, tags, fields and tabs work on green unedited. Wrap a page's opening in
+  `<header class="field-band" data-surface="field">`. One per screen, at the top; content goes on paper or stage below.
+  Inside a night page it drops to a deeper green by itself.
+- **On the field the accent is paper.** The primary button is the one light thing on the band. Do not put a teal button
+  there.
+- **`--color-arch`** is the arches' tone. Every ink holds 4.5:1 on the arches as well as on the ground, because
+  headlines cross them; `fieldSurface.test.js` holds that by day and by night. Do not lighten the arches without it.
+- **`.win-line`** is the gold stroke under the name that won. One per screen. It draws once (`--dur-draw`).
+- **`sweepArches()`** runs one sweep of light through the arches. Call it when a result goes out or a connection comes
+  back, never on a timer and never on load for decoration.
+- **`--clr-gold-300`** is gold on the field (`--color-gold` picks it there); `gold-500` is only 3.5:1 on the day green.
+- **`--text-page` and `--text-name`** are fluid. `--text-name` is for a person or a winner, never a page's title.
+
+**Where it goes.** Main page: the loudest, with a playable demo. Public sub pages: a slim band and one small moment.
+Organiser screens: the band is for the event's own header at most; working screens stay calm. The projector keeps the
+stage surface: a hall screen needs dark, not green.
+
+**Retired as each page is rebuilt**, not in this change: `.page-hero-grid`, `.page-hero-rings`, `.page-hero-kicker` and
+the uppercase rule on `.page-hero h1`.
+
 ## Drift guard
 
 A second check covers the public pages (`src/marketing/*.css`, `src/community/communityHub.css`). It is a heuristic,
@@ -608,7 +643,7 @@ several screens need the same value.
 
 ## Live preview
 
-`src/ui/tokens/preview.html` renders every token — palette swatches for both surface
+`src/ui/tokens/preview.html` renders every token — the field band by day and by night, palette swatches for both surface
 modes, the type scale, spacing/radius, buttons (big bevel, busy, disabled), the selected state, inputs and feedback, the feedback ladder (toast, confirm in place, dialog, field states, empty states, in paper and stage), the role tokens as the browser resolves them in paper and stage, compact density next to normal (with the measured row and button heights), the decorative `.cut-lg`, a mock scoreboard using
 `.font-mono-score`, and the `is_test` banner. Open it via the dev server (`npm run dev`,
 then navigate to `/src/ui/tokens/preview.html`) when changing any token value.

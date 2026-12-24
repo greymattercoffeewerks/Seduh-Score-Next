@@ -60,9 +60,22 @@ const selectorsOf = (selector) => selector.split(',').map((s) => s.trim().replac
 const PAPER_SELECTORS = new Set([':root', '[data-surface]', '[data-brand]']);
 const STAGE_SELECTORS = new Set([...PAPER_SELECTORS, "[data-surface='stage']"]);
 
-// The custom-property map of a context: 'paper' (the default) or 'stage'. `files` are token CSS texts in load order.
+const FIELD_SELECTORS = new Set([...PAPER_SELECTORS, "[data-surface='field']"]);
+const FIELD_NIGHT_SELECTORS = new Set([
+  ...FIELD_SELECTORS,
+  "[data-surface='stage'] [data-surface='field']",
+]);
+const SELECTORS_BY_CONTEXT = {
+  paper: PAPER_SELECTORS,
+  stage: STAGE_SELECTORS,
+  field: FIELD_SELECTORS,
+  'field-night': FIELD_NIGHT_SELECTORS,
+};
+
+// The custom-property map of a context: 'paper', 'stage', 'field' (the green band on a day page) or 'field-night'. `files` are token CSS texts in load order.
 export function contextMap(cssTexts, context) {
-  const wanted = context === 'stage' ? STAGE_SELECTORS : PAPER_SELECTORS;
+  const wanted = SELECTORS_BY_CONTEXT[context];
+  if (!wanted) throw new Error(`unknown token context ${context}`);
   const map = new Map();
   for (const css of cssTexts) {
     for (const { selector, body } of rules(css)) {
@@ -93,6 +106,7 @@ export const readText = (file) => readFileSync(file, 'utf8');
 // The token stylesheets in the order index.css loads them (colours before roles).
 export const TOKEN_FILES = [
   'src/ui/tokens/colors.css',
+  'src/ui/tokens/field.css',
   'src/ui/tokens/typography.css',
   'src/ui/tokens/spacing.css',
   'src/ui/tokens/motion.css',

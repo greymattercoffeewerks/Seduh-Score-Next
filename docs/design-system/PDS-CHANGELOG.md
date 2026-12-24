@@ -15,6 +15,7 @@ live in `CHANGELOG.md` and `docs/archive/changelog/`; those stay the detailed so
 | **Petrol Kaizen P4**                                         | 2026-11-13               | 4.6.0 (release #459)                                           | Feedback ladder                                                 | Shipped; real-device check owed |
 | **Petrol Kaizen P5**                                         | 2026-11-13               | 4.7.0 (dev #458, release #460)                                 | Vocabulary                                                      | Shipped; real-device check owed |
 | **Petrol Kaizen P6**                                         | 2026-11-13               | 4.8.0 (dev #461; reached main in release #462, which is 4.9.0) | Token roles and density                                         | Shipped; real-device check owed |
+| **Petrol RON 98** (foundation)                               | 2026-12-24               | none yet; planned with Liga Seduh, 1 January 2027              | Third surface (field), logo arches, calmer type, stricter gold  | Foundation built, not released  |
 
 "RON 95" appears only in `Handoffs and Specs/MARCH-2027-BOARD-PLAN.md` (local only) §2 (the V2 plan). The shipped changelog entries say "Petrol V2".
 
@@ -246,6 +247,26 @@ No new Petrol identity release is recorded after Kaizen P6; the 4.29.0 muted ste
 ---
 
 - **Audience match list, 4.31.1 · 2026-11-27:** from the Throwdown phone view (4.30.5 first made results winner-first; the owner then found it too condensed and picked the scoreboard layout, R3). New in `vocabulary.css` with builders in `core/vocabulary.js`: `.result-row` (winner band with a big number, loser row below), `.match-block` (an undecided match, one name per line) and `.round` (a collapsible round header with an eyebrow, title, count and chevron, a native `<details>`). Additive: no token changed. First consumer Throwdown; Cup Taster and BTC phone and projector views can take them. Rules in `DESIGN.md` "Audience match list"; tested in `core/vocabulary.test.js`.
+
+## Petrol RON 98 · 2026-12-24 (foundation, not released)
+
+A new grade, because the identity's voice changes. Owner brief: Petrol was loud and edgy to win attention; the platform is
+now mature, so it should say "we are here, ready, tested and able" without shouting, and keep a bit of the edge.
+Prototyped as a main page, Results, Formats and Seduh ID page before any code; the owner approved the set and asked for
+the foundation first.
+
+- **Added:** `data-surface="field"` (a green opening band, day and night, re-pointing every semantic colour), the field
+  ramp `--clr-field-*`, `--clr-gold-300`, `--color-arch`, `--text-page`, `--text-name`, `--leading-name`, `--dur-draw`;
+  the parts `.field-band`, `.arches`, `.page-title`, `.name-title`, `.win-line`; `core/arches.js`.
+- **Rules:** sentence case instead of uppercase headlines; no kicker by default; gold only for live or won; one moment
+  per screen, caused by something real.
+- **Unchanged:** every existing token value, the fonts, radii, bevel button, spacing, density and the violet test rule.
+- **Held by tests:** `fieldSurface.test.js` (4.5:1 for every ink on the ground and on the arches, 3:1 for edges).
+- **Codename:** none yet; the owner names it.
+
+Rules: `DESIGN.md` "Petrol RON 98".
+
+---
 
 ## Gaps in the record
 

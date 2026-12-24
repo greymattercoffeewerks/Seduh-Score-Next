@@ -24,7 +24,8 @@ html {
   color-scheme: light;
 }
 
-[data-surface='stage'] {
+[data-surface='stage'],
+[data-surface='field'] {
   color-scheme: dark;
 }
 
@@ -677,5 +678,112 @@ body {
   .filter-option[aria-pressed='true'] {
     outline: var(--border-strong) solid currentColor;
     outline-offset: -2px;
+  }
+}
+
+/* ---- The field band (Petrol RON 98) -----------------------------------------------------------------------
+   The green opening band of a page, with the logo's three arches rising behind it. Markup:
+     <header class="field-band" data-surface="field"> (buildArches() from core/arches.js) … </header>
+   The page sets its own padding and width. One per screen; never inside a card. */
+.field-band {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+
+.arches {
+  position: absolute;
+  z-index: -1;
+  right: max(-20.5rem, -22vw);
+  bottom: -0.375rem;
+  width: max(47.5rem, 64vw);
+  height: auto;
+  pointer-events: none;
+}
+
+.arches path {
+  fill: none;
+  stroke: var(--color-arch, var(--color-border));
+  stroke-width: 120;
+}
+
+@media (max-width: 899px) {
+  .arches {
+    right: -26rem;
+    width: 51rem;
+  }
+}
+
+/* The arches answer an event that really happened (a result went out, the connection came back): one sweep of light
+   from the inside out, then still. core/arches.js sweepArches() adds the class and takes it off. */
+@media (prefers-reduced-motion: no-preference) {
+  .arches.is-sweeping path {
+    animation: arch-sweep var(--dur-draw) var(--ease-out);
+  }
+  .arches.is-sweeping path:nth-child(2) {
+    animation-delay: calc(var(--dur-step) * 1.5);
+  }
+  .arches.is-sweeping path:nth-child(3) {
+    animation-delay: calc(var(--dur-step) * 3);
+  }
+}
+
+@keyframes arch-sweep {
+  30% {
+    stroke: var(--clr-teal-500);
+  }
+}
+
+/* The page's name and a person's name. Sentence case: the size does the talking. */
+.page-title,
+.name-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.page-title {
+  font-size: var(--text-page);
+  line-height: var(--leading-tight);
+}
+
+.name-title {
+  font-size: var(--text-name);
+  line-height: var(--leading-name);
+}
+
+/* The winner's line: the one gold stroke on a screen, under the name that won. It draws itself once when it arrives. */
+.win-line {
+  display: block;
+  height: 6px;
+  border: 0;
+  margin: 0;
+  background: var(--color-gold);
+  transform-origin: 0 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .win-line {
+    animation: win-line-draw var(--dur-draw) var(--ease-out) backwards;
+  }
+}
+
+@keyframes win-line-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (forced-colors: active) {
+  .win-line {
+    background: CanvasText;
+  }
+  .arches {
+    display: none;
   }
 }
