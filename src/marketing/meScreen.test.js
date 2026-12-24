@@ -318,7 +318,7 @@ describe('signed in: the header', () => {
 
   it('has five sections and marks the current one', async () => {
     const { root } = await mount();
-    const tabs = [...root.querySelectorAll('.me-tab')];
+    const tabs = [...root.querySelectorAll('.me-tab')].filter((t) => !t.hidden);
     expect(tabs.map((t) => t.textContent)).toEqual([
       'My record',
       'Courses',
@@ -331,6 +331,71 @@ describe('signed in: the header', () => {
     await tab(root, 'Privacy');
     expect(root.querySelectorAll('.me-tab[aria-current="true"]')).toHaveLength(1);
     expect(byText(root, '.me-tab', 'Privacy').getAttribute('aria-current')).toBe('true');
+  });
+});
+
+describe('My café (the café pilot)', () => {
+  const pilot = () => ({
+    addCafe: vi.fn(async () => ok({ id: 5 })),
+    removeCafe: vi.fn(async () => ok(null)),
+  });
+  // the fake's `ok` wraps a door answer; the screen reads the already-normalised answer of the real api
+  const answer = (links = []) => ({
+    ok: true,
+    cafes: {
+      available: true,
+      limit: 10,
+      links: links.map((l, i) => ({ id: i + 1, role: 'barista', status: 'self_reported', ...l })),
+    },
+  });
+
+  it('is hidden unless the database says this account may use it', async () => {
+    const { root } = await mount({
+      loadCafes: vi.fn(async () => ({
+        ok: true,
+        cafes: { available: false, links: [], limit: 10 },
+      })),
+    });
+    expect(byText(root, '.me-tab', 'My café').hidden).toBe(true);
+  });
+
+  it('appears for an allow-listed account, lists links as self-reported and adds one with its role', async () => {
+    const loadCafes = vi
+      .fn()
+      .mockResolvedValueOnce(answer([]))
+      .mockResolvedValue(answer([{ name: 'Noice' }]));
+    const { root, api } = await mount({ ...pilot(), loadCafes });
+    expect(byText(root, '.me-tab', 'My café').hidden).toBe(false);
+    await tab(root, 'My café');
+    expect(text(root.querySelector('.me-panel'))).toContain('No café linked yet.');
+    type(root.querySelector('#me-cafe-name'), 'Noice');
+    root.querySelector('#me-cafe-role').value = 'head_barista';
+    submit(root.querySelector('.me-panel form'));
+    await settle();
+    expect(api.addCafe).toHaveBeenCalledWith('Noice', 'head_barista');
+    expect(root.querySelector('.me-panel').textContent).toContain('Noice');
+    expect(root.querySelector('.me-panel').textContent).toContain('Self-reported');
+  });
+
+  it('says a refusal in words and removes a link', async () => {
+    const loadCafes = vi
+      .fn()
+      .mockResolvedValueOnce(answer([{ name: 'Noice' }]))
+      .mockResolvedValue(answer([]));
+    const { root, api } = await mount({
+      ...pilot(),
+      loadCafes,
+      addCafe: vi.fn(async () => ({ ok: false, hint: 'already_linked' })),
+    });
+    await tab(root, 'My café');
+    type(root.querySelector('#me-cafe-name'), 'noice');
+    submit(root.querySelector('.me-panel form'));
+    await settle();
+    expect(root.querySelector('#me-status').textContent).toContain('already linked');
+    click(root.querySelector('.me-panel .me-remove'));
+    await settle();
+    expect(api.removeCafe).toHaveBeenCalledWith(1);
+    expect(root.querySelector('.me-panel').textContent).toContain('No café linked yet.');
   });
 });
 

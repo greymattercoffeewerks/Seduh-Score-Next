@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.21.0 (Menglait), minor · 2026-12-24
+
+Carries PR 801 from `dev` (cut at 5f10d54): **Seduh ID teams and cafés** (T-ID2.CF1), a new usable capability, so a minor (docs/versioning.md).
+
+- **Teams:** country pages list each team's opted-in members as links, tagged "Self-reported" until the owner confirms them. A team link a person made themselves stays out of their totals (competed, podiums) until confirmed, and still shows in their Record, labelled.
+- **Cafés (pilot only):** a person's own list of cafés they say they work with (a name in their own words and a role), behind an owner-only allow-list that the database enforces. A "My café" tab and a "Self-reported" tag in "Works with" appear only for allow-listed accounts; `public_seduh_profile` shows a café only for them.
+- **Needs migration `20270123100000_seduh_cafe_links`, applied to the cloud BEFORE this release merges** (the profile door and the My café tab call it). Nobody is in the pilot after it applies; switching on the owner's own account is a separate owner SQL step (CONVENTIONS.md). No function redeploy.
+- **Visible effect:** the owner's own Seduh ID page drops from 9 to 5 competed until their team links are confirmed.
+- **Reviews:** `code-reviewer` (Phase 1) 5 nits, all fixed; `security-reviewer` (Phase 2) clean, one test bug in pgTAP `146` fixed. PRs 805, 808 and 815 are not in this release.
+
 ## Release 5.20.4 (Menglait), patch · 2026-12-24
 
 Carries PR 807 from `dev` (cut at 0d1c56a): one shared score count-up and one shared champion reveal on the Cup Taster, BTC, Throwdown and Liga projector screens (Guess the Bean keeps its own confetti). It adds motion to screens that already exist and nothing new to use, so it is polish: a patch (docs/versioning.md). No migration, no function redeploy. PRs 801, 805, 808 and 815 are not in this release.

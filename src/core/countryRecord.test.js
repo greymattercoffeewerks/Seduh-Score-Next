@@ -10,6 +10,31 @@ import {
 
 import { FICTIONAL_RECORD } from './countryRecord.testkit.js';
 
+describe('team members on a country record', () => {
+  const withMembers = (members) => {
+    const raw = structuredClone(FICTIONAL_RECORD);
+    raw.championships[0].teams[0].members = members;
+    return normaliseCountryRecord(raw).championships[0].teams[0].members;
+  };
+  it('keeps a good member and treats an unknown membership as self-reported', () => {
+    expect(
+      withMembers([
+        { handle: 'Ada', display_name: 'Ada L', membership: 'confirmed' },
+        { handle: 'bo', display_name: 'Bo', membership: 'weird' },
+      ]),
+    ).toEqual([
+      { handle: 'ada', displayName: 'Ada L', membership: 'confirmed' },
+      { handle: 'bo', displayName: 'Bo', membership: 'self_reported' },
+    ]);
+  });
+  it('drops a member whose handle could be a path or markup, and tolerates a missing list', () => {
+    expect(
+      withMembers([{ handle: '../x' }, { handle: '<b>' }, null, 7, { display_name: 'no handle' }]),
+    ).toEqual([]);
+    expect(withMembers(undefined)).toEqual([]);
+  });
+});
+
 describe('normaliseCountryRecord', () => {
   it('rebuilds a good record in the page shape', () => {
     const record = normaliseCountryRecord(FICTIONAL_RECORD);

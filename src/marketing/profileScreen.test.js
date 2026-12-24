@@ -417,10 +417,11 @@ describe('the owner-shaped record: 14 self-reported entries and 4 team links', (
     expect(rowFor(root, 'Championship 2023').textContent).toContain('Quarter-final');
   });
 
-  it('derives the stats from all items; the best is the organiser 4th place, headed "Best result" because its membership is self-reported', async () => {
+  it('derives the stats from all items except unconfirmed team links; the best is the organiser 4th place, headed "Best result" because its membership is self-reported', async () => {
     const { root } = await mount(owner(), { linkCountry: false });
     const stats = root.querySelector('.profile-stats').textContent;
-    expect(stats).toMatch(/9competed/); // 5 self + 4 team
+    expect(stats).toMatch(/5competed/); // the 4 self-reported team links wait for confirmation
+    expect(stats).not.toMatch(/9competed/);
     expect(stats).toMatch(/6judged/);
     expect(stats).toMatch(/4organised/);
     expect(root.querySelector('.profile-best-label').textContent).toBe('Best result');

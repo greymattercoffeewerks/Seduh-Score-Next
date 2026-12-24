@@ -41,6 +41,41 @@ export const KIND_CHOICES = [
   ['volunteered', 'Volunteered'],
 ];
 
+export const CAFE_LIMIT = 10;
+export const CAFE_NAME_MAX = 80;
+export const CAFE_ROLE_CHOICES = [
+  ['barista', 'Barista'],
+  ['head_barista', 'Head barista'],
+  ['owner', 'Owner'],
+  ['manager', 'Manager'],
+];
+export const cafeRoleWord = (role) =>
+  CAFE_ROLE_CHOICES.find(([key]) => key === role)?.[1] ?? 'Barista';
+
+/**
+ * Pure. The answer of seduh_my_cafes, rebuilt from known keys: `{ available, links: [{id, name, role, status}], limit }`.
+ * Anything malformed is "not available" (the tab stays hidden), never a throw. An unknown status is the cautious one.
+ */
+export function normaliseMyCafes(raw) {
+  const none = { available: false, links: [], limit: CAFE_LIMIT };
+  if (!raw || typeof raw !== 'object' || raw.available !== true) return none;
+  const links = (Array.isArray(raw.links) ? raw.links : [])
+    .map((l) => {
+      const id = Number.isInteger(l?.id) ? l.id : null;
+      const name =
+        typeof l?.cafe_name === 'string' ? l.cafe_name.trim().slice(0, CAFE_NAME_MAX) : '';
+      if (id === null || !name) return null;
+      return {
+        id,
+        name,
+        role: typeof l.role === 'string' ? l.role : 'barista',
+        status: l.status === 'confirmed' ? 'confirmed' : 'self_reported',
+      };
+    })
+    .filter(Boolean);
+  return { available: true, links, limit: CAFE_LIMIT };
+}
+
 export const TEAM_ROLE_CHOICES = [
   ['member', 'Member'],
   ['captain', 'Captain'],
@@ -87,7 +122,10 @@ const TEXT = {
   too_many_disputes: `You have reached the limit of ${DISPUTE_LIMIT} results marked as not yours.`,
   // teams
   team_not_found: 'That team is no longer available to link.',
-  already_linked: 'You have already linked that team.',
+  already_linked: 'You have already linked that team or café.',
+  bad_cafe_name: `Enter the café's name (up to ${CAFE_NAME_MAX} characters, plain text).`,
+  too_many_cafes: `You have reached the limit of ${CAFE_LIMIT} cafés. Remove one to add another.`,
+  not_available: 'This is not available for your account yet.',
   too_many_links: `You have reached the limit of ${TEAM_LINK_LIMIT} team links. Remove one to add another.`,
   bad_input: 'That country is not valid. Choose one from the list.',
   // the photo

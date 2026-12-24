@@ -393,6 +393,13 @@ drop function if exists app.seduh_handle_pattern(text);
 drop function if exists app.seduh_handle_normalise(text);
 -- the person's own record (20261122100000): its tables hold foreign keys to the account, so they come off before it
 drop function if exists app.seduh_entry_json(app.seduh_self_reported_entries);
+drop function if exists public.seduh_remove_cafe(bigint); -- 20270123100000
+drop function if exists public.seduh_add_cafe(text, text); -- 20270123100000
+drop function if exists public.seduh_my_cafes(); -- 20270123100000
+drop function if exists app.seduh_cafe_pilot_account(uuid); -- 20270123100000
+drop function if exists app.seduh_cafe_link_json(app.seduh_cafe_links); -- 20270123100000
+drop table if exists app.seduh_cafe_links; -- 20270123100000
+drop table if exists app.seduh_cafe_pilot; -- 20270123100000
 drop function if exists app.seduh_course_json(app.seduh_courses); -- 20261126110000
 drop table if exists app.seduh_courses; -- 20261126110000
 drop table if exists app.seduh_account_photos; -- 20261123100000

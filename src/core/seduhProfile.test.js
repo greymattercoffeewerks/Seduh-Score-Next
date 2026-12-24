@@ -293,6 +293,24 @@ describe('normaliseProfile', () => {
   });
 });
 
+describe('café links on the profile', () => {
+  it('words the role, keeps only name, role and status, and treats an unknown status as self-reported', () => {
+    const p = normaliseProfile(
+      door({
+        cafe_affiliations: [
+          { name: 'Noice', role: 'head_barista', status: 'confirmed', account_id: 'leak' },
+          { name: 'Other', role: 'chef', status: 'whatever' },
+          { name: '   ' },
+        ],
+      }),
+    );
+    expect(p.affiliations).toEqual([
+      { name: 'Noice', role: 'Head barista', status: 'confirmed' },
+      { name: 'Other', role: 'chef', status: 'self_reported' },
+    ]);
+  });
+});
+
 describe('labels and small helpers', () => {
   it('has the three provenance words and treats an unknown one as self-reported', () => {
     expect(profileProvenanceLabel('seduh_score')).toBe('Recorded by Seduh Score');
