@@ -421,7 +421,6 @@ const SQUARE_ALLOWLIST = [
     'a flag tile and its code label: a fixed-proportion flag image, not a UI box (like the footer flag glyph)',
   ),
   ...SQUARE('src/marketing/bts.css', 'no-corner', ['.bts'], PAGE_ROOT),
-  ...SQUARE('src/marketing/trust.css', 'no-corner', ['.trust-page'], PAGE_ROOT),
   ...SQUARE('src/marketing/eventDay.css', 'no-corner', ['.day-clock'], BAND),
   ...SQUARE(
     'src/marketing/publicHeader.css',

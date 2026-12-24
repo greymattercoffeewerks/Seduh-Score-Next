@@ -1,17 +1,14 @@
 /* The shared frame around a community tool (toolChrome.js): the public header, the breadcrumb row that also
    holds the tool's own controls, the "More free community tools" strip and the footer. Link it after
-   src/marketing/publicHeader.css. Every value is a token; the strip and footer sit on the stage surface. */
+   src/marketing/publicHeader.css. Every value is a token; the strip and footer follow the page's day or night. */
 
 .ct-top [hidden],
 .ct-bottom [hidden] {
   display: none !important;
 }
 
+/* Keeps the open phone menu above the tool's own sticky parts. */
 .ct-header {
-  background: var(--clr-petrol-800);
-}
-/* The shared header is sticky; keep it above the tool's own sticky parts. */
-.ct-header .public-header {
   z-index: 30;
 }
 
@@ -54,9 +51,6 @@
   --brand-lockup-size: 1.05rem;
   color: var(--color-text);
 }
-.ct-night {
-  margin-inline-start: auto;
-}
 .ct-controls {
   display: flex;
   flex-wrap: wrap;
@@ -65,7 +59,8 @@
 
 /* ---- The strip: the other tools ---- */
 .ct-strip {
-  background: var(--clr-petrol-950);
+  border-top: var(--border-hairline) solid var(--box-edge);
+  background: var(--color-canvas);
   color: var(--color-text);
 }
 .ct-strip-inner,
@@ -164,7 +159,7 @@
 /* ---- Footer ---- */
 .ct-footer {
   border-top: var(--border-hairline) solid var(--color-border);
-  background: var(--clr-petrol-950);
+  background: var(--color-canvas);
   color: var(--color-text-secondary);
   font-family: var(--font-body);
   font-size: var(--text-xs);

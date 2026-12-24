@@ -14,8 +14,9 @@
 // The chrome is built once and never rebuilt, so the header's open menu survives a tool re-rendering.
 // `setPresenting(true)` hides the header, the breadcrumb and the strip for a full-screen view (the footer
 // too) and leaves the `controls` row on screen, because Exit lives in it.
-import { brandLockup, el } from '../core/dom.js';
+import { buildArches } from '../core/arches.js';
 import { buildSurfaceSwitch, initConsoleSurface } from '../core/consoleSurface.js';
+import { brandLockup, el } from '../core/dom.js';
 import { buildPublicHeader } from '../marketing/publicHeader.js';
 import { COMMUNITY_HUB_HREF, otherCommunityTools } from './communityTools.js';
 import { communityToolStripCard } from './toolCard.js';
@@ -29,10 +30,18 @@ import { communityToolStripCard } from './toolCard.js';
  *             setPresenting: (on: boolean, options?: { keepBar?: boolean }) => void }}
  */
 export function buildCommunityToolChrome({ toolId, toolName, edition }) {
-  // The public header is drawn for the dark "stage" surface; the tool's own page may be paper.
-  const header = el('div', { className: 'ct-header', attrs: { 'data-surface': 'stage' } }, [
-    buildPublicHeader({ active: 'community' }),
-  ]);
+  // Night mode (the app-wide rule, CONVENTIONS.md "Night mode"): this device's choice, else its colour scheme. The
+  // switch sits in the header like on every public page, set on <html> so the tool's whole page follows.
+  const surfaceSwitch = buildSurfaceSwitch({
+    target: document.documentElement,
+    initial: initConsoleSurface(document),
+  });
+  // The site's green band, kept slim: the tool itself is what people came for.
+  const header = el(
+    'div',
+    { className: 'ct-header field-band', attrs: { 'data-surface': 'field' } },
+    [buildArches(), buildPublicHeader({ active: 'community', onField: true, surfaceSwitch })],
+  );
   const crumbs = el('nav', { className: 'ct-crumbs', attrs: { 'aria-label': 'Breadcrumb' } }, [
     el('a', {
       className: 'ct-crumb-link',
@@ -50,16 +59,8 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
   const presentBrand = el('span', { className: 'ct-present-brand' }, [brandLockup()]);
   presentBrand.hidden = true;
   const controls = el('div', { className: 'ct-controls' });
-  // Night mode (the app-wide rule, CONVENTIONS.md "Night mode"): this device's choice, else its colour scheme. One
-  // compact switch in the bar, set on <html> so the tool's whole page follows. Hidden while presenting.
-  const nightHost = el('div', { className: 'ct-night' }, [
-    buildSurfaceSwitch({
-      target: document.documentElement,
-      initial: initConsoleSurface(document),
-    }),
-  ]);
   const bar = el('div', { className: 'ct-bar' }, [
-    el('div', { className: 'ct-bar-inner' }, [crumbs, presentBrand, controls, nightHost]),
+    el('div', { className: 'ct-bar-inner' }, [crumbs, presentBrand, controls]),
   ]);
   const top = el('div', { className: 'ct-top' }, [header, bar]);
 
@@ -67,7 +68,7 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
     'section',
     {
       className: 'ct-strip',
-      attrs: { 'aria-labelledby': 'ct-more-title', 'data-surface': 'stage' },
+      attrs: { 'aria-labelledby': 'ct-more-title' },
     },
     [
       el('div', { className: 'ct-strip-inner' }, [
@@ -90,7 +91,7 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
       ]),
     ],
   );
-  const footer = el('footer', { className: 'ct-footer', attrs: { 'data-surface': 'stage' } }, [
+  const footer = el('footer', { className: 'ct-footer' }, [
     el('div', { className: 'ct-footer-inner' }, [
       el('span', { text: 'Seduh Score · Free community tools, no account needed' }),
       ...(edition ? [el('span', { text: `${toolName} · ${edition}` })] : []),
@@ -104,7 +105,6 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
     header.hidden = on;
     crumbs.hidden = on;
     presentBrand.hidden = !on || !keepBar;
-    nightHost.hidden = on;
     bar.hidden = on && !keepBar;
     strip.hidden = on;
     footer.hidden = on;

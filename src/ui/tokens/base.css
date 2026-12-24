@@ -696,6 +696,15 @@ body {
   color: var(--color-text);
 }
 
+/* A short band would cut the open phone menu off, so it stops clipping then; the arches step out, or they would spill. */
+.field-band:has(.menu-toggle[aria-expanded='true']) {
+  overflow: visible;
+}
+
+.field-band:has(.menu-toggle[aria-expanded='true']) > .arches {
+  visibility: hidden;
+}
+
 .arches {
   position: absolute;
   z-index: -1;

@@ -1,24 +1,22 @@
-import { mountStartSurface } from './startSurface.js';
 import { createClient } from '@supabase/supabase-js';
 import { el } from '../core/dom.js';
 import { invokeEdgeFunction } from '../core/edgeFunction.js';
 import { getTurnstileSiteKey } from '../core/config.js';
 import { loadTurnstileScript } from '../core/turnstile.js';
-import { buildPublicHeader } from './publicHeader.js';
+import { buildPageBand } from './pageBand.js';
+import { buildPublicFooter } from './publicFooter.js';
 
 const form = el('form', { className: 'claim-card panel', attrs: { method: 'post' } });
-const main = el('main', { className: 'claim-body' }, [
-  el('div', { className: 'claim-hero page-hero' }, [
-    el('h1', { text: 'Request access' }),
-    el('p', { text: 'Start on Community. We will reply within 2 working days.' }),
+document.querySelector('#app').append(
+  el('div', { className: 'site-page' }, [
+    buildPageBand({
+      title: 'Request access',
+      intro: 'Start on Community. We will reply within 2 working days.',
+    }),
+    el('main', { className: 'claim-body site-wrap' }, [form]),
+    buildPublicFooter({ companionHref: '/pricing/', companionText: 'Compare plans →' }),
   ]),
-  form,
-]);
-const page = el('div', { className: 'claim-page' }, [buildPublicHeader({}), main]);
-page.querySelector('header').dataset.surface = 'stage';
-const unmountSurface = mountStartSurface(main.querySelector('.claim-hero'));
-if (import.meta.hot) import.meta.hot.dispose(unmountSurface);
-document.querySelector('#app').append(page);
+);
 const sitekey = getTurnstileSiteKey();
 if (!sitekey || !import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
   form.textContent = 'Requests are unavailable right now. Please try again later.';

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askDiscoveryOpen, buildPageBand } from './pageBand.js';
 
@@ -52,3 +53,14 @@ describe('buildPageBand', () => {
     expect(await askDiscoveryOpen()).toBe(false);
   });
 });
+
+// Every sub page stands alone as an HTML entry: without these three the band paints unstyled, or in the wrong theme first.
+it.each(['about', 'contact', 'privacy', 'terms', 'neutrality', 'start', 'pricing'])(
+  '%s/ loads the theme and the band before painting',
+  (page) => {
+    const head = readFileSync(`${page}/index.html`, 'utf8').split('</head>')[0];
+    expect(head).toContain('src="/theme-init.js"');
+    expect(head).toContain('/src/core/consoleSurface.css');
+    expect(head).toContain('/src/marketing/pageBand.css');
+  },
+);
