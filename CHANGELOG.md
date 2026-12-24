@@ -7,7 +7,11 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Liga Seduh event dashboard (unreleased, on dev) · 2026-12-23
+## Release 5.20.1 (Menglait), patch · 2026-12-24
+
+Carries PRs 795 (Liga event dashboard) and 797 (a common wide name fits one line on a 360px vote tile) from `dev`. Liga is still hidden from organisers, so nobody can use it yet: a patch (docs/versioning.md, "groundwork nobody can use yet"). No migration, no function redeploy.
+
+### Liga Seduh event dashboard
 
 The Liga event home is now a run-sheet dashboard like BTC's and Throwdown's: next step, the five-phase strip (Setup, Rounds, The cut, Final, Published), "Needs you" (a deadlock waiting for the judge, a revote, a walkover, a tie at the cut, Final judges not named, unsent writes), a league table preview with the cut line and tie note, the live card, and after the Final the champion and the Results card. The console moved to `#/events/:id/liga/matches` (a new route; the e2e spec opens it there). Pure `runSheet.js` and `standingsPreview.js` from the reads the console already makes: no migration, door or new read. Liga is still hidden from organisers. The Published step reads the public archive once a Final is confirmed (done, "Publish the results", or, if the read fails, only a pointer to the Results card; a test event is done). Checked at 360px and desktop, day and night, on the preview page (start, mid-event and after-Final). Reviews: pending.
 
