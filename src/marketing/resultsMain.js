@@ -1,6 +1,7 @@
 // Composition root for the public Results archive. Static: no router, auth, or Supabase client of
 // its own — see resultsScreen.js's own header comment for the full plan. `?sheet=<event id>` shows
 // that event's printable results sheet (resultsSheet.js) instead of the archive.
+import { installPreviewSamples } from './previewSamples.js';
 import { mountResultsScreen } from './resultsScreen.js';
 import { mountResultsSheet } from './resultsSheet.js';
 
@@ -20,9 +21,13 @@ function readPreview(eventId) {
   }
 }
 
-if (previewEventId) {
-  const payload = readPreview(previewEventId);
-  if (payload) mountResultsSheet(root, { eventId: previewEventId, previewPayload: payload });
-  else mountResultsSheet(root, { eventId: previewEventId, previewMissing: true });
-} else if (sheetEventId) mountResultsSheet(root, { eventId: sheetEventId });
-else mountResultsScreen(root);
+function mount() {
+  if (previewEventId) {
+    const payload = readPreview(previewEventId);
+    if (payload) mountResultsSheet(root, { eventId: previewEventId, previewPayload: payload });
+    else mountResultsSheet(root, { eventId: previewEventId, previewMissing: true });
+  } else if (sheetEventId) mountResultsSheet(root, { eventId: sheetEventId });
+  else mountResultsScreen(root);
+}
+
+installPreviewSamples().finally(mount);
