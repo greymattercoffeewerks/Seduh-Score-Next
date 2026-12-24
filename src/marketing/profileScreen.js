@@ -609,7 +609,7 @@ function fullPage(root, profile, options, badges = EMPTY_BADGES) {
             stats.length > 0 && hasSelfReported(profile.entries)
               ? el('p', {
                   className: 'profile-stats-note',
-                  text: 'Totals include entries and team memberships the person reported themselves.',
+                  text: 'Totals include entries the person reported themselves. A team membership counts once it is confirmed.',
                 })
               : null,
             best ? bestCard(best) : null,

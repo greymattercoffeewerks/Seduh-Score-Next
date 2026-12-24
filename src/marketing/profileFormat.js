@@ -128,7 +128,12 @@ const isVerified = (e) =>
  * always agrees with the record below it; the screen says that self-reported entries are included. Only kinds that
  * occur are shown. Empty when the page has no entries.
  */
-export function computeStats(entries) {
+// A team link the person made themselves does not move the totals until the team's captain, the organiser or Seduh confirms it
+// (it still shows in the record below, labelled). Only team links carry a `membership`, so no other entry is affected.
+export const isUnconfirmedTeamLink = (e) => e.membership === 'self_reported';
+
+export function computeStats(allEntries) {
+  const entries = allEntries.filter((e) => !isUnconfirmedTeamLink(e));
   if (entries.length === 0) return [];
   const stats = [];
   for (const kind of ENTRY_KINDS) {

@@ -254,8 +254,34 @@ function bestFinishCard(best) {
 
 // A team's row: its name and stage always, its round scores only on request (a native <details>: keyboard and screen-reader
 // accessible, a visible open/closed cue, no script). A team with no published scores is a plain row.
+// The team's opted-in members, each a link to their page; a membership the person has not had confirmed says so.
+function membersLine(team) {
+  if (team.members.length === 0) return null;
+  const items = team.members.map((m) =>
+    el(
+      'li',
+      { className: 'country-member' },
+      [
+        el('a', {
+          className: 'country-member-link',
+          text: m.displayName,
+          attrs: { href: `/id/${m.handle}/` },
+        }),
+        m.membership === 'confirmed'
+          ? null
+          : el('span', { className: 'country-member-tag tag', text: 'Self-reported' }),
+      ].filter(Boolean),
+    ),
+  );
+  return el('div', { className: 'country-members' }, [
+    el('p', { className: 'country-members-label', text: 'Members' }),
+    el('ul', { className: 'country-member-list', attrs: { role: 'list' } }, items),
+  ]);
+}
+
 function teamRow(team) {
   const rounds = roundsText(team.rounds);
+  const members = membersLine(team);
   const head = [
     el('span', { className: 'country-team-name', text: team.teamName }),
     el('span', {
@@ -264,22 +290,29 @@ function teamRow(team) {
     }),
   ];
   if (!rounds)
-    return el('li', { className: 'country-team' }, [
-      el('div', { className: 'country-team-head' }, head),
-    ]);
-  return el('li', { className: 'country-team' }, [
-    el('details', { className: 'country-team-details' }, [
-      el('summary', { className: 'country-team-head' }, [
-        ...head,
-        el('span', { className: 'country-team-cue', attrs: { 'aria-hidden': 'true' } }),
-        el('span', { className: 'sr-only', text: ' round scores' }),
+    return el(
+      'li',
+      { className: 'country-team' },
+      [el('div', { className: 'country-team-head' }, head), members].filter(Boolean),
+    );
+  return el(
+    'li',
+    { className: 'country-team' },
+    [
+      el('details', { className: 'country-team-details' }, [
+        el('summary', { className: 'country-team-head' }, [
+          ...head,
+          el('span', { className: 'country-team-cue', attrs: { 'aria-hidden': 'true' } }),
+          el('span', { className: 'sr-only', text: ' round scores' }),
+        ]),
+        el('p', { className: 'country-team-rounds tabular-nums' }, [
+          el('span', { attrs: { 'aria-hidden': 'true' }, text: rounds }),
+          el('span', { className: 'sr-only', text: roundsSpoken(team.rounds) }),
+        ]),
       ]),
-      el('p', { className: 'country-team-rounds tabular-nums' }, [
-        el('span', { attrs: { 'aria-hidden': 'true' }, text: rounds }),
-        el('span', { className: 'sr-only', text: roundsSpoken(team.rounds) }),
-      ]),
-    ]),
-  ]);
+      members,
+    ].filter(Boolean),
+  );
 }
 
 function championshipSection(champ, index) {

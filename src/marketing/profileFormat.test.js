@@ -238,3 +238,23 @@ describe('metaText', () => {
     expect(metaText(e({ organiser: null }))).toBe('');
   });
 });
+
+describe('an unconfirmed team link does not move the totals', () => {
+  const base = { kind: 'competed', provenance: 'seduh_score', placing: 1, membership: null };
+  const team = {
+    kind: 'competed',
+    provenance: 'organiser_archive',
+    placing: 3,
+    membership: 'self_reported',
+  };
+  it('leaves it out while self-reported and counts it once confirmed', () => {
+    const value = (entries) =>
+      Object.fromEntries(computeStats(entries).map((s) => [s.label, s.value]));
+    expect(value([base, team]).podium ?? value([base, team]).podiums).toBe('1');
+    const confirmed = { ...team, membership: 'confirmed' };
+    expect(value([base, confirmed]).podiums).toBe('2');
+  });
+  it('is empty when the only entry is an unconfirmed team link', () => {
+    expect(computeStats([team])).toEqual([]);
+  });
+});
