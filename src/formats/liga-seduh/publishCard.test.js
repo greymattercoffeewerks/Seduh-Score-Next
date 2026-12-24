@@ -133,6 +133,38 @@ describe('the Liga Seduh Public results card', () => {
     expect(changes).toEqual([true, false]);
   });
 
+  it('with a note attached, tells the page only once the confirm step is answered "unpublish"', async () => {
+    mocks.findPublished.mockResolvedValue({
+      payload: { level: 'full' },
+      published_at: '2026-12-23T10:00:00Z',
+      organiser_note: 'Round 2 ran short.',
+      organiser_note_at: '2026-12-23T11:00:00Z',
+    });
+    mocks.unpublish.mockResolvedValue(undefined);
+    const changes = [];
+    const { card, ready } = buildPublishCard({
+      event: realEvent,
+      data: decided,
+      client: {},
+      onPublishedChange: (v) => changes.push(v),
+    });
+    await ready;
+    click(card, 'Unpublish');
+    await settle();
+    // the confirm step is showing: nothing has changed yet
+    expect(changes).toEqual([]);
+    expect(mocks.unpublish).not.toHaveBeenCalled();
+    click(card, 'Keep published');
+    await settle();
+    expect(changes).toEqual([]);
+    click(card, 'Unpublish');
+    await settle();
+    click(card, 'Unpublish and delete note');
+    await settle();
+    expect(mocks.unpublish).toHaveBeenCalledTimes(1);
+    expect(changes).toEqual([false]);
+  });
+
   it('publishes the podium only when that is chosen', async () => {
     const { card, ready } = buildPublishCard({ event: realEvent, data: decided, client: {} });
     await ready;
