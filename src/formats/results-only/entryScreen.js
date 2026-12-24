@@ -1,7 +1,7 @@
 import { el } from '../../core/dom.js';
 import { createCardFeedback } from '../../core/publishCardKit.js';
 import { cleanText, MAX_PLACINGS, normalisePlacings } from './placings.js';
-import { parseResultsCsv } from './csv.js';
+import { parseResultsCsv, SAMPLE_CSV } from './csv.js';
 import { buildResultsOnlyPayload } from './payload.js';
 import {
   CONSENT_SENTENCE,
@@ -104,11 +104,24 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, on
     'textarea',
   );
   const file = field('file', 'Choose a CSV file', { type: 'file', accept: '.csv,text/csv' });
+  const sample = button('Download sample CSV');
+  sample.onclick = () => {
+    const url = URL.createObjectURL(new Blob([SAMPLE_CSV], { type: 'text/csv;charset=utf-8' }));
+    const link = el('a', { attrs: { href: url, download: 'seduh-results-sample.csv' } });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
   const load = button('Import CSV');
   const discard = button('Discard CSV');
   const importer = el('details', { className: 'ro-import' }, [
     copy('summary', 'Import from CSV', 'tap-target'),
-    copy('p', 'Use place, name, team and country. Import replaces the rows below.'),
+    copy(
+      'p',
+      'Columns: Placing and Name are required; Team or cafe and Country are optional. You can paste straight from Excel or Google Sheets. Import replaces the rows below.',
+    ),
+    sample,
     csv.element,
     file.element,
     el('div', { className: 'ro-actions' }, [load, discard]),

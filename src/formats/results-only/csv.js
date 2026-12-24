@@ -1,14 +1,37 @@
 import { MAX_PLACINGS, normalisePlacings } from './placings.js';
 
 const fields = ['place', 'name', 'team', 'country'];
+// Common header spellings from other scoresheets and spreadsheets, matched case-insensitively.
+const aliases = {
+  place: ['place', 'placing', 'placings', 'placement', 'position', 'pos', 'rank', 'ranking', '#'],
+  name: ['name', 'competitor', 'competitor name', 'barista', 'participant'],
+  team: [
+    'team',
+    'team name',
+    'cafe',
+    'café',
+    'team or cafe',
+    'team or café',
+    'team/cafe',
+    'cafe/team',
+    'team / cafe',
+    'club',
+  ],
+  country: ['country', 'country code', 'nation'],
+};
 function column(cell) {
-  const key = cell.trim().toLowerCase();
-  if (key === 'position') return 'place';
-  if (key === 'cafe') return 'team';
+  const key = cell.trim().toLowerCase().replace(/\s+/g, ' ');
+  for (const [field, names] of Object.entries(aliases)) if (names.includes(key)) return field;
   return key;
 }
 
-// The first separator outside quotes sets the dialect. Keep cells as strings,
+// The downloadable template: two example rows that the importer refuses until they are replaced or deleted.
+export const SAMPLE_CSV =
+  'Placing,Name,Team or cafe,Country\r\n' +
+  '1,EXAMPLE Replace with the winner,Example Cafe,BN\r\n' +
+  '2,EXAMPLE Replace with second place,,MY\r\n';
+
+// The first separator outside quotes sets the dialect: comma, semicolon, or tab (a paste from Excel or Google Sheets). Keep cells as strings,
 // including formula prefixes. Any future spreadsheet export must escape them.
 export function parseResultsCsv(text, { validate = false } = {}) {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
@@ -45,7 +68,7 @@ export function parseResultsCsv(text, { validate = false } = {}) {
           quoted = false;
           closed = true;
         }
-      } else if (char === ';' || char === ',') {
+      } else if (char === ';' || char === ',' || char === '\t') {
         separator ??= char;
         if (char === separator) finishCell();
         else cell += char;
@@ -87,6 +110,10 @@ export function parseResultsCsv(text, { validate = false } = {}) {
   // The entry screen asks for field errors on their original physical lines,
   // before sorting and excluding the header and blank lines.
   if (validate && !problems.length) {
+    rows.forEach((row, i) => {
+      if (/^example\b/i.test(row.name.trim()))
+        problems.push({ code: 'example_row', line: sources[i] });
+    });
     for (const { code, row } of normalisePlacings(rows).problems) {
       problems.push({ code, line: sources[row - 1] ?? sources[MAX_PLACINGS] ?? 1 });
     }
