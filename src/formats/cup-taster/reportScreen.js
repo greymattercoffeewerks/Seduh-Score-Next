@@ -25,7 +25,7 @@ import {
   svgEl,
   withSrExpansion,
   setBusyDisabled,
-  withFocusPreservation,
+  withFocusKeptInPlace,
 } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import {
@@ -1444,7 +1444,7 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
     // class core/loginScreen.js and setupScreen.js already needed this same
     // fix for).
     function renderCard() {
-      withFocusPreservation(bodyHost, () => {
+      withFocusKeptInPlace(bodyHost, () => {
         bodyHost.replaceChildren(renderBody());
       });
     }

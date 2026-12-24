@@ -5,6 +5,7 @@ import {
   brandMark,
   setBusyDisabled,
   withFocusPreservation,
+  revealIfOffScreen,
   passwordToggle,
   brandLockup,
 } from './dom.js';
@@ -109,6 +110,35 @@ describe('withFocusPreservation', () => {
     });
 
     expect(document.activeElement).toBe(root.querySelector('[data-focus-key="submit"]'));
+    document.body.removeChild(root);
+  });
+
+  it('can restore focus without scrolling the page, and by default still scrolls as before', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const options = [];
+    const rebuild = (opts) => {
+      root.appendChild(el('button', { attrs: { 'data-focus-key': 'tile' } }));
+      root.querySelector('[data-focus-key="tile"]').focus();
+      withFocusPreservation(
+        root,
+        () => {
+          root.innerHTML = '';
+          const b = el('button', { attrs: { 'data-focus-key': 'tile' } });
+          const real = b.focus.bind(b);
+          b.focus = (o) => {
+            options.push(o);
+            real(o);
+          };
+          root.appendChild(b);
+        },
+        opts,
+      );
+      root.innerHTML = '';
+    };
+    rebuild();
+    rebuild({ preventScroll: true });
+    expect(options).toEqual([undefined, { preventScroll: true }]);
     document.body.removeChild(root);
   });
 
@@ -298,5 +328,45 @@ describe('brandLockup', () => {
     const lockup = brandLockup({ name: '<b>x</b>' });
     expect(lockup.querySelector('b')).toBeNull();
     expect(lockup.querySelector('.brand-lockup-name').textContent).toBe('<b>x</b>');
+  });
+});
+
+describe('revealIfOffScreen', () => {
+  function inWindow(top, bottom) {
+    const node = document.createElement('p');
+    document.body.append(node);
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+    node.getBoundingClientRect = () => ({ top, bottom });
+    const calls = [];
+    node.scrollIntoView = (options) => calls.push(options);
+    return { node, calls };
+  }
+  it('scrolls a message that is above the window, or below it, to the middle', () => {
+    for (const [top, bottom] of [
+      [-300, -260],
+      [900, 940],
+    ]) {
+      const { node, calls } = inWindow(top, bottom);
+      expect(revealIfOffScreen(node)).toBe(true);
+      expect(calls).toEqual([{ block: 'center' }]);
+    }
+  });
+  it('treats a message cut off at an edge as off screen', () => {
+    const { node, calls } = inWindow(-10, 30);
+    expect(revealIfOffScreen(node)).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+  it('never moves the page for a message that is fully visible', () => {
+    const { node, calls } = inWindow(100, 140);
+    expect(revealIfOffScreen(node)).toBe(false);
+    expect(calls).toEqual([]);
+  });
+  it('does nothing for a node that is not on the page', () => {
+    const node = document.createElement('p');
+    node.scrollIntoView = () => {
+      throw new Error('should not scroll');
+    };
+    expect(revealIfOffScreen(node)).toBe(false);
+    expect(revealIfOffScreen(null)).toBe(false);
   });
 });

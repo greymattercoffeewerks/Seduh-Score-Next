@@ -108,8 +108,9 @@ export function adaptResultsOnly(event) {
   );
   return {
     ...adapted,
-    eventName: event.event_name,
-    eventDate: event.event_date,
+    // Idempotent: the mount adapts once and buildResultsSheet adapts again; the second pass must keep the first pass's name and date.
+    eventName: event.event_name ?? event.eventName,
+    eventDate: event.event_date ?? event.eventDate,
     competitors: null,
     rounds: null,
   };

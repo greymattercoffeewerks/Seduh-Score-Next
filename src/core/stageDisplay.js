@@ -93,7 +93,10 @@ export function createStageDisplay({
   const currentBanner = () =>
     pickBanner(brand, { width: window.innerWidth, height: window.innerHeight });
   const currentSponsors = () => brand?.sponsors ?? [];
+  // The last standings numbers the room saw (core/rankMotion.js, `memory`): the display is rebuilt screen by screen
+  // (a moment, then the table again), so the count-up needs something that outlives a screen.
   const bannerContext = {
+    rankMemory: new Map(),
     banner: {
       current: currentBanner,
       // the event's sponsors (Branding+), drawn as their own page of the same idle loop

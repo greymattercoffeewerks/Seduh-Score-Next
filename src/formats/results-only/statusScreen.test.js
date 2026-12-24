@@ -29,7 +29,12 @@ async function setup(status, published = false) {
     orgId: 'org',
     client: { from: () => query, rpc },
   });
-  await vi.waitFor(() => expect(root.querySelector('h2')?.textContent).toBe(statusWords(status)));
+  const heading = published
+    ? 'Published'
+    : status === 'approved'
+      ? 'Unpublished'
+      : statusWords(status);
+  await vi.waitFor(() => expect(root.querySelector('h2')?.textContent).toBe(heading));
   expect(query.select).toHaveBeenCalledWith(
     'event_name,event_date,venue,city,competition_name,placings,status,review_note',
   );
@@ -43,7 +48,10 @@ it.each(['submitted', 'rejected', 'approved', 'withdrawn'])(
     const { root } = await setup(status);
     expect(root.textContent.includes('Fix <b>name</b>')).toBe(status === 'rejected');
     expect(root.textContent.includes('Edit and resubmit')).toBe(status !== 'withdrawn');
-    expect(root.textContent).not.toContain('Unpublish');
+    expect([...root.querySelectorAll('button')].map((b) => b.textContent)).not.toContain(
+      'Unpublish',
+    );
+    expect(root.textContent.includes('reviews a first submission')).toBe(status === 'submitted');
     expect(root.querySelector('[href^="/results/"]')).toBeNull();
   },
 );

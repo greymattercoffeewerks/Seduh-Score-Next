@@ -153,9 +153,10 @@
   }
   .ro-entry tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: var(--space-3);
-    padding-block: var(--space-4);
+    /* Place needs room for its error line; country and Remove share one line below Team. */
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-3);
   }
   .ro-entry tr td:nth-child(n) {
     display: block;
@@ -163,9 +164,19 @@
     min-width: 0;
     padding: 0;
   }
-  .ro-entry td:nth-child(n + 3) {
+  .ro-entry td:nth-child(3) {
     grid-column: 1/-1;
   }
+  .ro-entry td:last-child {
+    align-self: end;
+    justify-self: end;
+    inline-size: 100%;
+    max-inline-size: 12rem;
+  }
+}
+/* Programmatic focus on the page heading (after a reload or a save) is for screen readers; no ring. */
+.ro-entry h1:focus {
+  outline: none;
 }
 @media (min-width: 48.01rem) {
   .ro-fields {

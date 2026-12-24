@@ -265,6 +265,26 @@ describe('Draw a round panel', () => {
     expect(q('.btc-draw-status').textContent).toContain('New seed');
   });
 
+  it('redraws on New seed and puts focus back WITHOUT scrolling the page', async () => {
+    await mount(dbWith({ teams: teamRows(20), judges: SIX_JUDGES }));
+    useSeed('keep-me');
+    const button = q('[data-focus-key="draw-new-seed"]');
+    button.focus();
+    const seen = [];
+    const real = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      if (this.getAttribute?.('data-focus-key') === 'draw-new-seed') seen.push(options);
+      return real.call(this, options);
+    };
+    try {
+      click(button);
+    } finally {
+      HTMLElement.prototype.focus = real;
+    }
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((o) => o && o.preventScroll === true)).toBe(true);
+  });
+
   describe('round 2', () => {
     const fourTeams = () => teamRows(4);
     const round1 = (status) => [

@@ -95,5 +95,10 @@ For each task completed:
    the exact shape). `state.json` is gitignored (deliberately ephemeral scratch state,
    see `.gitignore`'s own comment above the entry) — resetting it needs no commit.
 
+10. **Handbook line (2026-12-24).** End the CHANGELOG entry's closing notes with one line: `Handbook: updated` or
+    `Handbook: no change needed`. Say "updated" when the task changed a decision, a rule, a format, pricing or a
+    runbook that the owner's private handbook records; the handbook is updated by the orchestrating session or the daily
+    handbook task, never from this repo. Write nothing about the handbook's contents here.
+
 Keep entries terse and factual. This is a record for future reference, not a narrative —
 optimise for someone skimming months of entries to find why a decision was made.

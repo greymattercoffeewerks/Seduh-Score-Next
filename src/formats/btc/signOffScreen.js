@@ -3,7 +3,7 @@
 // core/signOffSheet.js fed by signOff.js; this file only loads the data and puts a toolbar (hidden when printing)
 // above it. A failed advisory read is not hidden: the sheet says NOT FINAL when it could not check.
 import { getSupabase } from '../../core/supabaseClient.js';
-import { el, withFocusPreservation } from '../../core/dom.js';
+import { el, withFocusKeptInPlace } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { findEvent } from '../../core/events.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
@@ -73,7 +73,7 @@ export async function mountSignOffScreen(root, { eventId, client = getSupabase()
 
   function render() {
     if (signal?.aborted) return;
-    withFocusPreservation(root, () => {
+    withFocusKeptInPlace(root, () => {
       root.innerHTML = '';
       const container = el('section', { className: 'screen-container btc-signoff-screen' });
       if (state.loading) {

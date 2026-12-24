@@ -225,6 +225,25 @@ describe('the Liga Seduh organiser screen: play', () => {
     expect(table.textContent).toContain('Bima');
     expect(table.querySelector('tbody tr').textContent).toContain('Bima');
   });
+  it('after a vote tap the redraw puts focus back on the tile WITHOUT scrolling the page', async () => {
+    const { root } = await mount(playing(false));
+    const tile = () => root.querySelector('[data-match="m1"] .liga-less[aria-label*="Ana"]');
+    tile().focus();
+    const seen = [];
+    const real = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      if (this.dataset?.focusKey?.includes('-less-')) seen.push(options);
+      return real.call(this, options);
+    };
+    try {
+      tile().click(); // the screen redraws at once (the vote is laid over the table), then again once the save settles
+      await waitUntil(() => seen.length >= 1);
+    } finally {
+      HTMLElement.prototype.focus = real;
+    }
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((o) => o && o.preventScroll === true)).toBe(true);
+  });
   it('a tap on a cup sets that cup’s count (absolute) through the outbox', async () => {
     const { root, client } = await mount(playing(false));
     root.querySelector('[data-match="m1"] [data-cup="eCitra"]').click();
@@ -237,6 +256,68 @@ describe('the Liga Seduh organiser screen: play', () => {
       p_stage: 'first',
       p_cup_entry_id: 'eAna',
       p_votes: 0,
+    });
+  });
+  describe('a refused save', () => {
+    // Stands in for a phone screen: the feedback line is `top` pixels from the top of an 800px-high window, and every
+    // scrollIntoView call is recorded with the element it was called on.
+    function pretendFeedbackIsAt(top) {
+      const scrolled = [];
+      const realRect = Element.prototype.getBoundingClientRect;
+      const realScroll = Element.prototype.scrollIntoView;
+      Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+      Element.prototype.getBoundingClientRect = function () {
+        if (this.classList?.contains('screen-feedback')) {
+          return { top, bottom: top + 40, left: 0, right: 300, width: 300, height: 40 };
+        }
+        return realRect.call(this);
+      };
+      Element.prototype.scrollIntoView = function (options) {
+        scrolled.push({ el: this, options });
+      };
+      return {
+        scrolled,
+        restore() {
+          Element.prototype.getBoundingClientRect = realRect;
+          Element.prototype.scrollIntoView = realScroll;
+        },
+      };
+    }
+    async function refuseConfirmWhileScrolledAway(top) {
+      const { root, client } = await mount(playing(false));
+      const baseRpc = client.rpc;
+      client.rpc = async (name, args) => {
+        if (name === 'liga_confirm_match') {
+          client.calls.push([name, args]);
+          return {
+            error: { code: 'P0001', message: 'changed', hint: 'liga_result_changed' },
+            status: 400,
+          };
+        }
+        return baseRpc(name, args);
+      };
+      const view = pretendFeedbackIsAt(top);
+      try {
+        [...root.querySelectorAll('[data-match="m1"] button')]
+          .find((b) => b.textContent === 'Confirm result')
+          .click();
+        await waitUntil(() => root.querySelector('.screen-feedback')?.dataset.tone === 'error');
+        await new Promise((r) => setTimeout(r, 50));
+      } finally {
+        view.restore();
+      }
+      return { root, scrolled: view.scrolled };
+    }
+    it('brings its message into view when the organiser has scrolled past it', async () => {
+      const { root, scrolled } = await refuseConfirmWhileScrolledAway(-400);
+      expect(root.querySelector('.screen-feedback').textContent).not.toBe('');
+      expect(scrolled).toHaveLength(1);
+      expect(scrolled[0].el).toBe(root.querySelector('.screen-feedback'));
+      expect(scrolled[0].options).toMatchObject({ block: 'center' });
+    });
+    it('leaves the page alone when the message is already on screen', async () => {
+      const { scrolled } = await refuseConfirmWhileScrolledAway(100);
+      expect(scrolled).toHaveLength(0);
     });
   });
   it('Confirm sends the placings the organiser saw', async () => {

@@ -131,3 +131,17 @@ it('renders markup as text and permits a retry without exposing raw errors', asy
   expect(find('[role=status]')).toBe(status);
   expect(status.textContent).toContain('Submitted');
 });
+it('offers the sample CSV as a download and refuses it unchanged on import', () => {
+  const created = [];
+  URL.createObjectURL = vi.fn((blob) => (created.push(blob), 'blob:sample'));
+  URL.revokeObjectURL = vi.fn();
+  const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  click('Download sample CSV');
+  expect(created).toHaveLength(1);
+  expect(created[0].type).toContain('text/csv');
+  expect(clicked).toHaveBeenCalledOnce();
+  clicked.mockRestore();
+  fill('csv', 'Placing,Name,Team or cafe,Country\n1,EXAMPLE Replace with the winner,Cafe,BN');
+  click('Import CSV');
+  expect(root.textContent).toContain('This is an example row');
+});
