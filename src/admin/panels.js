@@ -1,4 +1,5 @@
 import { mountResultsOnlyPanel } from './resultsOnlyPanel.js';
+import { mountResultsPublicPanel } from './resultsPublicPanel.js';
 import { mountBillingPanel } from './billingPanel.js';
 import { mountRequestsPanel } from './requestsPanel.js';
 // The console's panel registry: the ONE list the shell renders its navigation and routes from. A new panel
@@ -81,6 +82,13 @@ export const PANELS = Object.freeze([
     label: 'Results review',
     route: 'results-review',
     mount: mountResultsOnlyPanel,
+  }),
+  Object.freeze({
+    id: 'results-public',
+    group: 'Oversight',
+    label: 'Sent-in results',
+    route: 'results-public',
+    mount: mountResultsPublicPanel,
   }),
   Object.freeze({
     id: 'audit',

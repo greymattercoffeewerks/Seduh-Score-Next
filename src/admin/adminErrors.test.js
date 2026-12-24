@@ -321,6 +321,10 @@ const NOT_FOR_THE_CONSOLE = {
   unit_invalid: 'multi-device judging (judge phone and organiser panel)',
   unit_not_found: 'multi-device judging (judge phone and organiser panel)',
   unit_not_open: 'multi-device judging (judge phone and organiser panel)',
+  // open results page (results-submit): raised to the PUBLIC sender by submit_results_public, never met in the console
+  sender_invalid: 'open results page, sender checks (public form)',
+  too_many_pending: 'open results page, per-sender cap (public form)',
+  rate_limited: 'open results page, rate limit (public form)',
   // owner SQL only: granting a hand-picked Seduh ID badge
   badge_not_manual: 'Seduh ID badges (owner SQL grants, never the console)',
 };
