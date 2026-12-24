@@ -53,6 +53,8 @@ settled, not that it stopped moving. A 6.0 needs a relaunch, for example:
 4. **The release PR (`dev` into `main`)** is the backstop. Its title names the version, and its template asks which
    part moved and why. Read the CHANGELOG entries since the last release against the table above: if a minor-worthy
    change went out as patches, bump `minor` on `dev` before the release. Check that `package-lock.json` followed.
+   Also confirm every entry since the last release ends with `Handbook: updated` or `Handbook: no change needed`; if one
+   is missing, ask the orchestrating session before releasing.
 
 ### What CI runs where
 
