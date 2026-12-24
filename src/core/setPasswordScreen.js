@@ -11,7 +11,7 @@
 // owner can reset or remove the account at any time.
 import { getSupabase } from './supabaseClient.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';
-import { mountPasswordFormScreen } from './passwordForm.js';
+import { mountPasswordFormScreen, MIN_PASSWORD_LENGTH } from './passwordForm.js';
 
 // Kept importable from here: this was their home before the form was shared.
 export {
@@ -28,7 +28,7 @@ export async function mountSetPasswordScreen(
   return mountPasswordFormScreen(root, {
     heading: 'Choose your password',
     headingId: 'set-password-heading',
-    intro: 'Type the one-time password you were given, then choose your own password to continue.',
+    intro: `Type the one-time password you were given, then choose your own password of at least ${MIN_PASSWORD_LENGTH} characters.`,
     signal,
     // The project requires the current password to set a new one (GoTrue skips that only for a recovery
     // session), and here the current password is the one-time password they signed in with.

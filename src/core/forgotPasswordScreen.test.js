@@ -219,6 +219,7 @@ describe('mountForgotPasswordScreen', () => {
       typeEmail(root, 'someone@example.com');
       submit(root);
       await vi.waitFor(() => expect(feedback(root).textContent).toBe(FORGOT_BUSY_MESSAGE));
+      expect(feedback(root).textContent).toContain('Try again in a minute');
       expect(feedback(root).textContent).not.toMatch(/account/i);
     });
 
