@@ -38,12 +38,20 @@ export function buildDashboardBand({ heading, meta, fresh, aside, next, strip })
 }
 
 // The phase cards say each phase a second time, with its own action and reason: kept, folded away under the band's line.
-// Open by itself when a phase is blocked, because the card holds the reason.
-export function foldPhases(runSection, phases) {
-  const fold = el('details', { className: 'ok-allphases' }, [
-    el('summary', { className: 'tap-target', text: 'All phases, with their actions' }),
-    runSection,
-  ]);
-  if (phases.some((p) => p.status === 'blocked')) fold.open = true;
-  return fold;
+// Open by itself when a phase is blocked, because the card holds the reason. A dashboard makes one folder and calls it on
+// every repaint, so a person's own open or close survives the repaint.
+export function createPhaseFold() {
+  let chosen = null;
+  return function foldPhases(runSection, phases) {
+    const summary = el('summary', {
+      className: 'tap-target',
+      text: 'All phases, with their actions',
+    });
+    const fold = el('details', { className: 'ok-allphases' }, [summary, runSection]);
+    fold.open = chosen ?? phases.some((p) => p.status === 'blocked');
+    summary.addEventListener('click', () => {
+      chosen = !fold.open; // the click is what flips it, just after this runs
+    });
+    return fold;
+  };
 }

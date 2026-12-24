@@ -14,7 +14,7 @@ import { describeError } from '../../core/errors.js';
 import { buildHomepageListingCard } from '../../core/homepageListingCard.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
 import { getDisputePack } from '../../core/disputePack.js';
-import { buildDashboardBand, foldPhases } from '../../core/dashboardBand.js';
+import { buildDashboardBand, createPhaseFold } from '../../core/dashboardBand.js';
 import { buildRunSheet } from '../../core/runSheet.js';
 import { buildNeedsYou } from '../../core/needsYou.js';
 import { buildRunStrip } from '../../core/runStrip.js';
@@ -117,6 +117,7 @@ export async function mountBtcEventDashboardScreen(
   let isLive = null;
   let updatedAt = null;
   let freshSlot = null;
+  const foldPhases = createPhaseFold();
 
   // Quiet "Updated HH:MM", or the full "Connection lost" bar while the device is offline (results stay on screen).
   function paintFreshness() {

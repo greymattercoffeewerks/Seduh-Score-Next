@@ -168,11 +168,6 @@ system already guarantees.
   system, plus a handful of raw `--clr-petrol-*` ramp steps for this page's own
   "one step lighter than canvas" band surfaces (see the file's header comment for
   exactly which, and why those aren't hand-picked hex).
-- `src/core/scrollReveal.js` — the fade-up-on-scroll `IntersectionObserver` helper this
-  page's Problem/Formats/Proof/Pricing/CTA sections use. Lives in `core/`, not here,
-  because it's genuinely format/surface-agnostic (nothing in it assumes marketing-page
-  specifics) — any future screen wanting the same "reveal once, never revert" behavior
-  reuses it rather than hand-rolling a second observer.
 
 Petrol has no page-specific font files of its own — Chakra Petch and Hanken Grotesk
 live in the shared `src/ui/tokens/fonts/`, since they're now the whole app's own

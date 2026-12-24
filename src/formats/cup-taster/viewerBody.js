@@ -326,7 +326,8 @@ function renderRecentHeats(recentHeats) {
 // an urgent one, so it stays in the same polite bucket as every other
 // content update this passive "watch and wait" surface already makes.
 //
-// Until then the band names who is in front (never gold: nobody has won yet); level at the top, it names nobody.
+// Until then the band names who is in front (never gold: nobody has won yet); level at the top, or before
+// anyone has a correct cup (time alone orders them then), it names nobody.
 function heroOf(payload) {
   const base = { eventName: payload.eventName };
   if (payload.champion) {
@@ -338,7 +339,7 @@ function heroOf(payload) {
     };
   }
   const first = (payload.standings ?? []).filter((row) => row.position === 1);
-  if (first.length !== 1) return base;
+  if (first.length !== 1 || !first[0].numCorrect) return base;
   const { displayName, numCorrect } = first[0];
   return {
     ...base,

@@ -213,6 +213,11 @@ describe('mountViewerBody — champion hero', () => {
     });
     expect(container.querySelector('.viewer-hero h2')).toBeNull();
     expect(container.querySelector('.viewer-hero').textContent).toBe('Cup');
+    // timed but not scored yet: ranked on time alone, so nobody is in front
+    container.replaceChildren();
+    const unscored = { ...row(1, 'Alex'), numCorrect: 0 };
+    mountViewerBody(container, { eventName: 'Cup', stage, standings: [unscored] });
+    expect(container.querySelector('.viewer-hero').textContent).toBe('Cup');
   });
 
   it("renders the champion's name in the green band, as the winner, ABOVE the standings table — not instead of it", () => {

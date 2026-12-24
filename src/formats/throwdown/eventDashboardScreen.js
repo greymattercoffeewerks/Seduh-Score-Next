@@ -11,7 +11,7 @@ import { el, withFocusKeptInPlace } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { buildHomepageListingCard } from '../../core/homepageListingCard.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
-import { buildDashboardBand, foldPhases } from '../../core/dashboardBand.js';
+import { buildDashboardBand, createPhaseFold } from '../../core/dashboardBand.js';
 import { buildRunSheet } from '../../core/runSheet.js';
 import { buildRunStrip } from '../../core/runStrip.js';
 import { buildEventWarnings } from '../../core/eventWarnings.js';
@@ -77,6 +77,7 @@ export async function mountThrowdownEventDashboardScreen(
   let loading = false;
   let focusAfterRender = null;
   let data = null;
+  const foldPhases = createPhaseFold();
   let isLive = null;
   // The planner's what-if (never saved); the same shape the Matches page keeps.
   let plan = { open: false, entrants: null, thirdPlace: null, redemption: null };

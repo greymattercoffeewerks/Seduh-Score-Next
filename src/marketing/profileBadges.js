@@ -303,7 +303,7 @@ function badgeTile(b, state, progress, opts = {}) {
  * round buttons are only a mouse aid (hidden from touch, keyboard and screen readers, who have swipe and the arrow keys).
  */
 let tipCount = 0;
-function shelf(title, count, tiles, extraClass = '') {
+function shelf(title, count, tiles) {
   const list = el(
     'ul',
     {
@@ -363,8 +363,11 @@ function shelf(title, count, tiles, extraClass = '') {
     );
     tip.hidden = false;
     tile.querySelector('.ach-hit')?.setAttribute('aria-describedby', tip.id);
+    placeTip();
+  };
+  const placeTip = () => {
     const r = rail.getBoundingClientRect();
-    const t = tile.getBoundingClientRect();
+    const t = tipFor.getBoundingClientRect();
     const w = tip.offsetWidth;
     const left = Math.min(
       Math.max(t.left + t.width / 2 - r.left - w / 2, 0),
@@ -390,7 +393,12 @@ function shelf(title, count, tiles, extraClass = '') {
     if (tile) showTip(tile);
   });
   list.addEventListener('focusout', hideTip);
-  list.addEventListener('scroll', hideTip, { passive: true });
+  // Tabbing to a badge off the edge scrolls the row itself: that badge's words follow it instead of going away.
+  list.addEventListener(
+    'scroll',
+    () => (tipFor?.contains(document.activeElement) ? placeTip() : hideTip()),
+    { passive: true },
+  );
   list.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') hideTip();
   });
@@ -404,7 +412,7 @@ function shelf(title, count, tiles, extraClass = '') {
     tip,
     el('p', { className: 'ach-swipe', attrs: { 'aria-hidden': 'true' }, text: 'Swipe for more' }),
   );
-  return el('div', { className: `ach-shelf ${extraClass}`.trim() }, [
+  return el('div', { className: 'ach-shelf' }, [
     el(
       'div',
       { className: 'ach-shelf-head' },

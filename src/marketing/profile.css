@@ -137,7 +137,8 @@
 .profile-summary-block {
   padding-top: clamp(var(--space-5), 3vw, 2.25rem);
 }
-.profile-summary-block:last-child {
+.profile-summary-block:last-child,
+.profile-who:last-child {
   padding-bottom: var(--space-6);
 }
 .profile-stats {
@@ -618,9 +619,6 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-}
-.ach-shelf-granted .profile-section-title {
-  color: var(--color-gold);
 }
 .ach-count {
   color: var(--color-text-secondary);

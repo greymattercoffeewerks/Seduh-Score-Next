@@ -38,11 +38,7 @@ describe('mountResultsScreen', () => {
   beforeEach(() => {
     root = document.createElement('div');
     document.body.replaceChildren(root);
-    // revealOnScroll (core/scrollReveal.js) checks prefers-reduced-motion
-    // before attaching an IntersectionObserver — jsdom implements neither by
-    // default. Stubbing "reduced motion: true" takes its simpler
-    // add-the-class-immediately path, which is all this test file needs
-    // (it isn't testing scroll-reveal behavior itself).
+    // jsdom has no matchMedia; "reduced motion" keeps every moment still.
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
   });
 

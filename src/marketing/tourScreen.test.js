@@ -160,6 +160,7 @@ describe('mountTourScreen', () => {
       '/community/',
     ]);
     expect(root.querySelector('.public-header-link-active').textContent).toBe('Formats');
+    expect(root.querySelector('.public-header-live')).toBeNull();
     expect(root.querySelector('.public-footer-link').getAttribute('href')).toBe('/community/');
   });
 

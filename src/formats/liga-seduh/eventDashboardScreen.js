@@ -9,7 +9,7 @@ import { getSupabase } from '../../core/supabaseClient.js';
 import { el, withFocusPreservation } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
-import { buildDashboardBand } from '../../core/dashboardBand.js';
+import { buildDashboardBand, createPhaseFold } from '../../core/dashboardBand.js';
 import { buildRunSheet } from '../../core/runSheet.js';
 import { buildNeedsYou } from '../../core/needsYou.js';
 import { buildRunStrip } from '../../core/runStrip.js';
@@ -98,6 +98,7 @@ export async function mountLigaEventDashboardScreen(
   let isLive = null;
   let updatedAt = null;
   let freshSlot = null;
+  const foldPhases = createPhaseFold();
   let publishCard = null;
 
   function paintFreshness() {
@@ -201,9 +202,9 @@ export async function mountLigaEventDashboardScreen(
     if (champ) container.appendChild(champ);
 
     const sheet = buildRunSheet(phases);
-    const [nextCard] = [...sheet.children];
+    const [nextCard, runSection] = [...sheet.children];
     // "Go to the Results card" points at this very page (the card is on it): scroll to the card instead of reloading.
-    nextCard.querySelectorAll(`a[href="${links.home}"]`).forEach((link) =>
+    sheet.querySelectorAll(`a[href="${links.home}"]`).forEach((link) =>
       link.addEventListener('click', (event) => {
         event.preventDefault();
         const heading = publishCard?.card.querySelector('h2');
@@ -253,6 +254,7 @@ export async function mountLigaEventDashboardScreen(
       ]),
     );
 
+    container.appendChild(foldPhases(runSection, phases));
     container.appendChild(
       el('nav', { className: 'liga-event-links', attrs: { 'aria-label': 'Event screens' } }, [
         el('a', {

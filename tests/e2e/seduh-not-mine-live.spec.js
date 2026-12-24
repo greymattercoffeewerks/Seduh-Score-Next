@@ -77,7 +77,7 @@ async function signIn(page) {
 const publicText = async (page) => {
   await page.goto(`/id/${handle}/`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(personName);
-  return page.locator('main').innerText();
+  return page.locator('body').innerText(); // the band above <main> carries the best result and the career line
 };
 
 test('"This isn’t mine" hides the result at once, and "Show it again" restores it', async ({
