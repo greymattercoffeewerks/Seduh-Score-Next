@@ -7,6 +7,18 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Liga Seduh's launch pages in the V6 look · 2026-12-24
+
+Merges PR 789's branch (28961095) into the redesign branch (PR 825); both go live on 1 January. No migration.
+
+- **Public pages say four live formats:** main page, Formats, Pricing, Request access, About. Formats draws a sample **league table** that settles round by round (`leagueStage` in `formatStages.js`; its points are worked out from the groups) instead of PR 789's screenshot.
+- **Pricing** now has a row for Throwdown and for Liga Seduh, and says which formats take the registration page (not Liga).
+- **Wording fixed against the rules:** in a round the brewers vote blind; two judges join them only in the Final. The number of rounds depends on the field (six brewers get one), so "round after round" is gone.
+- **In-app Liga tour** (setup and play) run at 360px and 1280px: the vote step rings a visible counter. Its words now match the control (tap the cup).
+- **Release order:** redeploy the `org-signup` Edge Function BEFORE the frontend, or ticking Liga Seduh on `/start/` is refused.
+- **Known gap, not new:** the automatic Community podium needs a stored snapshot, which only Cup Taster saves; a Throwdown or Liga event the organiser does not publish is archived by name only.
+- **Reviews:** `code-reviewer` (release order kept above; wording, pricing rows, weak tour test and stale comments fixed; "Liga tables are not in the cloud" was wrong, STATUS was out of date), `ui-accessibility-reviewer` (format names were under 44px to tap, fixed; the status line's contrast finding was wrong, it sits on the green band). Playwright still to run on the PC.
+
 ## The rest of the site in the V6 look · 2026-12-24
 
 Third step of the V6 look, on the redesign branch (PR 825) until the 1 January release. Look only: no migration, no change to scoring, writes, addresses or what a page reads, apart from the search check named below. Merged PR 820's Seduh ID layout first, so both arrive as one.

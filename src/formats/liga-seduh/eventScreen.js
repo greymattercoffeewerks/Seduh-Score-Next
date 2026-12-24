@@ -1,7 +1,6 @@
 // Liga Seduh's organiser screen: one hub for the whole event, like Throwdown's. Before the draw it holds the brewers, the
 // setup wizard (brewers, rounds, what will happen, start) and the demo loader; after it, the rounds (votes counted per cup),
-// the table, late arrivals and withdrawals, and the Final. The format is not offered when an organiser creates an event
-// (see main.js), so only an event made by hand or by the demo reaches this screen.
+// the table, late arrivals and withdrawals, and the Final.
 //
 // Every write goes through ./data.js (the shared outbox), so a tap made on a bad connection is kept and replayed; the
 // screen shows the server's counts with the queued taps laid over (withPending). The rules live in the pure modules

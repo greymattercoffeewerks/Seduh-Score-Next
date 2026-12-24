@@ -343,8 +343,16 @@ describe('the Liga Seduh organiser screen: play', () => {
 
 describe('the Liga Seduh organiser screen: the guided tour', () => {
   it('offers the setup tour before the draw and the play tour after it, each with its own button', async () => {
-    const setup = await mount(playing(false)); // a drawn event: play tour
-    expect(setup.root.querySelector('[data-tour-help]')).not.toBeNull();
+    const tourTitle = async (tables) => {
+      const { root } = await mount(tables);
+      root.querySelector('[data-tour-help]').click();
+      const title = document.querySelector('.tour-title').textContent;
+      endActiveTour();
+      document.body.innerHTML = '';
+      return title;
+    };
+    expect(await tourTitle({ event_entries: entries })).toBe('Setting up a Liga');
+    expect(await tourTitle(playing(false))).toBe('Running the Liga');
   });
   const step = (title) => playTourSteps.find((st) => st.title === title).target;
   it('the table, Final and rounds anchors are on the page once every match is in', async () => {

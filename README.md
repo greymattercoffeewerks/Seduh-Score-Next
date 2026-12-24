@@ -6,7 +6,7 @@ than iterated from the legacy Seduh Score app. Live at
 
 **Current release:** v5.13.0, "Menglait" (see [`CHANGELOG.md`](CHANGELOG.md) for what each
 release shipped, and [`STATUS.md`](STATUS.md) for where things stand today). Cup Taster, BTC and
-Throwdown are live formats and have run real events.
+Throwdown are live formats and have run real events; Liga Seduh joins them with V6.
 
 ## What's in it
 

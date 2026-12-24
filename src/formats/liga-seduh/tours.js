@@ -45,7 +45,7 @@ export const playTourSteps = [
   {
     target: '[data-tour="liga-round"][open] .liga-counter',
     title: 'Count the votes per cup',
-    body: 'Tap + for each vote a cup gets. You enter counts, not who voted for whom. A deadlock or a sweep asks for the tiebreaker judge or a revote. Confirm appears only when every vote is in.',
+    body: 'Tap a cup once for each vote it gets. You enter counts, not who voted for whom. A deadlock or a sweep asks for the tiebreaker judge or a revote. Confirm appears only when every vote is in.',
   },
   {
     target: '[data-tour="liga-round"][open] .liga-absent',

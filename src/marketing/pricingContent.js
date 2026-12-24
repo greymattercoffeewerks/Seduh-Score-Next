@@ -71,6 +71,16 @@ export const FEATURE_GROUPS = [
         'Team head-to-head: two prelim rounds, a seeded bracket and automatic advancement. Per-event and Annual only, with no competitor limit.',
         [no, yes, yes],
       ],
+      [
+        'Throwdown',
+        'One against one, decided by the judges’ votes, through a knockout bracket. Up to 8 competitors on Community.',
+        [yes, yes, yes],
+      ],
+      [
+        'Liga Seduh',
+        'A league in one event: blind groups of three, a live table, then a Final for the top three. Up to 8 brewers on Community.',
+        [yes, yes, yes],
+      ],
     ],
   },
   {
@@ -91,7 +101,7 @@ export const FEATURE_GROUPS = [
       // themselves. Built (live since 5.3.x), so Included on the two paid tiers.
       [
         'Event registration page',
-        'A public page where competitors register for your event, and their entries feed your roster. On Community, you manage registration yourself.',
+        'A public page where competitors register for your event, and their entries feed your roster. For Cup Taster, BTC and Throwdown. On Community, you manage registration yourself.',
         [no, yes, yes],
       ],
       [
@@ -141,7 +151,7 @@ export const FEATURE_GROUPS = [
     rows: [
       [
         'Result listing',
-        'Cup Taster and BTC: the podium or full standings on a page anyone can open. On Community, the podium is published to the public archive automatically, about 24 hours after the event ends. On Per-event and Annual, listing is your choice, and an event that is not listed is still named in the archive.',
+        'Every format: the podium or full standings on a page anyone can open. On Community, the podium is published to the public archive automatically, about 24 hours after the event ends. On Per-event and Annual, listing is your choice, and an event that is not listed is still named in the archive.',
         [
           text('Compulsory: podium only, published about 24 hours after the event ends'),
           text('Optional (the event is always named)'),

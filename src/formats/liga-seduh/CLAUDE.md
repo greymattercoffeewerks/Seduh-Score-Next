@@ -1,6 +1,6 @@
 # src/formats/liga-seduh/ — Liga Seduh format
 
-**Stages 1 (pure rules) and 2 (database and doors) built, 2026-12-22; no screens or route yet in this directory's history, and the format is not offered to organisers.** Placeholder so a directory-scoped `CLAUDE.md` exists from this format's
+**Stages 1 (pure rules) and 2 (database and doors) built, 2026-12-22.** Offered to organisers from the V6 release (1 January 2027). Placeholder so a directory-scoped `CLAUDE.md` exists from this format's
 first commit, rather than being retrofitted later.
 
 Root non-negotiables apply here unconditionally — see
@@ -33,7 +33,7 @@ sign-off) rather than fork a second implementation the way v4.x forked its timer
 - A brewer who did not come to one group of three: `liga_mark_absent` sets `liga_matches.absent_entry_id` (only while no vote is in); the other two play a duo, the absent brewer scores 0 and the table counts a miss (`absences`), not a match played.
 - Plan keys `liga_participants` (Community cap 8) and `liga_devices` (Per-event) ship dark. `load_liga_demo` / `clear_liga_demo` fill a TEST event for trying the screens.
 
-**Stage 3, organiser screens (2026-12-22).** `eventScreen.js` mounts from the `liga_seduh` branch of the event-home dispatch in `main.js`; the format is not in the new-event list, so only an event made by hand or the demo reaches it.
+**Stage 3, organiser screens (2026-12-22).** `eventScreen.js` mounts from the `liga_seduh` branch of the event-home dispatch in `main.js` (in the new-event list from the V6 release).
 
 - Data: `data.js` reads the tables and writes only through the doors (named arguments, `p_operation_id`, outbox for votes, judge pick, confirm, reopen, absent, withdraw, late arrival, Final). `words.js` words each refusal by the database's stable hint.
 - Votes are counted per cup (`voteCounter.js`); a tap is laid over the server rows at once (`layPending`) so quick taps do not lose a vote. `matchCard.js` asks `resolveMatch` what is missing and previews the result; the database stays the authority.

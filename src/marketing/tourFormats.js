@@ -141,7 +141,7 @@ export const FORMATS = Object.freeze([
     description: 'A league in one event. Blind groups of three, then a Final.',
     section: {
       kicker: 'League in one event',
-      copy: 'A small field brews the same coffee in blind groups of three, round after round, and nobody meets the same opponent twice. The brewers vote blind for the best cup, points go into a live league table, and the top three brew again in a Final where two judges vote with them.',
+      copy: 'A small field brews in blind groups of three, and nobody meets the same opponent twice. The brewers vote blind for the best cup, points go into a live league table, and the top three brew again in a Final where two judges vote with them.',
       gets: [
         'A drawn schedule, groups of three with duos where the numbers need them',
         'Votes counted cup by cup, with a judge to break a deadlock',
@@ -152,7 +152,8 @@ export const FORMATS = Object.freeze([
     compare: {
       who: 'Individual brewers in blind groups of three',
       won: 'Most votes in the group: 3 points for first, 1 for second, 0 for third',
-      shape: 'A few rounds for everyone, a league table, then a Final for the top three',
+      shape:
+        'One or more rounds for everyone, set by the size of the field, then a Final for the top three',
       screen: 'Live league table and each match as it lands',
       goodFor: 'Small fields who want every brewer to play every round',
     },

@@ -18,14 +18,14 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Throwdown redemption** (4.33.0), **story share** (4.32.0, phone check owed), **phone results**, **left menu** and **demo people** (4.31.x) are live.
 - **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. pgTAP 096 now plays solo cases (PC run owed).
 - **Results-only hosting** (unreleased, no bump): phase 1 in `dev`; printed sheet on `claude/results-only-phase2`. Not final until a clean-DB e2e and phase 2 land.
-- **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh is built and opens to organisers with the V6 release (1 January 2027).
+- **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh opens with V6 (1 January 2027).
 - **Tenancy** (many organisations, one database) done 2026-10-14. **Admin console** live in the cloud since 2026-10-17.
 - **Gating:** three keys enforced for the Brunei organisation since 2026-11-02 (`cup_taster_participants`, `events_open`,
   `results_archive_optional`); eight stay off. **Seduh ID:** Layer 1a built, claim screens live, person page, `/id/me/`, photo and story card (4.16.0), discovery (4.17.3, behind its off switch), courses and certificates (4.19.0), "This isn't mine" on a recorded result (4.20.0), all live (owner to confirm the dispute and discovery policies, CHANGELOG 4.20.0, 4.17.3); the archive feed (1b) is in `queue` mode, nothing published yet.
 - **Organiser home** (`#/events` rebuild): live as 4.17.0; its migration is in the cloud. Owner's real-device check owed.
 - **Country pages** (4.10.2): live, data in the cloud. Board only: `noindex`, unlinked, `COUNTRY_PAGES_PUBLIC` false.
 - **Registration** live as 5.2.0 (#644, #647, #648; in the cloud); night mode app-wide 5.3.0 (#650, #651). Owed: 360px look.
-- **Cloud database:** through the badge migrations, `seduh_liga_profile` and `seduh_claim_refusals` (23 Dec). Not in it on purpose: Liga (5), `judging_config_get`, `billing_mail_receipt_fields`. **Seduh ID badges** live (5.18.0 to 5.18.2); claim teaser waits for a `seduh-claim` redeploy after 28 Dec.
+- **Cloud database:** through the badge migrations, `seduh_liga_profile` and `seduh_claim_refusals` (23 Dec). Liga's five too (23 Dec). Not in it on purpose: `judging_config_get`, `billing_mail_receipt_fields`. **Seduh ID badges** live (5.18.0 to 5.18.2); claim teaser waits for a `seduh-claim` redeploy after 28 Dec.
 - **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event.
 - **Throwdown joins Seduh ID** (**4.24.0**, #527 to #529). Owed: the owner to confirm that "This isn't
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.

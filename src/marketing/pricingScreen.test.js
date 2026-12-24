@@ -202,11 +202,9 @@ describe('mountPricingScreen', () => {
   });
 
   it('names the formats a row supports (Cup Taster, and BTC where it has it) instead of implying every format', () => {
-    for (const name of [
-      'Result listing',
-      'Printable report and CSV export',
-      'Per-cupper and per-set analytics',
-    ]) {
+    // All four formats publish results; the other two rows are narrower.
+    expect(ALL_ROWS.find(([name]) => name === 'Result listing')[1]).toMatch(/^Every format:/);
+    for (const name of ['Printable report and CSV export', 'Per-cupper and per-set analytics']) {
       const [, description] = ALL_ROWS.find(([rowName]) => rowName === name);
       expect(description, name).toMatch(/^Cup Taster( and BTC)?:/);
     }
