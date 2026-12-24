@@ -814,3 +814,14 @@ button.ach-latest:focus-visible {
   flex: none;
   white-space: nowrap;
 }
+
+/* Wide screens: the role sits next to the café name, and only the tag goes to the far end. */
+@media (min-width: 640px) {
+  .profile-works-row {
+    justify-content: flex-start;
+    column-gap: var(--space-4);
+  }
+  .profile-works-row .tag {
+    margin-inline-start: auto;
+  }
+}
