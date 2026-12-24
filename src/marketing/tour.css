@@ -830,3 +830,11 @@ body {
     transform: none;
   }
 }
+
+/* The format picker as a numbered index (matches the Pricing and Results index rows). */
+.tour-pick-ix {
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  margin-inline-end: var(--space-2);
+}

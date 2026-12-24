@@ -13,6 +13,7 @@ import { linkClaimedNames } from '../core/seduhDiscovery.js';
 import { listPublishedResults, publishedOrgName } from '../core/publicResults.js';
 import { buildPageHeroRings } from '../core/pageHeroRings.js';
 import { buildTableSearch } from '../core/tableSearch.js';
+import { buildStripScroller } from '../core/stripScroller.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import { buildScoringRecord } from './scoringRecord.js';
@@ -315,6 +316,61 @@ function archiveRow(event) {
   ]);
 }
 
+// "Earlier": the next results after the latest one, as a strip of cards. Each card opens that event's printable
+// results sheet (the one version of an event's results, `?sheet=<id>`), so the browser's Back button returns here.
+// Only a standard podium event gets a card; a named-only stub and an organiser-reported entry stay in the archive.
+const EARLIER_MAX = 8;
+
+function earlierCard(event) {
+  const winner = event.podium[0];
+  const meta = [event.eventDate ? formatDate(event.eventDate) : null, event.city]
+    .filter(Boolean)
+    .join(' · ');
+  return el(
+    'a',
+    {
+      className: 'results-earlier-card panel',
+      attrs: { href: `/results/?sheet=${encodeURIComponent(event.eventId)}` },
+    },
+    [
+      el('span', {
+        className: 'results-earlier-meta tabular-nums',
+        text: meta || formatLabel(event.format),
+      }),
+      el('span', { className: 'results-earlier-name', text: event.eventName }),
+      el('span', { className: 'results-earlier-winner' }, [
+        el('span', {
+          className: 'results-earlier-rank',
+          text: '01',
+          attrs: { 'aria-hidden': 'true' },
+        }),
+        el('span', { className: 'sr-only', text: 'Winner: ' }),
+        document.createTextNode(winner.name),
+      ]),
+    ],
+  );
+}
+
+function buildEarlier(events) {
+  const cards = events
+    .filter(
+      (event) =>
+        Array.isArray(event.podium) && event.podium[0] && event.source !== 'organiser_reported',
+    )
+    .slice(0, EARLIER_MAX)
+    .map(earlierCard);
+  if (cards.length === 0) return null;
+  return el(
+    'section',
+    { className: 'results-earlier', attrs: { 'aria-labelledby': 'earlier-title' } },
+    [
+      el('p', { className: 'results-kicker', text: 'Earlier' }),
+      el('h2', { id: 'earlier-title', className: 'sr-only', text: 'Earlier results' }),
+      buildStripScroller({ cards, label: 'earlier results' }),
+    ],
+  );
+}
+
 // A search box over the archive is only worth its space once there is something to search through.
 const ARCHIVE_SEARCH_MIN_ROWS = 6;
 
@@ -490,11 +546,13 @@ export async function mountResultsScreen(root, { client, countryChip = buildCoun
   // The latest podium is already the "Latest result" feature above — the archive
   // table below covers everything else, not a repeat of the same row.
   const rest = events.filter((event) => event !== latest);
+  const earlierSection = buildEarlier(rest);
   const archiveSection = rest.length > 0 ? buildArchive(rest, client) : null;
 
   renderMain(
     hero,
     ...(latestSection ? [latestSection] : []),
+    ...(earlierSection ? [earlierSection] : []),
     ...(archiveSection ? [archiveSection] : []),
   );
 

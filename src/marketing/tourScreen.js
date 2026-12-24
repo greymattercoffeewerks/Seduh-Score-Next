@@ -14,6 +14,7 @@
 // Static: no router, auth or Supabase, and nothing from src/formats/ or src/core/ beyond dom.js.
 import { el, svgEl } from '../core/dom.js';
 import { buildPageHeroRings } from '../core/pageHeroRings.js';
+import { buildTableSearch } from '../core/tableSearch.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import {
@@ -129,7 +130,7 @@ const pad = (n) => String(n).padStart(2, '0');
 
 // ---------- hero and picker ----------
 
-function pickCard(format) {
+function pickCard(format, index) {
   const live = format.status === 'live';
   return el(
     'a',
@@ -139,6 +140,11 @@ function pickCard(format) {
     },
     [
       el('span', { className: 'tour-pick-top' }, [
+        el('span', {
+          className: 'tour-pick-ix tabular-nums',
+          text: pad(index + 1),
+          attrs: { 'aria-hidden': 'true' },
+        }),
         stateTag(format.status),
         el('span', { className: 'tour-pick-kind', text: format.kind }),
       ]),
@@ -201,7 +207,7 @@ function buildHero(formats) {
 function buildCompare(formats) {
   const cols = liveFormats(formats).filter((f) => f.compare);
   if (!cols.length) return null;
-  return el(
+  const section = el(
     'section',
     { className: 'tour-compare', attrs: { 'aria-labelledby': 'compare-title' } },
     [
@@ -229,7 +235,7 @@ function buildCompare(formats) {
               'tbody',
               {},
               COMPARE_ROWS.map((row) =>
-                el('tr', {}, [
+                el('tr', { attrs: { 'data-search-row': '' } }, [
                   el('th', { attrs: { scope: 'row' }, text: row.label }),
                   ...cols.map((f) => el('td', { text: f.compare[row.key] ?? '' })),
                 ]),
@@ -240,6 +246,15 @@ function buildCompare(formats) {
       ),
     ],
   );
+  section.querySelector('.tour-table-scroll').before(
+    buildTableSearch({
+      scope: section,
+      label: 'Search the comparison',
+      placeholder: 'Search, e.g. judges or teams',
+      noun: 'rows',
+    }),
+  );
+  return section;
 }
 
 // ---------- illustrations (media) ----------

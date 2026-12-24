@@ -60,6 +60,31 @@ describe('mountResultsScreen', () => {
     expect(root.querySelector('.table-search input')).not.toBeNull();
   });
 
+  it('turns earlier podium events into cards that open the results sheet, and leaves out stubs', async () => {
+    const data = [
+      {
+        event_id: 'new',
+        payload: samplePayload({ eventName: 'Newest' }),
+        published_at: '2026-09-01T00:00:00Z',
+      },
+      {
+        event_id: 'old/1',
+        payload: samplePayload({ eventName: 'Older' }),
+        published_at: '2026-08-01T00:00:00Z',
+      },
+      {
+        event_id: 'stub',
+        payload: { format: 'cup_taster', eventName: 'Named only', listing: 'named_only' },
+        published_at: '2026-07-01T00:00:00Z',
+      },
+    ];
+    await mountResultsScreen(root, { client: fakeClient({ data }) });
+    const cards = [...root.querySelectorAll('.results-earlier-card')];
+    expect(cards).toHaveLength(1);
+    expect(cards[0].getAttribute('href')).toBe('/results/?sheet=old%2F1');
+    expect(cards[0].textContent).toContain('Raka Pradana');
+  });
+
   it('labels a reported archive entry without a podium and shows the stamped source', async () => {
     const payload = {
       format: 'results_only',

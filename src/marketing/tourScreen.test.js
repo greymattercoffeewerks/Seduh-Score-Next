@@ -398,3 +398,22 @@ describe('ways to play and the On the way pipeline', () => {
     ]);
   });
 });
+
+describe('comparison search', () => {
+  it('narrows the comparison rows and restores them when cleared', () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    mountTourScreen(root);
+    const input = root.querySelector('.tour-compare .table-search-input');
+    expect(input).not.toBeNull();
+    const rows = [...root.querySelectorAll('.tour-compare [data-search-row]')];
+    expect(rows.length).toBeGreaterThan(1);
+    input.value = rows[0].querySelector('th').textContent;
+    input.dispatchEvent(new Event('input'));
+    expect(rows[0].hidden).toBe(false);
+    expect(rows.some((r) => r.hidden)).toBe(true);
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    expect(rows.every((r) => !r.hidden)).toBe(true);
+  });
+});

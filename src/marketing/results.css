@@ -13,6 +13,7 @@ body {
 }
 .results-hero,
 .results-latest,
+.results-earlier,
 .results-archive {
   width: min(100% - 2.5rem, 1160px);
   margin-inline: auto;
@@ -757,4 +758,106 @@ body {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
+}
+
+/* ---- Earlier strip: the next results after the latest, as cards with a fade and arrows (core/stripScroller.js) ---- */
+.results-earlier {
+  padding-block: 0 clamp(1.25rem, 3vw, 2rem);
+}
+.strip {
+  position: relative;
+}
+.strip-track {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  /* Room for the 2px focus ring (2px offset) on a card at either end, which the scroll box would clip. */
+  padding: var(--space-1);
+  scroll-padding-inline: var(--space-1);
+}
+.strip-track::-webkit-scrollbar {
+  display: none;
+}
+.strip::before,
+.strip::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inline-size: 3.5rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+  z-index: 1;
+}
+.strip::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to right, var(--color-canvas), transparent);
+}
+.strip::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to left, var(--color-canvas), transparent);
+}
+.strip.has-more-start::before,
+.strip.has-more-end::after {
+  opacity: 1;
+}
+.strip-arrow {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  z-index: 2;
+  display: none;
+  inline-size: var(--tap-target-min);
+  block-size: var(--tap-target-min);
+  border: var(--border-hairline) solid var(--field-edge);
+  border-radius: var(--radius-field);
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.strip-arrow-prev {
+  inset-inline-start: var(--space-1);
+}
+.strip-arrow-next {
+  inset-inline-end: var(--space-1);
+}
+.strip.has-more-start .strip-arrow-prev,
+.strip.has-more-end .strip-arrow-next {
+  display: block;
+}
+.results-earlier-card {
+  flex: 0 0 min(15rem, 72vw);
+  scroll-snap-align: start;
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+.results-earlier-card:hover {
+  border-color: var(--color-accent);
+}
+.results-earlier-meta {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.results-earlier-name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+.results-earlier-winner {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.results-earlier-rank {
+  margin-inline-end: var(--space-2);
+  color: var(--color-accent);
+  font-family: var(--font-mono);
 }
