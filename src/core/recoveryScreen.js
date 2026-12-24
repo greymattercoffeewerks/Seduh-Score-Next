@@ -11,10 +11,12 @@ import {
   describePasswordError,
   AUTHENTICATOR_REQUIRED_MESSAGE,
   savedMessage,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_BUSY_MESSAGE,
 } from './passwordForm.js';
 
 export const LINK_INVALID_MESSAGE =
-  'This link has expired or was already used. A link works once, and some email apps open it before you do. Request a new one and open it yourself.';
+  'This link has expired or was already used. Request a new one to continue.';
 export const LINK_UNREACHABLE_MESSAGE =
   'Could not check your link — check your connection and try again.';
 
@@ -86,9 +88,24 @@ export function mountRecoveryScreen(root, { flow, onFinished, signal }) {
     onFinished?.();
   }
 
+  function confirmLink() {
+    if (!alive()) return;
+    flow.establish();
+    render();
+  }
+
   async function render() {
     if (!alive()) return;
     const { phase, othersSignedOut } = flow.getState();
+    if (phase === 'confirm') {
+      renderCard({
+        heading: 'Reset your password',
+        headingId: 'recovery-heading',
+        message: 'Continue to sign in with this one-time link and choose a new password.',
+        actions: [buttonAction('Set a new password', confirmLink)],
+      });
+      return;
+    }
     if (phase === 'verifying') {
       renderCard({
         heading: 'Checking your link…',
@@ -106,7 +123,7 @@ export function mountRecoveryScreen(root, { flow, onFinished, signal }) {
       mountPasswordFormScreen(root, {
         heading: 'Choose a new password',
         headingId: 'recovery-heading',
-        intro: 'Choose a new password for your account. Your other devices will be signed out.',
+        intro: `Use at least ${MIN_PASSWORD_LENGTH} characters. Your other devices will be signed out.`,
         signal,
         save: (password) => flow.save(password),
         describeError: (error) => describePasswordError(error, { context: 'current' }),
@@ -127,19 +144,12 @@ export function mountRecoveryScreen(root, { flow, onFinished, signal }) {
       });
       return;
     }
-    if (phase === 'unreachable') {
+    if (phase === 'unreachable' || phase === 'busy') {
       renderCard({
         heading: 'Could not check your link',
         headingId: 'recovery-heading',
-        message: LINK_UNREACHABLE_MESSAGE,
-        actions: [
-          buttonAction('Try again', () => {
-            // Starts the check again (the flow moves from 'unreachable' back to 'verifying' at once);
-            // a second press while it runs joins the same check.
-            flow.establish();
-            render();
-          }),
-        ],
+        message: phase === 'busy' ? PASSWORD_BUSY_MESSAGE : LINK_UNREACHABLE_MESSAGE,
+        actions: [buttonAction('Try again', confirmLink)],
         status: true,
       });
       return;

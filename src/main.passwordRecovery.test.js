@@ -57,17 +57,16 @@ vi.mock('./core/supabaseClient.js', () => ({
 const { mountApp } = await import('./main.js');
 
 const USER = { id: 'user-1', email: 'organiser@test.com', user_metadata: {} };
-const TOKEN_HASH =
-  '#access_token=AT-secret&expires_in=3600&refresh_token=RT-secret&token_type=bearer&type=recovery';
+const TOKEN_HASH = '#type=recovery&token_hash=AT-secret';
 const EXPIRED_HASH =
   '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired';
 
-// A client that behaves like supabase-js for the parts this flow touches: a session that setSession creates
+// A client that behaves like supabase-js for the parts this flow touches: a session that verifyOtp creates
 // and signOut removes, auth events delivered to subscribers, and an organisation for the signed-in person.
 function fakeClient({
   signedIn = false,
   aal = { currentLevel: 'aal1', nextLevel: 'aal1' },
-  setSessionError = null,
+  verifyOtpError = null,
   userMetadata = {},
   // A stored session the client found revoked at start-up: its SIGNED_OUT reaches subscribers while the
   // link's own session is still being established.
@@ -80,7 +79,7 @@ function fakeClient({
     for (const listener of listeners) listener(event, session);
   };
   const client = {
-    calls: { updateUser: [], signOut: [], setSession: [], reset: [] },
+    calls: { updateUser: [], signOut: [], verifyOtp: [], reset: [] },
     rpc: (name) =>
       Promise.resolve(
         name === 'my_orgs'
@@ -100,13 +99,13 @@ function fakeClient({
         }, 0);
         return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
       },
-      setSession: vi.fn((tokens) => {
-        client.calls.setSession.push(tokens);
+      verifyOtp: vi.fn((tokens) => {
+        client.calls.verifyOtp.push(tokens);
         if (staleSignedOutFirst) emit('SIGNED_OUT');
-        if (setSessionError)
-          return Promise.resolve({ data: { session: null, user: null }, error: setSessionError });
+        if (verifyOtpError)
+          return Promise.resolve({ data: { session: null, user: null }, error: verifyOtpError });
         session = { user };
-        emit('SIGNED_IN');
+        emit('PASSWORD_RECOVERY');
         return Promise.resolve({ data: { session, user }, error: null });
       }),
       updateUser: vi.fn((args) => {
@@ -184,10 +183,18 @@ afterEach(async () => {
   mountEventsScreen.mockClear();
 });
 
+async function pressToContinue(root) {
+  byText(root, 'Set a new password').click();
+  await settle();
+}
 describe('opening a recovery link', () => {
   it('takes the token out of the address bar before anything routes, and does not route the hash as a page', async () => {
     const client = fakeClient();
     const { root } = await start(client, { hash: TOKEN_HASH });
+    expect(client.calls.verifyOtp).toHaveLength(0);
+    expect((await client.auth.getSession()).data.session).toBeNull();
+    expect(h1(root)).toBe('Reset your password');
+    await pressToContinue(root);
     expect(location.href).not.toContain('secret');
     expect(location.href).not.toContain('access_token');
     expect(location.hash).toBe('');
@@ -195,9 +202,7 @@ describe('opening a recovery link', () => {
     expect(h1(root)).toBe('Choose a new password');
     expect(root.textContent).not.toContain('Page not found');
     expect(mountEventsScreen).not.toHaveBeenCalled();
-    expect(client.calls.setSession).toEqual([
-      { access_token: 'AT-secret', refresh_token: 'RT-secret' },
-    ]);
+    expect(client.calls.verifyOtp).toEqual([{ type: 'recovery', token_hash: 'AT-secret' }]);
   });
 
   it('keeps the token out of the page and out of the history', async () => {
@@ -206,12 +211,13 @@ describe('opening a recovery link', () => {
     expect(document.body.innerHTML).not.toContain('secret');
     // No entry added (a pushState or a hash assignment would have grown it).
     expect(history.length).toBe(lengthBefore);
-    expect(root.querySelector('form')).not.toBeNull();
+    expect(root.querySelector('form')).toBeNull();
   });
 
   it('shows the form instead of the console even though the link’s session is a perfectly good one', async () => {
     const client = fakeClient();
     const { root } = await start(client, { hash: TOKEN_HASH });
+    await pressToContinue(root);
     // Another console route does not get past the gate either.
     location.hash = '#/team';
     await settle();
@@ -222,6 +228,7 @@ describe('opening a recovery link', () => {
   it('choosing a password signs out every other session, then Continue opens the console', async () => {
     const client = fakeClient();
     const { root } = await start(client, { hash: TOKEN_HASH });
+    await pressToContinue(root);
     await submitPasswords(root);
     expect(client.calls.updateUser).toEqual([
       { password: 'correct-horse', data: { must_change_password: false } },
@@ -240,6 +247,7 @@ describe('opening a recovery link', () => {
   it('after the password is saved, a refresh (a fresh app on the cleaned address) never shows the form again', async () => {
     const client = fakeClient();
     const first = await start(client, { hash: TOKEN_HASH });
+    await pressToContinue(first.root);
     await submitPasswords(first.root);
     byText(first.root, 'Continue').click();
     await settle();
@@ -250,14 +258,15 @@ describe('opening a recovery link', () => {
     const second = await start(client);
     expect(h1(second.root)).toBe('EVENTS_SCREEN');
     expect(second.root.querySelector('form')).toBeNull();
-    expect(client.calls.setSession).toHaveLength(1);
+    expect(client.calls.verifyOtp).toHaveLength(1);
   });
 
   it('and replaying the SAME link finds the code spent, in words, with a way to ask for a new one', async () => {
     const client = fakeClient({
-      setSessionError: { name: 'AuthApiError', status: 401, message: 'invalid' },
+      verifyOtpError: { name: 'AuthApiError', status: 401, message: 'invalid' },
     });
     const { root } = await start(client, { hash: TOKEN_HASH });
+    await pressToContinue(root);
     expect(h1(root)).toBe('This link no longer works');
     expect(root.textContent).toMatch(/expired or was already used/);
     expect(root.querySelector('form')).toBeNull();
@@ -269,7 +278,7 @@ describe('opening a recovery link', () => {
     const { root } = await start(client, { hash: EXPIRED_HASH });
     expect(h1(root)).toBe('This link no longer works');
     expect(location.href).not.toContain('error');
-    expect(client.calls.setSession).toHaveLength(0);
+    expect(client.calls.verifyOtp).toHaveLength(0);
     byText(root, 'Request a new link').click();
     await settle();
     expect(location.hash).toBe('#/forgot-password');
@@ -287,6 +296,7 @@ describe('opening a recovery link', () => {
   it('an account with an authenticator app is told so, gets no form, and the link’s session is ended', async () => {
     const client = fakeClient({ aal: { currentLevel: 'aal1', nextLevel: 'aal2' } });
     const { root } = await start(client, { hash: TOKEN_HASH });
+    await pressToContinue(root);
     expect(h1(root)).toBe('This account has an authenticator app');
     expect(root.querySelector('form')).toBeNull();
     expect(client.calls.signOut).toEqual([{ scope: 'local' }]);
@@ -301,6 +311,9 @@ describe('opening a recovery link', () => {
     const { root } = await start(client, { hash: '#/events' });
     expect(h1(root)).toBe('EVENTS_SCREEN');
     location.hash = TOKEN_HASH;
+    await vi.waitFor(() => expect(h1(root)).toBe('Reset your password'));
+    expect(client.calls.verifyOtp).toHaveLength(0);
+    await pressToContinue(root);
     await vi.waitFor(() => expect(h1(root)).toBe('Choose a new password'));
     expect(location.href).not.toContain('secret');
     expect(location.hash).toBe('#/events');
@@ -317,6 +330,7 @@ describe('the recovery flow follows the session it needs', () => {
   it('Sign out while the new-password form is showing ends the flow: sign-in, not a form with no session behind it', async () => {
     const client = fakeClient();
     const { root } = await start(client, { hash: TOKEN_HASH });
+    await pressToContinue(root);
     expect(h1(root)).toBe('Choose a new password');
     const signOut = [...document.querySelectorAll('button')].find(
       (b) => b.textContent === 'Sign out',
@@ -329,6 +343,7 @@ describe('the recovery flow follows the session it needs', () => {
   it('the session ending somewhere else (another tab) does the same', async () => {
     const client = fakeClient();
     const { root } = await start(client, { hash: TOKEN_HASH });
+    await pressToContinue(root);
     expect(h1(root)).toBe('Choose a new password');
     await client.auth.signOut();
     await vi.waitFor(() => expect(h1(root)).toBe('Sign in'));
@@ -337,6 +352,7 @@ describe('the recovery flow follows the session it needs', () => {
   it('a stale sign-out from the client’s start-up (a revoked stored session) does not cost the person their link', async () => {
     const client = fakeClient({ staleSignedOutFirst: true });
     const { root } = await start(client, { hash: TOKEN_HASH });
+    await pressToContinue(root);
     await settle();
     expect(h1(root)).toBe('Choose a new password');
     expect(root.querySelector('[data-field="confirmation"]')).not.toBeNull();
@@ -345,6 +361,7 @@ describe('the recovery flow follows the session it needs', () => {
   it('the authenticator screen is not swept away by the sign-out that the flow itself made', async () => {
     const client = fakeClient({ aal: { currentLevel: 'aal1', nextLevel: 'aal2' } });
     const { root } = await start(client, { hash: TOKEN_HASH });
+    await pressToContinue(root);
     await settle();
     expect(h1(root)).toBe('This account has an authenticator app');
   });
@@ -361,6 +378,7 @@ describe('the address bar is read before the client is built', () => {
     await app.ready;
     activeApp = app;
     expect(clientBuilt.hashes).toEqual(['']);
+    expect(clientBuilt.client.calls.verifyOtp).toHaveLength(0);
   });
 });
 
@@ -425,6 +443,7 @@ describe('change password', () => {
     const client = fakeClient({ signedIn: true, userMetadata: { must_change_password: true } });
     const { root } = await start(client, { hash: '#/events' });
     expect(h1(root)).toBe('Choose your password');
+    expect(root.textContent).toContain('at least 12 characters');
     await submitPasswords(root);
     await vi.waitFor(() => expect(h1(root)).toBe('EVENTS_SCREEN'));
   });

@@ -1,9 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  describePasswordError,
   validateNewPassword,
   mountPasswordFormScreen,
   MIN_PASSWORD_LENGTH,
 } from './passwordForm.js';
+
+it('names the retry interval on a rate-limited password save', () => {
+  expect(describePasswordError({ code: 'over_request_rate_limit' })).toContain(
+    'Try again in a minute',
+  );
+});
 
 describe('validateNewPassword minLength', () => {
   it('defaults to 12 (the project minimum), and a caller can still pass its own', () => {
