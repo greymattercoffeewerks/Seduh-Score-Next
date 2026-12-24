@@ -6,8 +6,8 @@
 // Three jobs live here:
 //
 // 1. ASKING for a link (`requestPasswordReset`): the answer must never say whether an address has an account.
-// 2. READING a link that arrives (`readRecoveryArrival`, `takeRecoveryArrival`): Supabase's implicit flow puts
-//    the session in the URL HASH, and this app routes by the hash too, so the token has to be recognised and
+// 2. READING a link that arrives (`readRecoveryArrival`, `takeRecoveryArrival`): the email carries a one-time
+//    token hash in the URL fragment, and this app routes by the hash too, so the token has to be recognised and
 //    taken out of the address bar before the router (or anything else) sees it.
 // 3. The state of ONE arrival (`createRecoveryFlow`): verifying the link, the authenticator case, the new
 //    password, "done". Held outside the screen because the screen is rebuilt whenever the router resolves
@@ -104,6 +104,7 @@ export function resetRedirectUrl(loc = window.location) {
 // ---- reading a link that arrives ----
 
 // What the address bar's hash says about an arriving email link, or null when it is not one:
+//   { kind: 'recovery', tokenHash }  direct email link, unspent until the person confirms
 //   { kind: 'token', accessToken, refreshToken }  a recovery link that worked (Supabase has already spent
 //                                                  the one-time code; the session is in the hash)
 //   { kind: 'link_error' }                          an expired, used or refused link (`#error=access_denied
@@ -119,6 +120,13 @@ export function readRecoveryArrival(rawHash) {
     return null;
   }
   if (params.get('type') === 'recovery') {
+    if (params.has('token_hash')) {
+      const tokenHash = params.get('token_hash');
+      return tokenHash && params.getAll('token_hash').length === 1
+        ? { kind: 'recovery', tokenHash }
+        : { kind: 'link_error' };
+    }
+    // Keep already-sent implicit links working during the dashboard template rollout.
     const accessToken = params.get('access_token');
     if (accessToken) {
       return { kind: 'token', accessToken, refreshToken: params.get('refresh_token') ?? '' };
@@ -145,6 +153,8 @@ export function takeRecoveryArrival(win = window) {
 // ---- one arrival ----
 
 // phase:
+//   'confirm'      no Auth request until the person presses the button
+//   'busy'         the server asked us to wait before trying again
 //   'verifying'    the link's session is being established
 //   'ready'        a session exists and the new-password form can be shown
 //   'invalid'      the link has expired, was used already, or was refused
@@ -153,25 +163,34 @@ export function takeRecoveryArrival(win = window) {
 //   'done'         the password was saved
 //   'closed'       the person has left the flow (the console takes over again)
 export function createRecoveryFlow({ client, arrival, timeoutMs = DEFAULT_LOAD_TIMEOUT_MS }) {
-  let phase = arrival.kind === 'token' ? 'verifying' : 'invalid';
+  let phase = ['token', 'recovery'].includes(arrival.kind) ? 'confirm' : 'invalid';
   // Held in this closure only: never stored, logged or put back in the address bar.
   let tokens =
-    arrival.kind === 'token'
-      ? { access_token: arrival.accessToken, refresh_token: arrival.refreshToken }
-      : null;
+    arrival.kind === 'recovery'
+      ? { token_hash: arrival.tokenHash, type: 'recovery' }
+      : arrival.kind === 'token'
+        ? { access_token: arrival.accessToken, refresh_token: arrival.refreshToken }
+        : null;
   let othersSignedOut = true;
   let establishing = null;
 
   async function run() {
     let result;
     try {
-      result = await raceTimeout(client.auth.setSession(tokens), timeoutMs);
+      const request = tokens.token_hash
+        ? client.auth.verifyOtp(tokens)
+        : client.auth.setSession(tokens);
+      result = await raceTimeout(request, timeoutMs);
     } catch {
       if (phase !== 'closed') phase = 'unreachable';
       return;
     }
     // Left while the link was being checked (signed out in this or another tab): nothing may reopen it.
     if (phase === 'closed') return;
+    if (result.error?.code === 'over_request_rate_limit' || result.error?.status === 429) {
+      phase = 'busy';
+      return;
+    }
     // A server fault or no connection says nothing about the link: keep it, so Try again can use it. Only
     // a refusal (a spent, expired or malformed code: a 4xx, or no status at all) makes it invalid.
     if (result.error?.name === 'AuthRetryableFetchError' || result.error?.status >= 500) {
@@ -200,9 +219,9 @@ export function createRecoveryFlow({ client, arrival, timeoutMs = DEFAULT_LOAD_T
   return {
     getState: () => ({ phase, othersSignedOut }),
     isOpen: () => phase !== 'closed',
-    // Safe to call from every mount: one run at a time, and a settled answer is returned as it stands.
+    // Only a button press starts a check. Remounts can join the pending check.
     establish() {
-      if (phase === 'unreachable') phase = 'verifying';
+      if (['confirm', 'busy', 'unreachable'].includes(phase)) phase = 'verifying';
       if (phase !== 'verifying') return Promise.resolve();
       if (!establishing) {
         establishing = run().finally(() => {

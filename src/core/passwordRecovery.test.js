@@ -20,6 +20,18 @@ const TOKEN_HASH =
   '#access_token=AT-secret&expires_in=3600&refresh_token=RT-secret&token_type=bearer&type=recovery';
 
 describe('readRecoveryArrival', () => {
+  it('takes one hashed token only from a recovery fragment', () => {
+    expect(readRecoveryArrival('#type=recovery&token_hash=opaque')).toEqual({
+      kind: 'recovery',
+      tokenHash: 'opaque',
+    });
+    expect(readRecoveryArrival('#type=signup&token_hash=opaque')).toBeNull();
+    for (const suffix of ['', 'one&token_hash=two']) {
+      expect(readRecoveryArrival('#type=recovery&token_hash=' + suffix)).toEqual({
+        kind: 'link_error',
+      });
+    }
+  });
   it('reads the session out of a recovery link’s hash', () => {
     expect(readRecoveryArrival(TOKEN_HASH)).toEqual({
       kind: 'token',
@@ -345,7 +357,7 @@ describe('createRecoveryFlow', () => {
   it('establishes the link’s session and becomes ready', async () => {
     const client = flowClient();
     const flow = createRecoveryFlow({ client, arrival: tokenArrival });
-    expect(flow.getState().phase).toBe('verifying');
+    expect(flow.getState().phase).toBe('confirm');
     await flow.establish();
     expect(client.auth.setSession).toHaveBeenCalledWith({
       access_token: 'AT',
@@ -591,7 +603,10 @@ describe('createRecoveryFlow', () => {
     // While the link is still being checked its session does not exist yet: a sign-out then is a stale one.
     const checking = createRecoveryFlow({ client: flowClient(), arrival: tokenArrival });
     expect(checking.sessionEnded()).toBe(false);
+    const pending = checking.establish();
+    expect(checking.sessionEnded()).toBe(false);
     expect(checking.getState().phase).toBe('verifying');
+    await pending;
     // The dead-link and authenticator screens expect no session (the mfa one ended it on purpose).
     const dead = createRecoveryFlow({ client: flowClient(), arrival: { kind: 'link_error' } });
     expect(dead.sessionEnded()).toBe(false);

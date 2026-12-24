@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Unreleased · Organiser password recovery (D-PW4, D-PW6, D-PW8)
+
+New recovery emails open the console. Only **Set a new password** spends the link, so a mail scanner opening the page leaves it usable. The owner must install `supabase/templates/recovery.html` after deployment. Recovery still ends other sessions on save. All three organiser forms now state the 12-character minimum up front, local Auth matches it, and a connection limit prompts a retry in a minute.
+
 ## Release 5.20.1 (Menglait), patch · 2026-12-24
 
 Carries PRs 795 (Liga event dashboard) and 797 (a common wide name fits one line on a 360px vote tile) from `dev`. Liga is still hidden from organisers, so nobody can use it yet: a patch (docs/versioning.md, "groundwork nobody can use yet"). No migration, no function redeploy.
