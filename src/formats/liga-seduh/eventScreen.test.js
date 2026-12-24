@@ -261,17 +261,26 @@ describe('the Liga Seduh organiser screen: play', () => {
 });
 
 describe('the Liga Seduh organiser screen: the guided tour', () => {
-  const targets = (steps) => steps.filter((st) => st.target).map((st) => st.target);
   it('offers the setup tour before the draw and the play tour after it, each with its own button', async () => {
     const setup = await mount(playing(false)); // a drawn event: play tour
     expect(setup.root.querySelector('[data-tour-help]')).not.toBeNull();
   });
-  it('every play-tour anchor is on the page once the matches are in and the Final can start', async () => {
+  const step = (title) => playTourSteps.find((st) => st.title === title).target;
+  it('the table, Final and rounds anchors are on the page once every match is in', async () => {
     const { root } = await mount(playing(true));
-    for (const selector of targets(playTourSteps)) {
-      if (selector.includes('liga-publish') || selector.includes('.liga-absent')) continue; // only after a Final / before a vote
-      expect(root.querySelector(selector), selector).not.toBeNull();
-    }
+    for (const title of ['One round at a time', 'The league table', 'The Final'])
+      expect(root.querySelector(step(title)), title).not.toBeNull();
+  });
+  it('the vote step points at a counter inside an OPEN round, and finds none once the round is folded away', async () => {
+    const { root } = await mount(playing(false));
+    const counter = root.querySelector(step('Count the votes per cup'));
+    expect(counter).not.toBeNull();
+    expect(counter.closest('details').open).toBe(true);
+    // the organiser folds the round: the highlight must not land on a hidden counter (the tour skips the step instead)
+    const round = root.querySelector('[data-tour="liga-round"]');
+    round.open = false;
+    expect(root.querySelector(step('Count the votes per cup'))).toBeNull();
+    expect(root.querySelector(step('Someone did not come'))).toBeNull();
   });
   it('the tour names the classes the match card really uses for the vote counter and the no-show control', async () => {
     const card = await import('./matchCard.js');

@@ -712,14 +712,13 @@ export async function mountLigaEventScreen(
   function roundsSection(matches, finalStarted) {
     const byRound = Map.groupBy(regularMatches(matches), (m) => m.round);
     const open = firstOpenOrCurrent(matches);
-    const firstRound = Math.min(...byRound.keys());
     return [...byRound.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(([round, list]) => {
         const done = list.every((m) => m.confirmed || m.type === 'rest');
         const details = el('details', {
           className: 'liga-card',
-          attrs: round === firstRound ? { 'data-tour': 'liga-rounds' } : {},
+          attrs: { 'data-tour': 'liga-round' },
         });
         details.open = state.roundOpen.has(round) ? state.roundOpen.get(round) : round === open;
         details.addEventListener('toggle', () => state.roundOpen.set(round, details.open));

@@ -38,17 +38,17 @@ export const playTourSteps = [
     body: 'A short walk through the day: the rounds, counting votes, a no-show, the table, the Final and publishing. Skip it any time. The Take the tour button brings it back.',
   },
   {
-    target: '[data-tour="liga-rounds"]',
+    target: '[data-tour="liga-round"]',
     title: 'One round at a time',
     body: 'Every brewer plays one match per round. The round you are on is open; finished rounds fold away. Tap a round to open it.',
   },
   {
-    target: '[data-tour="liga-rounds"] .liga-counter',
+    target: '[data-tour="liga-round"][open] .liga-counter',
     title: 'Count the votes per cup',
     body: 'Tap + for each vote a cup gets. You enter counts, not who voted for whom. A deadlock or a sweep asks for the tiebreaker judge or a revote. Confirm appears only when every vote is in.',
   },
   {
-    target: '[data-tour="liga-rounds"] .liga-absent',
+    target: '[data-tour="liga-round"][open] .liga-absent',
     title: 'Someone did not come',
     body: 'Open this before any vote is in. That brewer stays in the event and scores 0 here, and the other two play each other.',
   },
