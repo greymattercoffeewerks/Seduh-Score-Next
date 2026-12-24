@@ -42,6 +42,18 @@ function normaliseRound(raw) {
   };
 }
 
+// A team member the person page lets us name: only an opted-in, public person (the database decides that; this only shapes it).
+// The membership is 'self_reported' (also for any value we do not know: never claim more than we know) or 'confirmed'.
+function normaliseMember(raw) {
+  const handle = typeof raw?.handle === 'string' ? raw.handle.trim().toLowerCase() : '';
+  if (!/^[a-z0-9_-]{1,64}$/.test(handle)) return null;
+  return {
+    handle,
+    displayName: text(raw.display_name, 80) ?? handle,
+    membership: raw.membership === 'confirmed' ? 'confirmed' : 'self_reported',
+  };
+}
+
 function normaliseTeam(raw) {
   const name = text(raw?.team_name, 120);
   if (!name || !STAGES.includes(raw.stage_reached)) return null;
@@ -51,6 +63,7 @@ function normaliseTeam(raw) {
     placement: int(raw.placement),
     provenance: text(raw.provenance, 40),
     rounds: list(raw.rounds).map(normaliseRound).filter(Boolean),
+    members: list(raw.members).map(normaliseMember).filter(Boolean).slice(0, 20),
   };
 }
 

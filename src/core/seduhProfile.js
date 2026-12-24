@@ -239,9 +239,24 @@ function normaliseOpponent(raw) {
   };
 }
 
+const CAFE_ROLE_WORDS = {
+  barista: 'Barista',
+  head_barista: 'Head barista',
+  owner: 'Owner',
+  manager: 'Manager',
+};
+
 function normaliseAffiliation(raw) {
   const name = text(raw?.name ?? raw?.cafe_name ?? raw?.cafe, 100);
-  return name ? { name, role: text(raw.role, 60) } : null;
+  if (!name) return null;
+  // the role arrives as a vocabulary word (barista, head_barista, ...); an unknown one is shown as written, capped
+  const role = text(raw.role, 60);
+  return {
+    name,
+    role: role ? (CAFE_ROLE_WORDS[role] ?? role) : null,
+    // 'confirmed' only when the database says so; anything else is the cautious word
+    status: raw.status === 'confirmed' ? 'confirmed' : 'self_reported',
+  };
 }
 
 // ---- the profile photo (T-ID2.C2) ----

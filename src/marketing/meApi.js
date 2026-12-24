@@ -14,7 +14,7 @@ import { raceTimeout } from '../core/timeout.js';
 import { getClaimClient } from './claimClient.js';
 import { AVATAR_BUCKET, photoObjectName } from '../core/seduhProfile.js';
 import { randomHex32 } from './photoPipeline.js';
-import { normaliseMyRecord, normaliseTeamOptions } from './meFlow.js';
+import { normaliseMyCafes, normaliseMyRecord, normaliseTeamOptions } from './meFlow.js';
 
 const CALL_TIMEOUT_MS = 20000;
 const MIN_REQUEST_CODE_MS = 1500;
@@ -132,6 +132,18 @@ export function createMeApi({ client, minRequestCodeMs = MIN_REQUEST_CODE_MS } =
     /** The ONE certificate shown on the story card; null clears it. */
     async setCardCourse(id) {
       return door('seduh_set_card_course', { p_course_id: id });
+    },
+
+    /** The café links (T-ID2.CF1). `available: false` hides the tab: the database lets only allow-listed accounts use it. */
+    async loadCafes() {
+      const answer = await door('seduh_my_cafes');
+      return answer.ok ? { ok: true, cafes: normaliseMyCafes(answer.data) } : answer;
+    },
+    async addCafe(name, role) {
+      return door('seduh_add_cafe', { p_cafe_name: name, p_role: role });
+    },
+    async removeCafe(id) {
+      return door('seduh_remove_cafe', { p_link_id: id });
     },
 
     async teamOptions(country) {

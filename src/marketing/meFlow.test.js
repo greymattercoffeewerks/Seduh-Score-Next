@@ -3,6 +3,7 @@
 // plain words, and the record rebuilt from known keys.
 import { describe, expect, it } from 'vitest';
 import {
+  normaliseMyCafes,
   COUNTRY_LISTING,
   SEARCH_LISTING,
   ENTRY_LIMIT,
@@ -491,5 +492,41 @@ describe('recorded results ("This isn’t mine")', () => {
     expect(disputeWords(null)).toBe('');
     for (const hint of ['already_disputed', 'not_undoable', 'bad_reason', 'too_many_disputes'])
       expect(describeMeHint(hint)).not.toMatch(/^Something went wrong\. Check/);
+  });
+});
+
+describe('normaliseMyCafes', () => {
+  it('is "not available" for anything but an explicit available = true', () => {
+    for (const raw of [
+      null,
+      undefined,
+      'x',
+      5,
+      [],
+      {},
+      { available: 'true' },
+      { available: false, links: [{ id: 1, cafe_name: 'A' }] },
+    ])
+      expect(normaliseMyCafes(raw)).toEqual({ available: false, links: [], limit: 10 });
+  });
+  it('rebuilds links from known keys and treats an unknown status as self-reported', () => {
+    expect(
+      normaliseMyCafes({
+        available: true,
+        links: [
+          { id: 1, cafe_name: '  Noice ', role: 'owner', status: 'confirmed', account_id: 'leak' },
+          { id: 2, cafe_name: 'Other', role: 'barista', status: 'weird' },
+          { id: 'x', cafe_name: 'No id' },
+          { id: 3, cafe_name: '   ' },
+        ],
+      }),
+    ).toEqual({
+      available: true,
+      limit: 10,
+      links: [
+        { id: 1, name: 'Noice', role: 'owner', status: 'confirmed' },
+        { id: 2, name: 'Other', role: 'barista', status: 'self_reported' },
+      ],
+    });
   });
 });
