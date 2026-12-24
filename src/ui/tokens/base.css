@@ -515,3 +515,63 @@ body {
     0 var(--cut-lg)
   );
 }
+
+/* ---- Table search (core/tableSearch.js) ---------------------------------------------------------------------
+   A search field over a table of rows. `hidden` rows must really go, even where a page lays its rows out as cards. */
+[data-search-row][hidden],
+[data-search-group][hidden] {
+  display: none !important;
+}
+.table-search {
+  margin-block: var(--space-3);
+}
+.table-search-input {
+  inline-size: 100%;
+  min-block-size: var(--tap-target-min);
+  padding: 0 var(--space-3);
+  border: var(--border-hairline) solid var(--field-edge);
+  border-radius: var(--radius-field);
+  background: var(--field-bg);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+}
+.table-search-input:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.table-search-count {
+  min-block-size: 1.25em;
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* ---- Corner brackets ----------------------------------------------------------------------------------------
+   Two accent corners (top left, bottom right) on a feature panel: the Seduh edge, from the compact header's rings.
+   Put `brk` beside `panel`; it only adds the marks and never changes the box. */
+.brk {
+  position: relative;
+}
+.brk::before,
+.brk::after {
+  content: '';
+  position: absolute;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: var(--border-strong) solid var(--color-accent);
+  pointer-events: none;
+}
+.brk::before {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  border-inline-end: 0;
+  border-block-end: 0;
+}
+.brk::after {
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  border-inline-start: 0;
+  border-block-start: 0;
+}

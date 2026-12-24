@@ -12,6 +12,7 @@ import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { linkClaimedNames } from '../core/seduhDiscovery.js';
 import { listPublishedResults, publishedOrgName } from '../core/publicResults.js';
 import { buildPageHeroRings } from '../core/pageHeroRings.js';
+import { buildTableSearch } from '../core/tableSearch.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import { buildScoringRecord } from './scoringRecord.js';
@@ -211,7 +212,7 @@ function buildLatestResult(event, client, chipFor) {
         el('h2', { id: 'latest-title', text: event.eventName }),
         el('span', { className: 'results-latest-meta', text: metaParts.join(' · ') }),
       ]),
-      el('div', { className: 'results-latest-card panel' }, [
+      el('div', { className: 'results-latest-card panel brk' }, [
         el(
           'div',
           { className: 'results-latest-summary' },
@@ -281,7 +282,7 @@ function archiveRow(event) {
     .join(', ');
   // Whose event it is (rows published before the name was stamped have none: nothing is shown for them).
   const organiser = publishedOrgName(event);
-  return el('tr', { className: 'results-archive-row' }, [
+  return el('tr', { className: 'results-archive-row', attrs: { 'data-search-row': '' } }, [
     el('td', { className: 'results-archive-date' }, [
       el('span', {
         className: 'tabular-nums',
@@ -314,8 +315,11 @@ function archiveRow(event) {
   ]);
 }
 
+// A search box over the archive is only worth its space once there is something to search through.
+const ARCHIVE_SEARCH_MIN_ROWS = 6;
+
 function buildArchive(events, client) {
-  return el(
+  const section = el(
     'section',
     { className: 'results-archive', attrs: { 'aria-labelledby': 'archive-title' } },
     [
@@ -363,6 +367,19 @@ function buildArchive(events, client) {
       ),
     ],
   );
+  const wrap = section.querySelector('.results-table-wrap');
+  const rowCount = wrap.querySelectorAll('[data-search-row]').length;
+  if (rowCount >= ARCHIVE_SEARCH_MIN_ROWS) {
+    wrap.before(
+      buildTableSearch({
+        scope: wrap,
+        label: 'Search the archive',
+        placeholder: 'Search competitions, winners, cities',
+        noun: 'competitions',
+      }),
+    );
+  }
+  return section;
 }
 
 // A genuine empty state, distinct from a load error — this page has never

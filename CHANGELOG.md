@@ -7,6 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Sub pages, part 2: search on Pricing and the Results archive, a bolder latest result · 2026-12-24
+
+Second half of the sub page redesign (same brief as part 1). The main page is untouched; every address, filter and `?sheet=` link works as before.
+
+- **Table search** (`core/tableSearch.js`, format-agnostic): a labelled search field that hides non-matching rows and any group left empty, with a polite live count. Rows stay in the DOM, only `hidden` changes. On Pricing it searches the feature matrix; on Results it appears only from six archive rows (`ARCHIVE_SEARCH_MIN_ROWS`).
+- **Results latest result** now has a larger uppercase headline and accent corner marks (`.brk`, `tokens/base.css`).
+- **Not built yet:** the Results "Earlier" strip with an event detail view, and an index layout for Formats. Left for a follow-up; the "Share your results" banner and Liga stay out until each launches.
+- **Reviews:** `code-reviewer` clean (one nit on clipped corner marks, fixed). `ui-accessibility-reviewer`: two Important (headline overflowed at 360px for one long word; search field edge 1.34:1) and three nits, all fixed (`overflow-wrap`, `--field-edge`, 16px text, marks inset to 0); no separate checker run on those two, both reproduced by measurement. Full suite 9,111 tests pass; Playwright e2e is owed on the PC.
+
 ## Sub pages, part 1: a compact header and a Community tool rail · 2026-12-24
 
 Owner brief: the big headers on the public sub pages push the first content two swipes down now that the pages are dense. Part 1 of a redesign prototyped in the artifact "Sub page redesign" (owner chose the mix: Results content-first, Community tools side rail, Formats and Pricing as an index).

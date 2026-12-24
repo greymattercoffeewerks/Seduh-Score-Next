@@ -4,6 +4,7 @@
 // builds the DOM (textContent only, like every screen here).
 import { el } from '../core/dom.js';
 import { buildPageHeroRings } from '../core/pageHeroRings.js';
+import { buildTableSearch } from '../core/tableSearch.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import { bndAmount, estimateUsd, fetchUsdPerBnd } from './fxEstimate.js';
@@ -128,27 +129,35 @@ function featureRow([name, description, cells]) {
   if (description) {
     nameBlock.push(el('span', { className: 'pricing-feature-desc', text: description }));
   }
-  return el('tr', { className: 'pricing-row panel', attrs: { role: 'row' } }, [
-    el(
-      'th',
-      { className: 'pricing-feature', attrs: { scope: 'row', role: 'rowheader' } },
-      nameBlock,
-    ),
-    ...cells.map((cell, i) => stateCell(cell, TIERS[i])),
-  ]);
+  return el(
+    'tr',
+    { className: 'pricing-row panel', attrs: { role: 'row', 'data-search-row': '' } },
+    [
+      el(
+        'th',
+        { className: 'pricing-feature', attrs: { scope: 'row', role: 'rowheader' } },
+        nameBlock,
+      ),
+      ...cells.map((cell, i) => stateCell(cell, TIERS[i])),
+    ],
+  );
 }
 
 function groupBody(group) {
-  return el('tbody', { className: 'pricing-group', attrs: { role: 'rowgroup' } }, [
-    el('tr', { className: 'pricing-group-row', attrs: { role: 'row' } }, [
-      el('th', {
-        className: 'pricing-group-title',
-        text: group.title,
-        attrs: { colspan: String(TIERS.length + 1), scope: 'rowgroup', role: 'rowheader' },
-      }),
-    ]),
-    ...group.rows.map(featureRow),
-  ]);
+  return el(
+    'tbody',
+    { className: 'pricing-group', attrs: { role: 'rowgroup', 'data-search-group': '' } },
+    [
+      el('tr', { className: 'pricing-group-row', attrs: { role: 'row' } }, [
+        el('th', {
+          className: 'pricing-group-title',
+          text: group.title,
+          attrs: { colspan: String(TIERS.length + 1), scope: 'rowgroup', role: 'rowheader' },
+        }),
+      ]),
+      ...group.rows.map(featureRow),
+    ],
+  );
 }
 
 function buildMatrix() {
@@ -182,6 +191,12 @@ function buildMatrix() {
       el('p', {
         className: 'pricing-lede',
         text: 'This is how each tier is set out, and we are switching the limits on step by step. Included means it works in the product today. Planned means it is not built yet.',
+      }),
+      buildTableSearch({
+        scope: table,
+        label: 'Search the features',
+        placeholder: 'Search features, e.g. BTC or registration',
+        noun: 'features',
       }),
       el('div', { className: 'pricing-table-wrap' }, [table]),
     ],

@@ -46,6 +46,20 @@ describe('mountResultsScreen', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
   });
 
+  it('offers the archive search from six archive rows and not below that', async () => {
+    const rowsOf = (n) =>
+      Array.from({ length: n + 1 }, (_, i) => ({
+        event_id: `e${i}`,
+        payload: samplePayload({ eventName: `Event ${i}` }),
+        published_at: '2026-08-01T00:00:00Z',
+      }));
+    // One row is the "Latest result" feature, so n + 1 rows leaves n in the archive.
+    await mountResultsScreen(root, { client: fakeClient({ data: rowsOf(5) }) });
+    expect(root.querySelector('.table-search')).toBeNull();
+    await mountResultsScreen(root, { client: fakeClient({ data: rowsOf(6) }) });
+    expect(root.querySelector('.table-search input')).not.toBeNull();
+  });
+
   it('labels a reported archive entry without a podium and shows the stamped source', async () => {
     const payload = {
       format: 'results_only',
