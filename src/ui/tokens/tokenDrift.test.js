@@ -412,7 +412,6 @@ const SQUARE_ALLOWLIST = [
     ],
     DECOR,
   ),
-  ...SQUARE('src/marketing/pricing.css', 'no-corner', ['.pricing-page'], PAGE_ROOT),
   ...SQUARE('src/marketing/pageBand.css', 'no-corner', ['.site-page'], PAGE_ROOT),
   ...SQUARE('src/marketing/country.css', 'no-corner', ['.country-page'], PAGE_ROOT),
   ...SQUARE('src/marketing/profile.css', 'no-corner', ['.profile-page'], PAGE_ROOT),
@@ -426,7 +425,6 @@ const SQUARE_ALLOWLIST = [
   ),
   ...SQUARE('src/marketing/bts.css', 'no-corner', ['.bts'], PAGE_ROOT),
   ...SQUARE('src/marketing/trust.css', 'no-corner', ['.trust-page'], PAGE_ROOT),
-  ...SQUARE('src/community/communityHub.css', 'no-corner', ['.community-hub'], PAGE_ROOT),
   ...SQUARE('src/marketing/eventDay.css', 'no-corner', ['.day-clock'], BAND),
   ...SQUARE(
     'src/marketing/publicHeader.css',

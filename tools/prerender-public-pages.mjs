@@ -23,13 +23,13 @@ const ROUTES = [
   {
     output: 'pricing/index.html',
     url: 'https://www.seduhscore.com/pricing/',
-    rootMarker: '<div class="pricing-page"',
+    rootMarker: '<div class="pricing-page site-page"',
     marker: 'Pricing, stated ',
   },
   {
     output: 'community/index.html',
     url: 'https://www.seduhscore.com/community/',
-    rootMarker: '<main class="community-hub"',
+    rootMarker: '<main class="community-hub site-page"',
     marker: 'Useful on the ',
   },
   {

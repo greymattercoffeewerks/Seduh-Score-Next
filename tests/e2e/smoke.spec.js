@@ -33,8 +33,8 @@ test('public pages ship meaningful HTML before client JavaScript runs', async ({
   const pages = [
     ['/', '<div class="home-page"', 'From the first draw to the last result.'],
     ['/tour/', '<main class="tour-page site-page"', 'A better way to '],
-    ['/pricing/', '<div class="pricing-page"', 'Pricing, stated '],
-    ['/community/', '<main class="community-hub"', 'Useful on the '],
+    ['/pricing/', '<div class="pricing-page site-page"', 'Pricing, stated '],
+    ['/community/', '<main class="community-hub site-page"', 'Useful on the '],
     ['/tools/timer/', '<main class="timer"', 'Seduh Timer'],
     ['/tools/brew-planner/', '<main class="bp"', 'Seduh Brew Planner'],
     ['/tools/random-selector/', '<main class="random-selector"', 'Split-flap edition'],

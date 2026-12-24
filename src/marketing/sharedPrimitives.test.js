@@ -85,16 +85,10 @@ describe('public pages use the shared primitives', () => {
     expect(cls(root.querySelector('.home-news-blip'), 'status-live-dot')).toBe(true);
   });
 
-  it('pricing: cards, rows and the soon word are shared shapes', () => {
+  it('pricing: the buttons and the soon word are shared shapes', () => {
     const root = mount(mountPricingScreen);
-    for (const sel of [
-      '.pricing-head-tier',
-      '.pricing-row',
-      '.pricing-cta',
-      '.pricing-cell-soon .pricing-cell-word',
-    ])
+    for (const sel of ['.pricing-cta', '.pricing-cell-soon .pricing-cell-word'])
       expect(root.querySelectorAll(sel).length, sel).toBeGreaterThan(0);
-    for (const row of root.querySelectorAll('.pricing-row')) expect(cls(row, 'panel')).toBe(true);
     for (const cta of root.querySelectorAll('.pricing-cta')) {
       expect(cls(cta, 'action') && cls(cta, 'btn-bevel')).toBe(true);
     }
@@ -104,31 +98,30 @@ describe('public pages use the shared primitives', () => {
   });
 });
 
-// The pages that open on a headline share ONE hero (.page-hero in base.css): the same distance from the header,
-// headline size, kicker, intro and grid backdrop. Each used to carry its own copy and they drifted apart.
-describe('the headline pages open on the shared page hero', () => {
+// The public sub pages open on ONE green band (marketing/pageBand.js): the same header, headline, arches and distance
+// between them. Each used to carry its own copy and they drifted apart.
+describe('the public sub pages open on the shared green band', () => {
   beforeEach(() => vi.stubGlobal('matchMedia', () => ({ matches: true })));
 
-  const expectSharedHero = (root, page) => {
-    const hero = root.querySelector('.page-hero');
-    expect(hero, `${page} hero`).not.toBeNull();
-    expect(hero.querySelector(':scope > .page-hero-grid')?.getAttribute('aria-hidden'), page).toBe(
-      'true',
-    );
-    expect(hero.querySelector(':scope > .page-hero-kicker'), `${page} kicker`).not.toBeNull();
-    expect(hero.querySelector(':scope > h1'), `${page} h1`).not.toBeNull();
-    expect(hero.querySelector(':scope > .page-hero-intro'), `${page} intro`).not.toBeNull();
+  const expectBand = (root, page) => {
+    const band = root.querySelector('.site-page > .site-band');
+    expect(band?.getAttribute('data-surface'), page).toBe('field');
+    expect(band.querySelector(':scope > .arches')?.getAttribute('aria-hidden'), page).toBe('true');
+    expect(band.querySelector(':scope > .public-header-field'), `${page} header`).not.toBeNull();
+    expect(band.querySelectorAll('h1.page-title'), `${page} h1`).toHaveLength(1);
+    expect(band.querySelector('.site-band-intro'), `${page} intro`).not.toBeNull();
+    expect(root.querySelector('.page-hero'), page).toBeNull();
   };
 
-  it('pricing and community hub; tour and results have moved to the green band', async () => {
-    expect(mount(mountTourScreen).querySelector('.site-band h1.page-title')).not.toBeNull();
-    expectSharedHero(mount(mountPricingScreen), 'pricing');
+  it('Formats, Pricing, Community and Results', async () => {
+    expectBand(mount(mountTourScreen), 'tour');
+    expectBand(mount(mountPricingScreen), 'pricing');
 
     const hub = document.createElement('div');
     hub.id = 'app';
     document.body.replaceChildren(hub);
     await import('../community/communityHub.js');
-    expectSharedHero(hub, 'community');
+    expectBand(hub, 'community');
 
     const results = document.createElement('div');
     const row = { event_id: 'ev1', payload: { eventName: 'E' }, published_at: '2026-09-14' };
@@ -138,12 +131,7 @@ describe('the headline pages open on the shared page hero', () => {
       then: (resolve) => resolve({ data: [row], error: null }),
     };
     await mountResultsScreen(results, { client: { from: () => builder } });
-    const band = results.querySelector('.site-band');
-    expect(band.getAttribute('data-surface')).toBe('field');
-    expect(band.querySelector(':scope > .arches')?.getAttribute('aria-hidden')).toBe('true');
-    expect(band.querySelector(':scope > .public-header-field')).not.toBeNull();
-    expect(band.querySelector('h1.page-title')).not.toBeNull();
-    expect(results.querySelector('.page-hero')).toBeNull();
+    expectBand(results, 'results');
   });
 
   const read = (path) => readFileSync(join(process.cwd(), path), 'utf8');
@@ -165,9 +153,11 @@ describe('the headline pages open on the shared page hero', () => {
     }
   });
 
-  it('each of the four pages loads the token layer that defines .page-hero', () => {
+  it('each of the four pages loads the token layer, the band and the saved day or night before first paint', () => {
     for (const page of ['tour', 'community', 'pricing', 'results']) {
       expect(read(`${page}/index.html`), page).toMatch(/href="\/src\/ui\/tokens\/index\.css"/);
+      expect(read(`${page}/index.html`), page).toContain('href="/src/marketing/pageBand.css"');
+      expect(read(`${page}/index.html`), page).toContain('src="/theme-init.js"');
     }
   });
 });
