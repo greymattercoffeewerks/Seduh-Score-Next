@@ -18,7 +18,11 @@ import {
   organiserNoteFor,
   organiserNoteLine,
 } from './resultsFacts.js';
-import { findPublishedResultForEvent, publishedOrgName } from '../core/publicResults.js';
+import {
+  findPublishedResultForEvent,
+  organisedByName,
+  publishedOrgName,
+} from '../core/publicResults.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { linkClaimedNames } from '../core/seduhDiscovery.js';
 import { buildPublicFooter } from './publicFooter.js';
@@ -94,6 +98,7 @@ const RESULTS_ONLY_KEYS = [
   'city',
   'placings',
   'org_name',
+  'organiser_name',
   'org_logo_url',
   'org_logo_alt',
   'org_sponsors',
@@ -435,7 +440,7 @@ export function buildResultsSheet(
   event = adaptResultsOnly(event);
   const content = sheetContentFor(event);
   const title = cleanText(event.eventName) || 'Results';
-  const organiser = publishedOrgName(event);
+  const organiser = organisedByName(event);
   const branding = sheetBrandingFor(event, client);
   const meta = [
     formatEventDate(event.eventDate),

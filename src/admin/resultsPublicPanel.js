@@ -103,7 +103,8 @@ export function mountResultsPublicPanel(host, ctx) {
 
   function checks(row) {
     const items = [
-      'Sender: ' + row.sender_name + ' <' + row.sender_email + '>' + ' (email confirmed by code)',
+      'Sender name (as typed): ' + row.sender_name,
+      'Sender email (confirmed by code): ' + row.sender_email,
       row.free_email
         ? 'Free email address (' + row.email_domain + '): nothing links it to the organiser.'
         : 'Email domain: ' + row.email_domain + '. Does it match the organiser?',

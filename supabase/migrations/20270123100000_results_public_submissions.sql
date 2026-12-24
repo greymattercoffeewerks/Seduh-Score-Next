@@ -410,7 +410,43 @@ grant execute on function public.admin_review_results_public(uuid, text, text, t
 --   drop function if exists app.results_public_purge();
 --   drop function if exists app.results_public_rebuild_placings(jsonb);
 --   drop function if exists app.results_public_event(jsonb);
---   -- app.results_only_publish: restore the body from 20261230100000 (without 'organiser_name')
+--   -- app.results_only_publish: the 20261230100000 body (no 'organiser_name'); run BEFORE dropping the column below
+--   create or replace function app.results_only_publish(p_submission_id uuid, p_by uuid)
+--   returns void
+--   language plpgsql
+--   security definer
+--   set search_path = ''
+--   as $$
+--   declare
+--     s public.results_only_submissions;
+--     e public.events;
+--   begin
+--     select * into s from public.results_only_submissions where id = p_submission_id;
+--     select * into e from public.events where id = s.event_id;
+--     if s.id is null or e.id is null or e.format <> 'results_only' or e.is_test then
+--       raise exception 'results_only_publish: nothing to publish' using errcode = 'P0001';
+--     end if;
+--     perform set_config('app.results_only_door', 'on', true);
+--     insert into public.public_results (org_id, event_id, payload, published_by)
+--     values (s.org_id, s.event_id,
+--       jsonb_build_object(
+--         'format', 'results_only',
+--         'source', 'organiser_reported',
+--         'competition_name', s.competition_name,
+--         'event_name', s.event_name,
+--         'event_date', s.event_date,
+--         'venue', s.venue,
+--         'city', s.city,
+--         'placings', s.placings,
+--         'consent', jsonb_build_object('by_role', 'organiser', 'at', s.consent_at)),
+--       p_by)
+--     on conflict (event_id) do update
+--       set payload = excluded.payload,
+--           published_at = now(),
+--           published_by = excluded.published_by;
+--     perform set_config('app.results_only_door', '', true);
+--   end;
+--   $$;
 --   alter table public.results_only_submissions drop column if exists organiser_name;
 --   drop table if exists app.results_public_submissions;
 --   drop table if exists app.results_public_settings;

@@ -10,7 +10,7 @@ import { el, withSrExpansion } from '../core/dom.js';
 import { revealOnScroll } from '../core/scrollReveal.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { linkClaimedNames } from '../core/seduhDiscovery.js';
-import { listPublishedResults, publishedOrgName } from '../core/publicResults.js';
+import { listPublishedResults, organisedByName } from '../core/publicResults.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import { buildScoringRecord } from './scoringRecord.js';
@@ -191,7 +191,7 @@ function buildLatestResult(event, client, chipFor) {
   // review (code-reviewer): an earlier version called formatDate()
   // unconditionally here, crashing the whole page for any event published
   // without a date.
-  const organiser = publishedOrgName(event);
+  const organiser = organisedByName(event);
   const metaParts = [
     event.eventDate ? formatDate(event.eventDate) : null,
     event.city,
@@ -275,7 +275,7 @@ function archiveRow(event) {
     .map((p) => p.name)
     .join(', ');
   // Whose event it is (rows published before the name was stamped have none: nothing is shown for them).
-  const organiser = publishedOrgName(event);
+  const organiser = organisedByName(event);
   return el('tr', { className: 'results-archive-row' }, [
     el('td', { className: 'results-archive-date' }, [
       el('span', {
