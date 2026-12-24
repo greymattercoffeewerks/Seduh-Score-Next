@@ -13,6 +13,7 @@
 //
 // Static: no router, auth or Supabase, and nothing from src/formats/ or src/core/ beyond dom.js.
 import { el, svgEl } from '../core/dom.js';
+import { buildPageHeroRings } from '../core/pageHeroRings.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import {
@@ -166,9 +167,13 @@ function buildHero(formats) {
   const liveCount = liveFormats(formats).length;
   return el(
     'section',
-    { className: 'tour-hero page-hero', attrs: { 'aria-labelledby': 'tour-title' } },
+    {
+      className: 'tour-hero page-hero page-hero-compact',
+      attrs: { 'aria-labelledby': 'tour-title' },
+    },
     [
       el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
+      buildPageHeroRings(),
       el('p', { className: 'page-hero-kicker', text: 'Seduh Score / The tour' }),
       el('h1', { id: 'tour-title' }, [
         document.createTextNode('A better way to '),

@@ -30,6 +30,10 @@ const press = (node, key, extra = {}) =>
 describe('nextTabIndex', () => {
   it('wraps the arrows and jumps with Home and End', () => {
     expect(nextTabIndex('ArrowRight', 2, 3)).toBe(0);
+    // ArrowDown and ArrowUp only move a list that says it is vertical.
+    expect(nextTabIndex('ArrowDown', 0, 3)).toBe(-1);
+    expect(nextTabIndex('ArrowDown', 0, 3, { vertical: true })).toBe(1);
+    expect(nextTabIndex('ArrowUp', 0, 3, { vertical: true })).toBe(2);
     expect(nextTabIndex('ArrowLeft', 0, 3)).toBe(2);
     expect(nextTabIndex('Home', 2, 3)).toBe(0);
     expect(nextTabIndex('End', 0, 3)).toBe(2);

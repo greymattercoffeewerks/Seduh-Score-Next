@@ -7,6 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Sub pages, part 1: a compact header and a Community tool rail · 2026-12-24
+
+Owner brief: the big headers on the public sub pages push the first content two swipes down now that the pages are dense. Part 1 of a redesign prototyped in the artifact "Sub page redesign" (owner chose the mix: Results content-first, Community tools side rail, Formats and Pricing as an index).
+
+- **Shared compact header** (`.page-hero-compact`, `tokens/base.css`; rings in `core/pageHeroRings.js`): one-line headline, tight spacing, seven concentric rings each 1/1.618 the size of the last (varied weight, tone, dash). On Results, Formats, Pricing and Community tools. The intro is visually hidden on a phone (still read aloud). Main page untouched.
+- **Community tools** is now a rail of the six tools and one detail panel with a real screenshot (`public/community/shots`, 10 to 27 KB WebP each); `#tool-id` in the address opens a tool. Tabs use the shared tablist (`vertical` option added, up and down arrows). The old card grid and its unused hub card variant are gone; every tool address is unchanged.
+- **Not in this part:** Results' latest-result hero and event view, Formats and Pricing as an index with search (part 2). No "Share your results" banner and nothing about Liga.
+- **Reviews:** `ui-accessibility-reviewer` found the phone tab fade covered labels at rest (fixed: fades only while more tabs wait), tab names read the number and pitch (fixed: hidden from assistive tech), selected state was colour only (fixed: edge too), phone intro was removed from the accessibility tree (fixed). `code-reviewer`: unused hub card variant removed, missing height on the screenshot added, hash and arrow-key tests added.
+
 ## Release 5.20.2 (Menglait), patch · 2026-12-24
 
 Carries PRs 800 (a redraw after a save no longer scrolls the page back, in Liga, BTC, Throwdown and Cup Taster), 802 and 804 (results-only: printed sheet title, screen polish, CSV sample download and spreadsheet paste; results-only is unreleased, so nobody can use it yet) and 806 (the admin Menu button no longer shows beside the rail on wide screens) from `dev`. All fixes or groundwork: a patch. No migration, no function redeploy. PRs 801, 805, 807, 808 and 809 are not in this release.

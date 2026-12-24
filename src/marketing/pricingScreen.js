@@ -3,6 +3,7 @@
 // comparison. All copy and the matrix live in pricingContent.js; this file only
 // builds the DOM (textContent only, like every screen here).
 import { el } from '../core/dom.js';
+import { buildPageHeroRings } from '../core/pageHeroRings.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import { bndAmount, estimateUsd, fetchUsdPerBnd } from './fxEstimate.js';
@@ -13,9 +14,13 @@ const GLYPHS = { yes: '✓', no: '—', soon: '○' };
 function buildHero() {
   return el(
     'section',
-    { className: 'pricing-hero page-hero', attrs: { 'aria-labelledby': 'pricing-title' } },
+    {
+      className: 'pricing-hero page-hero page-hero-compact',
+      attrs: { 'aria-labelledby': 'pricing-title' },
+    },
     [
       el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
+      buildPageHeroRings(),
       el('p', { className: 'page-hero-kicker', text: 'Seduh Score / Pricing' }),
       el('h1', { id: 'pricing-title' }, [
         document.createTextNode('Pricing, stated '),

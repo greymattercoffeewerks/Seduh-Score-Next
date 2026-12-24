@@ -11,6 +11,7 @@ import { revealOnScroll } from '../core/scrollReveal.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { linkClaimedNames } from '../core/seduhDiscovery.js';
 import { listPublishedResults, publishedOrgName } from '../core/publicResults.js';
+import { buildPageHeroRings } from '../core/pageHeroRings.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import { buildScoringRecord } from './scoringRecord.js';
@@ -95,9 +96,13 @@ export function scoreCell(correct, total) {
 function buildHero(stats) {
   return el(
     'section',
-    { className: 'results-hero page-hero', attrs: { 'aria-labelledby': 'results-title' } },
+    {
+      className: 'results-hero page-hero page-hero-compact',
+      attrs: { 'aria-labelledby': 'results-title' },
+    },
     [
       el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
+      buildPageHeroRings(),
       el('p', { className: 'page-hero-kicker', text: 'Seduh Score / Community archive' }),
       el('h1', { id: 'results-title' }, [
         document.createTextNode('Every table tells a '),
