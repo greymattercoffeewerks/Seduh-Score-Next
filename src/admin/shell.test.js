@@ -279,6 +279,56 @@ describe('the shell', () => {
       expect(rail().classList.contains('adm-rail-open')).toBe(false);
     });
 
+    it('does nothing when Menu is pressed on a wide page (the rail is already beside it)', () => {
+      const original = window.matchMedia;
+      window.matchMedia = () => ({
+        matches: true,
+        addEventListener() {},
+        removeEventListener() {},
+      });
+      try {
+        open([panel('orgs')]);
+        menu().click();
+        expect(rail().classList.contains('adm-rail-open')).toBe(false);
+        expect(menu().getAttribute('aria-expanded')).toBe('false');
+      } finally {
+        window.matchMedia = original;
+      }
+    });
+
+    it('widening past 861px with focus on Menu or in the drawer moves focus to the page, after the page stops being inert', () => {
+      const original = window.matchMedia;
+      const mq = { matches: false, listener: null };
+      window.matchMedia = () => ({
+        get matches() {
+          return mq.matches;
+        },
+        addEventListener: (_type, fn) => {
+          mq.listener = fn;
+        },
+        removeEventListener() {},
+      });
+      try {
+        open([panel('orgs')]);
+        const host = root.querySelector('#admin-main');
+        // an inert element cannot take focus in a browser: refuse it here too
+        const focus = host.focus.bind(host);
+        let inertWhenFocused = null;
+        host.focus = () => {
+          inertWhenFocused = host.inert;
+          if (!host.inert) focus();
+        };
+        menu().click();
+        menu().focus();
+        mq.matches = true;
+        mq.listener();
+        expect(inertWhenFocused).toBe(false);
+        expect(document.activeElement).toBe(host);
+      } finally {
+        window.matchMedia = original;
+      }
+    });
+
     it('stops listening for Escape once unmounted', () => {
       open([panel('orgs')]);
       menu().click();

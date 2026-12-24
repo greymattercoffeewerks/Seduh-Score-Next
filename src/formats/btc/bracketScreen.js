@@ -9,7 +9,7 @@
 // matchesScreen.js's own header for the fuller account of where that shape came from
 // across setupScreen.js's three review rounds).
 import { getSupabase } from '../../core/supabaseClient.js';
-import { el, labeledField, setBusyDisabled, withFocusPreservation } from '../../core/dom.js';
+import { el, labeledField, setBusyDisabled, withFocusKeptInPlace } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { findEvent } from '../../core/events.js';
 import { publishBtcLive } from './liveSession.js';
@@ -765,7 +765,7 @@ export async function mountBracketScreen(
 
   function render() {
     if (signal?.aborted) return;
-    withFocusPreservation(root, () => {
+    withFocusKeptInPlace(root, () => {
       // The screen-reader announcer and actionable refresh note stay attached. A node removed and put back
       // with its text already set is not reliably announced.
       for (const node of [...root.childNodes]) {

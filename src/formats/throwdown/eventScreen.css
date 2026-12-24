@@ -80,7 +80,8 @@
   gap: var(--space-1);
 }
 
-.td-vote {
+/* `.btn.` (two classes): in the production build components.css loads after this file, and a lone class loses to `.btn`. */
+.btn.td-vote {
   min-height: 4rem;
   font-size: var(--text-lg);
   overflow-wrap: anywhere;
@@ -155,6 +156,7 @@
 }
 
 @media print {
+  .btn.td-no-print,
   .td-no-print {
     display: none;
   }
