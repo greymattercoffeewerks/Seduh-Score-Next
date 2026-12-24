@@ -61,7 +61,7 @@ export function publicNavItems({ countryPagesPublic = COUNTRY_PAGES_PUBLIC } = {
 // the header has no Records link, and nothing public points at the country pages.
 export function buildPublicHeader({
   active,
-  liveNames = ['Cup Taster', 'BTC', 'Throwdown'],
+  liveNames = ['Cup Taster', 'BTC', 'Throwdown', 'Liga Seduh'],
   countryPagesPublic = COUNTRY_PAGES_PUBLIC,
   surfaceSwitch = null, // the Night pill, for pages that have day and night (Seduh ID); the rest are dark by design
 }) {

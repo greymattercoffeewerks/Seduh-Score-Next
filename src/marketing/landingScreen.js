@@ -145,7 +145,7 @@ function buildNav() {
 
   const live = el('span', { className: 'petrol-live-indicator' }, [
     liveDot(),
-    document.createTextNode('Live — Cup Taster, BTC, Throwdown'),
+    document.createTextNode('Live — Cup Taster, BTC, Throwdown, Liga Seduh'),
   ]);
 
   const secondary = el('span', {
@@ -325,7 +325,7 @@ function buildHero() {
       actionLink('Take the tour', { outline: true, href: '/tour/' }),
     ]),
     el('div', { className: 'petrol-stat-strip' }, [
-      statItem('3', 'formats live'),
+      statItem('4', 'formats live'),
       statItem('0', 'installs'),
       statItem('1', 'tablet runs it'),
       statItem('3', 'tiers, public'),
@@ -429,11 +429,11 @@ function tag(text, { solid = false } = {}) {
   });
 }
 
-// Cup Taster, BTC and Throwdown are the three real, live formats — not dimmed,
+// Cup Taster, BTC, Throwdown and Liga Seduh are the four real, live formats — not dimmed,
 // left-accented, and each row is a link straight into the app (all go to
 // the same /app/#/events; which format an organiser gets from there is a
-// per-event choice, not a per-format URL). Liga Seduh is real product scope
-// (ROADMAP.md), just not built yet, so it stays dimmed.
+// per-event choice, not a per-format URL). A not-yet-built format would stay dimmed
+// ({ dimmed: true }, tagged "Soon").
 // "BTC," not "BBTC" — see this file's header comment for the naming
 // history (the design reference had it right; this codebase was wrong for
 // a while, not the other way around).
@@ -491,9 +491,9 @@ function formatsSection() {
       formatRow(
         '02',
         'Liga Seduh',
-        'Round-robin league — auto-generated schedules, live standings, judged finals, ' +
-          'season reports.',
-        { dimmed: true },
+        'A league in one event — blind groups of three, a drawn schedule, a live league ' +
+          'table, then a judged Final for the top three.',
+        { live: true, href: '/app/#/events' },
       ),
       formatRow(
         '03',

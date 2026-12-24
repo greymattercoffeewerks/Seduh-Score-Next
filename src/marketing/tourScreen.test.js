@@ -122,18 +122,27 @@ describe('mountTourScreen', () => {
     expect(section.querySelector('.tour-note').textContent).toMatch(/later/i);
   });
 
-  it('numbers the sections from the list: three live formats, On the way 04, Community 05', () => {
+  it('gives Liga Seduh a real demo-data screenshot, described for assistive tech and labelled Demo data', () => {
+    mount();
+    const board = root.querySelector('#liga-seduh .tour-board-shot');
+    expect(board).not.toBeNull();
+    expect(board.getAttribute('aria-hidden')).toBeNull();
+    expect(board.querySelector('img').getAttribute('alt')).toMatch(/Eko got 2 votes/);
+    expect(board.querySelector('.tag').textContent).toBe('Demo data');
+  });
+
+  it('numbers the sections from the list: four live formats, On the way 05, Community 06', () => {
     mount();
     const numbers = [...root.querySelectorAll('.tour-section-label > span:first-child')].map(
       (node) => node.textContent,
     );
-    expect(numbers).toEqual(['?', '01', '02', '03', '+', '04', '05']);
+    expect(numbers).toEqual(['?', '01', '02', '03', '04', '+', '05', '06']);
   });
 
   it('lists all live formats in the shared public header\'s own "Live —" indicator, not just Cup Taster', () => {
     mount();
     expect(root.querySelector('.public-header-live').textContent).toContain(
-      'Live — Cup Taster, BTC, Throwdown',
+      'Live — Cup Taster, BTC, Throwdown, Liga Seduh',
     );
   });
 
@@ -162,10 +171,10 @@ describe('mountTourScreen', () => {
     expect(wrapper.getAttribute('role')).toBe('region');
     expect(wrapper.getAttribute('aria-labelledby')).toBe('compare-title');
     const heads = [...wrapper.querySelectorAll('thead th')].map((th) => th.textContent);
-    expect(heads).toEqual(['At a glance', 'Cup Taster', 'BTC', 'Throwdown']);
+    expect(heads).toEqual(['At a glance', 'Cup Taster', 'BTC', 'Throwdown', 'Liga Seduh']);
     expect(wrapper.querySelectorAll('tbody tr')).toHaveLength(5);
     for (const row of wrapper.querySelectorAll('tbody tr'))
-      expect(row.querySelectorAll('td')).toHaveLength(3);
+      expect(row.querySelectorAll('td')).toHaveLength(4);
   });
 
   it('says what is shared by every format, without claims that do not hold for all three', () => {
@@ -195,11 +204,11 @@ describe('the format picker is driven by one list', () => {
     document.body.replaceChildren(root);
   });
 
-  it('shows one card per public format, live first and the planned format last', () => {
+  it('shows one card per public format, every live format has a card', () => {
     mount();
     expect(pickerNames()).toEqual(['Cup Taster', 'BTC', 'Throwdown', 'Liga Seduh']);
     const links = [...root.querySelectorAll('.tour-pick')].map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['#cup-taster', '#btc', '#throwdown', '#next']);
+    expect(links).toEqual(['#cup-taster', '#btc', '#throwdown', '#liga-seduh']);
     expect(root.querySelector('.tour-picker').getAttribute('aria-label')).toBe('Formats');
   });
 
@@ -211,9 +220,9 @@ describe('the format picker is driven by one list', () => {
       'Cup Taster',
       'BTC',
       'Throwdown',
+      'Liga Seduh',
       'Testing Last',
       'Planned First',
-      'Liga Seduh',
     ]);
   });
 
@@ -232,7 +241,7 @@ describe('the format picker is driven by one list', () => {
 
   it('an extra LIVE entry also gets a section, a table column and the next section number', () => {
     const list = clone();
-    list.splice(3, 0, extraLive());
+    list.splice(4, 0, extraLive());
     mount(list);
     expect(root.querySelector('#extra-live h2').textContent).toBe('Extra Live.');
     expect(root.querySelector('#extra-live img')).toBeNull();
@@ -244,8 +253,8 @@ describe('the format picker is driven by one list', () => {
     const numbers = [...root.querySelectorAll('.tour-section-label > span:first-child')].map(
       (node) => node.textContent,
     );
-    expect(numbers).toEqual(['?', '01', '02', '03', '04', '+', '05', '06']);
-    expect(root.querySelector('.page-hero-intro').textContent).toMatch(/^Four live/);
+    expect(numbers).toEqual(['?', '01', '02', '03', '04', '05', '+', '06', '07']);
+    expect(root.querySelector('.page-hero-intro').textContent).toMatch(/^Five live/);
   });
 
   it('the BTC tie rule awards no +5 to either team', () => {
@@ -263,11 +272,9 @@ describe('the format picker is driven by one list', () => {
   });
 
   it('computes the count line from the list', () => {
-    expect(countLine(FORMATS)).toBe('3 live · 1 mode in testing · 1 planned');
+    expect(countLine(FORMATS)).toBe('4 live · 1 mode in testing');
     mount();
-    expect(root.querySelector('.tour-picker-count').textContent).toBe(
-      '3 live · 1 mode in testing · 1 planned',
-    );
+    expect(root.querySelector('.tour-picker-count').textContent).toBe('4 live · 1 mode in testing');
     const list = clone();
     list.push(extraPlanned(), { ...extraPlanned(), id: 'x2', status: 'testing' });
     byId(list, 'cup-taster').modes.push({
@@ -277,7 +284,7 @@ describe('the format picker is driven by one list', () => {
       public: true,
       description: 'd',
     });
-    expect(countLine(list)).toBe('3 live · 1 format in testing · 2 modes in testing · 2 planned');
+    expect(countLine(list)).toBe('4 live · 1 format in testing · 2 modes in testing · 1 planned');
   });
 
   it("shows a format's public modes as chips, testing modes in gold with their status in words", () => {
@@ -317,19 +324,19 @@ describe('the format picker is driven by one list', () => {
     expect(root.textContent).not.toContain('Spoons Out!');
     // one public mode left: no "Ways to play" list either
     expect(root.querySelector('.tour-modes')).toBeNull();
-    expect(countLine(list)).toBe('3 live · 1 planned');
-    expect(onTheWay(list).map((r) => r.name)).toEqual(['Liga Seduh']);
+    expect(countLine(list)).toBe('4 live');
+    expect(onTheWay(list).map((r) => r.name)).toEqual([]);
   });
 
   it('hides everything on the way when nothing is left to come', () => {
-    const list = clone().filter((f) => f.id !== 'liga-seduh');
+    const list = clone();
     byId(list, 'cup-taster').modes[1].public = false;
     mount(list);
     expect(root.querySelector('#next')).toBeNull();
     const numbers = [...root.querySelectorAll('.tour-section-label > span:first-child')].map(
       (node) => node.textContent,
     );
-    expect(numbers).toEqual(['?', '01', '02', '03', '+', '04']);
+    expect(numbers).toEqual(['?', '01', '02', '03', '04', '+', '05']);
   });
 });
 
@@ -364,16 +371,12 @@ describe('ways to play and the On the way pipeline', () => {
     expect(root.querySelector('#btc .tour-modes')).not.toBeNull();
   });
 
-  it('shows Spoons Out! as a Cup Taster mode In testing, then Liga Seduh as Planned', () => {
+  it('shows Spoons Out! as a Cup Taster mode In testing, and nothing else: no format is planned', () => {
     mountTourScreen(root);
     const rows = [...root.querySelectorAll('.tour-next')];
-    expect(rows.map((r) => r.querySelector('h3').textContent)).toEqual([
-      'Spoons Out!',
-      'Liga Seduh',
-    ]);
+    expect(rows.map((r) => r.querySelector('h3').textContent)).toEqual(['Spoons Out!']);
     expect(rows[0].querySelector('.tour-family').textContent).toBe('Cup Taster mode');
     expect(rows[0].querySelector('.tag').textContent).toBe('In testing');
-    expect(rows[1].querySelector('.tag').textContent).toBe('Planned');
     // Spoons Out! rules are not all locked: the row carries exactly the approved text, nothing added.
     expect(rows[0].querySelector('p').textContent).toBe(
       byId(FORMATS, 'cup-taster').modes[1].nextText,
@@ -394,7 +397,6 @@ describe('ways to play and the On the way pipeline', () => {
     expect(onTheWay(list).map((r) => [r.name, r.status])).toEqual([
       ['Spoons Out!', 'testing'],
       ['Zed', 'testing'],
-      ['Liga Seduh', 'planned'],
     ]);
   });
 });
