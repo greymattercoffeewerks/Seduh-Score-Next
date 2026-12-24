@@ -68,6 +68,23 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
     await expect(page.getByText(/a sweep, then a revote/).first()).toBeVisible();
     await expect(page.getByText(/a deadlock, settled by the judge/).first()).toBeVisible();
 
+    // on a 360px phone the page never scrolls sideways and the six-column table fits its card (the table used to be
+    // wider than the card, and the screen sized itself to it)
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect
+      .poll(() =>
+        page.evaluate(() => ({
+          page: document.documentElement.scrollWidth - window.innerWidth,
+          table: (() => {
+            const wrap = document.querySelector('.liga-table-wrap');
+            return wrap ? wrap.scrollWidth - wrap.clientWidth : 0;
+          })(),
+        })),
+      )
+      .toEqual({ page: 0, table: 0 });
+    await page.setViewportSize(desktop);
+
     // the table has brewers level at the cut: the Final will not start until the tie is settled
     const start = page.getByRole('button', { name: 'Start the Final' });
     await expect(page.getByText(/are level at the cut/).first()).toBeVisible();
