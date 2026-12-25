@@ -11,9 +11,15 @@
 // this map with Cup Taster's.
 import { confirmHandlers } from './scoring.js';
 import { publishBtcLiveSessionHandlers } from './liveSession.js';
+import { archiveStagingDispatcher } from '../../core/archiveStaging.js';
+import './archiveSnapshot.js'; // registers BTC's archive snapshot builder
 
 export function btcOutboxHandlers(client) {
-  return { ...confirmHandlers(client), ...publishBtcLiveSessionHandlers(client) };
+  return {
+    ...confirmHandlers(client),
+    ...publishBtcLiveSessionHandlers(client),
+    stage_archive_payload: archiveStagingDispatcher(client),
+  };
 }
 
 // Kept as a plain object rather than derived from the handler map's keys: a key set
@@ -23,4 +29,5 @@ export function btcOutboxHandlers(client) {
 export const btcOperationLabels = {
   confirm_btc_match: 'confirming a match',
   publish_btc_live_session: 'updating the live display',
+  stage_archive_payload: 'saving the results snapshot',
 };

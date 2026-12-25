@@ -4,9 +4,15 @@
 // the whole FIFO queue.
 import { dataHandlers } from './data.js';
 import { publishThrowdownLiveSessionHandlers } from './liveSession.js';
+import { archiveStagingDispatcher } from '../../core/archiveStaging.js';
+import './archiveSnapshot.js'; // registers Throwdown's archive snapshot builder
 
 export function throwdownOutboxHandlers(client) {
-  return { ...dataHandlers(client), ...publishThrowdownLiveSessionHandlers(client) };
+  return {
+    ...dataHandlers(client),
+    ...publishThrowdownLiveSessionHandlers(client),
+    stage_archive_payload: archiveStagingDispatcher(client),
+  };
 }
 
 export const throwdownOperationLabels = {
@@ -20,4 +26,5 @@ export const throwdownOperationLabels = {
   td_reopen_match: 'undoing a match result',
   td_confirm_solo: 'recording a solo round',
   publish_throwdown_live_session: 'updating the live display',
+  stage_archive_payload: 'saving the results snapshot',
 };
