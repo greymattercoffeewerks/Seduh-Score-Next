@@ -243,7 +243,7 @@ function countryNode(code, { linkCountry }) {
   );
 }
 
-function heroFull(profile, options) {
+function heroFull(profile, options, best = null) {
   const { identity, handle } = profile;
   const name = identity?.displayName ?? handle;
   const founding = foundingText(identity?.foundingNumber ?? null);
@@ -271,26 +271,42 @@ function heroFull(profile, options) {
     [
       el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
       el('p', { className: 'page-hero-kicker', text: KICKER }),
-      el('div', { className: 'profile-identity' }, [
-        avatar(name, src, () => report?.remove()),
-        el(
-          'div',
-          { className: 'profile-identity-text' },
-          [
-            el('h1', { id: 'profile-title', text: name, attrs: { tabindex: '-1' } }),
-            // The handle is shown beside a name only (a name is not unique); alone it is already the title.
-            identity
-              ? el('p', { className: 'profile-handle', text: `seduhscore.com/id/${handle}` })
-              : null,
-          ].filter(Boolean),
-        ),
-      ]),
-      chips.length
-        ? el('ul', { className: 'profile-labels', attrs: { role: 'list' } }, chips)
-        : null,
-      report,
-      // Null when the name is hidden (then there is no identity, and no card).
-      buildShareControl(profile, options),
+      el(
+        'div',
+        { className: `profile-hero-split${best ? ' has-best' : ''}` },
+        [
+          el(
+            'div',
+            { className: 'profile-hero-main' },
+            [
+              el('div', { className: 'profile-identity' }, [
+                avatar(name, src, () => report?.remove()),
+                el(
+                  'div',
+                  { className: 'profile-identity-text' },
+                  [
+                    el('h1', { id: 'profile-title', text: name, attrs: { tabindex: '-1' } }),
+                    // The handle is shown beside a name only (a name is not unique); alone it is already the title.
+                    identity
+                      ? el('p', {
+                          className: 'profile-handle',
+                          text: `seduhscore.com/id/${handle}`,
+                        })
+                      : null,
+                  ].filter(Boolean),
+                ),
+              ]),
+              chips.length
+                ? el('ul', { className: 'profile-labels', attrs: { role: 'list' } }, chips)
+                : null,
+              report,
+              // Null when the name is hidden (then there is no identity, and no card).
+              buildShareControl(profile, options),
+            ].filter(Boolean),
+          ),
+          best ? bestCard(best) : null,
+        ].filter(Boolean),
+      ),
     ].filter(Boolean),
   );
 }
@@ -607,8 +623,8 @@ function fullPage(root, profile, options, badges = EMPTY_BADGES) {
   const best = bestResult(profile.entries);
   pageShell(
     root,
-    heroFull(profile, { ...options, badges }),
-    stats.length > 0 || best
+    heroFull(profile, { ...options, badges }, best),
+    stats.length > 0
       ? el(
           'section',
           { className: 'profile-body profile-summary-block', attrs: { 'aria-label': 'Summary' } },
@@ -620,7 +636,6 @@ function fullPage(root, profile, options, badges = EMPTY_BADGES) {
                   text: 'Totals include entries the person reported themselves. A team membership counts once it is confirmed.',
                 })
               : null,
-            best ? bestCard(best) : null,
           ].filter(Boolean),
         )
       : null,

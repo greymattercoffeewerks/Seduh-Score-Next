@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.22.1 (Menglait), patch · 2026-12-25
+
+Carries PR 820 from `dev` (cut at 89c7bdc): the Seduh ID page layout. The person's best result moves into the header, the role sits beside the café name on wide screens, the Add café spacing is fixed, and a badge's description stays shown when Tab scrolls its row into view. Layout and polish, so a patch under `docs/versioning.md`. No migrations, functions or cloud settings, checked from the diff against main. PRs 805, 825 and 826 are not in this release.
+
 ## Release 5.22.0 (Menglait), minor · 2026-12-24
 
 Carries PR 815 from `dev` (cut at 58b1255): the sub page redesign. Results, Formats, Pricing and Community get a compact header; Community has a tool rail, Results a latest-result strip with a search, Formats and Pricing an index-style comparison, and Pricing search recounts as a chip is picked. A minor under `docs/versioning.md` (a visible redesign). No migrations, functions or cloud settings, checked from the diff against main. The full browser run on the release PR covers the last two small changes the PC did not run (the Pricing recount and the phone spacing on Results). PRs 805 and 820 are not in this release.
