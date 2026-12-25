@@ -129,6 +129,7 @@
 
 .adm-content {
   min-width: 0;
+  container-type: inline-size;
 }
 
 /* The top bar: who is signed in and the Menu button (the button only below 861px). */
@@ -234,11 +235,8 @@
   padding: var(--space-1) var(--space-2);
   border: var(--border-strong) solid var(--color-border-card);
   border-radius: var(--radius-selector);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-2xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
   color: var(--color-text-secondary);
+  font-size: var(--text-sm);
 }
 
 .adm-env[data-env='production'] {
@@ -450,11 +448,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-2xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
   color: var(--clr-teal-300);
+  font-size: var(--text-sm);
 }
 
 .adm-brand-tag::before {
@@ -483,10 +478,7 @@
   margin: 0;
   padding: 0 var(--space-3);
   color: var(--clr-petrol-200);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-2xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
+  font-size: var(--text-sm);
 }
 
 .adm-nav-link {
@@ -669,7 +661,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 
 .adm-org {
@@ -697,7 +688,8 @@
 
 .adm-org-name {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: 1.375rem;
+  letter-spacing: var(--tracking-tight);
 }
 
 .adm-back {
@@ -718,10 +710,8 @@
 }
 
 .adm-fact dt {
-  font-size: var(--text-2xs);
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
+  font-size: var(--text-sm);
 }
 
 .adm-fact dd {
@@ -737,9 +727,11 @@
 
 .adm-section h2 {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
   line-height: var(--leading-snug);
   margin: 0;
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
 }
 
 .adm-member,
@@ -747,10 +739,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3);
-  border: var(--border-hairline) solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  padding-block: var(--space-4);
+  border-top: var(--border-hairline) solid var(--color-border-card);
 }
 
 .adm-member-email,
@@ -788,6 +778,8 @@
 .adm-member,
 .adm-feed-row {
   overflow-wrap: anywhere;
+  padding-block: var(--space-4);
+  border-top: var(--border-hairline) solid var(--color-border-card);
 }
 
 /* ---- the Seduh ID review queue ---- */
@@ -795,7 +787,6 @@
 .adm-feed-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -965,10 +956,6 @@
   overflow-wrap: anywhere;
 }
 
-.adm-audit-log {
-  gap: var(--space-4);
-}
-
 .adm-audit-item:focus {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -1131,11 +1118,8 @@
 
 .adm-eyebrow {
   margin: 0;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
   color: var(--color-text-secondary);
+  font-size: var(--text-sm);
 }
 
 .adm-head-actions {
@@ -1145,22 +1129,25 @@
   margin-left: auto;
 }
 
-/* The four figures as one bordered strip of cells divided by hairlines (the prototype's .kpis). */
+/* The four figures, large and open: no box, no cells. */
 .adm-world-figures {
-  gap: var(--border-hairline);
-  background: var(--color-border-card);
-  border: var(--border-hairline) solid var(--color-border-card);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-4);
+  padding-block: var(--space-2);
 }
 
 .adm-world-figures .adm-fact {
-  background: var(--color-surface);
-  padding: var(--space-4);
   min-width: 0;
 }
 
-@media (forced-colors: active) {
-  .adm-world-figures .adm-fact {
-    border: var(--border-hairline) solid CanvasText;
+.adm-world-figures .adm-count {
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (min-width: 48rem) {
+  .adm-world-figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -1189,11 +1176,9 @@
 
 .adm-day-head {
   margin: 0 0 var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
   color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Admins and access (W6) */
@@ -1262,8 +1247,7 @@
 
 .adm-card-panel {
   min-width: 0;
-  background: var(--color-surface);
-  border: var(--border-hairline) solid var(--color-border-card);
+  border-top: var(--border-hairline) solid var(--color-border-card);
 }
 .adm-card-head {
   display: flex;
@@ -1271,18 +1255,16 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: var(--border-hairline) solid var(--color-border);
+  padding-top: var(--space-5);
 }
 .adm-card-head h2 {
   margin: 0;
-  font-size: var(--text-lg);
 }
 .adm-card-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding-block: var(--space-3) var(--space-4);
 }
 .adm-card-body p {
   margin: 0;
@@ -1413,17 +1395,16 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding-block: var(--space-5);
 }
 .adm-needs-none h2,
 .adm-stat h2 {
   margin: 0;
-  font-size: var(--text-lg);
 }
 .adm-need-list {
   margin: 0;
-  padding: 0 var(--space-4);
   list-style: none;
+  padding: 0;
 }
 .adm-need {
   display: flex;
@@ -1461,7 +1442,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4);
+  padding-block: var(--space-5);
 }
 .adm-stat p {
   margin: 0;
@@ -1473,8 +1454,7 @@
 }
 .adm-fold {
   min-width: 0;
-  padding: 0 var(--space-4);
-  border: var(--border-hairline) solid var(--color-border-card);
+  border-top: var(--border-hairline) solid var(--color-border-card);
 }
 .adm-fold > summary {
   display: flex;
@@ -1517,4 +1497,160 @@
 
 .btn[hidden] {
   display: none;
+}
+
+/* ---- V6: the title band and the open body ---- */
+
+/* A screen's title opens on a slim green band, edge to edge, with the logo's arches, as the organiser's screens do
+   (core/screenBand.css, which is bound to that console's frame). The colours are the field surface's
+   (tokens/field.css) by hand, because a rule cannot set data-surface; admin.css.test.js holds the two together.
+   Inside the frame the band measures `.adm-content` (the page beside the rail); the sign-in screens have no frame,
+   so there it measures the window. */
+.adm-head,
+.adm-main h1:not(.adm-head h1),
+.adm-screen > h1 {
+  --color-canvas: var(--clr-field-700);
+  --color-arch: var(--clr-field-650);
+  --color-surface-sunken: var(--clr-teal-800);
+  --color-text: var(--clr-petrol-50);
+  --color-text-secondary: var(--clr-petrol-100);
+  --color-text-muted: var(--clr-field-100);
+  --color-border: var(--clr-field-400);
+  --color-border-strong: var(--clr-petrol-50);
+  --color-border-card: var(--clr-field-400);
+  --color-accent: var(--clr-petrol-50);
+  --color-accent-hover: var(--clr-white);
+  --color-accent-contrast: var(--clr-field-900);
+  --color-focus-ring: var(--clr-petrol-50);
+  --btn-primary-bg: var(--color-accent);
+  --btn-primary-fg: var(--color-accent-contrast);
+  --btn-primary-hover: var(--color-accent-hover);
+
+  --adm-band: 100cqw;
+
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--space-5);
+  color: var(--color-text);
+}
+
+.adm-screen > h1 {
+  --adm-band: 100vw;
+}
+
+[data-surface='stage'] .adm-head,
+[data-surface='stage'] .adm-main h1:not(.adm-head h1),
+[data-surface='stage'] .adm-screen > h1 {
+  --color-canvas: var(--clr-field-900);
+  --color-arch: var(--clr-field-800);
+  --color-surface-sunken: var(--clr-teal-900);
+}
+
+.adm-head::before,
+.adm-head::after,
+.adm-main h1:not(.adm-head h1)::before,
+.adm-main h1:not(.adm-head h1)::after,
+.adm-screen > h1::before,
+.adm-screen > h1::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: calc(50% - var(--adm-band) / 2);
+  width: var(--adm-band);
+  z-index: -1;
+  background: var(--color-canvas);
+  pointer-events: none;
+}
+
+.adm-head::after,
+.adm-main h1:not(.adm-head h1)::after,
+.adm-screen > h1::after {
+  background: var(--color-arch);
+  mask: url('/arches.svg') right -6rem bottom -0.25rem / 28rem auto no-repeat;
+}
+
+/* First on the page, the band meets the bar above it (or the top of the window). */
+.adm-main > .adm-head:first-child,
+.adm-main > :first-child > h1:first-child,
+.adm-main > h1:first-child {
+  margin-block-start: calc(-1 * var(--space-4));
+}
+
+.adm-screen > h1 {
+  margin-block-start: calc(-1 * var(--space-5));
+}
+
+.adm-content,
+#app:has(> .adm-screen) {
+  overflow-x: clip;
+}
+
+.adm-screen h1,
+.adm-main h1 {
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* A card on this console is a ruled section of the page, and a card in a list is a ruled row. */
+.adm-main .card,
+.adm-screen .card {
+  padding: var(--space-5) 0 0;
+  border: 0;
+  border-top: var(--border-hairline) solid var(--color-border-card);
+  border-radius: 0;
+  background: none;
+}
+
+.adm-main li.card {
+  padding-block: var(--space-4);
+}
+
+/* The band is already an edge: the first section under it has no rule of its own. */
+.adm-screen > .screen-feedback + .card {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* The title takes focus when a screen opens; nobody tabs to it, so it draws no ring across the band. */
+.adm-main h1:focus,
+.adm-screen > h1:focus {
+  outline: none;
+}
+
+.adm-main a.btn {
+  text-decoration: none;
+}
+
+/* A row's own action is a quiet underlined word: the filled button is the thing to press. A decision between two
+   (Approve or Reject) keeps its edges, so neither is pressed for the other. */
+.adm-main li .btn.btn-outline:not(.adm-actions-row > *) {
+  align-self: flex-start;
+  width: auto;
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.adm-changes > .adm-audit {
+  align-self: stretch;
+}
+
+@media (min-width: 48rem) {
+  /* Three plans side by side sit under the band's own edge. */
+  .adm-tiers .card.adm-tier {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* A form is a reading column and a button is as wide as its words, not as wide as the page. */
+  .adm-main :is(form, .adm-form, .adm-plan-form, .form-field, .field-input) {
+    max-width: 38rem;
+  }
+
+  .adm-main .btn {
+    align-self: flex-start;
+    justify-self: start;
+  }
 }

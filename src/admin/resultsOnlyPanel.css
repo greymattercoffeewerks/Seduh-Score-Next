@@ -1,6 +1,9 @@
 .adm-results-review {
-  max-width: 38rem;
   overflow-wrap: anywhere;
+}
+/* The reading column, not the title: its green band is as wide as the page. */
+.adm-results-review > :not(h1) {
+  max-width: 38rem;
 }
 .adm-results-review.review-stack,
 .adm-results-review .review-stack {
@@ -10,9 +13,6 @@
 }
 .adm-results-review :is(h1, h2, p, ol) {
   margin: 0;
-}
-.adm-results-review .card {
-  padding: var(--space-4);
 }
 .adm-results-review ol {
   list-style: none;

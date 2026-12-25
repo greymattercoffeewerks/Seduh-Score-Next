@@ -412,7 +412,6 @@ const SQUARE_ALLOWLIST = [
     ['.preview-samples-note'],
     'a full-width strip above the page',
   ),
-  ...SQUARE('src/marketing/country.css', 'no-corner', ['.country-page'], PAGE_ROOT),
   ...SQUARE(
     'src/marketing/country.css',
     'no-corner',
@@ -862,7 +861,7 @@ const LEGACY =
 const OWN_LOOK =
   'a standalone page with its own look that does not load components.css (the buttons and inputs here are 6px by design, which no role names)';
 const DIRECT_RADIUS = {
-  'src/admin/admin.css': [4, LEGACY],
+  'src/admin/admin.css': [3, LEGACY],
   'src/community/guess-the-bean/displayScreen.css': [1, OWN_LOOK],
   'src/community/guess-the-bean/shared.css': [3, OWN_LOOK],
   'src/core/appShell.css': [8, LEGACY],
