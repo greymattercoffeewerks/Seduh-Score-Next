@@ -56,6 +56,8 @@ export function mountThrowdownPlanner(root) {
   const chrome = buildCommunityToolChrome({
     toolId: 'throwdown-planner',
     toolName: 'Throwdown Bracket Planner',
+    title: 'Throwdown Bracket Planner',
+    lead: 'How many brewers are you expecting? See how a Throwdown knockout plays out before you run it: rounds, byes, the 3rd place match and the Final.',
     edition: 'Knockout edition',
   });
   const host = el('div', { className: 'tp-host' });
@@ -297,19 +299,31 @@ export function mountThrowdownPlanner(root) {
     );
   }
 
+  // The plan's two big numbers for the band, once there is a plan. The summary sentence below says them to everyone.
+  function headline(shape) {
+    if (shape.problem) return [];
+    return [
+      [shape.totals.rounds, 'round'],
+      [shape.totals.matches, 'match', 'matches'],
+    ].map(([n, one, many]) =>
+      el('p', { className: 'tp-headline' }, [
+        el('strong', { text: String(n) }),
+        el('span', { text: ` ${n === 1 ? one : (many ?? `${one}s`)}` }),
+      ]),
+    );
+  }
+
   function render() {
     withFocusPreservation(host, () => {
       const shape = shapeOf(state);
+      chrome.live.replaceChildren(...headline(shape));
       host.replaceChildren(
         el('main', { className: 'tp' }, [
-          el('header', { className: 'tp-header' }, [
-            el('h1', { text: 'Throwdown Bracket Planner' }),
-            el('p', {
-              className: 'tp-intro',
-              text: 'How many brewers are you expecting? See how a Throwdown knockout plays out before you run it: rounds, byes, the 3rd place match and the Final. Nothing is saved, and no account is needed. This is a plan only: the real bracket is drawn when your event starts and may differ.',
-            }),
-          ]),
           el('div', { className: 'tp-layout' }, [controls(), result(shape)]),
+          el('p', {
+            className: 'tp-note',
+            text: 'Nothing is saved, and no account is needed. This is a plan only: the real bracket is drawn when your event starts and may differ.',
+          }),
         ]),
       );
     });

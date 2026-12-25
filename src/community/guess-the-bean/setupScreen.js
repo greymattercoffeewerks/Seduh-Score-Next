@@ -365,7 +365,7 @@ export async function mountSetupScreen(root, { client = getSupabase(), signal } 
     form.addEventListener('submit', handleCreateSubmit);
 
     return el('section', { className: 'gtb-screen' }, [
-      el('h1', { text: 'Create a session' }),
+      el('h1', { className: 'page-title', text: 'Create a session' }),
       el('div', { className: 'gtb-card' }, [form]),
     ]);
   }
@@ -402,7 +402,7 @@ export async function mountSetupScreen(root, { client = getSupabase(), signal } 
     });
 
     return el('section', { className: 'gtb-screen' }, [
-      el('h1', { text: 'Your sessions' }),
+      el('h1', { className: 'page-title', text: 'Your sessions' }),
       el('div', { className: 'gtb-session-list' }, rows),
       newButton,
     ]);
@@ -411,7 +411,7 @@ export async function mountSetupScreen(root, { client = getSupabase(), signal } 
   function urlRow(label, url) {
     const code = el('code', { className: 'gtb-url-code', text: url });
     const copyButton = el('button', {
-      className: 'gtb-btn gtb-btn-outline tap-target',
+      className: 'gtb-quiet tap-target',
       text: 'Copy',
       attrs: { type: 'button' },
     });
@@ -549,7 +549,7 @@ export async function mountSetupScreen(root, { client = getSupabase(), signal } 
     endButton.addEventListener('click', handleEndSession);
 
     const backButton = el('button', {
-      className: 'gtb-btn gtb-btn-outline tap-target',
+      className: 'gtb-quiet gtb-back tap-target',
       text: '← All sessions',
       attrs: { type: 'button' },
     });
@@ -560,8 +560,9 @@ export async function mountSetupScreen(root, { client = getSupabase(), signal } 
 
     return el('section', { className: 'gtb-screen' }, [
       backButton,
-      el('h1', { text: session.name }),
+      el('h1', { className: 'page-title', text: session.name }),
       el('div', { className: 'gtb-card' }, [
+        el('h2', { text: 'Run the game' }),
         el('label', { className: 'gtb-toggle-row' }, [
           guessToggle,
           el('span', { text: 'Guessing open' }),
@@ -570,13 +571,14 @@ export async function mountSetupScreen(root, { client = getSupabase(), signal } 
         revealButton,
       ]),
       el('div', { className: 'gtb-card' }, [
+        el('h2', { text: 'Share it' }),
         urlRow('Participant URL (for QR)', participantUrl),
         urlRow('Display URL (for TV / stage)', displayUrl),
         qrContainer,
       ]),
       el('div', { className: 'gtb-card gtb-winner-card' }, winnerChildren),
       el('div', { className: 'gtb-card gtb-danger-zone' }, [
-        el('p', { className: 'gtb-danger-label', text: '⚠ Danger zone' }),
+        el('h2', { className: 'gtb-danger-label', text: 'Export, reset or end' }),
         exportButton,
         resetButton,
         endButton,

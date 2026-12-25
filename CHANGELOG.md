@@ -7,6 +7,16 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Guess the Bean, the free tools and the public forms in the V6 look · 2026-12-25
+
+On the redesign branch (PR 825). Look only; no rule, address or stored value changed. No migration.
+
+- **Guess the Bean:** the player's number shows on the green band as it is typed and fills it once locked in; the host's screens are open ruled sections; on the big screen gold marks only the Live dot and the winner, with the winner's line.
+- **Free tools:** `toolChrome.js` puts the tool's name, one sentence and an optional live figure on the band (the Throwdown planner's rounds and matches). The bodies lose their boxes and mono capitals.
+- **Forms:** Request access writes the organisation's name on the band; the claim page and My Seduh ID are open, with underlined tabs.
+- **One share picture**, `public/share-seduh.jpg` (1200x630), for every page but the badge one.
+- **Reviews:** REVIEWS_PENDING
+
 ## Behind the Seduh in the V6 look · 2026-12-24
 
 On the redesign branch (PR 825) until 1 January. Look only: the same words, moved in two places (the opening paragraphs sit under the band, the page's name above the title). No migration.

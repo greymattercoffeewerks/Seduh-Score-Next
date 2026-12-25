@@ -110,8 +110,35 @@ describe('the community tool chrome', () => {
 
   it('puts the header on the green band; the strip and footer follow the page', () => {
     const chrome = build();
-    expect(chrome.top.querySelector('.ct-header').getAttribute('data-surface')).toBe('field');
+    expect(chrome.top.getAttribute('data-surface')).toBe('field');
+    expect(chrome.top.classList.contains('field-band')).toBe(true);
     expect(chrome.bottom.querySelector('[data-surface]')).toBeNull();
+  });
+
+  it("puts the tool's name on the band, and takes the band away while presenting", () => {
+    const chrome = buildCommunityToolChrome({
+      toolId: 'timer',
+      toolName: 'Timer',
+      title: 'Seduh Timer',
+      lead: 'A countdown.',
+    });
+    const intro = chrome.top.querySelector('.ct-intro');
+    expect(intro.querySelector('h1').textContent).toBe('Seduh Timer');
+    expect(intro.textContent).toContain('A countdown.');
+    expect(intro.hidden).toBe(false);
+    chrome.setPresenting(true);
+    expect(intro.hidden).toBe(true);
+    expect(chrome.top.hasAttribute('data-surface')).toBe(false);
+    expect(chrome.top.classList.contains('field-band')).toBe(false);
+    chrome.setPresenting(false);
+    expect(intro.hidden).toBe(false);
+    expect(chrome.top.getAttribute('data-surface')).toBe('field');
+  });
+
+  it('has no heading of its own when the tool names its own views', () => {
+    const chrome = build();
+    expect(chrome.top.querySelector('h1')).toBeNull();
+    expect(chrome.top.querySelector('.ct-intro').hidden).toBe(true);
   });
 
   it('hides everything but the controls while presenting, and shows it again after', () => {
@@ -202,10 +229,9 @@ describe('the tool entries that adopt the chrome', () => {
 describe('the community tool strip card', () => {
   const tool = COMMUNITY_TOOLS.find((t) => t.id === 'brew-planner');
 
-  it("writes the tool's eyebrow, name, pitch and address", () => {
+  it("writes the tool's name, pitch and address", () => {
     const card = communityToolStripCard(tool);
     expect(card.getAttribute('href')).toBe(tool.href);
-    expect(card.textContent).toContain(tool.eyebrow);
     expect(card.textContent).toContain(tool.title);
     expect(card.textContent).toContain(tool.body);
     expect(card.querySelector('.ct-tool-open').textContent).toBe(`Open ${tool.title} →`);

@@ -137,7 +137,7 @@ export async function mountAuthScreen(root, { client = getSupabase(), onSignedIn
     withFocusPreservation(root, () => {
       root.innerHTML = '';
       const container = el('section', { className: 'gtb-screen gtb-auth-screen' });
-      container.appendChild(el('h1', { text: 'Sign in' }));
+      container.appendChild(el('h1', { className: 'page-title', text: 'Sign in' }));
       container.appendChild(
         el('p', {
           className: 'gtb-auth-copy',

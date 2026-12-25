@@ -2,6 +2,7 @@
 //
 //   1. the public site header (Community Tools marked as the current section),
 //   2. a breadcrumb "Community Tools / <tool>" with the tool's own controls on the same row,
+//      then the tool's name (the page's <h1>), a sentence about it and one optional live figure, all on the green band,
 //   ...the tool itself, between `top` and `bottom`...
 //   3. a "More free community tools" strip listing the OTHER tools (names and pitches from communityTools.js,
 //      the same list the hub's cards read) and a link to the hub,
@@ -25,23 +26,24 @@ import { communityToolStripCard } from './toolCard.js';
  * @param {object} options
  * @param {string} options.toolId    the tool's id in communityTools.js (it is left out of its own strip)
  * @param {string} options.toolName  shown as the current page in the breadcrumb
+ * @param {string} [options.title]   the page heading on the band; leave it out when the tool names its own views
+ * @param {string} [options.titleId]  an id for that heading, when the tool labels something by it
+ * @param {string} [options.lead]    one sentence under the heading
  * @param {string} [options.edition] right-hand footer text, e.g. "Split-flap edition"
- * @returns {{ top: HTMLElement, controls: HTMLElement, bottom: HTMLElement,
+ * @returns {{ top: HTMLElement, controls: HTMLElement, live: HTMLElement, bottom: HTMLElement,
  *             setPresenting: (on: boolean, options?: { keepBar?: boolean }) => void }}
  */
-export function buildCommunityToolChrome({ toolId, toolName, edition }) {
+export function buildCommunityToolChrome({ toolId, toolName, title, titleId, lead, edition }) {
   // Night mode (the app-wide rule, CONVENTIONS.md "Night mode"): this device's choice, else its colour scheme. The
   // switch sits in the header like on every public page, set on <html> so the tool's whole page follows.
   const surfaceSwitch = buildSurfaceSwitch({
     target: document.documentElement,
     initial: initConsoleSurface(document),
   });
-  // The site's green band, kept slim: the tool itself is what people came for.
-  const header = el(
-    'div',
-    { className: 'ct-header field-band', attrs: { 'data-surface': 'field' } },
-    [buildArches(), buildPublicHeader({ active: 'community', onField: true, surfaceSwitch })],
-  );
+  const arches = buildArches();
+  const header = el('div', { className: 'ct-header' }, [
+    buildPublicHeader({ active: 'community', onField: true, surfaceSwitch }),
+  ]);
   const crumbs = el('nav', { className: 'ct-crumbs', attrs: { 'aria-label': 'Breadcrumb' } }, [
     el('a', {
       className: 'ct-crumb-link',
@@ -62,7 +64,18 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
   const bar = el('div', { className: 'ct-bar' }, [
     el('div', { className: 'ct-bar-inner' }, [crumbs, presentBrand, controls]),
   ]);
-  const top = el('div', { className: 'ct-top' }, [header, bar]);
+  // The tool's answer, repeated large on the band (the planner's rounds and matches). The tool fills it and says it
+  // properly in its own body, so it is hidden from assistive tech here.
+  const live = el('div', { className: 'ct-live', attrs: { 'aria-hidden': 'true' } });
+  const intro = el('div', { className: 'ct-intro' }, [
+    ...(title
+      ? [el('h1', { className: 'page-title', text: title, ...(titleId ? { id: titleId } : {}) })]
+      : []),
+    ...(lead ? [el('p', { className: 'ct-lead', text: lead })] : []),
+    live,
+  ]);
+  // The site's green band holds all of it, kept short: the tool itself is what people came for.
+  const top = el('div', { className: 'ct-top' }, [arches, header, bar, intro]);
 
   const strip = el(
     'section',
@@ -102,7 +115,13 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
   // `keepBar: false` is for a tool whose full-screen view has no controls of its own to keep (the Timer's countdown):
   // the whole frame, bar included, goes away.
   function setPresenting(on, { keepBar = true } = {}) {
+    // Presenting, only the bar is left, on the tool's own (dark) surface: the band steps out.
+    top.classList.toggle('field-band', !on);
+    if (on) delete top.dataset.surface;
+    else top.dataset.surface = 'field';
+    arches.toggleAttribute('hidden', on);
     header.hidden = on;
+    intro.hidden = on || !title;
     crumbs.hidden = on;
     presentBrand.hidden = !on || !keepBar;
     bar.hidden = on && !keepBar;
@@ -112,5 +131,5 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
   }
   setPresenting(false);
 
-  return { top, controls, bottom, setPresenting };
+  return { top, controls, live, bottom, setPresenting };
 }

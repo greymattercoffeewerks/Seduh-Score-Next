@@ -67,7 +67,7 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
 
   function body(children) {
     return el('section', { className: 'claim-body site-wrap' }, [
-      el('div', { className: 'claim-card panel' }, children),
+      el('div', { className: 'claim-card' }, children),
     ]);
   }
 

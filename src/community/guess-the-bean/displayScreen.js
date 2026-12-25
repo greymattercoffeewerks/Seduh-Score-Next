@@ -105,9 +105,12 @@ export async function mountDisplayScreen(
 
   const shell = el('div', { className: 'gtb-display', attrs: { 'data-orientation': 'landscape' } });
   const header = el('header', { className: 'gtb-display-header' }, [
-    el('span', { className: 'gtb-display-brand', text: 'SEDÛH SCORE · BOOTH' }),
+    el('span', { className: 'gtb-display-brand', text: 'Seduh Score' }),
     el('h1', { text: 'Guess the Bean' }),
-    el('span', { className: 'gtb-display-pill', text: '● LIVE' }),
+    el('span', { className: 'gtb-display-pill' }, [
+      el('span', { className: 'status-live-dot', attrs: { 'aria-hidden': 'true' } }),
+      el('span', { className: 'gtb-display-state', text: 'Live' }),
+    ]),
   ]);
   const canvas = el('canvas', {
     className: 'gtb-display-canvas',
@@ -127,7 +130,7 @@ export async function mountDisplayScreen(
   stage.appendChild(winnerBanner);
   const listTitle = el('p', {
     className: 'gtb-display-eyebrow',
-    text: 'Live feed · in order of arrival',
+    text: 'Who’s in',
   });
   const list = el('div', { className: 'gtb-display-list' });
   const panel = el('aside', { className: 'gtb-display-panel' }, [listTitle, list]);
@@ -222,7 +225,7 @@ export async function mountDisplayScreen(
         });
       return;
     }
-    listTitle.textContent = 'Live feed · in order of arrival';
+    listTitle.textContent = 'Who’s in';
     [...guesses]
       .slice(-9)
       .reverse()
@@ -247,7 +250,8 @@ export async function mountDisplayScreen(
     question.hidden = done;
     number.hidden = !done;
     center.querySelector('.gtb-display-label').hidden = !done;
-    pill.textContent = done ? '● RESULTS' : '● LIVE';
+    pill.querySelector('.gtb-display-state').textContent = done ? 'Results' : 'Live';
+    pill.querySelector('.status-live-dot').hidden = done;
     pill.classList.toggle('is-results', done);
     qrWrap.hidden = done;
     count.textContent = String(guesses.length);
@@ -262,13 +266,14 @@ export async function mountDisplayScreen(
     if (!winner) return;
     const delta = Math.abs(winner.guess - session.beanCount);
     winnerBanner.replaceChildren(
-      el('small', { text: '★ CLOSEST GUESS' }),
+      el('small', { text: 'Closest guess' }),
       el('strong', { text: winner.name }),
+      el('i', { className: 'win-line', attrs: { 'aria-hidden': 'true' } }),
       el('span', {
         text:
           delta === 0
-            ? `Guessed ${winner.guess} — dead on!`
-            : `Guessed ${winner.guess} · off by ${delta}`,
+            ? `Guessed ${winner.guess}. Dead on!`
+            : `Guessed ${winner.guess}, off by ${delta}`,
       }),
     );
     winnerBanner.classList.add('is-on');
@@ -338,7 +343,7 @@ export async function mountDisplayScreen(
       ctx.arc(x, y, winner?.id === guess.id && phase === 'done' ? 10 : 7, 0, Math.PI * 2);
       ctx.fillStyle =
         winner?.id === guess.id && phase === 'done'
-          ? displayColor('--color-success')
+          ? displayColor('--color-gold')
           : displayColor('--color-accent');
       ctx.fill();
     });

@@ -534,7 +534,7 @@ claim to this page.
 
 A public page that sets `og:title` also sets an `og:image` on `https://www.seduhscore.com/`, with `og:image:width`/`height`
 (together or not at all, and matching the file) and `twitter:image`. Without one, WhatsApp and others upscale the 32x32
-favicon into a blotchy thumbnail (the Random Selector report). Use `public/share-mark.png` (1200x1200) unless the page has
+favicon into a blotchy thumbnail (the Random Selector report). Use `public/share-seduh.jpg` (1200x630, the V6 band) unless the page has
 its own image. `src/marketing/shareImages.test.js` enforces this for every such page, so a new public page fails CI until
 it has the tags. The root `apple-touch-icon.png` (180x180) is linked by the tool and Community pages.
 

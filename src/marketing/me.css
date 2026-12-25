@@ -21,25 +21,26 @@
 .me-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 0 var(--space-5);
   margin-bottom: var(--space-3);
+  border-bottom: var(--border-hairline) solid var(--box-edge);
 }
+/* Words on a rule; the one you are on carries a heavy line. */
 .me-tab {
   min-block-size: var(--tap-target-min);
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-hairline) solid var(--field-edge);
-  border-radius: var(--radius-field);
+  margin-bottom: -1px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 4px solid transparent;
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-text-secondary);
   font: inherit;
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 .me-tab[aria-current='true'] {
-  border-radius: var(--radius-field);
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-contrast);
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
 }
 .me-tab:focus-visible,
 .me-radio:focus-visible {
@@ -75,8 +76,7 @@
 .me-count {
   margin: 0;
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 .me-form-grid {
   display: grid;
@@ -106,9 +106,8 @@
   display: none;
 }
 .me-entry-form {
-  padding: var(--space-4);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-box);
+  padding-block: var(--space-4);
+  border-block: var(--border-hairline) solid var(--box-edge);
 }
 .me-years {
   display: grid;
@@ -132,6 +131,8 @@
   min-inline-size: 0;
 }
 .me-entry-title {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
   font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
 }
@@ -291,4 +292,8 @@
 }
 .me-on-card {
   font-size: var(--text-xs);
+}
+/* one or two short fields read better in a column than across a wide screen */
+.me-body .claim-form:not(.me-entry-form) {
+  max-inline-size: 38rem;
 }

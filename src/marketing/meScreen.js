@@ -85,7 +85,7 @@ export function mountMeScreen(
 
   const card = (children, className = '') =>
     el('section', { className: 'me-body site-wrap' }, [
-      el('div', { className: `claim-card panel ${className}`.trim() }, children),
+      el('div', { className: `claim-card ${className}`.trim() }, children),
     ]);
 
   const statusLine = (id) =>
@@ -1918,7 +1918,7 @@ export function mountMeScreen(
       el('section', { className: 'me-body site-wrap' }, [
         el('nav', { className: 'me-tabs', attrs: { 'aria-label': 'My Seduh ID' } }, tabButtons),
         live,
-        el('div', { className: 'claim-card panel' }, [panel]),
+        el('div', { className: 'claim-card' }, [panel]),
       ]),
     ]);
     draw();
