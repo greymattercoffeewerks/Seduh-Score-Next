@@ -10,7 +10,7 @@
 --   * THE ENTRY IS PROTECTED: seduh_update_entry refuses it (not_editable) while an ordinary entry still updates; the person may
 --     still delete it; the public profile shows provenance organiser_reported only while their setting is public.
 begin;
-select plan(33);
+select plan(39);
 
 create schema t149;
 grant usage on schema t149 to anon, authenticated, service_role;
@@ -74,6 +74,13 @@ insert into app.results_public_submissions
   (id, status, sender_name, sender_email, organiser_name, event_name, placings, consent_at, email_verified_at, source_fp)
 values (t149.u(901), 'pending', 'Sender Two', 'sender2@t149.example', 'Org Two', 'Pending Cup',
         '[{"place":1,"name":"Dee Four","team":null,"country":null}]'::jsonb, now(), now(), 'fp');
+
+insert into app.results_public_submissions
+  (id, status, sender_name, sender_email, organiser_name, event_name, city, competition_name, placings, consent_at, email_verified_at,
+   source_fp, reviewed_at, event_id)
+values (t149.u(902), 'approved', 'Sender Three', 'sender3@t149.example', 'Org Three', 'Kopi Cup ' || chr(8205) || 'x', 'Bandar ' || chr(8203),
+        repeat('a', 119) || ' ' || repeat('b', 30),
+        '[{"place":1,"name":"Eli Five","team":null,"country":null}]'::jsonb, now(), now(), 'fp', now(), t149.u(951));
 
 -- ============ ACL and catalog ============
 select ok(not exists (select 1 from unnest(array['anon', 'authenticated', 'service_role']) r where has_table_privilege(r, 'app.results_public_claims', 'select,insert,update,delete'))
@@ -158,10 +165,31 @@ select ok(t149.j(0, $$select public.public_seduh_profile('alpha-t149')$$)::text 
 -- ============ the person may delete it ============
 select lives_ok(format($$select set_config('request.jwt.claim.sub', %L, true)$$, t149.u(1)), 'sign in as alpha');
 set local role authenticated;
-select public.seduh_delete_entry((select id from app.seduh_self_reported_entries where account_id = t149.u(101) and source = 'organiser_reported'));
+select lives_ok(format($$select public.seduh_delete_entry(%s)$$,
+  (select id from app.seduh_self_reported_entries where account_id = t149.u(101) and source = 'organiser_reported')),
+  'alpha deletes the organiser-reported entry');
 reset role;
 select is((select count(*) from app.results_public_claims where submission_id = t149.u(900) and claimed_account_id = t149.u(101) and entry_id is null), 1::bigint,
   'after deleting, the claim stays used and cannot be taken again');
+
+-- ============ text the submission allows but the entry table would refuse ============
+create temp table t149_s2 as
+  select t149.svc($q$select public.results_public_make_claims('00000000-0000-0000-0000-000000149902'::uuid)$q$) as s;
+grant select on t149_s2 to anon, authenticated, service_role;
+select is(t149.j(2, format($$select public.seduh_claim_result(%L)$$, t149.tok((select s from t149_s2), 0))) -> 'entry' ->> 'competition_name',
+  repeat('a', 119), 'a name with a zero-width joiner or a space left at the cut is cleaned, so the claim does not fail');
+select is((select location from app.seduh_self_reported_entries where claim_id = (select id from app.results_public_claims where submission_id = t149.u(902))),
+  'Bandar', 'and so is the city');
+
+-- ============ re-making links, and the frozen columns ============
+create temp table t149_s3 as
+  select t149.svc($q$select public.results_public_make_claims('00000000-0000-0000-0000-000000149900'::uuid)$q$) as s;
+select is((select s from t149_s3), null, 'links are not re-made once any placing is claimed (the secret cannot be shown again)');
+select is(t149.run($$update app.results_public_claims set token_hash = repeat('0', 64) where submission_id = '00000000-0000-0000-0000-000000149900'$$),
+  '23001/', 'a token hash cannot be rewritten (parent freeze)');
+update app.results_public_submissions set status = 'rejected', reviewed_at = now(), event_id = null where id = t149.u(902);
+select is(t149.as_run(1, format($$select public.seduh_claim_result(%L)$$, t149.tok((select s from t149_s2), 0))), 'P0001/result_unavailable',
+  'a claim on a result that is no longer approved is refused');
 
 select * from finish();
 rollback;
