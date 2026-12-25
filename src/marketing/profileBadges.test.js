@@ -250,3 +250,53 @@ describe('badge artwork', () => {
     expect(BADGES_WITHOUT_ART.has('pioneer')).toBe(false);
   });
 });
+
+describe('badge description on hover, tap and Tab', () => {
+  it('shows what a badge means from its button, and puts it away on Escape', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    root.append(buildBadgesSection(badges(), { numberLabel: '#0001' }));
+    const tile = [...root.querySelectorAll('.ach-tile')].find(
+      (t) => t.dataset.tipTitle === 'Founder',
+    );
+    const tip = root.querySelector('[role="tooltip"]');
+    expect(tip.hidden).toBe(true);
+    tile.querySelector('.ach-hit').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(tip.hidden).toBe(false);
+    expect(tip.textContent).toContain('Founder');
+    expect(tip.textContent).toContain('Seduh ID #0001');
+    expect(tile.querySelector('.ach-hit').getAttribute('aria-describedby')).toBe(tip.id);
+    root
+      .querySelector('.ach-grid')
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(tip.hidden).toBe(true);
+  });
+
+  it('keeps every badge in ONE row, granted ones included', () => {
+    const root = document.createElement('div');
+    root.append(buildBadgesSection(badges()));
+    expect(root.querySelectorAll('.ach-grid')).toHaveLength(1);
+    expect(root.querySelector('.ach-granted')).not.toBeNull();
+  });
+
+  it('keeps the description when Tab scrolls the row to a badge, and still hides it on a plain scroll', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    root.append(buildBadgesSection(badges()));
+    const list = root.querySelector('.ach-grid');
+    const tip = root.querySelector('[role="tooltip"]');
+    const hit = root.querySelectorAll('.ach-hit')[2];
+    hit.focus(); // focus shows it, and the browser then scrolls the row to the badge
+    expect(tip.hidden).toBe(false);
+    list.dispatchEvent(new Event('scroll'));
+    expect(tip.hidden).toBe(false);
+    expect(tip.textContent).toContain(hit.closest('.ach-tile').dataset.tipTitle);
+    // a scroll the person starts (focus is elsewhere) puts it away
+    hit.blur();
+    hit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(tip.hidden).toBe(false);
+    document.body.focus();
+    list.dispatchEvent(new Event('scroll'));
+    expect(tip.hidden).toBe(true);
+  });
+});
