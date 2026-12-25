@@ -428,7 +428,7 @@ select is(
         -- Platform requests have no tenant parent (112).
         'admin_billing_code(uuid,timestamp with time zone)', 'admin_billing_refund(uuid,boolean,integer,date,text,text)',
         'admin_signup_requests_list(text)', 'admin_signup_prepare(uuid,text)', 'admin_signup_request_approve(uuid,text,text)', 'admin_signup_request_reject(uuid,text)',
-        'admin_org_detail(uuid)', 'admin_list_audit(integer,bigint,uuid,text)', 'admin_list_results_only(text)',
+        'admin_org_detail(uuid)', 'admin_list_audit(integer,bigint,uuid,text)', 'admin_list_results_only(text)', 'admin_list_results_public(text)', 'admin_review_results_public(uuid,text,text,text,text)',
         'admin_create_org(text,text,uuid,boolean)', 'admin_add_member(uuid,uuid,text,boolean)', 'admin_set_role(uuid,uuid,text)',
         'admin_grant_create(uuid,text,uuid,integer,timestamp with time zone,text,text)', 'admin_grant_extend(uuid,timestamp with time zone,text)',
         'admin_grant_revoke(uuid,text)', 'admin_list_grants(uuid)', 'admin_event_resnapshot(uuid,text)', 'admin_event_release(uuid,text)',
