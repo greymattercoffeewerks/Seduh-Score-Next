@@ -34,9 +34,7 @@
 
 .roster-withdrawn-tag {
   align-self: flex-start;
-  font-size: var(--text-2xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
+  font-size: var(--text-sm);
   color: var(--color-danger);
 }
 
@@ -48,8 +46,14 @@
    setupScreen.css's own locked-stage-row precedent
    (.stage-row[data-locked='true']) — a background swap reads as "different
    state" without touching any foreground color's contrast. */
-.roster-list li[data-withdrawn='true'] {
-  background: var(--color-surface-sunken);
+.roster-list li[data-withdrawn='true'] .roster-entry-info > :first-child {
+  color: var(--color-text-secondary);
+}
+
+.roster-entry-info > :first-child {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Wide enough for the registration form's fields to sit side by side
@@ -151,10 +155,8 @@
 /* A person matched to a Seduh ID: said in words (never colour alone), quieter than "Withdrawn". */
 .roster-linked-tag {
   align-self: flex-start;
-  font-size: var(--text-2xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
-  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 /* The published-results advisory in the edit form; it gains a left rule (not colour alone: the sentence changes too) once the name or café changes. */

@@ -2,6 +2,8 @@
 
 One line per entry moved out of `CHANGELOG.md`: date, heading, file. The most recent entries are in [`CHANGELOG.md`](CHANGELOG.md).
 
+- CI: Supabase start retries after a failed start · no version change · 2026-11-24 → [`2026-11-H2-l`](docs/archive/changelog/2026-11-H2-l.md)
+- Petrol: Figma review fixes (stage muted contrast, audience freshness, Timer Reset guard) · 4.29.0 · 2026-11-24 → [`2026-11-H2-l`](docs/archive/changelog/2026-11-H2-l.md)
 - Throwdown: event dashboard routed, organisers vote on the Matches page · 4.28.0 · 2026-11-22 → [`2026-11-H2-l`](docs/archive/changelog/2026-11-H2-l.md)
 - Throwdown: event dashboard, Phase B (not routed yet) · no version bump · 2026-11-22 → [`2026-11-H2-l`](docs/archive/changelog/2026-11-H2-l.md)
 - Throwdown: undo a confirmed match, and the vote screen survives a dropped connection · 4.27.0 · 2026-11-21 → [`2026-11-H2-l`](docs/archive/changelog/2026-11-H2-l.md)

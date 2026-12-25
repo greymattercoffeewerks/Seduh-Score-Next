@@ -15,9 +15,6 @@
 .billing-screen :empty:not(input) {
   display: none;
 }
-.billing-screen .card {
-  padding: var(--space-4);
-}
 .billing-screen .field-input {
   width: 100%;
   min-width: 0;
@@ -31,9 +28,7 @@
 }
 .billing-receipt-test {
   padding: var(--space-3);
-  border: var(--border-hairline) solid var(--color-gold);
-  border-radius: var(--radius-box);
-  background: var(--color-gold-tint);
+  border: var(--border-hairline) dashed var(--color-test);
   color: var(--color-text);
 }
 .billing-receipt-amount {
@@ -46,8 +41,6 @@
 }
 .billing-receipt-amount span {
   font-size: var(--text-sm);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .billing-receipt-amount strong {
   font-size: var(--text-xl);
@@ -69,6 +62,9 @@
   font-weight: 600;
 }
 @media (min-width: 40rem) {
+  .billing-screen .btn {
+    justify-self: start;
+  }
   .billing-receipt-rows {
     grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr);
   }
