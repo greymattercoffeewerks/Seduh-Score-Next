@@ -166,7 +166,7 @@ export const UNPUBLISH_CONFIRM_TEXT =
 
 const STUB_REASON_TEXT = {
   no_snapshot:
-    ' The podium was not prepared because the results were not complete when the event finished.',
+    ' The podium was not ready when it was due: the results were not complete, or had not yet synced from the organiser’s device.',
   invalid_snapshot: ' The prepared podium could not be used.',
   stale_snapshot: ' Scores changed after the podium was prepared, so it was not published.',
 };

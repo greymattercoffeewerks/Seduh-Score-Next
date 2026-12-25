@@ -291,7 +291,7 @@ describe('archive controller: what the database decided (archive_event_status)',
   });
 
   it.each([
-    ['no_snapshot', 'were not complete'],
+    ['no_snapshot', 'was not ready when it was due'],
     ['invalid_snapshot', 'could not be used'],
     ['stale_snapshot', 'Scores changed'],
   ])('a stub published because of %s says why', async (reason, words) => {
