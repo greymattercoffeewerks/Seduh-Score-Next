@@ -56,6 +56,7 @@ test('an anonymous sender can send results through the open page', async ({ brow
   await page.getByLabel('Your name').fill('Sam Sender');
   await page.getByLabel('Your email').fill('sam.sender@example.com');
   await page.getByLabel('Who organised the competition?').fill('Sample Collective');
+  await page.getByLabel('Link to the event (optional)').fill('https://example.com/results-post');
   await page.getByLabel('Event name').fill('Sample Cup 2026');
   await page.locator('[name="place"]').first().fill('1');
   await page.locator('[name="competitor"]').first().fill('Siti');
@@ -85,6 +86,7 @@ test('an anonymous sender can send results through the open page', async ({ brow
     code: '123456',
     sender_name: 'Sam Sender',
     organiser_name: 'Sample Collective',
+    proof_url: 'https://example.com/results-post',
     consent: true,
   });
   expect(calls[1].event.name).toBe('Sample Cup 2026');
