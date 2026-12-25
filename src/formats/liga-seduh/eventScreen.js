@@ -295,7 +295,7 @@ export async function mountLigaEventScreen(
   function button(
     label,
     onClick,
-    { className = 'btn btn-outline tap-target', key, disabled = false } = {},
+    { className = 'btn btn-outline tap-target', key, disabled = false, blocked = false } = {},
   ) {
     const b = el('button', {
       className,
@@ -303,6 +303,9 @@ export async function mountLigaEventScreen(
       attrs: { type: 'button', 'data-focus-key': key ?? label },
     });
     if (disabled || state.busy) setBusyDisabled(b, true);
+    // Not ready yet (something still to fill in) is not "busy": it must not show the busy line or tell a screen reader
+    // the button is working. It is just unavailable until the person finishes.
+    else if (blocked) b.setAttribute('aria-disabled', 'true');
     b.addEventListener('click', () => {
       if (b.getAttribute('aria-disabled') === 'true') return;
       onClick();
@@ -964,17 +967,26 @@ export async function mountLigaEventScreen(
     if (!fp.judge2) fp.judge2 = savedJudge(2);
     j1.value = fp.judge1;
     j2.value = fp.judge2;
-    j1.addEventListener('input', () => {
-      fp.judge1 = j1.value;
-    });
-    j2.addEventListener('input', () => {
-      fp.judge2 = j2.value;
-    });
     section.append(labeledField('External judge 1', j1), labeledField('External judge 2', j2));
     const problems = settlement ? validateSettlement(pick, settlement) : [];
     const field = finalField(rows, pick, settlement);
-    const ready =
-      problems.length === 0 && field.length >= 2 && fp.judge1.trim() && fp.judge2.trim();
+    const fieldReady = problems.length === 0 && field.length >= 2;
+    const ready = () => Boolean(fieldReady && fp.judge1.trim() && fp.judge2.trim());
+    let startButton = null;
+    // Typing must not redraw the screen (that would lose the caret), so the button is switched here as the names change.
+    const followNames = () => {
+      if (!startButton || state.busy) return;
+      if (ready()) setBusyDisabled(startButton, false);
+      else startButton.setAttribute('aria-disabled', 'true');
+    };
+    j1.addEventListener('input', () => {
+      fp.judge1 = j1.value;
+      followNames();
+    });
+    j2.addEventListener('input', () => {
+      fp.judge2 = j2.value;
+      followNames();
+    });
     if (pick.short)
       section.append(
         el('p', {
@@ -982,36 +994,35 @@ export async function mountLigaEventScreen(
           text: 'Fewer than 3 brewers are left, so the Final is between two (4 votes; a 2-2 split goes to the tiebreaker judge).',
         }),
       );
-    section.append(
-      button(
-        'Start the Final',
-        () =>
-          act(async () => {
-            const named = await setFinalJudges(
-              { orgId: orgId(), eventId, judge1: fp.judge1.trim(), judge2: fp.judge2.trim() },
-              handlers,
-            );
-            if (droppedErrorFor(named.result, named.operationId)) return named; // do not start a Final with no judges named
-            return startFinal(
-              {
-                orgId: orgId(),
-                eventId,
-                entryIds: field,
-                settlement: settlement
-                  ? {
-                      method: settlement.method,
-                      tied_entry_ids: pick.contested,
-                      through_entry_ids: settlement.wentThrough,
-                      note: fp.note.trim() || null,
-                    }
-                  : null,
-              },
-              handlers,
-            );
-          }),
-        { className: 'btn btn-primary tap-target', key: 'liga-start-final', disabled: !ready },
-      ),
+    startButton = button(
+      'Start the Final',
+      () =>
+        act(async () => {
+          const named = await setFinalJudges(
+            { orgId: orgId(), eventId, judge1: fp.judge1.trim(), judge2: fp.judge2.trim() },
+            handlers,
+          );
+          if (droppedErrorFor(named.result, named.operationId)) return named; // do not start a Final with no judges named
+          return startFinal(
+            {
+              orgId: orgId(),
+              eventId,
+              entryIds: field,
+              settlement: settlement
+                ? {
+                    method: settlement.method,
+                    tied_entry_ids: pick.contested,
+                    through_entry_ids: settlement.wentThrough,
+                    note: fp.note.trim() || null,
+                  }
+                : null,
+            },
+            handlers,
+          );
+        }),
+      { className: 'btn btn-primary tap-target', key: 'liga-start-final', blocked: !ready() },
     );
+    section.append(startButton);
     return section;
   }
 

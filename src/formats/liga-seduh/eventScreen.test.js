@@ -339,6 +339,54 @@ describe('the Liga Seduh organiser screen: play', () => {
     expect(done.root.textContent).toContain('The Final');
     expect(done.root.textContent).toContain('Start the Final');
   });
+  describe('naming the two external judges on a real (not demo) Liga', () => {
+    // three brewers, all played: no tie at the cut, so the only thing left to fill in is the two names
+    const noTie = () => ({ ...playing(true), liga_brewers: brewers.slice(0, 3) });
+    const startButton = (root) =>
+      [...root.querySelectorAll('button')].find((b) => b.textContent === 'Start the Final');
+    const type = (input, text) => {
+      input.focus();
+      input.value = text;
+      input.setSelectionRange?.(text.length, text.length);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    it('starts unavailable, and is not marked busy while it only waits for the names', async () => {
+      const { root } = await mount(noTie());
+      const start = startButton(root);
+      expect(start.getAttribute('aria-disabled')).toBe('true');
+      expect(start.hasAttribute('aria-busy')).toBe(false);
+    });
+    it('becomes available as soon as both names are typed, without a redraw or losing the cursor', async () => {
+      const { root, client } = await mount(noTie());
+      const start = startButton(root);
+      const j1 = root.querySelector('#liga-j1');
+      const j2 = root.querySelector('#liga-j2');
+      type(j1, 'Rina');
+      expect(startButton(root).getAttribute('aria-disabled')).toBe('true'); // one name is not enough
+      type(j2, 'Hadi');
+      // the same nodes: typing must not have rebuilt the screen
+      expect(startButton(root)).toBe(start);
+      expect(root.querySelector('#liga-j2')).toBe(j2);
+      expect(start.hasAttribute('aria-disabled')).toBe(false);
+      expect(start.hasAttribute('aria-busy')).toBe(false);
+      expect(document.activeElement).toBe(j2);
+      expect(j2.selectionStart).toBe(4);
+      start.click();
+      await waitUntil(() => client.calls.some(([n]) => n === 'liga_start_final'));
+      expect(client.calls.find(([n]) => n === 'liga_set_final_judges')[1]).toMatchObject({
+        p_judge_1: 'Rina',
+        p_judge_2: 'Hadi',
+      });
+    });
+    it('goes back to unavailable when a name is cleared again', async () => {
+      const { root } = await mount(noTie());
+      type(root.querySelector('#liga-j1'), 'Rina');
+      type(root.querySelector('#liga-j2'), 'Hadi');
+      type(root.querySelector('#liga-j2'), '  ');
+      expect(startButton(root).getAttribute('aria-disabled')).toBe('true');
+      expect(startButton(root).hasAttribute('aria-busy')).toBe(false);
+    });
+  });
 });
 
 describe('the Liga Seduh organiser screen: the guided tour', () => {
