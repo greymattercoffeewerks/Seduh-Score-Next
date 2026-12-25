@@ -293,6 +293,8 @@ const SELF_CONTAINED = (name) => /^src\/(tools|community|marketing)\//.test(name
 // dropping out of this list, by accident, fails the test instead of passing quietly).
 const PAGES_THAT_LINK_IT = [
   'admin/index.html',
+  'results-claims/index.html',
+  'results-submit/index.html',
   'judge/index.html',
   'app/index.html',
   'src/core/archivePanel.preview.html',

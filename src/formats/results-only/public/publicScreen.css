@@ -37,7 +37,7 @@
   font-size: var(--text-lg);
   color: var(--color-text);
 }
-.rs-link-status,
+.rs-link-state,
 .rs-link-note {
   color: var(--color-text-secondary);
   font-size: var(--text-sm);

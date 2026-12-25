@@ -52,7 +52,7 @@ export function mountClaimsScreen(
       const li = el('li', { className: 'rs-link-row' });
       const live = el('span', { attrs: { role: 'status' }, className: 'rs-link-note' });
       const children = [el('span', { className: 'me-entry-title', text: `${p.place}. ${p.name}` })];
-      if (status) children.push(el('span', { className: 'rs-link-status', text: status }));
+      if (status) children.push(el('span', { className: 'rs-link-state', text: status }));
       else {
         const btn = el('button', {
           className: 'btn btn-outline tap-target',
