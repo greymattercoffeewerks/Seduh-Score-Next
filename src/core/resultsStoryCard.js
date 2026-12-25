@@ -71,7 +71,7 @@ export function drawResultsStoryCard(ctx, spec, { theme = DEFAULT_PAPER_THEME } 
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, W, H);
 
-  // The grid-lines backdrop of the public page heroes (base.css `.page-hero-grid`), fading out toward the bottom so the
+  // The grid-lines backdrop the public pages once had, fading out toward the bottom so the
   // text at the foot sits on a calm ground. Drawn in short strips so the fade needs no colour arithmetic.
   ctx.fillStyle = theme.border;
   const fadeAt = (y) => 0.55 * Math.max(0, Math.min(1, (0.9 * H - y) / (0.55 * H)));

@@ -1,5 +1,5 @@
 /* Seduh ID country pages (T-CTY.3). Own class prefix, shared tokens only: no :root block, no colour or corner of its
-   own. Tags, cards and actions are the shared primitives (tokens/base.css: .tag, .panel, .action); this adds layout.
+   own. Tags and actions are the shared primitives (tokens/base.css: .tag, .action); this adds layout.
    Phone first: written for 360px, widened with min-width queries. */
 .country-page {
   padding-block-end: clamp(var(--space-7), 7vw, 6rem);

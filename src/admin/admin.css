@@ -778,8 +778,6 @@
 .adm-member,
 .adm-feed-row {
   overflow-wrap: anywhere;
-  padding-block: var(--space-4);
-  border-top: var(--border-hairline) solid var(--color-border-card);
 }
 
 /* ---- the Seduh ID review queue ---- */
@@ -797,10 +795,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
-  padding: var(--space-3);
-  border: var(--border-hairline) solid var(--color-border-strong);
-  border-radius: var(--radius-box);
-  background: var(--color-surface);
+  padding-block: var(--space-4);
+  border-top: var(--border-hairline) solid var(--color-border-card);
 }
 
 .adm-feed-actions {
@@ -1580,6 +1576,11 @@
   margin-block-start: calc(-1 * var(--space-5));
 }
 
+/* Change password is a shared screen with room of its own above the title; here the band meets the bar. */
+.adm-main > .login-screen {
+  padding-block-start: 0;
+}
+
 .adm-content,
 #app:has(> .adm-screen) {
   overflow-x: clip;
@@ -1623,7 +1624,7 @@
 
 /* A row's own action is a quiet underlined word: the filled button is the thing to press. A decision between two
    (Approve or Reject) keeps its edges, so neither is pressed for the other. */
-.adm-main li .btn.btn-outline:not(.adm-actions-row > *) {
+.adm-main li .btn.btn-outline:not(.adm-actions-row > *, .adm-feed-actions > *) {
   align-self: flex-start;
   width: auto;
   padding-inline: 0;
@@ -1631,6 +1632,9 @@
   background: none;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+.adm-main li .btn.btn-outline:hover {
+  text-decoration-thickness: 2px;
 }
 
 .adm-changes > .adm-audit {

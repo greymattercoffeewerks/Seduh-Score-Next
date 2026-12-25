@@ -525,7 +525,7 @@ screen changed; the BTC dashboard thread is the first consumer.
 - **The organiser console at night is `data-surface="stage"`**, not a third mode. Before this, stage meant the projector and the
   audience; it now also serves a hand-held console in a dark hall. The 360px stacked tables and compact density apply as before.
 - **`--tracking-caps`** (`0.14em`) and **`.eyebrow`**: the mono uppercase muted label above a heading, a table head, a stat or a
-  section (`--text-2xs`, so 12px, not the concept's 11px). `.page-hero-kicker` and `.ok-next-kicker` stay as they are.
+  section (`--text-2xs`, so 12px, not the concept's 11px). `.ok-next-kicker` stays as it is.
 - **`.queue`**: the "needs you" list. `<li>` = a 4px severity edge, `.queue-title` and `.queue-detail`, one `.btn.btn-outline`.
   Default edge is the accent; `data-severity="attention"` is the warning colour and the item must also carry a `.status` mark with its word (the edge is colour only, and forced colours flattens it). **No gold**: the concept drew a tie in gold, but
   gold is ceremonial, so it is dropped. The edge is a background, so forced-colours keeps it with `CanvasText`.

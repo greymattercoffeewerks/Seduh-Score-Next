@@ -12,10 +12,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 On the redesign branch (PR 825). Look only; the gates, words and rules are unchanged, and the console and country pages stay noindex and unlinked. No migration.
 
 - **Admin console:** every screen, sign in included, opens on the green title band; figures, members, the audit log, plans and Seduh ID are open ruled lists without mono capitals. A row's own action is an underlined word; a decision between two (Approve or Reject) keeps its edges.
-- **Country pages** join the shared band (`themedPage`), with the flag, the totals, the best finish and Share in the first screen, and follow day and night (they were dark only). `main.country-page` stays, for the browser tests.
+- **Country pages** join the shared band (`themedPage`), with the flag, the totals, the best finish and Share in the first screen, and follow day and night, the share picture too (they were dark only). `main.country-page` stays, for the browser tests.
 - **Judge's phone page** (`/judge/`): band, one reading column, each sample a ruled section; "This is me" is the filled button.
 - **Retired:** `.page-hero` and its parts (`base.css`), last used by the country pages.
-- **Reviews:** running; the outcome is recorded in the next commit. Playwright still to run on the PC.
+- **Reviews:** `code-reviewer`: four nits, fixed (the review queue's rows kept their boxes and touched; Reject lost its edges there; a gap above Change password's band; stale comments). `test-auditor`: one Important, fixed (the band test restated the focus ring instead of reading it). `ui-accessibility-reviewer`: two nits, one fixed (hover on underlined actions), one intentional. `module-boundary-checker`: clean. Playwright still to run on the PC.
 
 ## The organiser's working screens in the V6 look · 2026-12-25
 

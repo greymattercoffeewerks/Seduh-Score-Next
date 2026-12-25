@@ -75,11 +75,15 @@ describe("admin title band: the field surface's own colours, by hand", () => {
       3,
     ],
   ])('%s', (_, band, surface, count) => {
-    const own = Object.fromEntries(colours(field, surface));
-    // the focus ring is an alias of the strong border there
-    own['--color-focus-ring'] = own['--color-border-strong'];
+    const day = Object.fromEntries(colours(field, "[data-surface='field'] {"));
+    const own = { ...day, ...Object.fromEntries(colours(field, surface)) }; // night only re-points some
+    // the field surface may name one of its own colours by alias (the focus ring is the strong border)
+    const settle = (value) => {
+      const alias = value?.match(/^var\((--color-[\w-]+)\)$/)?.[1];
+      return alias ? settle(own[alias]) : value;
+    };
     const set = colours(css, band);
     expect(set).toHaveLength(count);
-    for (const [name, value] of set) expect([name, own[name]]).toEqual([name, value]);
+    for (const [name, value] of set) expect([name, settle(own[name])]).toEqual([name, value]);
   });
 });
