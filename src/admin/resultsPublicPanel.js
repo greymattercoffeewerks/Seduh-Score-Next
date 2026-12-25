@@ -123,10 +123,11 @@ export function mountResultsPublicPanel(host, ctx) {
       items.push(
         'Several submissions came from the same source this week (' + row.same_source_week + ').',
       );
+    // plain lines, not a list: the panel's list styling is made for numbered placings and squeezes a sentence into a column
     return el(
-      'ul',
-      {},
-      items.map((t) => text('li', t)),
+      'div',
+      { className: 'review-stack' },
+      items.map((t) => text('p', t)),
     );
   }
 
