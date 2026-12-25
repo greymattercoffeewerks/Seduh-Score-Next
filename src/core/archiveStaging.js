@@ -18,6 +18,24 @@ import { classifyReadFailure } from './publishIntent.js';
 
 export const STAGE_ARCHIVE_OPERATION = 'stage_archive_payload';
 
+// Which format builds a snapshot. A format registers its own builder when its module loads (its archiveSnapshot.js), so this
+// file never imports a format (the module boundary). An intent queued before this existed has no `format` and was always Cup
+// Taster's, so that is the default. A format with no builder completes as a no-op: the tick then publishes a named-only stub.
+export const DEFAULT_ARCHIVE_FORMAT = 'cup_taster';
+const snapshotBuilders = new Map();
+
+export function registerArchiveSnapshotBuilder(format, buildPayload) {
+  snapshotBuilders.set(format, buildPayload);
+}
+
+// The one outbox handler for stage_archive_payload, whatever the format: it picks the builder by the intent's format.
+export function archiveStagingDispatcher(client) {
+  return archiveStagingHandler(client, (intent) => {
+    const build = snapshotBuilders.get(intent.format ?? DEFAULT_ARCHIVE_FORMAT);
+    return build ? build(intent, client) : null;
+  });
+}
+
 // `buildPayload(intent)` returns the snapshot, or null when there is nothing to stage (the event is not finished, or has
 // no podium): the operation then completes as a no-op. It may throw: classified like every publish-intent read.
 export function archiveStagingHandler(client, buildPayload) {
@@ -43,7 +61,12 @@ export function archiveStagingHandler(client, buildPayload) {
 
 // Persists the intent and nothing else. A test event is never staged (the archive refuses them): `isTest` must be passed
 // explicitly, from the caller's already-loaded event, and `true` enqueues nothing. Returns whether an operation was queued.
-export async function enqueueArchiveStaging({ orgId, eventId, isTest }) {
+export async function enqueueArchiveStaging({
+  orgId,
+  eventId,
+  isTest,
+  format = DEFAULT_ARCHIVE_FORMAT,
+}) {
   if (typeof isTest !== 'boolean') {
     throw new TypeError(`${STAGE_ARCHIVE_OPERATION}: isTest must be explicitly true or false`);
   }
@@ -51,6 +74,7 @@ export async function enqueueArchiveStaging({ orgId, eventId, isTest }) {
   await enqueueOperation(STAGE_ARCHIVE_OPERATION, {
     orgId,
     eventId,
+    format,
     operationId: crypto.randomUUID(),
   });
   return true;
@@ -60,4 +84,23 @@ export async function enqueueArchiveStaging({ orgId, eventId, isTest }) {
 export async function submitArchiveStaging(intent, handlers) {
   if (!(await enqueueArchiveStaging(intent))) return null;
   return flushOutbox(handlers);
+}
+
+// Best-effort staging for any format, from a screen that already holds the event row. Silent by design: the archive is fail-open
+// and nothing here may block or fail the organiser's own work, so a failure is logged, never thrown (an intent that could not
+// even be queued is announced by the outbox itself). The builder is the event's own format's; a format with none stages nothing.
+export async function stageArchiveSnapshotFor(event, handlers) {
+  try {
+    await submitArchiveStaging(
+      {
+        orgId: event.org_id,
+        eventId: event.id,
+        isTest: event.is_test === true,
+        format: event.format ?? DEFAULT_ARCHIVE_FORMAT,
+      },
+      handlers,
+    );
+  } catch (error) {
+    console.error('archive snapshot staging failed (may still be queued)', error);
+  }
 }
