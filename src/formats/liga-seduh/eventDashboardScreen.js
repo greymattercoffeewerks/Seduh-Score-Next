@@ -28,6 +28,7 @@ import {
 import { buildStandingsPreview } from './standingsPreview.js';
 import { buildPublishCard } from './publishCard.js';
 import { publishLigaLive } from './liveSession.js';
+import { stageArchiveSnapshotFor } from '../../core/archiveStaging.js';
 
 const TAKE_OVER_WAIT_MS = 8000;
 const NOT_SENT_MESSAGE =
@@ -148,6 +149,15 @@ export async function mountLigaEventDashboardScreen(
         .then((activeId) => activeId === eventId)
         .catch(() => null);
       data = loaded;
+      // A decided Final prepares the podium the archive publishes 24 hours after the event ends (best-effort and silent; a test
+      // event is never staged).
+      if (
+        !loaded.event.is_test &&
+        loaded.matches?.some((m) => m.isFinal && m.confirmed) &&
+        handlers
+      ) {
+        void stageArchiveSnapshotFor(loaded.event, handlers);
+      }
       updatedAt = Date.now();
       loadFailedMessage = null;
       focusAfterRender = '#liga-event-dashboard-heading';

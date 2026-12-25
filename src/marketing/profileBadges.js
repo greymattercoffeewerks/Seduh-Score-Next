@@ -18,7 +18,11 @@ export const BADGE_COPY = {
   champion: { name: 'Champion', how: 'Win a competition.', icon: 'star' },
   hat_trick: { name: 'Hat-trick', how: 'Reach three podiums.', icon: 'crown' },
   regular: { name: 'Regular', how: 'Compete at five different events.', icon: 'five' },
-  all_rounder: { name: 'All-Rounder', how: 'Compete in three different formats.', icon: 'rings' },
+  all_rounder: {
+    name: 'All-Rounder',
+    how: 'Compete in three of the four original formats: Cup Taster, BTC, Throwdown and Liga Seduh. New formats will not change this.',
+    icon: 'rings',
+  },
   launch_season: {
     name: 'Launch Season',
     how: 'Compete at an event scored by Seduh Score in 2026.',
@@ -302,6 +306,16 @@ function badgeTile(b, state, progress, opts = {}) {
  * not. The next badge is left peeking at the edge and the edge fades while there is more, which is the cue at 360px; the two
  * round buttons are only a mouse aid (hidden from touch, keyboard and screen readers, who have swipe and the arrow keys).
  */
+/**
+ * Where the description box sits, in viewport pixels from the top: just under the badge, or just above it when the lines
+ * would fall below the window edge and there is more room above than below.
+ */
+export function tipTop(tile, tipHeight, viewportHeight, gap = 2) {
+  const below = tile.bottom + gap;
+  if (below + tipHeight <= viewportHeight) return below;
+  const above = tile.top - gap - tipHeight;
+  return above >= 0 || tile.top > viewportHeight - tile.bottom ? Math.max(above, 0) : below;
+}
 let tipCount = 0;
 function shelf(title, count, tiles) {
   const list = el(
@@ -374,7 +388,7 @@ function shelf(title, count, tiles) {
       Math.max(r.width - w, 0),
     );
     tip.style.insetInlineStart = `${left}px`;
-    tip.style.insetBlockStart = `${t.bottom - r.top + 2}px`;
+    tip.style.insetBlockStart = `${tipTop(t, tip.offsetHeight, window.innerHeight) - r.top}px`;
   }
   const tileOf = (e) => e.target.closest?.('.ach-tile');
   list.addEventListener('click', (e) => {

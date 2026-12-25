@@ -33,6 +33,8 @@ import { createBracketPreviewCard } from './bracketPreviewCard.js';
 import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
 import { DASHBOARD_TOUR_ID, dashboardTourSteps } from './tours.js';
 import { redemptionForm } from './redemption.js';
+import { stageArchiveSnapshotFor } from '../../core/archiveStaging.js';
+import { publishBlocker } from './resultsPublishing.js';
 import { soloForm } from './soloRound.js';
 
 const TAKE_OVER_WAIT_MS = 8000;
@@ -137,6 +139,11 @@ export async function mountThrowdownEventDashboardScreen(
         .then((activeId) => activeId === eventId)
         .catch(() => null);
       data = loaded;
+      // A decided event prepares the podium the archive publishes 24 hours after it ends (best-effort and silent; a test event
+      // is never staged). The Final ends a Throwdown event by itself, so this is the moment the organiser is back on it.
+      if (!loaded.event.is_test && loaded.bracket && !publishBlocker(loaded.bracket) && handlers) {
+        void stageArchiveSnapshotFor(loaded.event, handlers);
+      }
       loadFailedMessage = null;
       // A Retry click does not go through the router's heading fallback, so focus the heading here.
       focusAfterRender = '#td-event-dashboard-heading';

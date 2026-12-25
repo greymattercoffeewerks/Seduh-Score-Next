@@ -33,6 +33,7 @@ import { listJudges } from './judges.js';
 import { btcLinks } from './runSheet.js';
 import { statusMark } from '../../core/vocabulary.js';
 import { findMatchById, listJudgeIdsForMatch } from './matches.js';
+import { stageArchiveSnapshotFor } from '../../core/archiveStaging.js';
 import {
   JUDGES_PER_MATCH,
   blankDraft,
@@ -456,6 +457,10 @@ export async function mountScoringScreen(
 
   async function finishConfirmed() {
     const fresh = await findMatchById(matchId, client).catch(() => null);
+    // The last confirm can complete the podium: prepare it for the archive now, so it does not depend on anyone opening the
+    // dashboard afterwards (best-effort and silent; the builder stages nothing for a test event or an open podium).
+    const staged = state.data?.event;
+    if (handlers && staged && !staged.is_test) void stageArchiveSnapshotFor(staged, handlers);
     try {
       await clearDraft(matchId);
     } catch {

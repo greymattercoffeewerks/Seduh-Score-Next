@@ -7,6 +7,10 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## All-Rounder becomes awardable · unreleased · 2026-12-25
+
+No bump; goes out with Liga Seduh. Owner decision (25 Dec): Liga counts towards All-Rounder (recorded results in three formats). The rule already did: `seduh_badge_state` counts distinct formats in the recorded rows, and `seduh_recorded_rows` has accepted `liga_seduh` since `20270118100000`. Migration `20270125100000_seduh_badge_all_rounder_awardable` flips the catalogue flag and locks the count to the four original formats (`cup_taster`, `btc`, `throwdown`, `liga_seduh`): it replaces `seduh_badge_state` with the Behind the Bar body, only the two All-Rounder format lines changed, so a format added later cannot move the goal post (rollback: flag off and the previous body restored). **Apply it after the Liga profile migration (`20270118100000`).** The badge text now says it is about the four original formats (Cup Taster, BTC, Throwdown, Liga Seduh) and that new formats will not change it; the rule is still any three of those four (BTC is not in the recorded feed yet). pgTAP 142 gains a three-format fixture (Golf) and a check that the function names only the four. Reviews: security-reviewer found nothing (function diffed against Behind the Bar, rollback diffed against it, no grant change); its one nit, that the new test matches source text, stands because a fifth format cannot be fed through `seduh_recorded_rows` today. Not applied to the cloud. Also: the badge description box opens above the badge when there is no room below it in the window (the PC found the last lines fell off a 1280x800 window), `tipTop` in `profileBadges.js`.
+
 ## The admin console, the country pages and the judge's phone in the V6 look · 2026-12-25
 
 On the redesign branch (PR 825). Look only; the gates, words and rules are unchanged, and the console and country pages stay noindex and unlinked. No migration.

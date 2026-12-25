@@ -251,6 +251,62 @@ describe('mountEventsScreen', () => {
     root.remove();
   });
 
+  it('calls onEventFinished once after a finish, with the org id added; a hook that throws never undoes the finish', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const client = fakeClient({
+      events: [
+        {
+          id: 'ev1',
+          org_id: 'org1',
+          name: 'October Cup',
+          format: 'throwdown',
+          is_test: false,
+          ended_at: null,
+        },
+      ],
+    });
+    const onEventFinished = vi.fn(() => {
+      throw new Error('boom');
+    });
+    await mountEventsScreen(root, {
+      orgId: 'org1',
+      client,
+      defaultFormat: 'cup_taster',
+      onEventFinished,
+    });
+    root.querySelector('#finish-event-ev1').click();
+    root.querySelector('#confirm-finish-ev1').click();
+    await vi.waitFor(() => expect(root.textContent).toContain('Finished'));
+    expect(onEventFinished).toHaveBeenCalledTimes(1);
+    expect(onEventFinished.mock.calls[0][0]).toMatchObject({
+      id: 'ev1',
+      org_id: 'org1',
+      format: 'throwdown',
+    });
+    root.remove();
+  });
+
+  it('does not call onEventFinished for a test event', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const client = fakeClient({
+      events: [{ id: 'ev1', org_id: 'org1', name: 'Test Cup', is_test: true, ended_at: null }],
+    });
+    const onEventFinished = vi.fn();
+    await mountEventsScreen(root, {
+      orgId: 'org1',
+      client,
+      defaultFormat: 'cup_taster',
+      onEventFinished,
+    });
+    root.querySelector('#finish-event-ev1').click();
+    root.querySelector('#confirm-finish-ev1').click();
+    await vi.waitFor(() => expect(root.textContent).toContain('Finished'));
+    expect(onEventFinished).not.toHaveBeenCalled();
+    root.remove();
+  });
+
   describe('the public-archive panel (T-ARC.4)', () => {
     const ENDED = new Date(Date.now() - 3600 * 1000).toISOString();
     function archiveClient(entry) {

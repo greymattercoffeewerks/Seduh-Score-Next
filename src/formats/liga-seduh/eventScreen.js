@@ -73,6 +73,7 @@ import { pickFinalists, validateSettlement, SETTLEMENT_METHODS, finalField } fro
 import { resolveMatch } from './resolveMatch.js';
 import { renderMatchCard } from './matchCard.js';
 import { renderStandingsCard } from './standingsCard.js';
+import { stageArchiveSnapshotFor } from '../../core/archiveStaging.js';
 
 const TAKE_OVER_WAIT_MS = 8000;
 const NOT_SENT_MESSAGE =
@@ -175,6 +176,7 @@ export async function mountLigaEventScreen(
   let tapsInFlight = 0; // taps whose write is not yet queued and flushed (see tapAct)
   let tapChanges = 0; // counts every tap start and settle, so a reload can tell that a tap happened while it ran
 
+  let archiveStaged = false; // staged for the current decided state; reset when the result is undone
   async function refresh() {
     const changesAtStart = tapChanges;
     try {
@@ -206,6 +208,12 @@ export async function mountLigaEventScreen(
       state.event = event;
       state.data = data;
       state.loadError = null;
+      // A confirmed Final ends the event by itself: prepare the podium for the archive now, not when someone next opens the
+      // dashboard (best-effort and silent; never for a test event).
+      const decided =
+        handlers && !event.is_test && data.matches?.some((m) => m.isFinal && m.confirmed);
+      if (decided && !archiveStaged) void stageArchiveSnapshotFor(event, handlers);
+      archiveStaged = Boolean(decided);
       state.pending = pending.matches;
       state.startQueued = pending.startQueued;
     } catch (err) {
