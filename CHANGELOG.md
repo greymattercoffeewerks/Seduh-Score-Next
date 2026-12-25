@@ -65,7 +65,7 @@ Merges PR 789's branch (28961095) into the redesign branch (PR 825); both go liv
 - **In-app Liga tour** (setup and play) run at 360px and 1280px: the vote step rings a visible counter. Its words now match the control (tap the cup).
 - **Branch previews show samples** (`previewSamples.js`): a build without the database settings on a `workers.dev` address used to show an error on Results and Seduh ID (owner report); it now shows labelled made-up rows. A production build drops the samples, and the public host refuses them.
 - **Release order:** redeploy the `org-signup` Edge Function BEFORE the frontend, or ticking Liga Seduh on `/start/` is refused.
-- **Known gap, not new:** the automatic Community podium needs a stored snapshot, which only Cup Taster saves; a Throwdown or Liga event the organiser does not publish is archived by name only.
+- **Known gap, not new:** the automatic Community podium needs a stored snapshot, which only Cup Taster saves; a Throwdown or Liga event the organiser does not publish is archived by name only. Pricing and the main page say so since 2026-12-25; Privacy, Terms and the in-app Finish note still promise it for every format.
 - **Reviews:** `code-reviewer` (release order kept above; wording, pricing rows, weak tour test and stale comments fixed; "Liga tables are not in the cloud" was wrong, STATUS was out of date), `ui-accessibility-reviewer` (format names were under 44px to tap, fixed; the status line's contrast finding was wrong, it sits on the green band). Playwright still to run on the PC.
 
 ## The rest of the site in the V6 look · 2026-12-24

@@ -354,7 +354,7 @@ function formatsSection() {
 // Names and prices are pricingContent.js's; the sentences are this page's own short version of the same facts.
 const PRICE_NOTES = {
   community:
-    'Up to 8 competitors, and one active event at a time. The podium is published to the public archive when the event ends.',
+    'Up to 8 competitors, and one active event at a time. A Cup Taster podium goes to the public archive automatically; in other formats you publish it.',
   'per-event':
     'One event, in the format you choose, branded, with PDF reports. Pay once, run your event, done.',
   annual: 'Events all year. Every format and feature, with no competitor limit.',

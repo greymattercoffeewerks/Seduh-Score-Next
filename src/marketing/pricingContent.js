@@ -22,8 +22,9 @@ export const TIERS = [
     price: 'Free',
     suffix: null,
     summary: 'For getting started. Up to 8 competitors, and one active event at a time.',
-    // The tier's archive rule (owner, 2026-10-17), enforced by `results_archive_optional`.
-    note: 'The podium is published to the public archive automatically, about 24 hours after the event ends. You can publish sooner.',
+    // The tier's archive rule (owner, 2026-10-17), enforced by `results_archive_optional`. Only Cup Taster stages the snapshot
+    // the automatic publish needs (`archiveSnapshot.js`); without one the archive lists the event by name only.
+    note: 'A Cup Taster podium is published to the public archive automatically, about 24 hours after the event ends. In other formats you publish it yourself; if you do not, the archive only names the event.',
     cta: { text: 'Request access', href: '/start/' },
   },
   {
@@ -151,9 +152,11 @@ export const FEATURE_GROUPS = [
     rows: [
       [
         'Result listing',
-        'Every format: the podium or full standings on a page anyone can open. On Community, the podium is published to the public archive automatically, about 24 hours after the event ends. On Per-event and Annual, listing is your choice, and an event that is not listed is still named in the archive.',
+        'Every format: the podium or full standings on a page anyone can open. On Community, a Cup Taster podium is published to the public archive automatically, about 24 hours after the event ends; in other formats you publish it yourself. On Per-event and Annual, listing is your choice, and an event that is not listed is still named in the archive.',
         [
-          text('Compulsory: podium only, published about 24 hours after the event ends'),
+          text(
+            'Cup Taster: the podium, automatically, about 24 hours after the event ends. Other formats: when you publish it (the event is always named)',
+          ),
           text('Optional (the event is always named)'),
           text('Optional (the event is always named)'),
         ],
@@ -207,7 +210,7 @@ export const FAQ = [
   {
     question: 'Do my results have to be public?',
     answer:
-      'On Community, yes: the podium is published to the public archive automatically, about 24 hours after the event ends, and you can publish it sooner. Tell your competitors before the event. On Per-event and Annual, publishing is your choice, and an unlisted event is still named in the archive with no results.',
+      'On Community, a Cup Taster podium does: it is published to the public archive automatically, about 24 hours after the event ends, and you can publish it sooner. In other formats you publish the podium yourself; if you do not, the archive names the event with no results. Tell your competitors before the event. On Per-event and Annual, publishing is your choice, and an unlisted event is still named in the archive with no results.',
   },
   {
     question: 'What about my current plan if the price changed?',
