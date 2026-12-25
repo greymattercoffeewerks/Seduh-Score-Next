@@ -126,8 +126,8 @@ select is(t149.as_run(0, $$select public.results_claim_list(repeat('0', 64))$$),
 select is(t149.as_run(0, $$select public.results_claim_list('not-hex')$$), 'P0001/links_invalid', 'a malformed secret is the same answer');
 
 -- ============ the claim ============
-select is(t149.as_run(0, format($$select public.seduh_claim_result(%L)$$, t149.tok((select s from t149_secret), 0))), '42501/no_account',
-  'anon cannot claim');
+select is(t149.as_run(0, format($$select public.seduh_claim_result(%L)$$, t149.tok((select s from t149_secret), 0))), '42501/',
+  'anon cannot claim (no execute privilege)');
 select is(t149.as_run(3, format($$select public.seduh_claim_result(%L)$$, t149.tok((select s from t149_secret), 0))), '42501/no_account',
   'a login without a Seduh ID cannot claim (phase B is separate)');
 select is(t149.as_run(1, $$select public.seduh_claim_result(repeat('a', 64))$$), 'P0001/link_invalid', 'an unknown token is refused');
@@ -158,6 +158,7 @@ select is(t149.j(1, format($$select public.seduh_update_entry(%s, 2025, 'My own 
   (select id from app.seduh_self_reported_entries where account_id = t149.u(101) and source = 'self_reported'))) ->> 'competition_name', 'My own edited',
   'and still updates');
 -- the public profile: shown only while the setting is public, labelled organiser_reported
+update app.seduh_profile_settings set vis_identity = 'public', vis_self_reported_results = 'hidden' where account_id = t149.u(101);
 select ok(not (t149.j(0, $$select public.public_seduh_profile('alpha-t149')$$)::text like '%organiser_reported%'), 'hidden while the setting is hidden');
 update app.seduh_profile_settings set vis_identity = 'public', vis_self_reported_results = 'public' where account_id = t149.u(101);
 select ok(t149.j(0, $$select public.public_seduh_profile('alpha-t149')$$)::text like '%"provenance": "organiser_reported"%', 'shown with provenance organiser_reported when public');
