@@ -119,6 +119,10 @@ export function createMeApi({ client, minRequestCodeMs = MIN_REQUEST_CODE_MS } =
     async deleteEntry(id) {
       return door('seduh_delete_entry', { p_entry_id: id });
     },
+    /** Add a placing an organiser reported, by the person's own one-time link (seduh_claim_result). */
+    async claimResult(token) {
+      return door('seduh_claim_result', { p_token: token });
+    },
 
     async addCourse(params) {
       return door('seduh_add_course', params);

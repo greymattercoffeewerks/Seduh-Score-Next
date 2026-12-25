@@ -405,6 +405,7 @@ drop table if exists app.seduh_courses; -- 20261126110000
 drop table if exists app.seduh_account_photos; -- 20261123100000
 drop table if exists app.seduh_result_disputes; -- 20261126120000
 drop table if exists app.seduh_team_memberships;
+drop table if exists app.results_public_claims cascade; -- 20270128100000 (its FK pair with the entries)
 drop table if exists app.seduh_self_reported_entries;
 drop function if exists public.seduh_claim_begin(text);
 drop function if exists public.claim_seduh_id(text, text, boolean);
