@@ -22,6 +22,9 @@ import { findStageById, stageKindLabel } from './setup.js';
 import { getSupabase } from '../../core/supabaseClient.js';
 import { el } from '../../core/dom.js';
 import { statusMark } from '../../core/vocabulary.js';
+import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
+import { buildGuideNav } from './setupGuideCard.js';
+import { HEATS_TOUR_ID, heatsTourSteps } from './tours.js';
 import { describeError } from '../../core/errors.js';
 
 // Live-event finding #3 (2026-10-04): the Roster card sat above the heats, so on every visit an
@@ -308,6 +311,7 @@ export async function mountHeatGenerationScreen(
   // heat) — this closes the narrow but real window between a click and the
   // re-render that would otherwise remove the button.
   let actionInFlight = false;
+  let tourScheduled = false;
 
   function setFeedback(feedback, message, tone) {
     feedback.textContent = message ?? '';
@@ -394,6 +398,13 @@ export async function mountHeatGenerationScreen(
       }),
     );
 
+    container.appendChild(buildGuideNav({ eventId, key: 'heats' }));
+    container.appendChild(
+      tourHelpButton({
+        onClick: () => startTour({ id: HEATS_TOUR_ID, steps: heatsTourSteps, signal }),
+      }),
+    );
+
     const feedback = el('div', {
       className: 'screen-feedback',
       attrs: { role: 'status', 'aria-live': 'polite', tabindex: '-1' },
@@ -453,7 +464,7 @@ export async function mountHeatGenerationScreen(
       // moves to a closed fold-out below them — see renderRosterFold.
       if (!heatsExist) {
         container.appendChild(
-          el('div', { className: 'card' }, [
+          el('div', { className: 'card', attrs: { 'data-tour': 'ct-heats-roster' } }, [
             el('h2', { id: 'roster-heading', text: 'Roster', attrs: { tabindex: '-1' } }),
             renderRosterList(data.hydrated),
           ]),
@@ -561,10 +572,16 @@ export async function mountHeatGenerationScreen(
         const manualForm = buildManualForm(new Map());
 
         container.appendChild(
-          el('div', { className: 'card' }, [el('h2', { text: 'Generate heats' }), randomButton]),
+          el('div', { className: 'card', attrs: { 'data-tour': 'ct-heats-generate' } }, [
+            el('h2', { text: 'Generate heats' }),
+            randomButton,
+          ]),
         );
         container.appendChild(
-          el('div', { className: 'card' }, [el('h2', { text: 'Or assign manually' }), manualForm]),
+          el('div', { className: 'card', attrs: { 'data-tour': 'ct-heats-manual' } }, [
+            el('h2', { text: 'Or assign manually' }),
+            manualForm,
+          ]),
         );
       } else if (!generationComplete) {
         // A prior generation attempt failed partway — some heats/entries
@@ -616,7 +633,9 @@ export async function mountHeatGenerationScreen(
       } else {
         const hydratedById = new Map(data.hydrated.map((entry) => [entry.entry_id, entry]));
         container.appendChild(renderUpNext(data.heats, eventId, stageId));
-        container.appendChild(renderHeatsList(data.heats, hydratedById, eventId));
+        const heatsList = renderHeatsList(data.heats, hydratedById, eventId);
+        heatsList.dataset.tour = 'ct-heats-list';
+        container.appendChild(heatsList);
       }
 
       if (heatsExist) container.appendChild(renderRosterFold(data.hydrated));
@@ -624,6 +643,10 @@ export async function mountHeatGenerationScreen(
 
     container.appendChild(feedback);
     root.appendChild(container);
+    if (!tourScheduled) {
+      tourScheduled = true;
+      scheduleTour({ id: HEATS_TOUR_ID, steps: heatsTourSteps, signal });
+    }
 
     // Rebuild-then-refocus (§15.3): `container` is fully built and attached
     // to `root` above — only past this point does the target element

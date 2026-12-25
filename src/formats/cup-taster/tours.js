@@ -3,6 +3,7 @@
 export const DASHBOARD_TOUR_ID = 'ct-dashboard.v1';
 export const SETUP_TOUR_ID = 'ct-setup.v1';
 export const ROSTER_TOUR_ID = 'ct-roster.v1';
+export const HEATS_TOUR_ID = 'ct-heats.v1';
 
 export const dashboardTourSteps = [
   {
@@ -67,5 +68,32 @@ export const rosterTourSteps = [
     target: '[data-tour="ct-roster-demo"]',
     title: 'Try it with demo data',
     body: 'On a test event, load a made-up field with scored heats so you can see the whole event before the real one.',
+  },
+];
+
+export const heatsTourSteps = [
+  {
+    title: 'Drawing the heats',
+    body: 'A short walk through this page: who is in this stage, drawing the heats, and starting the first one. Skip it any time.',
+  },
+  {
+    target: '[data-tour="ct-heats-roster"]',
+    title: 'Who is in this stage',
+    body: 'These are the competitors who will be placed in heats. Add or withdraw people on the Roster page first.',
+  },
+  {
+    target: '[data-tour="ct-heats-generate"]',
+    title: 'Draw the heats',
+    body: 'Random draws every heat and station in one go. Check the roster first: the draw is made once.',
+  },
+  {
+    target: '[data-tour="ct-heats-manual"]',
+    title: 'Or place people yourself',
+    body: 'Give each competitor a heat and a station by hand, for a seeded draw or a split you have already decided.',
+  },
+  {
+    target: '[data-tour="ct-heats-list"]',
+    title: 'Your heats',
+    body: 'Once drawn, each heat is listed here. Open the first one to start the clock and run it.',
   },
 ];

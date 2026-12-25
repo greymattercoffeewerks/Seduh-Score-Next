@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { deriveSetupSteps, neighbours } from './setupGuide.js';
 import { buildSetupGuideCard, buildGuideNav } from './setupGuideCard.js';
-import { dashboardTourSteps, setupTourSteps, rosterTourSteps } from './tours.js';
+import { dashboardTourSteps, setupTourSteps, rosterTourSteps, heatsTourSteps } from './tours.js';
 
 const stage = { id: 's1' };
 const done = (steps) => steps.steps.map((s) => s.done);
@@ -85,6 +85,13 @@ describe('setup guide card and nav', () => {
     expect(hrefs).toEqual(['#/events/e1/setup', '#/events/e1']);
   });
 
+  it('the heats strip goes back to the roster and has no Next', () => {
+    const nav = buildGuideNav({ eventId: 'e1', key: 'heats' });
+    expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual([
+      'Back: Add the competitors',
+    ]);
+  });
+
   it('the stage plan strip has no Back', () => {
     const nav = buildGuideNav({ eventId: 'e1', key: 'stages' });
     expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual([
@@ -101,13 +108,15 @@ describe('tour anchors', () => {
     src('./eventDashboardScreen.js') +
     src('./setupGuideCard.js') +
     src('./setupScreen.js') +
-    src('./rosterScreen.js');
+    src('./rosterScreen.js') +
+    src('./heatsScreen.js');
 
   it('every step target is drawn by some Cup Taster screen', () => {
     for (const a of [
       ...anchorsIn(dashboardTourSteps),
       ...anchorsIn(setupTourSteps),
       ...anchorsIn(rosterTourSteps),
+      ...anchorsIn(heatsTourSteps),
     ])
       expect(all, a).toContain(a);
   });

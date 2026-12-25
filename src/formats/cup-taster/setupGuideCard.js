@@ -79,7 +79,8 @@ export function buildGuideNav({ eventId, key }) {
         attrs: { href: hrefFor(back) },
       }),
     );
-  if (next)
+  // The last step (starting a heat) happens on the heat itself, so there is no Next out of the heats page.
+  if (next && next.key !== 'start')
     links.push(
       el('a', {
         className: 'btn btn-outline tap-target',
