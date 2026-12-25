@@ -10,7 +10,7 @@
 --   * THE ENTRY IS PROTECTED: seduh_update_entry refuses it (not_editable) while an ordinary entry still updates; the person may
 --     still delete it; the public profile shows provenance organiser_reported only while their setting is public.
 begin;
-select plan(39);
+select plan(38);
 
 create schema t149;
 grant usage on schema t149 to anon, authenticated, service_role;
@@ -163,12 +163,9 @@ update app.seduh_profile_settings set vis_identity = 'public', vis_self_reported
 select ok(t149.j(0, $$select public.public_seduh_profile('alpha-t149')$$)::text like '%"provenance": "organiser_reported"%', 'shown with provenance organiser_reported when public');
 
 -- ============ the person may delete it ============
-select lives_ok(format($$select set_config('request.jwt.claim.sub', %L, true)$$, t149.u(1)), 'sign in as alpha');
-set local role authenticated;
-select lives_ok(format($$select public.seduh_delete_entry(%s)$$,
-  (select id from app.seduh_self_reported_entries where account_id = t149.u(101) and source = 'organiser_reported')),
-  'alpha deletes the organiser-reported entry');
-reset role;
+select is(t149.as_run(1, format($$select public.seduh_delete_entry(%s)$$,
+  (select id from app.seduh_self_reported_entries where account_id = t149.u(101) and source = 'organiser_reported'))),
+  'ok', 'alpha deletes the organiser-reported entry');
 select is((select count(*) from app.results_public_claims where submission_id = t149.u(900) and claimed_account_id = t149.u(101) and entry_id is null), 1::bigint,
   'after deleting, the claim stays used and cannot be taken again');
 
