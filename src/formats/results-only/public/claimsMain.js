@@ -1,17 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
 import { el } from '../../../core/dom.js';
+import { buildPageBand } from '../../../marketing/pageBand.js';
+import { buildPublicFooter } from '../../../marketing/publicFooter.js';
 import { mountClaimsScreen } from './claimsScreen.js';
 import './publicScreen.css';
 
-const app = document.querySelector('#app');
-const root = el('main', { className: 'rs-main' });
-app.replaceChildren(
-  el('header', { className: 'rs-header' }, [
-    el('a', { className: 'rs-brand', text: 'Seduh Score', attrs: { href: '/' } }),
-    el('a', { text: '← Results', attrs: { href: '/results/' } }),
-  ]),
-  root,
-);
+const band = buildPageBand({
+  active: 'results',
+  title: 'Links for your results',
+  intro: 'Send each person their own link. It works once, for one person.',
+});
+const root = el('main', { className: 'site-wrap rs-main' });
+document
+  .querySelector('#app')
+  .append(el('div', { className: 'site-page' }, [band, root, buildPublicFooter({})]));
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 if (!url || !key) {

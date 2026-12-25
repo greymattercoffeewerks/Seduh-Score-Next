@@ -85,7 +85,7 @@ export function mountResultsPublicPanel(host, ctx) {
       if (!data.length) content.append(text('p', 'Nothing is waiting for review.'));
       for (const row of data) {
         content.append(
-          el('article', { className: 'card review-stack' }, [
+          el('article', { className: 'review-open review-stack' }, [
             text('strong', row.organiser_name),
             text('h2', row.event_name),
             text(
@@ -186,7 +186,7 @@ export function mountResultsPublicPanel(host, ctx) {
     say('');
     content.replaceChildren(
       button('Back to the list', () => load()),
-      el('article', { className: 'card review-stack' }, [
+      el('article', { className: 'review-open review-stack' }, [
         text('strong', 'Organiser-reported'),
         heading,
         text(
@@ -196,7 +196,7 @@ export function mountResultsPublicPanel(host, ctx) {
         list,
         text('p', 'Organised by ' + row.organiser_name),
       ]),
-      el('article', { className: 'card review-stack' }, [
+      el('article', { className: 'review-open review-stack' }, [
         text('h3', 'Is this the organiser?'),
         checks(row),
         el('label', { attrs: { for: 'rp-method' } }, [

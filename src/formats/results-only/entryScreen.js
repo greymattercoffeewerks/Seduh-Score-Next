@@ -156,15 +156,22 @@ export function renderResultsOnlyEntry(
     el('label', { className: 'ro-consent tap-target' }, [consent, copy('span', CONSENT_SENTENCE)]),
     send,
   ]);
-  const form = el('form', { className: 'ro-entry ro-stack', attrs: { novalidate: '' } }, [
-    el('header', {}, [
-      copy('p', extra ? 'Seduh Score' : cleanText(orgName), 'ro-source'),
-      copy('h1', extra?.title ?? 'Report results'),
-      copy('p', extra?.lede ?? 'Your first submission goes to the owner for review.'),
-    ]),
-    controls,
-    feedback.element,
-  ]);
+  const form = el(
+    'form',
+    { className: 'ro-entry ro-stack', attrs: { novalidate: '' } },
+    [
+      // the open page puts its title and lede on its own band (extra.noHeader), so it does not repeat them here
+      extra?.noHeader
+        ? null
+        : el('header', {}, [
+            copy('p', extra ? 'Seduh Score' : cleanText(orgName), 'ro-source'),
+            copy('h1', extra?.title ?? 'Report results'),
+            copy('p', extra?.lede ?? 'Your first submission goes to the owner for review.'),
+          ]),
+      controls,
+      feedback.element,
+    ].filter(Boolean),
+  );
   let reading = false;
   let importError = '';
   let busy = false;

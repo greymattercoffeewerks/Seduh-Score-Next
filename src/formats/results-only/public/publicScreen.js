@@ -26,7 +26,7 @@ function input(id, label, attrs = {}) {
 }
 
 // call(body) -> { data, error } like invokeEdgeFunction. turnstile: { render(node, options) -> id, reset(id) } (injected in tests).
-export function mountResultsSubmit(root, { call, siteKey, turnstile }) {
+export function mountResultsSubmit(root, { call, siteKey, turnstile, onSent }) {
   if (!siteKey) {
     root.replaceChildren(
       text('p', 'Sending results is unavailable right now. Please try again later.'),
@@ -127,8 +127,7 @@ export function mountResultsSubmit(root, { call, siteKey, turnstile }) {
   };
 
   const extra = {
-    title: 'Send in your results',
-    lede: 'Free, no account. We check every submission by hand before anything is public, and label it Organiser-reported.',
+    noHeader: true, // the page's band carries the title and the line about it (publicMain.js)
     top,
     beforeConsent,
     credit: () =>
@@ -174,10 +173,13 @@ export function mountResultsSubmit(root, { call, siteKey, turnstile }) {
       return { status: 'submitted', sent: data.sent };
     },
     onSubmitted: (response) => {
-      const heading = el('h1', { text: 'Thank you. We will check it.', attrs: { tabindex: '-1' } });
+      const heading = el('h2', {
+        className: 'rs-thanks',
+        text: 'Thank you. We will check it.',
+        attrs: { tabindex: '-1' },
+      });
       root.replaceChildren(
         el('div', { className: 'ro-entry ro-stack' }, [
-          text('p', 'Seduh Score', 'ro-source'),
           heading,
           text(
             'p',
@@ -191,6 +193,7 @@ export function mountResultsSubmit(root, { call, siteKey, turnstile }) {
           }),
         ]),
       );
+      onSent?.();
       heading.focus();
     },
   });

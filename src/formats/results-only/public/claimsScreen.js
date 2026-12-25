@@ -27,16 +27,15 @@ export function mountClaimsScreen(
   const say = (children) =>
     root.replaceChildren(el('section', { className: 'ro-entry' }, children));
   if (!secret) {
-    say([el('h2', { text: 'Links for your results' }), el('p', { text: WORDS.links_invalid })]);
+    say([el('p', { text: WORDS.links_invalid })]);
     return { ready: Promise.resolve() };
   }
-  say([el('h2', { text: 'Links for your results' }), el('p', { text: 'Loading…' })]);
+  say([el('p', { text: 'Loading…' })]);
 
   const ready = (async () => {
     const answer = await call(secret);
     if (!answer.ok || !answer.data) {
       say([
-        el('h2', { text: 'Links for your results' }),
         el('p', {
           className: 'claim-message',
           attrs: { role: 'alert' },
@@ -50,13 +49,13 @@ export function mountClaimsScreen(
     for (const p of data.placings ?? []) {
       const link = `${origin}/id/me/#claim-result=${await token(secret + ':' + p.idx)}`;
       const status = p.claimed ? 'Claimed' : p.expired ? 'Expired' : null;
-      const li = el('li', { className: 'me-entry' });
-      const live = el('span', { attrs: { role: 'status' }, className: 'me-entry-detail' });
+      const li = el('li', { className: 'rs-link-row' });
+      const live = el('span', { attrs: { role: 'status' }, className: 'rs-link-note' });
       const children = [el('span', { className: 'me-entry-title', text: `${p.place}. ${p.name}` })];
-      if (status) children.push(el('span', { className: 'me-entry-meta', text: status }));
+      if (status) children.push(el('span', { className: 'rs-link-status', text: status }));
       else {
         const btn = el('button', {
-          className: 'action action-outline claim-button',
+          className: 'btn btn-outline tap-target',
           text: 'Copy link',
           attrs: { type: 'button', 'aria-label': `Copy the link for ${p.name}` },
         });
@@ -70,7 +69,7 @@ export function mountClaimsScreen(
           }
         });
         const box = el('input', {
-          className: 'claim-input',
+          className: 'field-input tap-target',
           attrs: { type: 'text', readonly: '', value: link, 'aria-label': `Link for ${p.name}` },
         });
         box.hidden = true;
@@ -81,7 +80,7 @@ export function mountClaimsScreen(
     }
     say(
       [
-        el('h2', { text: 'Links for your results' }),
+        el('h2', { text: data.event_name }),
         el('p', {
           className: 'claim-hint',
           text:
@@ -93,7 +92,7 @@ export function mountClaimsScreen(
           className: 'claim-hint',
           text: 'Keep this page private: anyone with its address can see these links.',
         }),
-        el('ul', { className: 'me-entry-list', attrs: { role: 'list' } }, rows),
+        el('ul', { className: 'rs-link-list', attrs: { role: 'list' } }, rows),
         ...after,
       ].filter(Boolean),
     );

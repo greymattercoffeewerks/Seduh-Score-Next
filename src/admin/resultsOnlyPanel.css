@@ -44,3 +44,9 @@
     transition: none;
   }
 }
+
+/* Cruise's open body for the sent-in results screen: a rule and a heading, not a box (the older review panel keeps its cards). */
+.adm-results-review .review-open {
+  padding-top: var(--space-5);
+  border-top: var(--border-hairline) solid var(--color-border);
+}

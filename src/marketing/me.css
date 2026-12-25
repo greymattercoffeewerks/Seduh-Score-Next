@@ -297,3 +297,15 @@
 .me-body .claim-form:not(.me-entry-form) {
   max-inline-size: 38rem;
 }
+
+/* A result an organiser sent in: asked before anything is added (meScreen.js claimCard). Open, with one rule under it. */
+.me-claim-card {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-end: var(--space-6);
+  margin-block-end: var(--space-6);
+  border-block-end: var(--border-hairline) solid var(--color-border);
+}
+.me-claim-card :is(h2, p) {
+  margin: 0;
+}
