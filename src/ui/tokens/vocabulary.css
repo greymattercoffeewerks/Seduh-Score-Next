@@ -366,7 +366,7 @@
    Drawn first for the BTC event dashboard, built so any format's organiser screen can take them. Paper and stage both come
    from the colour tokens. Roles only for radius, and flat: an edge or a surface step, nothing cut or lifted. */
 
-/* .eyebrow: the small mono uppercase label above a heading, a table head, a stat or a section. Muted ink, so it never
+/* .eyebrow: the small quiet label above a heading, a table head, a stat or a section. Muted ink, so it never
    competes with the thing it labels. A <span>, <p> or <th>; it names, it does not announce. */
 .eyebrow {
   font-family: var(--font-body);

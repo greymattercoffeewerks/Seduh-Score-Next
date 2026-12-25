@@ -105,9 +105,6 @@
 }
 
 .btc-fieldset {
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
   margin: 0 0 var(--space-4) 0;
 }
 

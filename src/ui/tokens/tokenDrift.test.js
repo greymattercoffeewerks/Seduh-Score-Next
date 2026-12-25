@@ -871,8 +871,6 @@ const DIRECT_RADIUS = {
   'src/core/splashScreen.css': [2, LEGACY],
   'src/core/viewer-shell.css': [2, LEGACY],
   'src/formats/btc/bracketScreen.css': [1, LEGACY],
-  'src/formats/btc/matchesScreen.css': [2, LEGACY],
-  'src/formats/btc/scoringScreen.css': [1, LEGACY],
   'src/formats/cup-taster/heatsScreen.css': [1, LEGACY],
   'src/formats/cup-taster/reportScreen.css': [3, LEGACY],
   'src/formats/cup-taster/timingScreen.css': [1, LEGACY],

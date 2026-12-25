@@ -15,7 +15,7 @@ On the redesign branch (PR 825). Look only; every control, label and rule is the
 - **The four formats** (set up, roster, heats, matches, timing, scoring, standings, cut, bracket) and Results-only: large names, sentence case, no boxes; on a phone a standings row reads as a name with its figures under it. Gold marks only a decided champion.
 - **The rest:** sign in and passwords, New event, People, Team, Branding, Banners, Sponsors, Registrations, Billing. The event's section links are tabs with a green underline; a test receipt is violet, not gold.
 - **BTC scoring:** the title now comes before the sticky progress strip.
-- **Reviews:** REVIEWS_PENDING
+- **Reviews:** `code-reviewer`: four nits, fixed (the Liga champion's size reached its dashboard; the Throwdown score sheet had lost its cup dividers; dead frames; stale comments). `ui-accessibility-reviewer` and `module-boundary-checker`: clean. Playwright still to run on the PC.
 
 ## Guess the Bean, the free tools and the public forms in the V6 look · 2026-12-25
 

@@ -18,9 +18,6 @@
 }
 
 .btc-judge-fieldset {
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
   margin: 0 0 var(--space-4) 0;
 }
 
@@ -102,9 +99,6 @@
 }
 
 .btc-draw-group {
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
   margin: 0;
 }
 
@@ -265,9 +259,4 @@
 [data-density='compact'] .btc-draw-match {
   padding-block: var(--density-gap);
   gap: var(--density-row-pad-y);
-}
-
-[data-density='compact'] .btc-judge-fieldset,
-[data-density='compact'] .btc-draw-group {
-  padding: var(--density-gap);
 }
