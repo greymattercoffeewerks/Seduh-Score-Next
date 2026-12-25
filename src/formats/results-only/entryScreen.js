@@ -107,7 +107,7 @@ export function renderResultsOnlyEntry(
   const csv = field(
     'csv',
     'Paste CSV',
-    { rows: 4, placeholder: 'place,name,team,country' },
+    { rows: 4, placeholder: 'Placing,Name,Team or cafe,Country' },
     'textarea',
   );
   const file = field('file', 'Choose a CSV file', { type: 'file', accept: '.csv,text/csv' });

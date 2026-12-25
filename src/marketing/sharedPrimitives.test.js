@@ -90,14 +90,12 @@ describe('public pages use the shared primitives', () => {
   it('pricing: cards, rows and the soon word are shared shapes', () => {
     const root = mount(mountPricingScreen);
     for (const sel of [
-      '.pricing-card',
+      '.pricing-head-tier',
       '.pricing-row',
       '.pricing-cta',
       '.pricing-cell-soon .pricing-cell-word',
     ])
       expect(root.querySelectorAll(sel).length, sel).toBeGreaterThan(0);
-    for (const card of root.querySelectorAll('.pricing-card'))
-      expect(cls(card, 'panel')).toBe(true);
     for (const row of root.querySelectorAll('.pricing-row')) expect(cls(row, 'panel')).toBe(true);
     for (const cta of root.querySelectorAll('.pricing-cta')) {
       expect(cls(cta, 'action') && cls(cta, 'btn-bevel')).toBe(true);

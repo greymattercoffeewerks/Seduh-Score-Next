@@ -83,6 +83,7 @@ test('verified request, owner decision, recovery and checklist', async ({ page }
     const link = messages.at(-1).match(/https?:\/\/\S+/)[0];
     const response = await fetch(link, { redirect: 'manual' });
     await page.goto('/app/' + new URL(response.headers.get('location')).hash);
+    await page.getByRole('button', { name: 'Set a new password' }).click();
     await page.getByLabel('New password', { exact: true }).fill('fake-example-password-123');
     await page.getByLabel('Confirm password').fill('fake-example-password-123');
     await page.getByRole('button', { name: 'Save password' }).click();

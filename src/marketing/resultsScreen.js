@@ -11,6 +11,9 @@ import { revealOnScroll } from '../core/scrollReveal.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { linkClaimedNames } from '../core/seduhDiscovery.js';
 import { listPublishedResults, organisedByName } from '../core/publicResults.js';
+import { buildPageHeroRings } from '../core/pageHeroRings.js';
+import { buildTableSearch } from '../core/tableSearch.js';
+import { buildStripScroller } from '../core/stripScroller.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { buildPublicHeader } from './publicHeader.js';
 import { buildScoringRecord } from './scoringRecord.js';
@@ -95,9 +98,13 @@ export function scoreCell(correct, total) {
 function buildHero(stats) {
   return el(
     'section',
-    { className: 'results-hero page-hero', attrs: { 'aria-labelledby': 'results-title' } },
+    {
+      className: 'results-hero page-hero page-hero-compact',
+      attrs: { 'aria-labelledby': 'results-title' },
+    },
     [
       el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
+      buildPageHeroRings(),
       el('p', { className: 'page-hero-kicker', text: 'Seduh Score / Community archive' }),
       el('h1', { id: 'results-title' }, [
         document.createTextNode('Every table tells a '),
@@ -206,7 +213,7 @@ function buildLatestResult(event, client, chipFor) {
         el('h2', { id: 'latest-title', text: event.eventName }),
         el('span', { className: 'results-latest-meta', text: metaParts.join(' · ') }),
       ]),
-      el('div', { className: 'results-latest-card panel' }, [
+      el('div', { className: 'results-latest-card panel brk' }, [
         el(
           'div',
           { className: 'results-latest-summary' },
@@ -258,7 +265,7 @@ function buildLatestResult(event, client, chipFor) {
   );
 }
 
-function archiveRow(event) {
+function archiveRow(event, client) {
   // `payload` is caller-assembled, unvalidated jsonb. Two shapes reach here: a podium entry, and (T-ARC.4) a named-only
   // STUB (`listing: 'named_only'`, no podium) that the archive pipeline writes for an event whose organiser did not list its
   // results. The stub is shown by name with no winner, never dropped: an unlisted event is still named (spec D-G21).
@@ -276,7 +283,9 @@ function archiveRow(event) {
     .join(', ');
   // Whose event it is (rows published before the name was stamped have none: nothing is shown for them).
   const organiser = organisedByName(event);
-  return el('tr', { className: 'results-archive-row' }, [
+  const hasDetails = Boolean(winner) && !reported;
+  const detailId = `archive-detail-${encodeURIComponent(event.eventId ?? name)}`;
+  const row = el('tr', { className: 'results-archive-row', attrs: { 'data-search-main': '' } }, [
     el('td', { className: 'results-archive-date' }, [
       el('span', {
         className: 'tabular-nums',
@@ -295,6 +304,7 @@ function archiveRow(event) {
             ]),
           ]
         : []),
+      ...(hasDetails ? [archiveToggle(detailId, name)] : []),
     ]),
     el('td', { text: event.city ?? '—' }),
     el('td', {
@@ -307,10 +317,109 @@ function archiveRow(event) {
       winner ? [scoreCell(winner.correct, winner.total)] : [document.createTextNode('—')],
     ),
   ]);
+  // One <tbody> per event: the row, and (for a podium event) a hidden detail row holding the results sheet link and the
+  // "How it was scored" disclosure. The search box hides the whole group, so a row never loses its details.
+  const detail = hasDetails
+    ? el('tr', { className: 'results-archive-detail', attrs: { id: detailId, hidden: '' } }, [
+        el('td', { attrs: { colspan: '5' } }, [
+          el('div', { className: 'results-archive-detail-body' }, [
+            buildSheetLink(event, { withName: true }),
+            buildScoringRecord(event.eventId, { client, title: event.eventName }),
+          ]),
+        ]),
+      ])
+    : null;
+  return el(
+    'tbody',
+    { className: 'results-archive-item', attrs: { 'data-search-row': '' } },
+    detail ? [row, detail] : [row],
+  );
 }
 
-function buildArchive(events, client) {
+// The button that opens an archive row's details. Kept a real button (Enter and Space), with its state in aria-expanded.
+function archiveToggle(detailId, name) {
+  const button = el('button', {
+    className: 'results-archive-toggle',
+    text: 'Details',
+    attrs: {
+      type: 'button',
+      'aria-expanded': 'false',
+      'aria-controls': detailId,
+      'aria-label': `Details: ${name}`,
+    },
+  });
+  button.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Hide details' : 'Details';
+    // The accessible name must contain the visible words (WCAG 2.5.3), so it changes with the text.
+    button.setAttribute('aria-label', `${open ? 'Hide details' : 'Details'}: ${name}`);
+    const detail = button.closest('tbody')?.querySelector('.results-archive-detail');
+    if (detail) detail.hidden = !open;
+  });
+  return button;
+}
+
+// "Earlier": the next results after the latest one, as a strip of cards. Each card opens that event's printable
+// results sheet (the one version of an event's results, `?sheet=<id>`), so the browser's Back button returns here.
+// Only a standard podium event gets a card; a named-only stub and an organiser-reported entry stay in the archive.
+const EARLIER_MAX = 8;
+
+function earlierCard(event) {
+  const winner = event.podium[0];
+  const meta = [event.eventDate ? formatDate(event.eventDate) : null, event.city]
+    .filter(Boolean)
+    .join(' · ');
   return el(
+    'a',
+    {
+      className: 'results-earlier-card panel',
+      attrs: { href: `/results/?sheet=${encodeURIComponent(event.eventId)}` },
+    },
+    [
+      el('span', {
+        className: 'results-earlier-meta tabular-nums',
+        text: meta || formatLabel(event.format),
+      }),
+      el('span', { className: 'results-earlier-name', text: event.eventName }),
+      el('span', { className: 'results-earlier-winner' }, [
+        el('span', {
+          className: 'results-earlier-rank',
+          text: '01',
+          attrs: { 'aria-hidden': 'true' },
+        }),
+        el('span', { className: 'sr-only', text: 'Winner: ' }),
+        document.createTextNode(winner.name),
+      ]),
+    ],
+  );
+}
+
+function buildEarlier(events) {
+  const cards = events
+    .filter(
+      (event) =>
+        Array.isArray(event.podium) && event.podium[0] && event.source !== 'organiser_reported',
+    )
+    .slice(0, EARLIER_MAX)
+    .map(earlierCard);
+  if (cards.length === 0) return null;
+  return el(
+    'section',
+    { className: 'results-earlier', attrs: { 'aria-labelledby': 'earlier-title' } },
+    [
+      el('p', { className: 'results-kicker', text: 'Earlier' }),
+      el('h2', { id: 'earlier-title', className: 'sr-only', text: 'Earlier results' }),
+      buildStripScroller({ cards, label: 'earlier results' }),
+    ],
+  );
+}
+
+// A search box over the archive is only worth its space once there is something to search through.
+const ARCHIVE_SEARCH_MIN_ROWS = 6;
+
+function buildArchive(events, client) {
+  const section = el(
     'section',
     { className: 'results-archive', attrs: { 'aria-labelledby': 'archive-title' } },
     [
@@ -340,24 +449,25 @@ function buildArchive(events, client) {
                 el('th', { attrs: { scope: 'col' }, text: 'Result' }),
               ]),
             ]),
-            el('tbody', {}, events.map(archiveRow).filter(Boolean)),
+            ...events.map((event) => archiveRow(event, client)).filter(Boolean),
           ]),
         ],
       ),
-      // Outside the (horizontally scrolling) table on purpose: this is prose and must reflow
-      // at 360px, and a full-width row per event would also break the table's semantics.
-      el(
-        'div',
-        { className: 'results-archive-records' },
-        events
-          .filter((event) => event.podium?.[0])
-          .flatMap((event) => [
-            buildSheetLink(event, { withName: true }),
-            buildScoringRecord(event.eventId, { client, title: event.eventName }),
-          ]),
-      ),
     ],
   );
+  const wrap = section.querySelector('.results-table-wrap');
+  const rowCount = wrap.querySelectorAll('[data-search-row]').length;
+  if (rowCount >= ARCHIVE_SEARCH_MIN_ROWS) {
+    wrap.before(
+      buildTableSearch({
+        scope: wrap,
+        label: 'Search the archive',
+        placeholder: 'Search competitions, winners, cities',
+        noun: 'competitions',
+      }),
+    );
+  }
+  return section;
 }
 
 // A genuine empty state, distinct from a load error — this page has never
@@ -468,11 +578,13 @@ export async function mountResultsScreen(root, { client, countryChip = buildCoun
   // The latest podium is already the "Latest result" feature above — the archive
   // table below covers everything else, not a repeat of the same row.
   const rest = events.filter((event) => event !== latest);
+  const earlierSection = buildEarlier(rest);
   const archiveSection = rest.length > 0 ? buildArchive(rest, client) : null;
 
   renderMain(
     hero,
     ...(latestSection ? [latestSection] : []),
+    ...(earlierSection ? [earlierSection] : []),
     ...(archiveSection ? [archiveSection] : []),
   );
 

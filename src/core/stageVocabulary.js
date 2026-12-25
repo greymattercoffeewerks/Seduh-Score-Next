@@ -7,7 +7,7 @@
 // Meaning is carried by words, never by colour alone: a tie or an advancing place is written in the row's own
 // suffix, and the champion is labelled "Champion".
 import { el } from './dom.js';
-import { RANK_KEY_ATTR, RANK_VALUE_ATTR } from './rankMotion.js';
+import { RANK_KEY_ATTR, RANK_VALUE_ATTR, RANK_COUNT } from './rankMotion.js';
 
 export function stageKicker(text) {
   return el('p', { className: 'stage-kicker', text });
@@ -73,7 +73,8 @@ export function renderStandingsTable(rows, columns = []) {
             'td',
             {
               className: ['stage-standing-cell', column.className].filter(Boolean).join(' '),
-              attrs: { [RANK_VALUE_ATTR]: '' },
+              // A whole-number cell counts up to its new value; any other text ticks (core/rankMotion.js).
+              attrs: { [RANK_VALUE_ATTR]: RANK_COUNT },
             },
             Array.isArray(cell) ? cell : [document.createTextNode(String(cell ?? ''))],
           );

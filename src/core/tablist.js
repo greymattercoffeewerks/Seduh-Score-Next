@@ -13,10 +13,10 @@
 import { el } from './dom.js';
 
 // Pure. The index a key moves to from `index` in a list of `count` tabs, or -1 for a key that does not move.
-export function nextTabIndex(key, index, count) {
+export function nextTabIndex(key, index, count, { vertical = false } = {}) {
   if (count <= 0) return -1;
-  if (key === 'ArrowRight') return (index + 1) % count;
-  if (key === 'ArrowLeft') return (index - 1 + count) % count;
+  if (key === 'ArrowRight' || (vertical && key === 'ArrowDown')) return (index + 1) % count;
+  if (key === 'ArrowLeft' || (vertical && key === 'ArrowUp')) return (index - 1 + count) % count;
   if (key === 'Home') return 0;
   if (key === 'End') return count - 1;
   return -1;
@@ -30,11 +30,20 @@ export function nextTabIndex(key, index, count) {
  *   selected: string,
  *   onSelect?: (id: string) => void,
  *   panel?: HTMLElement | null,
- * }} options `idBase` namespaces the ids (`<idBase>-tab-<id>`, `<idBase>-panel`); `label` names the tablist.
+ *   vertical?: boolean,
+ * }} options `idBase` namespaces the ids (`<idBase>-tab-<id>`, `<idBase>-panel`); `label` names the tablist. `vertical` (default false) also lets ArrowDown/ArrowUp move, for a list laid out as a column.
  * @returns {{ list: HTMLElement, panelAttrs: Record<string, string>, select: (id: string, focus?: boolean) => void }}
  *   `panelAttrs` are the attributes for the tabpanel the tabs control (set them on the panel element).
  */
-export function buildTablist({ idBase, label, tabs, selected, onSelect, panel = null }) {
+export function buildTablist({
+  idBase,
+  label,
+  tabs,
+  selected,
+  onSelect,
+  panel = null,
+  vertical = false,
+}) {
   const panelId = `${idBase}-panel`;
   const tabId = (id) => `${idBase}-tab-${id}`;
   const list = el('div', { className: 'tabs', attrs: { role: 'tablist', 'aria-label': label } });
@@ -84,7 +93,9 @@ export function buildTablist({ idBase, label, tabs, selected, onSelect, panel = 
   list.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const current = buttons.indexOf(document.activeElement);
-    const target = nextTabIndex(event.key, current < 0 ? 0 : current, buttons.length);
+    const target = nextTabIndex(event.key, current < 0 ? 0 : current, buttons.length, {
+      vertical,
+    });
     if (target < 0) return;
     event.preventDefault();
     select(tabs[target].id);

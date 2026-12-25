@@ -18,7 +18,7 @@ import { brandLockup, el } from '../core/dom.js';
 import { buildSurfaceSwitch, initConsoleSurface } from '../core/consoleSurface.js';
 import { buildPublicHeader } from '../marketing/publicHeader.js';
 import { COMMUNITY_HUB_HREF, otherCommunityTools } from './communityTools.js';
-import { communityToolCard } from './toolCard.js';
+import { communityToolStripCard } from './toolCard.js';
 
 /**
  * @param {object} options
@@ -85,7 +85,7 @@ export function buildCommunityToolChrome({ toolId, toolName, edition }) {
         el(
           'div',
           { className: 'ct-strip-grid' },
-          otherCommunityTools(toolId).map((tool) => communityToolCard(tool, { variant: 'strip' })),
+          otherCommunityTools(toolId).map((tool) => communityToolStripCard(tool)),
         ),
       ]),
     ],

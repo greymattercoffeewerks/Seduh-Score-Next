@@ -366,6 +366,111 @@ body {
   pointer-events: none;
 }
 
+/* ---- Compact public page header ---------------------------------------------------------------------------
+   The same opening block, shortened (2026-12-24, owner: the big headers pushed the first content two swipes down once
+   the pages got dense). Add `page-hero-compact` beside `page-hero`: a one-line headline, tight spacing, a short intro
+   that drops away on a phone, and the golden-ratio rings (core/pageHeroRings.js) instead of the page's own art. */
+.page-hero.page-hero-compact {
+  /* Clip only vertically: the rings and grid run out to the window edge instead of ending at the content's edge. */
+  overflow-x: visible;
+  overflow-y: clip;
+  padding-block: clamp(1.25rem, 3vw, 2rem) clamp(0.75rem, 2vw, 1.25rem);
+}
+.page-hero.page-hero-compact .page-hero-kicker {
+  margin-bottom: var(--space-2);
+}
+.page-hero.page-hero-compact h1 {
+  max-width: 40rem;
+  font-size: clamp(1.75rem, 5.5vw, 3.1rem);
+  line-height: 1;
+}
+.page-hero.page-hero-compact .page-hero-intro {
+  max-width: 34rem;
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+@media (max-width: 520px) {
+  /* Gone to the eye on a phone, still read aloud. */
+  .page-hero.page-hero-compact .page-hero-intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.page-hero-rings {
+  position: absolute;
+  z-index: -1;
+  top: -7.5rem;
+  right: -5.5rem;
+  width: clamp(14rem, 34vw, 24rem);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.page-hero-rings i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 1px solid var(--color-accent);
+}
+/* Each ring is the previous one divided by 1.618 (the golden ratio); weight, tone and dash vary on purpose. */
+.page-hero-rings i:nth-child(1) {
+  width: 100%;
+  height: 100%;
+  opacity: 0.28;
+}
+.page-hero-rings i:nth-child(2) {
+  width: 61.8%;
+  height: 61.8%;
+  border-width: 2px;
+  opacity: 0.95;
+}
+.page-hero-rings i:nth-child(3) {
+  width: 38.2%;
+  height: 38.2%;
+  border-color: var(--color-text-muted);
+  border-width: 0.5px;
+  opacity: 0.7;
+}
+.page-hero-rings i:nth-child(4) {
+  width: 23.6%;
+  height: 23.6%;
+  border-style: dashed;
+  border-width: 1.25px;
+  opacity: 0.55;
+}
+.page-hero-rings i:nth-child(5) {
+  width: 14.6%;
+  height: 14.6%;
+  border-color: var(--color-gold);
+  border-width: 1.5px;
+  opacity: 0.85;
+}
+.page-hero-rings i:nth-child(6) {
+  width: 9%;
+  height: 9%;
+  border-width: 0.5px;
+  opacity: 0.6;
+}
+.page-hero-rings i:nth-child(7) {
+  width: 5.6%;
+  height: 5.6%;
+  border-color: var(--color-text-muted);
+  border-style: dashed;
+  opacity: 0.6;
+}
+.page-hero-rings i.page-hero-rings-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border: 0;
+  background: var(--color-accent);
+}
+
 .page-hero-kicker {
   margin: 0 0 var(--space-4);
   color: var(--color-accent);
@@ -411,4 +516,166 @@ body {
     0 100%,
     0 var(--cut-lg)
   );
+}
+
+/* ---- Table search (core/tableSearch.js) ---------------------------------------------------------------------
+   A search field over a table of rows. `hidden` rows must really go, even where a page lays its rows out as cards. */
+[data-search-row][hidden],
+[data-search-group][hidden] {
+  display: none !important;
+}
+.table-search {
+  margin-block: var(--space-3);
+}
+.table-search-input {
+  inline-size: 100%;
+  min-block-size: var(--tap-target-min);
+  padding: 0 var(--space-3);
+  border: var(--border-hairline) solid var(--field-edge);
+  border-radius: var(--radius-field);
+  background: var(--field-bg);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+}
+.table-search-input:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.table-search-count {
+  min-block-size: 1.25em;
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* ---- Corner brackets ----------------------------------------------------------------------------------------
+   Two accent corners (top left, bottom right) on a feature panel: the Seduh edge, from the compact header's rings.
+   Put `brk` beside `panel`; it only adds the marks and never changes the box. */
+.brk {
+  position: relative;
+}
+.brk::before,
+.brk::after {
+  content: '';
+  position: absolute;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: var(--border-strong) solid var(--color-accent);
+  pointer-events: none;
+}
+.brk::before {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  border-inline-end: 0;
+  border-block-end: 0;
+}
+.brk::after {
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  border-inline-start: 0;
+  border-block-start: 0;
+}
+
+/* ---- Index page parts (core/indexStats.js, core/chipFilter.js) ----------------------------------------------
+   The figures under an index page's headline, and the filter chips beside its search box. */
+[data-chip-hidden] {
+  display: none !important;
+}
+.index-stats {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-4) var(--space-5);
+  margin: var(--space-3) 0 0;
+}
+.index-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.index-stat-value {
+  margin: 0;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  line-height: var(--leading-tight);
+}
+.index-stat-label {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+.filter-bar-wrap {
+  position: relative;
+  margin-block: var(--space-2) var(--space-3);
+}
+.filter-bar-wrap::before,
+.filter-bar-wrap::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inline-size: 2.5rem;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.filter-bar-wrap::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to right, var(--color-canvas), transparent);
+}
+.filter-bar-wrap::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to left, var(--color-canvas), transparent);
+}
+.filter-bar-wrap.has-more-start::before,
+.filter-bar-wrap.has-more-end::after {
+  opacity: 1;
+}
+.filter-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: var(--space-1);
+  gap: var(--space-2);
+}
+@media (min-width: 760px) {
+  .filter-bar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .filter-bar-wrap::before,
+  .filter-bar-wrap::after {
+    display: none;
+  }
+}
+.filter-bar::-webkit-scrollbar {
+  display: none;
+}
+.filter-option {
+  flex: none;
+  background: transparent;
+  min-block-size: var(--tap-target-min);
+  padding-inline: var(--space-3);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+.filter-option[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  /* A second cue besides colour: a heavier underline edge. */
+  box-shadow: inset 0 calc(-1 * var(--border-strong)) 0 var(--color-accent);
+}
+@media (forced-colors: active) {
+  /* Forced colours drop shadows and recolour borders: keep a cue that survives. */
+  .filter-option[aria-pressed='true'] {
+    outline: var(--border-strong) solid currentColor;
+    outline-offset: -2px;
+  }
 }

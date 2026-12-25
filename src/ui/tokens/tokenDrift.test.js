@@ -754,7 +754,6 @@ const LEFT_AS_IS = [
     'btc-demo-status',
     'btc-draw-status',
     'btc-status-stack',
-    'community-tool-status',
     'event-live-status',
     'gtb-status',
     'gtb-status-emoji',

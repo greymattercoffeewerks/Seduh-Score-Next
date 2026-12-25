@@ -1366,12 +1366,8 @@ export function mountApp(
     legacyAudienceOrgSlug = getLegacyAudienceOrgSlug(),
   } = {},
 ) {
-  // FIRST, before the Supabase client is built (it would read the same hash and keep a session out of it)
-  // and before the router starts (it would try to route `#access_token=…&type=recovery` as a console route
-  // and show "Page not found" with the token still in the address bar): a password-recovery link carries
-  // its session in the hash. Taking it removes it from the address bar at once (core/passwordRecovery.js).
-  // This order is load-bearing: the organiser client reads the same hash by default, so building it first (an eager
-  // getSupabase() added above this line later) would consume the link's token before it is taken.
+  // Strip the one-time hash (or an older implicit session) before client construction
+  // and routing. Only the recovery screen's confirmation button may exchange it.
   const arrival =
     injectedRecoveryArrival !== undefined ? injectedRecoveryArrival : takeRecoveryArrival();
   const client = injectedClient ?? getSupabase();
@@ -1752,6 +1748,7 @@ export function mountApp(
   function onRecoveryHashChange() {
     const next = takeRecoveryArrival();
     if (!next) return;
+    recoveryFlow?.close();
     recoveryFlow = createRecoveryFlow({ client, arrival: next });
     history.replaceState(history.state, '', '#/events');
   }

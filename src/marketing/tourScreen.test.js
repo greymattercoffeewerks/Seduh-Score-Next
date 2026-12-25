@@ -5,6 +5,7 @@ import {
   countLine,
   onTheWay,
   pickerFormats,
+  COMPARE_ROWS,
   publicFormats,
   waysToPlay,
 } from './tourFormats.js';
@@ -161,9 +162,12 @@ describe('mountTourScreen', () => {
     expect(wrapper.getAttribute('tabindex')).toBe('0');
     expect(wrapper.getAttribute('role')).toBe('region');
     expect(wrapper.getAttribute('aria-labelledby')).toBe('compare-title');
-    const heads = [...wrapper.querySelectorAll('thead th')].map((th) => th.textContent);
+    const heads = [...wrapper.querySelectorAll('thead th')].map(
+      (th) => th.querySelector('.tour-col-name')?.textContent ?? th.textContent,
+    );
     expect(heads).toEqual(['At a glance', 'Cup Taster', 'BTC', 'Throwdown']);
-    expect(wrapper.querySelectorAll('tbody tr')).toHaveLength(5);
+    // "In a line" plus one row per comparison row.
+    expect(wrapper.querySelectorAll('tbody tr')).toHaveLength(COMPARE_ROWS.length + 1);
     for (const row of wrapper.querySelectorAll('tbody tr'))
       expect(row.querySelectorAll('td')).toHaveLength(3);
   });
@@ -239,7 +243,9 @@ describe('the format picker is driven by one list', () => {
     expect(root.querySelector('.tour-pick[data-format="extra-live"]').getAttribute('href')).toBe(
       '#extra-live',
     );
-    const heads = [...root.querySelectorAll('.tour-table thead th')].map((th) => th.textContent);
+    const heads = [...root.querySelectorAll('.tour-table thead th')].map(
+      (th) => th.querySelector('.tour-col-name')?.textContent ?? th.textContent,
+    );
     expect(heads).toContain('Extra Live');
     const numbers = [...root.querySelectorAll('.tour-section-label > span:first-child')].map(
       (node) => node.textContent,
@@ -296,11 +302,11 @@ describe('the format picker is driven by one list', () => {
     mount(list);
     expect(pickerNames()).toEqual(['Cup Taster', 'Throwdown']);
     expect(root.querySelector('#btc')).toBeNull();
-    expect([...root.querySelectorAll('.tour-table thead th')].map((t) => t.textContent)).toEqual([
-      'At a glance',
-      'Cup Taster',
-      'Throwdown',
-    ]);
+    expect(
+      [...root.querySelectorAll('.tour-table thead th')].map(
+        (t) => t.querySelector('.tour-col-name')?.textContent ?? t.textContent,
+      ),
+    ).toEqual(['At a glance', 'Cup Taster', 'Throwdown']);
     expect(root.textContent).not.toContain('Liga Seduh');
     expect(root.querySelector('.page-hero-intro').textContent).toMatch(/^Two live/);
     expect(root.querySelector('.public-header-live').textContent).toBe(
@@ -396,5 +402,44 @@ describe('ways to play and the On the way pipeline', () => {
       ['Zed', 'testing'],
       ['Liga Seduh', 'planned'],
     ]);
+  });
+});
+
+describe('comparison search', () => {
+  it('narrows the comparison rows and restores them when cleared', () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    mountTourScreen(root);
+    const input = root.querySelector('.tour-compare .table-search-input');
+    expect(input).not.toBeNull();
+    const rows = [...root.querySelectorAll('.tour-compare [data-search-row]')];
+    expect(rows.length).toBeGreaterThan(1);
+    input.value = rows[0].querySelector('th').textContent;
+    input.dispatchEvent(new Event('input'));
+    expect(rows[0].hidden).toBe(false);
+    expect(rows.some((r) => r.hidden)).toBe(true);
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    expect(rows.every((r) => !r.hidden)).toBe(true);
+  });
+});
+
+describe('kind filter', () => {
+  it('hides the other kinds of format, in the picker and the comparison table, and All brings them back', () => {
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    mountTourScreen(root);
+    const chips = [...root.querySelectorAll('.filter-option')];
+    expect(chips.map((c) => c.textContent)).toEqual(['All', 'Individual', 'Teams', '1v1']);
+    chips[2].click(); // Teams
+    const visibleCols = [
+      ...root.querySelectorAll('.tour-table thead th:not([data-chip-hidden]) .tour-col-name'),
+    ].map((n) => n.textContent);
+    expect(visibleCols).toEqual(['BTC']);
+    expect(
+      [...root.querySelectorAll('.tour-pick:not([data-chip-hidden])')].map((a) => a.dataset.format),
+    ).toEqual(['btc']);
+    chips[0].click();
+    expect(root.querySelectorAll('[data-chip-hidden]')).toHaveLength(0);
   });
 });

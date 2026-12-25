@@ -580,10 +580,18 @@ function worksWithSection(affiliations) {
         affiliations.map((a) =>
           el(
             'li',
-            { className: 'profile-h2h-row' },
+            { className: 'profile-h2h-row profile-works-row' },
             [
-              el('span', { text: a.name }),
-              a.role ? el('span', { className: 'profile-entry-meta', text: a.role }) : null,
+              el('span', { className: 'profile-works-name', text: a.name }),
+              a.role
+                ? el('span', { className: 'profile-entry-meta profile-works-role', text: a.role })
+                : null,
+              a.status === 'confirmed'
+                ? null
+                : el('span', {
+                    className: 'profile-provenance tag profile-prov-self_reported',
+                    text: 'Self-reported',
+                  }),
             ].filter(Boolean),
           ),
         ),
@@ -609,7 +617,7 @@ function fullPage(root, profile, options, badges = EMPTY_BADGES) {
             stats.length > 0 && hasSelfReported(profile.entries)
               ? el('p', {
                   className: 'profile-stats-note',
-                  text: 'Totals include entries and team memberships the person reported themselves.',
+                  text: 'Totals include entries the person reported themselves. A team membership counts once it is confirmed.',
                 })
               : null,
             best ? bestCard(best) : null,
