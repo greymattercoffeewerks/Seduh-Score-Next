@@ -143,7 +143,7 @@ select is(t085.as_attempt(1, $$ insert into app.seduh_team_memberships (account_
   '42501/', '...nor forge a confirmed membership');
 select is((select string_agg(column_name, ', ' order by ordinal_position) from information_schema.columns
             where table_schema = 'app' and table_name = 'seduh_self_reported_entries'),
-  'id, account_id, year, competition_name, location, kind, role, result_text, placement, note, created_at, updated_at',
+  'id, account_id, year, competition_name, location, kind, role, result_text, placement, note, created_at, updated_at, source, claim_id',
   'the entries table has no count or total column: counts are derived on read');
 
 -- ============ who may write: one refusal for everyone who is not an open account ============
@@ -461,6 +461,7 @@ drop function if exists app.seduh_course_json(app.seduh_courses); -- 20261126110
 drop table if exists app.seduh_result_disputes; -- 20261126120000 (its text rules use seduh_text_ok)
 drop table if exists app.seduh_courses; -- 20261126110000 (it holds a check that uses seduh_text_ok)
 drop table if exists app.seduh_team_memberships;
+drop table if exists app.results_public_claims cascade; -- 20270128100000 (its FK pair with the entries)
 drop table if exists app.seduh_self_reported_entries;
 drop function if exists app.seduh_text_ok(text);
 select is((select count(*)::int from pg_proc p where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace)
