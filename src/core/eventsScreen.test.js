@@ -590,6 +590,21 @@ describe('mountEventsScreen', () => {
       expect(next.getAttribute('href')).toBe('#/events/live/matches/m17/scoring');
     });
 
+    it('opens on one green band that holds the heading and the featured event, before the list', async () => {
+      const { root, screen } = mountHome();
+      await screen;
+      const bands = root.querySelectorAll('.field-band');
+      expect(bands).toHaveLength(1);
+      expect(bands[0].dataset.surface).toBe('field');
+      expect(bands[0].contains(root.querySelector('#events-heading'))).toBe(true);
+      expect(bands[0].contains(root.querySelector('.events-featured--live'))).toBe(true);
+      const list = root.querySelector('.events-slot-list');
+      expect(bands[0].contains(list)).toBe(false);
+      expect(
+        bands[0].compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
     it('does not repeat the live event in the list below it', async () => {
       const { root, screen } = mountHome();
       await screen;

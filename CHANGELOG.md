@@ -26,11 +26,21 @@ On the redesign branch (PR 825). Look only: one stylesheet, no screen's markup, 
 - **Reviews:** `code-reviewer`: one Important, fixed (on compact screens the band covered part of the event's links), two wording nits fixed. `ui-accessibility-reviewer`: contrast passes day and night (lowest 5.4:1); its unchecked items (forced colours, long names, print) were then run in the browser.
 - `screenBand.test.js` holds its colours to `tokens/field.css` and keeps it the console's last stylesheet.
 
+## Organiser screens, open body: Events and the Throwdown dashboard · 2026-12-25
+
+On the redesign branch (PR 825). The owner found the organiser screens "a bit far from the prototypes": they had the green band over the old boxed body. Two screens first, to be shown before the rest follow.
+
+- **`src/core/openBody.css` (new):** the body under a band is ruled lists on the page, large names, sentence-case words and quiet underlined second-rank actions. It covers the four event dashboards and Events; a screen joins by being named in its `:is()`.
+- **Throwdown dashboard:** a match list (`dashboardMatches.js`: open matches first, then the newest results, six at most), read from the bracket already loaded. The next step names the match and how far it has got ("Level at 2–2", "1 of 3 votes"). It still only opens the Matches page: the dashboard writes nothing.
+- **Events:** the live or next event moves into the band beside the heading, with the one filled button. Finish, Delete, the filter and the lists are unchanged.
+- **`core/runSheet.js`:** an action may carry `subject` and `detail`, the next-step card's words. Other formats give none and read as before.
+- **Reviews:** `code-reviewer` found 1 Important (a winner from the second slot read "Omar beat Aina, 1 to 2"; fixed, with a test) and 5 nits (4 fixed; solo and group rows are checked by hand, not by a test). `ui-accessibility-reviewer` found nothing Important and 1 nit (reading order, fixed). Unverified: Events in forced colours keeps its green after a redraw; it stays readable.
+
 ## Behind the Seduh: the V6 and Liga chapters, version 6.0.0 · 2026-12-25
 
 On the redesign branch (PR 825) until 1 January. Three chapters (18 entries, words read by the owner): Liga Seduh, the new look, and a closing Menglait chapter. The version becomes 6.0.0 and the place moves.
 
-- **The place is a working name.** `Jerudong` holds the slot until the owner picks. To change it, replace `Jerudong` and `jerudong` in `bts/index.html`, `src/core/version.js`, `docs/versioning.md` and `ROADMAP.md`.
+- **The place is Muara** (owner decision, 2026-12-25): the port, where things open outward.
 - **Corrected against the code before landing:** in the Final the three brewers vote with the two Final judges; a team link is confirmed by Seduh, not by the team; "Accept this email" shipped in 5.20.0. Kiarong has 13 chapters, not 12.
 - **Results-only events are live since 5.14.0**; the 5.20.2 note and `STATUS.md` called them unreleased.
 

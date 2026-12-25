@@ -28,6 +28,7 @@ import {
 } from './runSheet.js';
 import { matchLogCsv, matchLogFilename } from './recordsExport.js';
 import { publishThrowdownLive } from './liveSession.js';
+import { buildDashboardMatches } from './dashboardMatches.js';
 import { createBracketPreviewCard } from './bracketPreviewCard.js';
 import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
 import { DASHBOARD_TOUR_ID, dashboardTourSteps } from './tours.js';
@@ -260,10 +261,20 @@ export async function mountThrowdownEventDashboardScreen(
     container.appendChild(
       el('div', { className: 'ok-dashboard' }, [
         el('div', { className: 'ok-dashboard-main' }, [
+          ...(data.bracket.started
+            ? [
+                buildDashboardMatches({
+                  bracket: data.bracket,
+                  settings: data.settings,
+                  href: links.matches,
+                }),
+              ]
+            : []),
           buildEventWarnings(warnings),
-          liveCard.element,
+          ...(data.bracket.started ? [] : [liveCard.element]),
         ]),
         el('div', { className: 'ok-dashboard-rail' }, [
+          ...(data.bracket.started ? [liveCard.element] : []),
           buildRecordsCard(records),
           buildHomepageListingCard(event, { client }),
         ]),

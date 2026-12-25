@@ -15,3 +15,88 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
+
+/* The match list (dashboardMatches.js): names large, the state on the right, the round under the names. */
+.td-dash-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.td-dash-match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-3);
+  border-top: var(--border-hairline) solid var(--box-edge);
+}
+
+.td-dash-match:first-child {
+  border-top: 3px solid var(--color-accent);
+}
+
+.td-dash-names {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.td-dash-state {
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  justify-items: end;
+  align-content: space-between;
+  gap: var(--space-1);
+  max-inline-size: 11rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.td-dash-round {
+  grid-column: 1;
+  color: var(--color-text-secondary);
+}
+
+.td-dash-score {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.td-dash-votes {
+  display: flex;
+  align-items: center;
+  min-block-size: 1.5rem;
+  gap: 5px;
+}
+
+.td-dash-votes i {
+  inline-size: 13px;
+  block-size: 13px;
+  border: 1.5px solid var(--color-text-secondary);
+  border-radius: var(--radius-selector);
+}
+
+.td-dash-votes .is-in {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  forced-color-adjust: none;
+}
+
+.td-dash-more {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.td-event-dashboard-screen .td-note a {
+  color: var(--color-text);
+}

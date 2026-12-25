@@ -79,17 +79,17 @@ Each major takes a Bruneian place, in the legacy site's order (Kiulap → Gadong
 Jerudong → Seria). This build is a separate run that started again at Kiulap (owner decision, 2026-09-05: a rewrite, not
 a patch on the old app). The place moves on **ship order**, not on which format arrives: BTC took Gadong although the
 plan had Throwdown there, and Berakas was used early for the landing page. A place's name is chosen when its cycle
-starts, not before; the planned order is `ROADMAP.md`'s "Version cycle plan". Jerudong is the working name for v6 (Liga Seduh);
-the owner has not picked it yet.
+starts, not before; the planned order is `ROADMAP.md`'s "Version cycle plan". v6 (Liga Seduh) is Muara, the
+port, where things open outward (owner decision, 2026-12-25); Jerudong and Seria are still unused.
 
-| Version | Place    | Moved      | Trigger                                                                                                     |
-| ------- | -------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
-| v6.x    | Jerudong | 2027-01-01 | Liga Seduh, the fourth format, with a new look for the whole site. A working name until the owner picks it. |
-| v5.x    | Menglait | 2026-12-07 | The Admin World console, a relaunch of the operator's side (owner decision 2026-11-26). Not a format.       |
-| v4.x    | Kiarong  | 2026-11-09 | Throwdown, the third format (shipped 2026-11-03 as 3.6.0; the bump caught up with no feature change).       |
-| v3.x    | Gadong   | 2026-09-23 | BTC, the second format: schema, bracket, organiser screens and the public site went live the same day.      |
-| v2.x    | Berakas  | 2026-09-07 | The public landing page, the site's first front door (console moved to `/app/`). Jumped the planned order.  |
-| v1.x    | Kiulap   | 2026-09-05 | Cup Taster and the Phase 6 hardening.                                                                       |
+| Version | Place    | Moved      | Trigger                                                                                                    |
+| ------- | -------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
+| v6.x    | Muara    | 2027-01-01 | Liga Seduh, the fourth format, with a new look for the whole site. Owner decision 2026-12-25.              |
+| v5.x    | Menglait | 2026-12-07 | The Admin World console, a relaunch of the operator's side (owner decision 2026-11-26). Not a format.      |
+| v4.x    | Kiarong  | 2026-11-09 | Throwdown, the third format (shipped 2026-11-03 as 3.6.0; the bump caught up with no feature change).      |
+| v3.x    | Gadong   | 2026-09-23 | BTC, the second format: schema, bracket, organiser screens and the public site went live the same day.     |
+| v2.x    | Berakas  | 2026-09-07 | The public landing page, the site's first front door (console moved to `/app/`). Jumped the planned order. |
+| v1.x    | Kiulap   | 2026-09-05 | Cup Taster and the Phase 6 hardening.                                                                      |
 
 The move tracks code shipping to the repo, not the separate deploy step.
 

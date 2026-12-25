@@ -16,7 +16,7 @@ function declarations(css, selector) {
 
 describe('screenBand.css: the working screens carry the field surface by hand', () => {
   it('day: every colour it sets is the field surface own value', () => {
-    const band = declarations(BAND, '.app-shell-outlet\n    :is(');
+    const band = declarations(BAND, '\n  .app-shell-outlet :is(');
     const field = declarations(FIELD, "[data-surface='field'] {");
     // The focus ring is an alias of the strong border there.
     field['--color-focus-ring'] = field['--color-border-strong'];
@@ -26,7 +26,7 @@ describe('screenBand.css: the working screens carry the field surface by hand', 
   });
 
   it('night: the deeper green, same as the field surface inside a night page', () => {
-    const band = declarations(BAND, "[data-surface='stage']\n    .app-shell-outlet");
+    const band = declarations(BAND, "[data-surface='stage'] .app-shell-outlet");
     const field = declarations(FIELD, "[data-surface='stage'] [data-surface='field'] {");
     expect(Object.keys(band)).toEqual(['--color-canvas', '--color-arch']);
     for (const [name, value] of Object.entries(band))

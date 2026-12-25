@@ -42,9 +42,9 @@
 // decision 2026-11-26: it bumps a major). Menglait had been planned for Liga Seduh; the same decision gave 5.0.0
 // and Menglait to whichever shipped first, so Liga Seduh takes the next major and the next unused place.
 //
-// Menglait -> Jerudong, 2027-01-01 (v6.0.0): Liga Seduh, the fourth format, with a new look for the whole site. JERUDONG IS A
-// WORKING NAME until the owner picks the place: change it here, in bts/index.html and in docs/versioning.md together.
+// Menglait -> Muara, 2027-01-01 (v6.0.0): Liga Seduh, the fourth format, with a new look for the whole site.
+// Muara is the port, where things open outward (owner, 2026-12-25).
 import pkg from '../../package.json';
 
 export const APP_VERSION = pkg.version;
-export const NAMEPLATE = 'Jerudong';
+export const NAMEPLATE = 'Muara';
