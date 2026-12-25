@@ -59,8 +59,8 @@ append-only scoring record.
 ## Design system
 
 The product has one design system, **Petrol (PDS)**: shared tokens for the console and the marketing pages, with
-light (paper) and dark (stage) surface modes. The proposed label for the current state is "Petrol RON 95 · ECU".
-Only "RON 95" (Petrol V2) is owner-confirmed; the codenames are proposals.
+light (paper) and dark (stage) surface modes and a green opening band (field). From release 6.0.0 it is "Petrol RON 98 · Cruise".
+"RON 95" (Petrol V2) and "RON 98 Cruise" (the V6 look) are owner-confirmed; the earlier codenames are proposals.
 
 - [`src/ui/tokens/DESIGN.md`](src/ui/tokens/DESIGN.md): the current spec.
 - [`docs/design-system/PDS-CHANGELOG.md`](docs/design-system/PDS-CHANGELOG.md): the history and the naming scheme.

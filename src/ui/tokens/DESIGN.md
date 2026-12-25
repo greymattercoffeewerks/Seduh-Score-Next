@@ -563,7 +563,7 @@ on it; everything else is quiet. Tested in `core/vocabulary.test.js` and `throwd
 
 ## Petrol RON 98: the field, the arches and one gold line (2026-12-24)
 
-Owner direction for V6: Seduh no longer has to shout to be noticed. It should read as ready, tested and able, and keep
+Codename **Cruise** (owner, 2026-12-25): same power, less noise. Owner direction for V6: Seduh no longer has to shout to be noticed. It should read as ready, tested and able, and keep
 some of its edge. So the edge moves out of loud lettering and into three things only Seduh has: its green, its mark and
 its scores. No existing token changed value. It is on every screen of the site since 2026-12-25, for release 6.0.0; emails and the Android widget still have the old look.
 

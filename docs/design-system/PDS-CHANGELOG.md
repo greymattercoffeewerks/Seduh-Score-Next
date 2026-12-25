@@ -15,7 +15,7 @@ live in `CHANGELOG.md` and `docs/archive/changelog/`; those stay the detailed so
 | **Petrol Kaizen P4**                                         | 2026-11-13               | 4.6.0 (release #459)                                           | Feedback ladder                                                 | Shipped; real-device check owed     |
 | **Petrol Kaizen P5**                                         | 2026-11-13               | 4.7.0 (dev #458, release #460)                                 | Vocabulary                                                      | Shipped; real-device check owed     |
 | **Petrol Kaizen P6**                                         | 2026-11-13               | 4.8.0 (dev #461; reached main in release #462, which is 4.9.0) | Token roles and density                                         | Shipped; real-device check owed     |
-| **Petrol RON 98**                                            | 2026-12-24               | 6.0.0, planned with Liga Seduh, 1 January 2027                 | Third surface (field), logo arches, calmer type, stricter gold  | Built across the site, not released |
+| **Petrol RON 98 "Cruise"**                                   | 2026-12-24               | 6.0.0, planned with Liga Seduh, 1 January 2027                 | Third surface (field), logo arches, calmer type, stricter gold  | Built across the site, not released |
 
 "RON 95" appears only in `Handoffs and Specs/MARCH-2027-BOARD-PLAN.md` (local only) §2 (the V2 plan). The shipped changelog entries say "Petrol V2".
 
@@ -43,7 +43,7 @@ other work too (V2 shipped with BTC Builds A and D).
 - **No pre-release tags or tracks yet** (Crude, Octane Booster, Nitro, Reserve Tank). Add them when there is a channel
   that consumes them. **E85 / FlexFuel** is the one track name with a real fit: the per-organiser brand accent
   (`core/brandColor.js`, `data-brand`) already points at multi-brand theming.
-- **Reserved for later, in this order of ambition:** RON 98, RON 100 / 102, Avgas 100LL; paradigm names
+- **Reserved for later, in this order of ambition:** RON 100 / 102, Avgas 100LL; paradigm names
   Afterburner, Hyperdrive, KERS, Volt / Hybrid.
 - **Changelog header:** `## Petrol RON 95 · ECU · 2026-11-13`.
 
@@ -57,6 +57,7 @@ other work too (V2 shipped with BTC Builds A and D).
 | Kaizen P4: feedback ladder (2026-11-13)               | RON 95     | **Telemetry**             | How the app reports back to the operator (inline, toast, confirm, dialog).                                              |
 | Kaizen P5: vocabulary (2026-11-13)                    | RON 95     | **Gauge**                 | Status marks, meter, stat, steps: the instrument cluster.                                                               |
 | Kaizen P6: token roles + compact density (2026-11-13) | RON 95     | **ECU**                   | A role layer between parts and tokens: one control unit mapping intent to values.                                       |
+| V6 look (2026-12-24)                                  | RON 98     | **Cruise**                | Same power, less noise: the platform is mature and no longer shouts (owner, 2026-12-25)                                 |
 
 "Kaizen" stays as the programme name for P4 to P6 in the older entries; the codenames are the release names within it.
 
@@ -248,7 +249,7 @@ No new Petrol identity release is recorded after Kaizen P6; the 4.29.0 muted ste
 
 - **Audience match list, 4.31.1 · 2026-11-27:** from the Throwdown phone view (4.30.5 first made results winner-first; the owner then found it too condensed and picked the scoreboard layout, R3). New in `vocabulary.css` with builders in `core/vocabulary.js`: `.result-row` (winner band with a big number, loser row below), `.match-block` (an undecided match, one name per line) and `.round` (a collapsible round header with an eyebrow, title, count and chevron, a native `<details>`). Additive: no token changed. First consumer Throwdown; Cup Taster and BTC phone and projector views can take them. Rules in `DESIGN.md` "Audience match list"; tested in `core/vocabulary.test.js`.
 
-## Petrol RON 98 · 2026-12-24 to 2026-12-25 (built, goes out with 6.0.0)
+## Petrol RON 98 · Cruise · 2026-12-24 to 2026-12-25 (built, goes out with 6.0.0)
 
 A new grade, because the identity's voice changes. Owner brief: Petrol was loud and edgy to win attention; the platform is
 now mature, so it should say "we are here, ready, tested and able" without shouting, and keep a bit of the edge.
@@ -278,7 +279,7 @@ the foundation first.
   `.page-hero` with its grid and kicker, last used by the country pages.
 - **Not moved yet:** emails and the Android widget (January).
 - **Checks:** the full PC run passed on 31d8c4d. A look on a real phone and a real projector is owed.
-- **Codename:** none yet; the owner names it.
+- **Codename: Cruise** (owner, 2026-12-25): same power, less noise.
 
 Rules: `DESIGN.md` "Petrol RON 98".
 
@@ -290,7 +291,7 @@ Rules: `DESIGN.md` "Petrol RON 98".
 - Release numbers are not stated in the changelog entries themselves; the ones above come from git (see "Where the
   version numbers come from"). Not found: the dev-side PR number for P4, the app version for Editorial and Cherry,
   and any PR numbers for V2's P1 to P3 (they were merged in branches into #434).
-- The retroactive grade for V1 (RON 92) and every codename are proposals; only "V2 = RON 95" is owner-confirmed.
+- The retroactive grade for V1 (RON 92) and the codenames before Cruise are proposals; "V2 = RON 95" and "RON 98 = Cruise" are owner-confirmed.
 - The V2 plan's open questions (15px versus 16px phone body; uppercase marketing kickers) have no recorded answer here.
   Whether the plan's §2.2 items (type scale, `--text-xs` retirement, fluid type, `core/breakpoints.js`, state
   tokens) all shipped was not checked against code for this file.
