@@ -143,7 +143,7 @@ export async function mountEventDashboardScreen(
     try {
       entryCount = (await listEntries(eventId, client)).filter((e) => !e.withdrawn).length;
     } catch {
-      entryCount = 0;
+      entryCount = null; // unknown, never shown as "none yet"
     }
     // The EVENT's own organisation, not the one the console is working in: a link into another of the
     // person's organisations' events must show that organisation's live status, never the active one's.

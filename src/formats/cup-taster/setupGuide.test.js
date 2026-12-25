@@ -44,6 +44,33 @@ describe('deriveSetupSteps', () => {
     expect(r.current).toBe('start');
   });
 
+  it('a first-stage heats flag without any stage is not done', () => {
+    const r = deriveSetupSteps({ eventId: 'e1', stages: [], hasHeatsFlags: [true], entryCount: 1 });
+    expect(r.steps[2].done).toBe(false);
+  });
+
+  it('the start step is never done; only the three before it are', () => {
+    const r = deriveSetupSteps({
+      eventId: 'e1',
+      stages: [stage],
+      hasHeatsFlags: [true],
+      entryCount: 1,
+    });
+    expect(done(r)).toEqual([true, true, true, false]);
+  });
+
+  it('an unknown roster count (failed read) is not "none yet" and is not done', () => {
+    const r = deriveSetupSteps({
+      eventId: 'e1',
+      stages: [stage],
+      hasHeatsFlags: [true],
+      entryCount: null,
+    });
+    expect(r.steps[1].done).toBe(false);
+    expect(r.steps[1].detail).toBe('could not check the roster');
+    expect(r.ready).toBe(false);
+  });
+
   it('neighbours gives no Back at the start and no Next at the end', () => {
     const { steps } = deriveSetupSteps({ eventId: 'e1' });
     expect(neighbours(steps, 'stages').back).toBeNull();
@@ -101,23 +128,39 @@ describe('setup guide card and nav', () => {
 });
 
 describe('tour anchors', () => {
-  const anchorsIn = (steps) =>
+  const names = (steps) =>
     steps.map((s) => s.target?.match(/data-tour="([^"]+)"/)?.[1]).filter(Boolean);
   const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-  const all =
-    src('./eventDashboardScreen.js') +
-    src('./setupGuideCard.js') +
-    src('./setupScreen.js') +
-    src('./rosterScreen.js') +
-    src('./heatsScreen.js');
+  // The exact attribute form, so `ct-guide` is not satisfied by `ct-guide-nav`.
+  const drawn = (code, a) =>
+    new RegExp(`['"]data-tour['"]: ['"]${a}['"]|dataset\\.tour = ['"]${a}['"]`).test(code);
+  const all = [
+    'eventDashboardScreen',
+    'setupGuideCard',
+    'setupScreen',
+    'rosterScreen',
+    'heatsScreen',
+  ]
+    .map((f) => src(`./${f}.js`))
+    .join('\n');
 
-  it('every step target is drawn by some Cup Taster screen', () => {
-    for (const a of [
-      ...anchorsIn(dashboardTourSteps),
-      ...anchorsIn(setupTourSteps),
-      ...anchorsIn(rosterTourSteps),
-      ...anchorsIn(heatsTourSteps),
-    ])
-      expect(all, a).toContain(a);
+  it('every step target is set by some Cup Taster screen, in its exact form', () => {
+    const wanted = [dashboardTourSteps, setupTourSteps, rosterTourSteps, heatsTourSteps].flatMap(
+      names,
+    );
+    expect(wanted.length).toBeGreaterThan(10);
+    for (const a of wanted) expect(drawn(all, a), a).toBe(true);
+  });
+
+  it('the guide card carries ct-guide in both its states', () => {
+    for (const heats of [false, true]) {
+      const card = buildSetupGuideCard({
+        eventId: 'e1',
+        stages: [stage],
+        hasHeatsFlags: [heats],
+        entryCount: 1,
+      });
+      expect(card.getAttribute('data-tour')).toBe('ct-guide');
+    }
   });
 });

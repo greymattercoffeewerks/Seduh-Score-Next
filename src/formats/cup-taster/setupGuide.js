@@ -11,7 +11,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export function deriveSetupSteps({ eventId, stages = [], hasHeatsFlags = [], entryCount = 0 }) {
   const first = stages[0] ?? null;
   const stagesDone = stages.length > 0;
-  const competitorsDone = entryCount > 0;
+  const competitorsUnknown = entryCount === null; // the roster read failed: say so, never "none yet"
+  const competitorsDone = !competitorsUnknown && entryCount > 0;
   const heatsDone = Boolean(first) && hasHeatsFlags[0] === true;
   const heatsHref = first
     ? `#/events/${eventId}/stages/${first.id}/heats`
@@ -30,9 +31,11 @@ export function deriveSetupSteps({ eventId, stages = [], hasHeatsFlags = [], ent
     {
       key: 'competitors',
       label: 'Add the competitors',
-      detail: competitorsDone
-        ? plural(entryCount, 'competitor added', 'competitors added')
-        : 'none yet',
+      detail: competitorsUnknown
+        ? 'could not check the roster'
+        : competitorsDone
+          ? plural(entryCount, 'competitor added', 'competitors added')
+          : 'none yet',
       done: competitorsDone,
       href: `#/events/${eventId}/roster`,
     },
