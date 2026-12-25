@@ -363,11 +363,11 @@ function shelf(title, count, tiles) {
     );
     tip.hidden = false;
     tile.querySelector('.ach-hit')?.setAttribute('aria-describedby', tip.id);
-    placeTip();
+    placeTip(tile);
   };
-  const placeTip = () => {
+  function placeTip(tile) {
     const r = rail.getBoundingClientRect();
-    const t = tipFor.getBoundingClientRect();
+    const t = tile.getBoundingClientRect();
     const w = tip.offsetWidth;
     const left = Math.min(
       Math.max(t.left + t.width / 2 - r.left - w / 2, 0),
@@ -375,7 +375,7 @@ function shelf(title, count, tiles) {
     );
     tip.style.insetInlineStart = `${left}px`;
     tip.style.insetBlockStart = `${t.bottom - r.top + 2}px`;
-  };
+  }
   const tileOf = (e) => e.target.closest?.('.ach-tile');
   list.addEventListener('click', (e) => {
     const tile = tileOf(e);
@@ -393,10 +393,14 @@ function shelf(title, count, tiles) {
     if (tile) showTip(tile);
   });
   list.addEventListener('focusout', hideTip);
-  // Tabbing to a badge off the edge scrolls the row itself: that badge's words follow it instead of going away.
+  // A scroll the user starts puts the description away. But Tab onto a badge that is out of view scrolls the row to it, and
+  // that scroll is the focus's own: the badge keeps its description and the box follows it to its new place.
   list.addEventListener(
     'scroll',
-    () => (tipFor?.contains(document.activeElement) ? placeTip() : hideTip()),
+    () => {
+      if (tipFor?.contains(document.activeElement)) placeTip(tipFor);
+      else hideTip();
+    },
     { passive: true },
   );
   list.addEventListener('keydown', (e) => {

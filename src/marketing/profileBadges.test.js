@@ -278,4 +278,25 @@ describe('badge description on hover, tap and Tab', () => {
     expect(root.querySelectorAll('.ach-grid')).toHaveLength(1);
     expect(root.querySelector('.ach-granted')).not.toBeNull();
   });
+
+  it('keeps the description when Tab scrolls the row to a badge, and still hides it on a plain scroll', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    root.append(buildBadgesSection(badges()));
+    const list = root.querySelector('.ach-grid');
+    const tip = root.querySelector('[role="tooltip"]');
+    const hit = root.querySelectorAll('.ach-hit')[2];
+    hit.focus(); // focus shows it, and the browser then scrolls the row to the badge
+    expect(tip.hidden).toBe(false);
+    list.dispatchEvent(new Event('scroll'));
+    expect(tip.hidden).toBe(false);
+    expect(tip.textContent).toContain(hit.closest('.ach-tile').dataset.tipTitle);
+    // a scroll the person starts (focus is elsewhere) puts it away
+    hit.blur();
+    hit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(tip.hidden).toBe(false);
+    document.body.focus();
+    list.dispatchEvent(new Event('scroll'));
+    expect(tip.hidden).toBe(true);
+  });
 });
