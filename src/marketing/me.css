@@ -98,6 +98,21 @@
   display: grid;
   gap: var(--space-4);
 }
+/* The café form: stacked fields with room between them, so the button never touches the box above it. */
+.me-form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.me-form > .claim-input {
+  inline-size: 100%;
+}
+.me-form > .claim-label:not(:first-child) {
+  margin-top: var(--space-2);
+}
+.me-form > .action {
+  margin-top: var(--space-3);
+}
 /* a native select draws taller than a text box with the same padding; hold it to the text boxes' height */
 .me-form-grid select.claim-input {
   block-size: var(--tap-target-min);

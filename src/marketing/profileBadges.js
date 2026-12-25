@@ -274,12 +274,23 @@ function badgeTile(b, state, progress, opts = {}) {
     .filter(Boolean)
     .join(' · ');
   // A locked tile says how to earn it, in plain sight (an aria-label on a list item is not reliably read out).
+  const tipBody =
+    state === 'locked'
+      ? [c.how, ['Locked', detail].filter(Boolean).join(' · ')].filter(Boolean).join(' ')
+      : [c.how, sub].filter(Boolean).join(' ');
   return el(
     'li',
-    { className: `ach-tile ach-${b.tier} ach-${state}${rare ? ' ach-rare' : ''}` },
+    {
+      className: `ach-tile ach-${b.tier} ach-${state}${rare ? ' ach-rare' : ''}`,
+      attrs: { 'data-tip-title': c.name, 'data-tip-body': tipBody },
+    },
     [
-      gem(b.key, state === 'granted', rare, { locked: state === 'locked' }),
-      el('b', { className: 'ach-name', text: c.name }),
+      // The badge and its name are one real button: a mouse hovers it, a finger taps it, the keyboard tabs to it, and each
+      // shows the short description (see shelf). The tier, date and how-to lines stay in the page for screen readers.
+      el('button', { className: 'ach-hit', attrs: { type: 'button' } }, [
+        gem(b.key, state === 'granted', rare, { locked: state === 'locked' }),
+        el('b', { className: 'ach-name', text: c.name }),
+      ]),
       el('small', {
         className: 'ach-sub',
         text: state === 'locked' ? ['Locked', detail].filter(Boolean).join(' · ') : sub,
@@ -295,6 +306,7 @@ function badgeTile(b, state, progress, opts = {}) {
  * not. The next badge is left peeking at the edge and the edge fades while there is more, which is the cue at 360px; the two
  * round buttons are only a mouse aid (hidden from touch, keyboard and screen readers, who have swipe and the arrow keys).
  */
+let tipCount = 0;
 function shelf(title, count, tiles, extraClass = '') {
   const list = el(
     'ul',
@@ -334,10 +346,78 @@ function shelf(title, count, tiles, extraClass = '') {
   list.addEventListener('scroll', sync, { passive: true });
   if (typeof ResizeObserver === 'function') new ResizeObserver(sync).observe(list);
   else if (typeof window !== 'undefined') window.addEventListener('resize', sync);
+  // One tooltip for the row: what the badge is, shown on hover, focus or tap, and put away by Escape or a tap elsewhere.
+  const tip = el('div', {
+    className: 'ach-tip',
+    attrs: { role: 'tooltip', id: `ach-tip-${++tipCount}`, hidden: '' },
+  });
+  let tipFor = null;
+  const hideTip = () => {
+    tip.hidden = true;
+    tipFor?.querySelector('.ach-hit')?.removeAttribute('aria-describedby');
+    tipFor = null;
+  };
+  const showTip = (tile) => {
+    if (tipFor === tile) return;
+    hideTip();
+    tipFor = tile;
+    tip.replaceChildren(
+      el('b', { className: 'ach-tip-title', text: tile.dataset.tipTitle }),
+      el('span', { text: tile.dataset.tipBody }),
+    );
+    tip.hidden = false;
+    tile.querySelector('.ach-hit')?.setAttribute('aria-describedby', tip.id);
+    placeTip(tile);
+  };
+  function placeTip(tile) {
+    const r = rail.getBoundingClientRect();
+    const t = tile.getBoundingClientRect();
+    const w = tip.offsetWidth;
+    const left = Math.min(
+      Math.max(t.left + t.width / 2 - r.left - w / 2, 0),
+      Math.max(r.width - w, 0),
+    );
+    tip.style.insetInlineStart = `${left}px`;
+    tip.style.insetBlockStart = `${t.bottom - r.top + 2}px`;
+  }
+  const tileOf = (e) => e.target.closest?.('.ach-tile');
+  list.addEventListener('click', (e) => {
+    const tile = tileOf(e);
+    if (tile) showTip(tile);
+  });
+  list.addEventListener('mouseover', (e) => {
+    const tile = tileOf(e);
+    if (tile && window.matchMedia?.('(hover: hover)').matches) showTip(tile);
+  });
+  list.addEventListener('mouseleave', () => {
+    if (window.matchMedia?.('(hover: hover)').matches) hideTip();
+  });
+  list.addEventListener('focusin', (e) => {
+    const tile = tileOf(e);
+    if (tile) showTip(tile);
+  });
+  list.addEventListener('focusout', hideTip);
+  // A scroll the user starts puts the description away. But Tab onto a badge that is out of view scrolls the row to it, and
+  // that scroll is the focus's own: the badge keeps its description and the box follows it to its new place.
+  list.addEventListener(
+    'scroll',
+    () => {
+      if (tipFor?.contains(document.activeElement)) placeTip(tipFor);
+      else hideTip();
+    },
+    { passive: true },
+  );
+  list.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hideTip();
+  });
+  document.addEventListener('click', (e) => {
+    if (tipFor && !rail.contains(e.target)) hideTip();
+  });
   rail.append(
     nav('prev', 'Earlier badges'),
     list,
     nav('next', 'More badges'),
+    tip,
     el('p', { className: 'ach-swipe', attrs: { 'aria-hidden': 'true' }, text: 'Swipe for more' }),
   );
   return el('div', { className: `ach-shelf ${extraClass}`.trim() }, [
@@ -427,6 +507,7 @@ export function buildBadgesSection(badges, opts = {}) {
         [
           latest ? latestCard(latest) : null,
           latest && isRare(latest) ? soundToggle() : null,
+          // ONE row for everything: earned first, then the ones Seduh granted, then the locked ones.
           shelf(
             'Badges',
             s.earnedTotal
@@ -434,17 +515,10 @@ export function buildBadgesSection(badges, opts = {}) {
               : `${s.earnedCount} earned`,
             [
               ...s.earned.map((b) => badgeTile(b, 'earned', badges.progress, opts)),
+              ...s.granted.map((b) => badgeTile(b, 'granted', badges.progress, opts)),
               ...s.locked.map((b) => badgeTile(b, 'locked', badges.progress, opts)),
             ],
           ),
-          s.granted.length > 0
-            ? shelf(
-                'Granted by Seduh',
-                null,
-                s.granted.map((b) => badgeTile(b, 'granted', badges.progress, opts)),
-                'ach-shelf-granted',
-              )
-            : null,
           el('p', {
             className: 'profile-stats-note',
             text: 'Badges come only from results recorded by Seduh Score. Granted badges are given by Seduh, not earned in a result.',
