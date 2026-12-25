@@ -636,8 +636,8 @@
   overflow-wrap: anywhere;
 }
 
-/* "Share with your audience" (T-TEN.D4): one row per link, the phone view's QR code beside its text (below it on a
-   narrow screen). The link text wraps anywhere: a slug is free text and a URL has no spaces to break at. */
+/* "Share with your audience" (T-TEN.D4): an accordion, one row per link; open, the phone view's QR code sits beside its text
+   (below it on a narrow screen). The link text wraps anywhere: a slug is free text and a URL has no spaces to break at. */
 .audience-links-intro {
   overflow-wrap: anywhere;
 }
@@ -646,11 +646,57 @@
   list-style: none;
   margin: var(--space-4) 0 0;
   padding: 0;
-  display: grid;
-  gap: var(--space-5);
+  border-bottom: var(--border-hairline) solid var(--box-edge);
 }
 
 .audience-links-item {
+  border-top: var(--border-hairline) solid var(--box-edge);
+}
+
+/* The whole line opens it. The chevron is drawn from two borders and turns when open. */
+.audience-links-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 3.25rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.audience-links-summary::-webkit-details-marker {
+  display: none;
+}
+
+.audience-links-summary::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 var(--space-2) 0.25rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.audience-links-fold[open] > .audience-links-summary::after {
+  margin-bottom: -0.25rem;
+  transform: rotate(-135deg);
+}
+
+.audience-links-summary:hover .audience-links-label {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.audience-links-summary:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.audience-links-body {
+  padding-bottom: var(--space-5);
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
@@ -667,7 +713,7 @@
 }
 
 .audience-links-hint {
-  margin: var(--space-1) 0 var(--space-2);
+  margin: 0 0 var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
