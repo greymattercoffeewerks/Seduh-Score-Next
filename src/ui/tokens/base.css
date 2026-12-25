@@ -613,7 +613,7 @@ body {
 
 @keyframes arch-sweep {
   30% {
-    stroke: var(--clr-teal-500);
+    stroke: var(--color-arch-sweep, var(--clr-teal-500));
   }
 }
 

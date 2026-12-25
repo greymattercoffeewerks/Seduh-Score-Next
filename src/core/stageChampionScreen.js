@@ -9,7 +9,7 @@
 // a republish never replays anything. Format-agnostic.
 import { renderScreenFrame } from './stageDisplay.js';
 import { renderChampion } from './stageVocabulary.js';
-import { revealChampion } from './stageChampionReveal.js';
+import { drawChampion, revealChampion } from './stageChampionReveal.js';
 
 export const CHAMPION_MIN_DWELL_MS = 60_000;
 
@@ -24,12 +24,13 @@ export function createChampionScreen({
     urgent: false,
     minDwellMs,
     mount(host, payload) {
-      const frame = renderScreenFrame();
+      const frame = renderScreenFrame({ arches: true });
       host.append(frame.el);
       function draw(next) {
         const view = paint(next);
-        frame.main.replaceChildren(
-          ...renderChampion({
+        drawChampion(
+          frame.main,
+          renderChampion({
             ...(label ? { label } : {}),
             name: view.name,
             scoreLine: view.scoreLine ?? null,

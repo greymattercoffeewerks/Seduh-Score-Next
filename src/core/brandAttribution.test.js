@@ -341,7 +341,7 @@ function splashClient(event) {
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 // The nodes the splash sets its accent colours on (never the shared root).
-const SPLASH_ACCENT_NODES = ['.splash-glow-drift', '.splash-content', '.splash-badge-host'];
+const SPLASH_ACCENT_NODES = ['.arches', '.splash-content'];
 const EVENTS = [
   { label: 'no event yet', event: null },
   {
@@ -480,9 +480,9 @@ describe('the splash', () => {
       expect(root.querySelector('.splash-banner-host')).toBeNull();
     });
 
-    it('hides the glow over a banner (it would sit above the scrim and lower the contrast of the lines)', () => {
+    it('hides the arches over a banner (over a picture they are noise)', () => {
       const css = readFileSync(join(process.cwd(), 'src/core/splashScreen.css'), 'utf8');
-      expect(css).toMatch(/\.splash-has-banner \.splash-glow-drift\s*\{\s*display:\s*none/);
+      expect(css).toMatch(/\.splash-has-banner > \.arches\s*\{\s*display:\s*none/);
     });
 
     it('an unbranded splash never has a banner', async () => {

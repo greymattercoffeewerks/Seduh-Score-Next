@@ -263,7 +263,8 @@ the foundation first.
 - **Unchanged:** every existing token value, the fonts, radii, bevel button, spacing, density and the violet test rule.
 - **Held by tests:** `fieldSurface.test.js` (4.5:1 for every ink on the ground and on the arches, 3:1 for edges).
 - **Rolled out the same day** (redesign branch): the main page, every public sub page, Seduh ID, the registration form, the four event
-  dashboards and the audience phone view. The projector keeps the stage surface.
+  dashboards and the audience phone view. The next day: the venue projector of all four formats, the champion screen and the
+  splash, on the stage surface (open rules instead of boxes, gold for live and won, arches for the champion and the splash).
 - **Removed with it:** the compact page header and its golden-ratio rings (`.page-hero-compact`, `.page-hero-rings`), `.index-stats`.
 - **Codename:** none yet; the owner names it.
 

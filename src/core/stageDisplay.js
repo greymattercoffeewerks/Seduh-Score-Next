@@ -10,6 +10,7 @@
 //
 // Every screen draws inside a "frame" from renderScreenFrame(): the main area, and a footer with a start side
 // (what is next) and an end side (a page counter and the ring). Screens put their content in those slots.
+import { buildArches } from './arches.js';
 import { el } from './dom.js';
 import { createScreenDirector } from './screenDirector.js';
 import { createMomentPlayer } from './momentPlayer.js';
@@ -18,7 +19,9 @@ import { renderStageBand } from './stageBand.js';
 import { applyBrandColors, normaliseBrand, pickBanner } from './brandSlot.js';
 
 // Returns { el, main, footerStart, footerEnd }. Screens mount their own frame into the director's host.
-export function renderScreenFrame() {
+// `arches` draws the logo's arches behind the screen: for the champion (and nothing else), so the room's last screen
+// is the one that looks different.
+export function renderScreenFrame({ arches = false } = {}) {
   const main = el('div', { className: 'stage-main' });
   const footerStart = el('div', { className: 'stage-footer-start' });
   const footerEnd = el('div', { className: 'stage-footer-end' });
@@ -26,6 +29,7 @@ export function renderScreenFrame() {
     main,
     el('footer', { className: 'stage-footer' }, [footerStart, footerEnd]),
   ]);
+  if (arches) frame.prepend(buildArches());
   return { el: frame, main, footerStart, footerEnd };
 }
 

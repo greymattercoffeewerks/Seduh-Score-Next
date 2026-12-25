@@ -276,7 +276,7 @@ specific to Petrol:
    selected-state classes, input edges, `.cut-*` retired from buttons) done; P3 (screens, and adopting the selected
    classes) and the drift guard (`tokenDrift.test.js`) are done.
    Existing `--radius-full` pills and badges were moved to `--radius-sm` in P1 so they do
-   not turn into pills; the splash glow keeps `--radius-full`.
+   not turn into pills.
 
 ## Petrol V2 P3: surfaces
 
@@ -304,7 +304,7 @@ specific to Petrol:
 - **Colours:** `colors.css` gained `--clr-white`, `--clr-black` (paper and ink for print) and
   `--clr-chart-1..8` (the categorical chart palette). Behind the Seduh (`bts/index.html`) links the tokens like any
   other page since 2026-11-09 (it used to keep a copy in `public/bts/`), so `src/marketing/bts.css` is drift-guarded.
-- **Motion exceptions** (named, deliberately not on the tokens): ambient loops (splash glow, Guess the Bean
+- **Motion exceptions** (named, deliberately not on the tokens): ambient loops (Guess the Bean
   float/bob/spin, the live blip's 4s breathe), the Guess the Bean
   celebration (pop, confetti, burst), the splash intro, the landing demo's wifi drain (scripted, `eventDayDemo.js`), and stepped animations (Random
   Selector flip, timer blink).
@@ -600,7 +600,15 @@ its scores. No existing token changed value. The landing page is the first to us
 
 **Where it goes.** Main page: the loudest, with a playable demo. Public sub pages: a slim band and one small moment.
 Organiser screens: the band is for the event's own header at most; working screens stay calm. The projector keeps the
-stage surface: a hall screen needs dark, not green.
+stage surface: a hall screen needs dark, not green. What it takes from RON 98:
+
+- **Open, not boxed.** A match side, a station, a bracket slot or a row has one rule along its top, no box. Names are in the
+  display face and take the room the box used; labels are sentence case.
+- **Gold is the Live dot, the line over the side that won, and the champion** (the tie-break chip stays gold: it says who won). The
+  word "Live" is plain ink.
+- **The arches are for the champion and the splash only**, at 10% of the accent over the canvas, so the last screen of the night is
+  the one that looks different. `renderScreenFrame({ arches: true })`; they sweep once with the reveal, then stand still.
+- **"Updated 13:31" sits under the footer**; the "connection lost" bar stays at the top.
 
 **A band that holds paper or stage objects** (the landing page's tablet and phone) puts `data-surface="field"` on each piece
 of the band, not on the band itself, so those objects keep the page's own day or night surface.

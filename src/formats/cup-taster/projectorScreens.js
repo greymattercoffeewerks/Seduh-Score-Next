@@ -13,7 +13,7 @@
 // published before they existed): the band then has no event name and the idle loop has no "up next" page.
 import { el, withSrExpansion } from '../../core/dom.js';
 import { renderScreenFrame } from '../../core/stageDisplay.js';
-import { revealChampion } from '../../core/stageChampionReveal.js';
+import { drawChampion, revealChampion } from '../../core/stageChampionReveal.js';
 import { renderCountdown } from '../../core/countdownDisplay.js';
 import { formatDuration, formatDurationLong } from '../../core/duration.js';
 import { paginate, pageRange } from '../../core/pageRotator.js';
@@ -331,14 +331,15 @@ const championScreen = {
   urgent: false,
   minDwellMs: CHAMPION_MIN_DWELL_MS,
   mount(host, payload) {
-    const frame = renderScreenFrame();
+    const frame = renderScreenFrame({ arches: true });
     host.append(frame.el);
     function paint(next) {
       const standings = next.standings ?? [];
       // The champion's own row, by name — never a stand-in: with no match the score line is simply left out.
       const row = standings.find((r) => r.displayName === next.champion);
-      frame.main.replaceChildren(
-        ...renderChampion({
+      drawChampion(
+        frame.main,
+        renderChampion({
           name: next.champion,
           scoreLine: row ? standingLine(row, next.stage) : null,
           podiumLine: podiumLine(standings, next.champion),

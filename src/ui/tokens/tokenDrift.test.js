@@ -191,7 +191,6 @@ const GTB = 'Guess the Bean float/bob/spin ambient loop (DESIGN.md motion except
 const GTB_CELEBRATION =
   'Guess the Bean celebration: pop, confetti, burst (DESIGN.md motion exceptions)';
 const SPLASH_INTRO = 'splash intro choreography (DESIGN.md motion exceptions)';
-const SPLASH_LOOP = 'splash glow ambient loop (DESIGN.md motion exceptions)';
 const ENTRY = 'src/community/guess-the-bean/entryScreen.css';
 const SPLASH = 'src/core/splashScreen.css';
 const SPLASH_INTRO_SELECTOR = `${NO_PREF}.splash-wordmark, .splash-eventline, .splash-subline, .splash-badge-host`;
@@ -205,12 +204,6 @@ const ALLOWLIST = [
     ['4s', 'ease'],
     "the live blip's 4s breathe (DESIGN.md motion exceptions)",
   ),
-  ...allow(SPLASH, 'motion', `${NO_PREF}.splash-glow`, ['11s'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', `${NO_PREF}.splash-glow-drift`, ['48s', 'ease'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', '@keyframes splash-glow-breathe > 0%', ['ease'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', '@keyframes splash-glow-breathe > 36%', ['linear'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', '@keyframes splash-glow-breathe > 45%', ['ease'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', '@keyframes splash-glow-breathe > 91%', ['ease'], SPLASH_LOOP),
   ...allow(SPLASH, 'motion', SPLASH_INTRO_SELECTOR, ['0.8s', 'ease'], SPLASH_INTRO),
   ...allow(ENTRY, 'motion', `${NO_PREF}.gtb-hero-jar`, ['3.2s', 'ease'], GTB),
   ...allow(ENTRY, 'motion', `${NO_PREF}.gtb-hero-bean-1`, ['4s', 'ease'], GTB),

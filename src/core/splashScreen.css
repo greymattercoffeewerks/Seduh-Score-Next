@@ -30,51 +30,19 @@
   justify-content: center;
 }
 
-/* A single soft, restrained glow — not a decorative gradient wash across the
-   whole background. This system otherwise has no shadow/gradient tokens on
-   purpose (spacing.css's own header: flat register over SaaS gloss) — this
-   is a deliberate, bounded exception for this one ceremonial surface, kept
-   to one shape, low opacity, and the real accent token, not an invented
-   color. Position (left/top) is set inline per mount, randomized once by
-   splashScreen.js — this file only owns its size/appearance/motion. */
-.splash-glow-drift {
-  position: absolute;
-  width: 0;
-  height: 0;
+/* The logo's arches behind the name (core/arches.js), rising from the bottom edge. Their tone is the accent (the
+   organiser's, on a branded splash) at 10% over the canvas, so the lines of text crossing them keep their contrast. */
+.splash-screen {
+  isolation: isolate;
 }
 
-.splash-glow {
-  position: absolute;
-  width: 60vmax;
-  height: 60vmax;
-  margin-left: -30vmax;
-  margin-top: -30vmax;
-  border-radius: var(--radius-full);
-  background: radial-gradient(circle, var(--color-accent) 0%, transparent 70%);
-  /* Found in review (ui-accessibility-reviewer): the glow's randomized
-     anchor range overlaps the centered content column by design ("a
-     background presence behind the wordmark"), and at the breathing
-     animation's original peak opacity (0.34), --color-text-muted (the
-     subline — not bold, so it needs the full 4.5:1 floor, not the 3:1
-     large-text one) dropped to an estimated ~3.9:1 against the
-     accent-blended background in the worst case (glow centered directly
-     behind it). Widened blur (8vmin -> 13vmin) diffuses the glow's own
-     peak density before it ever reaches the text; the lower opacity range
-     below (0.16-0.22, was 0.2-0.34) caps how much of that diffused color
-     the worst-case position can still contribute, keeping the wordmark
-     (bold, large) and eventline (bold, large-text-exempt) comfortably
-     clear and pulling the subline's worst case back into the 4.5:1 floor
-     with real margin, not just barely across it — both figures are
-     estimates (no automated contrast tool was available to verify the
-     rendered result pixel-for-pixel), so the margin is intentional, not
-     cut to the exact minimum. */
-  filter: blur(13vmin);
-  pointer-events: none;
-  /* Static resting state is the base rule (matches base.css's own
-     .status-live-dot pattern) — motion is added only under
-     prefers-reduced-motion: no-preference below, never removed by a reduce
-     override layered on top of an always-on animation. */
-  opacity: 0.16;
+/* The tone is set here, not on the screen: a brand's accent is set on this node (splashScreen.js `accentNodes`). */
+.splash-screen > .arches {
+  --color-arch: color-mix(in srgb, var(--color-accent) 10%, var(--color-canvas));
+  right: 50%;
+  bottom: 0;
+  width: max(92vw, 150vh);
+  transform: translateX(50%);
 }
 
 .splash-content {
@@ -104,7 +72,7 @@
 .splash-wordmark {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
   font-size: clamp(var(--text-4xl), 12vw, var(--text-6xl));
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
@@ -125,8 +93,6 @@
   font-family: var(--font-body);
   font-weight: var(--font-weight-medium);
   font-size: clamp(var(--text-sm), 1.6vw, var(--text-md));
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
   color: var(--color-text-muted);
 }
 
@@ -139,9 +105,11 @@
 
 .splash-badge-host {
   position: absolute;
-  left: 50%;
+  /* Centred by its margins, not a transform: the entrance animation owns `transform` and used to leave the pill off centre. */
+  inset-inline: 0;
   bottom: var(--space-7);
-  transform: translateX(-50%);
+  width: max-content;
+  margin-inline: auto;
   z-index: 1;
   max-width: 92vw;
 }
@@ -155,8 +123,6 @@
   font-family: var(--font-body);
   font-weight: var(--font-weight-bold);
   font-size: clamp(var(--text-xs), 1.4vw, var(--text-sm));
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
   white-space: nowrap;
 }
 
@@ -180,15 +146,13 @@
 }
 
 .splash-badge-live {
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
+  background: var(--color-gold);
+  color: var(--color-gold-contrast);
 }
 
-/* base.css's .status-live-dot is accent-colored by default, invisible on
-   this badge's own solid accent background — a
-   solid-accent pill needs the contrast colour for its dot. */
+/* Gold means live now (DESIGN.md, RON 98); on the gold pill the dot takes the contrast colour. */
 .splash-badge-live .status-live-dot {
-  background: var(--color-accent-contrast);
+  background: var(--color-gold-contrast);
 }
 
 /* .is-test-banner (base.css) is a full-width band everywhere else it's
@@ -219,51 +183,6 @@
   border-radius: var(--radius-md);
 }
 
-@keyframes splash-glow-breathe {
-  0% {
-    opacity: 0.16;
-    transform: scale(1);
-    animation-timing-function: ease-in;
-  }
-  36% {
-    opacity: 0.22;
-    transform: scale(1.09);
-    animation-timing-function: linear;
-  }
-  45% {
-    opacity: 0.22;
-    transform: scale(1.09);
-    animation-timing-function: ease-out;
-  }
-  91% {
-    opacity: 0.16;
-    transform: scale(1);
-    animation-timing-function: ease-in-out;
-  }
-  100% {
-    opacity: 0.16;
-    transform: scale(1);
-  }
-}
-
-@keyframes splash-glow-drift {
-  0% {
-    transform: translate(0, 0);
-  }
-  22% {
-    transform: translate(4vmin, -3vmin);
-  }
-  48% {
-    transform: translate(-2vmin, 4vmin);
-  }
-  71% {
-    transform: translate(3vmin, 2vmin);
-  }
-  100% {
-    transform: translate(0, 0);
-  }
-}
-
 @keyframes splash-in {
   from {
     opacity: 0;
@@ -276,19 +195,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* ~11s per cycle (4-6 breaths/min) — an asymmetric breath, not a flat
-     symmetric pulse: a ~4s build, a brief hold at the top, a longer ~5s
-     release, a short rest, shaped per-keyframe via animation-timing-function
-     rather than one eased curve applied uniformly across the whole cycle. */
-  .splash-glow {
-    animation: splash-glow-breathe 11s infinite;
-  }
-  /* A slow, irregular wander (not a mechanical back-and-forth) — four
-     off-axis stops at uneven offsets over a long 48s loop, layered on top
-     of the random per-mount anchor position splashScreen.js sets inline. */
-  .splash-glow-drift {
-    animation: splash-glow-drift 48s ease-in-out infinite;
-  }
   .splash-wordmark,
   .splash-eventline,
   .splash-subline,
@@ -330,9 +236,8 @@
   opacity: 0.9;
 }
 
-/* The glow is a decoration for the plain splash: over a banner it would paint above the scrim and lower the contrast of
-   the lines of text (a light picture plus the glow takes the subline under 4.5:1). */
-.splash-has-banner .splash-glow-drift {
+/* The arches are for the plain splash: over a picture they would be noise. */
+.splash-has-banner > .arches {
   display: none;
 }
 

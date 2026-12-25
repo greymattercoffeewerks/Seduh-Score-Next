@@ -10,12 +10,13 @@
 // no holding-state machine. This surface doesn't need instant reactivity —
 // a reload is an acceptable way to pick up a newly-created or newly-started
 // event — so it's a single findLatestEventForOrg read, not a realtime watch.
-// The branded shell (wordmark, glow) always renders immediately, never
+// The branded shell (wordmark, arches) always renders immediately, never
 // blocked on that read; the event-specific line and badge progressively fill
 // in once it resolves, and silently stay on the brand-only state on failure,
 // timeout, or "no event yet" — all three are genuinely fine idle states for
 // a screensaver-style surface, not errors needing a Retry affordance nobody
 // watching this screen is meant to click anyway.
+import { buildArches } from './arches.js';
 import { getSupabase } from './supabaseClient.js';
 import { el, brandMark } from './dom.js';
 import { findLatestEventForOrg } from './events.js';
@@ -26,8 +27,8 @@ import { poweredByText, renderPoweredBy } from './poweredBy.js';
 const APP_NAME = 'Seduh Score';
 
 // `brand` (optional, core/brandSlot.js): the organiser's logo, display name and accent colour. Branded, the splash
-// shows their identity in place of the Seduh Score mark and wordmark, uses their accent for the glow and the live
-// badge, and carries "Powered by Seduh Score" in its own element at the top (outside the badge, which is hidden on a
+// shows their identity in place of the Seduh Score mark and wordmark, uses their accent for the arches and the event
+// line, and carries "Powered by Seduh Score" in its own element at the top (outside the badge, which is hidden on a
 // test event, so the credit is never lost). `setBrand(brand)` changes or clears it later; it is never awaited.
 // `onEvent(event)` (optional) is called once the event line is filled, with the event the screen shows.
 // `extra(event)` (optional) returns one more element (or a promise of one, or null) for the foot of the screen once the event is known: the
@@ -51,21 +52,8 @@ export function mountSplashScreen(
   root.classList.add('splash-screen');
   root.setAttribute('data-surface', 'stage');
 
-  // Picked once per mount, not re-rolled on the async event fill-in below —
-  // a screen invoked fresh should anchor its glow somewhere different each
-  // time, not visibly jump once the event data arrives. Kept off the exact
-  // edges and off dead-center so it stays a background presence behind the
-  // wordmark rather than competing with it (mirrors the approved design
-  // canvas's own anchor range).
-  const anchorX = 22 + Math.random() * 56;
-  const anchorY = 26 + Math.random() * 42;
-
-  const glow = el('div', { className: 'splash-glow' });
-  const glowDrift = el('div', {
-    className: 'splash-glow-drift',
-    attrs: { style: `left:${anchorX}%; top:${anchorY}%` },
-  });
-  glowDrift.appendChild(glow);
+  // The logo's arches stand still behind the name (V6): the screen is on for an hour before doors, so nothing drifts.
+  const arches = buildArches();
 
   const eventLine = el('p', { className: 'splash-eventline' });
   const subLine = el('p', { className: 'splash-subline' });
@@ -150,7 +138,7 @@ export function mountSplashScreen(
   });
   const ownNodes = [
     bannerHost,
-    glowDrift,
+    arches,
     content,
     sponsorsHost,
     badgeHost,
@@ -190,9 +178,9 @@ export function mountSplashScreen(
   // After unmount this screen touches nothing: a brand that arrives late must not re-attach a credit or colours to
   // the shared root, which another screen may own by then.
   let unmounted = false;
-  // The accent is set on the nodes this screen owns (the glow, the content, the pill), never on the shared root,
+  // The accent is set on the nodes this screen owns (the arches and the content), never on the shared root,
   // which outlives the screen and would leak the colours into the next audience screen mounted there.
-  const accentNodes = [glowDrift, content, badgeHost];
+  const accentNodes = [arches, content];
 
   function paintBrand() {
     if (unmounted) return;

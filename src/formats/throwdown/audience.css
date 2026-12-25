@@ -31,13 +31,20 @@
    Sized from --stage-fit (1% of the screen AREA's height). The shared match card (VS, side, chips) is
    core/stageMatchCard.css; the kicker, title and champion are core/stageVocabulary.css. Words carry every meaning
    ("Wins", "Walkover", "Judging"); the outline and weight only add emphasis. */
+/* A page that is one list has no title of its own, so its kicker is the heading. */
+.stage-kicker:has(+ :is(.td-stage-list, .td-stage-rounds, .td-stage-latest)) {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: max(1.5rem, calc(7.36 * var(--stage-fit)));
+}
+
 .td-stage-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(1.4 * var(--stage-fit)) 1.6vw;
+  gap: calc(1.4 * var(--stage-fit)) 4vw;
   margin-top: calc(2 * var(--stage-fit));
 }
 
@@ -46,9 +53,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 1.2vw;
-  padding: calc(1.2 * var(--stage-fit)) 1.2vw;
-  background: var(--color-surface);
-  border: var(--border-hairline) solid var(--color-border);
+  padding: calc(1.2 * var(--stage-fit)) 0;
+  border-top: var(--border-hairline) solid var(--color-border);
   min-width: 0;
 }
 
@@ -75,28 +81,26 @@
 }
 
 .td-stage-name {
+  font-family: var(--font-display);
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: max(1rem, calc(4.2 * var(--stage-fit)));
+  font-size: max(1rem, calc(5.2 * var(--stage-fit)));
 }
 
 .td-stage-votes {
   font-family: var(--font-display);
-  font-size: max(1rem, calc(4.2 * var(--stage-fit)));
+  font-size: max(1rem, calc(5.2 * var(--stage-fit)));
   font-variant-numeric: tabular-nums;
 }
 
 .td-stage-chip {
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-size: max(0.75rem, calc(2.2 * var(--stage-fit)));
+  color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: max(0.75rem, calc(3.2 * var(--stage-fit)));
   font-weight: var(--font-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0 0.6vw;
   align-self: center;
   white-space: nowrap;
 }
@@ -112,14 +116,26 @@
 .td-stage-num,
 .td-stage-note {
   color: var(--color-text-secondary);
-  font-size: max(0.75rem, calc(2.4 * var(--stage-fit)));
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: max(0.75rem, calc(3 * var(--stage-fit)));
   white-space: nowrap;
 }
 
 .td-stage-note {
   font-weight: var(--font-weight-bold);
+}
+
+/* One match on its own (the Final, 3rd place) has the whole page. */
+.td-stage-list:not(.td-stage-path-list):has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.td-stage-list:not(.td-stage-path-list):has(> :only-child) :is(.td-stage-name, .td-stage-votes) {
+  font-size: max(1.5rem, min(calc(13 * var(--stage-fit)), 6vw));
+  line-height: 1.15;
+}
+
+.td-stage-list:not(.td-stage-path-list):has(> :only-child) :is(.td-stage-num, .td-stage-note) {
+  font-size: max(1rem, calc(5 * var(--stage-fit)));
 }
 
 /* ---------- Meet the competitors / Still in ---------- */
@@ -129,7 +145,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: calc(1.6 * var(--stage-fit)) 1.6vw;
+  gap: calc(1.6 * var(--stage-fit)) 2.4vw;
 }
 
 .td-stage-roster-name {
@@ -137,10 +153,10 @@
   align-items: baseline;
   gap: 0.8vw;
   min-width: 0;
-  padding: calc(1.2 * var(--stage-fit)) 1vw;
-  background: var(--color-surface);
-  border: var(--border-hairline) solid var(--color-border);
-  font-size: max(1rem, calc(3.8 * var(--stage-fit)));
+  padding: calc(1.2 * var(--stage-fit)) 0;
+  border-top: var(--border-hairline) solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: max(1rem, calc(4.6 * var(--stage-fit)));
   overflow-wrap: anywhere;
 }
 
@@ -155,7 +171,7 @@
   margin: calc(3 * var(--stage-fit)) 0 0;
   padding-left: 3vw;
   display: grid;
-  gap: calc(2.4 * var(--stage-fit));
+  gap: calc(3 * var(--stage-fit));
 }
 
 .td-stage-step {
@@ -165,9 +181,8 @@
 
 .td-stage-card {
   margin: calc(3 * var(--stage-fit)) 0 0;
-  padding: calc(1.6 * var(--stage-fit)) 1.4vw;
-  border: var(--border-hairline) solid var(--color-border);
-  background: var(--color-surface);
+  padding: calc(1.6 * var(--stage-fit)) 0 0;
+  border-top: var(--border-hairline) solid var(--color-border);
   color: var(--color-text-secondary);
   font-size: max(1rem, calc(3.6 * var(--stage-fit)));
 }
@@ -194,9 +209,7 @@
 .td-stage-round-title {
   margin: 0 0 calc(1.2 * var(--stage-fit));
   color: var(--color-text-secondary);
-  font-size: max(0.875rem, calc(2.6 * var(--stage-fit)));
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: max(0.875rem, calc(3.4 * var(--stage-fit)));
 }
 
 .td-stage-path-list {
@@ -206,12 +219,12 @@
 
 .td-stage-path-match {
   grid-template-columns: minmax(0, 1fr);
-  padding: calc(0.9 * var(--stage-fit)) 1vw;
+  padding: calc(0.9 * var(--stage-fit)) 0;
 }
 
 .td-stage-path-match .td-stage-name,
 .td-stage-path-match .td-stage-votes {
-  font-size: max(0.875rem, calc(3 * var(--stage-fit)));
+  font-size: max(0.875rem, calc(3.6 * var(--stage-fit)));
 }
 
 /* A round of more than four matches is two columns of cards inside its own, so eight still fit the screen. */
@@ -221,7 +234,7 @@
 
 .td-stage-path-list[data-dense] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(0.8 * var(--stage-fit)) 1vw;
+  gap: calc(0.8 * var(--stage-fit)) 2vw;
 }
 
 .td-stage-collapsed {
@@ -254,24 +267,21 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 2vw;
-  padding: calc(2 * var(--stage-fit)) 1.4vw;
-  background: var(--color-surface);
-  border: var(--border-hairline) solid var(--color-border);
+  padding: calc(2 * var(--stage-fit)) 0;
+  border-top: var(--border-hairline) solid var(--color-border);
 }
 
 .td-stage-latest-line {
   min-width: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-display);
-  font-size: max(1.25rem, calc(5.4 * var(--stage-fit)));
+  font-size: max(1.25rem, calc(6.4 * var(--stage-fit)));
 }
 
 .td-stage-latest-round {
   flex: none;
   color: var(--color-text-secondary);
-  font-size: max(0.875rem, calc(2.8 * var(--stage-fit)));
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: max(0.875rem, calc(3.4 * var(--stage-fit)));
 }
 
 /* ---------- Round is set ---------- */
@@ -281,22 +291,21 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(1.4 * var(--stage-fit)) 1.6vw;
+  gap: calc(1.4 * var(--stage-fit)) 4vw;
 }
 
 .td-stage-pair,
 .td-stage-pair-more {
-  padding: calc(1.6 * var(--stage-fit)) 1.2vw;
-  background: var(--color-surface);
-  border: var(--border-hairline) solid var(--color-border);
-  font-size: max(1rem, calc(4.2 * var(--stage-fit)));
+  padding: calc(1.4 * var(--stage-fit)) 0;
+  border-top: var(--border-hairline) solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: max(1rem, calc(4.6 * var(--stage-fit)));
   overflow-wrap: anywhere;
 }
 
 .td-stage-pair-more {
   color: var(--color-text-secondary);
-  background: none;
-  border-style: dashed;
+  font-family: var(--font-body);
 }
 
 /* Narrow screens (a phone-width preview): the round page stays two columns of cards, each card one column, so the

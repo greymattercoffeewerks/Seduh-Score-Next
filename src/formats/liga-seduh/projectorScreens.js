@@ -29,12 +29,18 @@ export const ROWS_PER_PAGE = 8;
 // Four cards (two rows of two): a long name wraps to two lines and six cards then ran under the footer.
 export const MATCHES_PER_PAGE = 4;
 
+// Where the event is, for the band: the Live marker beside it already says that it is live.
+function liveSection({ final, rounds }) {
+  if (final) return 'Final';
+  return rounds?.current ? `Round ${rounds.current}` : null;
+}
+
 export function ligaBand(payload) {
   const section =
     payload.phase === 'complete'
       ? 'Final result'
       : payload.phase === 'live'
-        ? 'Live'
+        ? liveSection(payload)
         : 'Starting soon';
   return { eventName: payload.eventName, sectionLabel: section, live: true };
 }

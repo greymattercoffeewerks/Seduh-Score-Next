@@ -26,6 +26,16 @@ On the redesign branch (PR 825). Look only: one stylesheet, no screen's markup, 
 - **Reviews:** `code-reviewer`: one Important, fixed (on compact screens the band covered part of the event's links), two wording nits fixed. `ui-accessibility-reviewer`: contrast passes day and night (lowest 5.4:1); its unchecked items (forced colours, long names, print) were then run in the browser.
 - `screenBand.test.js` holds its colours to `tokens/field.css` and keeps it the console's last stylesheet.
 
+## The venue projector, champion screen and splash in the V6 look · 2026-12-25
+
+On the redesign branch (PR 825). Look only, all four formats, through the shared stage parts; what each screen shows and when is unchanged.
+
+- **Open, not boxed:** one rule over each side, station or row, larger display-font names, sentence-case labels. The side that won has the gold line; the Live dot is gold. "Updated 13:31" moved under the footer; "connection lost" stays on top.
+- **Champion:** the logo's arches behind the name (one sweep, then still) and a gold line that draws once. A snapshot during the reveal no longer replays it.
+- **Splash:** the arches replace the drifting glow and take the organiser's accent. The pill was off centre (its entrance animation overrode its centring): fixed.
+- **Liga's band** says "Round 2" or "Final" where it said "Live" twice.
+- **Reviews:** `code-reviewer`: 1 Important (two brand tests still named the old glow, fixed) and 5 nits, fixed. `ui-accessibility-reviewer`: nothing Important; text over the arches is 4.7:1 or better; the winner's line in forced colours fixed. Left: a 60-letter champion name with no spaces runs into the footer. Pre-existing: the splash pill says "Live" for any event, even before it starts.
+
 ## Organiser screens, open body: Events and the Throwdown dashboard · 2026-12-25
 
 On the redesign branch (PR 825). The owner found the organiser screens "a bit far from the prototypes": they had the green band over the old boxed body. Two screens first, to be shown before the rest follow.
