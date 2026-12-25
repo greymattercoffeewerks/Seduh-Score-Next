@@ -22,27 +22,32 @@ a:focus-visible {
 }
 
 .tp {
-  max-width: var(--max-width-content);
+  max-width: 80rem;
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-8);
+  padding: var(--space-6) clamp(1rem, 3vw, 2rem) var(--space-8);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
-.tp-header h1 {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
+.ct-live:has(> .tp-headline) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
 }
-.tp-intro {
+.tp-headline {
   margin: 0;
-  max-width: 44rem;
-  color: var(--color-text-secondary);
+  font-size: var(--text-md);
+}
+.tp-headline strong {
+  font-family: var(--font-display);
+  font-size: var(--text-name);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
 }
 
 .tp-layout {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-7) 3.5rem;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
@@ -55,10 +60,7 @@ a:focus-visible {
 .tp-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: var(--border-hairline) solid var(--color-border-card);
-  background: var(--color-surface);
+  gap: var(--space-4);
 }
 .tp-panel h2,
 .tp-panel h3 {
@@ -66,10 +68,11 @@ a:focus-visible {
   font-family: var(--font-display);
 }
 .tp-panel h2 {
-  font-size: var(--text-lg);
+  font-size: 1.5rem;
+  letter-spacing: var(--tracking-tight);
 }
 .tp-panel h3 {
-  font-size: var(--text-base);
+  font-size: 1.1875rem;
   padding-block-start: var(--space-2);
 }
 
@@ -98,11 +101,17 @@ a:focus-visible {
 }
 .tp-group {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-hairline) solid var(--color-border);
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: var(--border-hairline) solid var(--box-edge);
+}
+.tp-group legend + * {
+  clear: both;
 }
 .tp-group legend {
-  padding: 0 var(--space-1);
+  float: left; /* a floated legend leaves the rule whole above it */
+  width: 100%;
+  padding: 0;
   font-weight: var(--font-weight-bold);
 }
 
@@ -133,10 +142,18 @@ a:focus-visible {
 .tp-round {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-hairline) solid var(--color-border);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: var(--border-hairline) solid var(--box-edge);
+}
+.tp-rounds {
+  gap: 0;
+}
+.tp-round > strong {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: var(--font-weight-semibold);
 }
 .tp-note {
   margin: 0;

@@ -17,7 +17,7 @@ Ask what changed for the people who use it: organisers, judges, competitors, the
 
 | Bump      | When                                                                                                                                                                                             | Examples                                                                                                                                                                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Major** | A **new competition format** ships, or a **relaunch**: a change to what the product is, not an addition to it. Moves the place name.                                                             | BTC (3.0.0, Gadong). Throwdown (should have been 4.0.0 on 2026-11-03; caught up on 2026-11-09). Liga Seduh (planned 5.0.0, Menglait). Possible relaunches below.                                                                                                 |
+| **Major** | A **new competition format** ships, or a **relaunch**: a change to what the product is, not an addition to it. Moves the place name.                                                             | BTC (3.0.0, Gadong). Throwdown (should have been 4.0.0 on 2026-11-03; caught up on 2026-11-09). Liga Seduh (6.0.0). Possible relaunches below.                                                                                                                   |
 | **Minor** | A **new capability** someone can use that they could not before, inside the formats that exist: a new screen or flow, a format module, a community tool, a platform feature, a visible redesign. | BTC live screens (3.1.0). Seeding tie-break (3.2.0). Many organisations (3.3.0). Operator's console (3.4.0). Plans switched on. A Throwdown redemption round. The BTC Draw panel. Petrol V2 and BTC countries should have been minors (both shipped as patches). |
 | **Patch** | Everything else: **fixes**, copy, polish, performance, internal or database work, and **groundwork nobody can use yet**.                                                                         | A tie-break bug. New landing headline. The BTC draw engine with no screen yet. A new test or review fix. Docs that ship with the build.                                                                                                                          |
 
@@ -32,9 +32,8 @@ Rules of thumb:
 
 ### When there are no new formats left
 
-Majors are rare on purpose. After Liga Seduh (the fourth format, planned 5.0), the number can stay on 5.x for as long
-as it takes: 5.1, 5.2 … 5.23 is fine (the legacy site sat at 5.16). A long run on one place means the platform has
-settled, not that it stopped moving. A 6.0 needs a relaunch, for example:
+Majors are rare on purpose. After Liga Seduh (the fourth format, 6.0), the number can stay on 6.x for as long as it takes: 6.1, 6.2 … 6.23 is fine (the legacy site sat at 5.16). A long run on one place means the platform has
+settled, not that it stopped moving. A 7.0 needs a relaunch, for example:
 
 - Seduh ID becomes something competitors use themselves (their own profile and history), not only an organiser's record.
 - Paid plans go live, so it becomes a commercial product.
@@ -80,11 +79,12 @@ Each major takes a Bruneian place, in the legacy site's order (Kiulap → Gadong
 Jerudong → Seria). This build is a separate run that started again at Kiulap (owner decision, 2026-09-05: a rewrite, not
 a patch on the old app). The place moves on **ship order**, not on which format arrives: BTC took Gadong although the
 plan had Throwdown there, and Berakas was used early for the landing page. A place's name is chosen when its cycle
-starts, not before; the planned order is `ROADMAP.md`'s "Version cycle plan". Still unused: Jerudong, Seria (Liga Seduh takes
-the next one when it ships).
+starts, not before; the planned order is `ROADMAP.md`'s "Version cycle plan". v6 (Liga Seduh) is Muara, the
+port, where things open outward (owner decision, 2026-12-25); Jerudong and Seria are still unused.
 
 | Version | Place    | Moved      | Trigger                                                                                                    |
 | ------- | -------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
+| v6.x    | Muara    | 2027-01-01 | Liga Seduh, the fourth format, with a new look for the whole site. Owner decision 2026-12-25.              |
 | v5.x    | Menglait | 2026-12-07 | The Admin World console, a relaunch of the operator's side (owner decision 2026-11-26). Not a format.      |
 | v4.x    | Kiarong  | 2026-11-09 | Throwdown, the third format (shipped 2026-11-03 as 3.6.0; the bump caught up with no feature change).      |
 | v3.x    | Gadong   | 2026-09-23 | BTC, the second format: schema, bracket, organiser screens and the public site went live the same day.     |

@@ -59,8 +59,9 @@
 
 .btc-podium-team {
   margin: 0;
-  font-size: var(--text-md);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: var(--font-weight-semibold);
   /* A long single-token team name must wrap inside the card at 360px. */
   overflow-wrap: anywhere;
 }
@@ -68,9 +69,19 @@
 /* A placeholder must not read as a team name: lighter weight, italic and the body size,
    so it differs by more than colour. */
 .btc-podium-place:not([data-state='decided']) .btc-podium-team {
+  font-family: var(--font-body);
   font-size: var(--text-base);
   font-weight: 400;
   font-style: italic;
+}
+
+/* Gold is for a winner, and only a decided one: the first place carries the winner's line. */
+.btc-podium-place[data-state='decided']:first-child .btc-podium-team {
+  align-self: flex-start;
+  padding-bottom: var(--space-2);
+  border-bottom: 4px solid var(--color-gold);
+  font-size: var(--text-2xl);
+  letter-spacing: var(--tracking-tight);
 }
 
 .btc-tiebreak-hint {
@@ -123,9 +134,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
+  padding-block: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
   overflow-wrap: anywhere;
 }
 
@@ -143,12 +153,13 @@
 
 @media (min-width: 640px) {
   .btc-bracket-slot-list {
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    column-gap: var(--space-5);
   }
 
-  .btc-bracket-slot {
-    flex: 1 1 280px;
+  .btc-bracket-slot > .btn {
+    align-self: flex-start;
   }
 }
 

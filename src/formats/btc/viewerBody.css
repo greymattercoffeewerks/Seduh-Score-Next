@@ -2,7 +2,7 @@
  * BTC's phone view (viewerBody.js): one scrolling column of cards in the paper theme, 360px first. Built on
  * components.css's .card and .btn and shared.css's .stage-meta (linked alongside this file); nothing here redefines them.
  * Token-only. Meaning is carried by words, never by colour alone (a tie says "(tied)", an outcome says who
- * went through); gold is a FILL (the champion label, with its contrast colour), never a text colour.
+ * went through); the champion and the newest result lead in core/viewerHero.js's green band.
  */
 
 .btc-phone {
@@ -34,37 +34,6 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
-}
-
-/* ---------- champion ---------- */
-.btc-phone-champion {
-  text-align: center;
-}
-
-.btc-phone .btc-phone-champion-title {
-  margin: 0;
-  font-size: inherit;
-}
-
-.btc-phone-champion-label {
-  display: inline-block;
-  margin: 0 0 var(--space-2);
-  padding: var(--space-1) var(--space-4);
-  background: var(--color-gold);
-  color: var(--color-gold-contrast);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.btc-phone-champion-name {
-  display: block;
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
 }
 
 .btc-phone-podium {

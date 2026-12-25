@@ -15,23 +15,15 @@
   align-self: center;
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
 }
 
 .btc-judge-fieldset {
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
   margin: 0 0 var(--space-4) 0;
 }
 
 .btc-judge-fieldset legend {
-  font-size: var(--text-2xs);
-  /* text-secondary, not text-muted: muted on the dark card surface is 4.16:1, under AA. */
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
   padding: 0 var(--space-1);
 }
 
@@ -49,6 +41,8 @@
 }
 
 .btc-match-teams {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
   font-weight: var(--font-weight-semibold);
 }
 
@@ -105,17 +99,12 @@
 }
 
 .btc-draw-group {
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
   margin: 0;
 }
 
 .btc-draw-group legend {
-  font-size: var(--text-2xs);
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
   padding: 0 var(--space-1);
 }
 
@@ -164,16 +153,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
+  padding-block: var(--space-4);
+  border-top: var(--border-hairline) solid var(--color-border);
   min-width: 0;
 }
 
-/* A judge conflict: the whole card turns to the danger colour AND says so in words (never colour alone). */
+/* A judge conflict: a danger rule down its side AND the words say so in words (never colour alone). */
 .btc-draw-match[data-state='danger'] {
-  border-color: var(--color-danger);
-  border-inline-start-width: 4px;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 4px solid var(--color-danger);
 }
 
 .btc-draw-match-title {
@@ -244,7 +232,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
@@ -270,11 +257,6 @@
 }
 
 [data-density='compact'] .btc-draw-match {
-  padding: var(--density-gap);
+  padding-block: var(--density-gap);
   gap: var(--density-row-pad-y);
-}
-
-[data-density='compact'] .btc-judge-fieldset,
-[data-density='compact'] .btc-draw-group {
-  padding: var(--density-gap);
 }

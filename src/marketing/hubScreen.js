@@ -262,7 +262,7 @@ export async function mountHub(
     plainHero({ title: TITLE, intro: INTRO, titleId: TITLE_ID }),
     el(
       'section',
-      { className: 'profile-body hub-body' },
+      { className: 'profile-body hub-body site-wrap' },
       [
         form,
         countries.countries.length

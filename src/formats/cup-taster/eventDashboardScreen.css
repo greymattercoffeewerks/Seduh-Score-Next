@@ -45,3 +45,27 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+/* Under the dashboard's band the stages are ruled rows: the words on the left, the links on the right when there is room. */
+.ok-dash .stage-card h3 {
+  margin: 0;
+}
+
+.ok-dash .stage-card .stage-meta {
+  margin-bottom: 0;
+}
+
+@media (min-width: 48rem) {
+  .ok-dash .stage-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-5);
+  }
+
+  .ok-dash .stage-card-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin-top: 0;
+  }
+}

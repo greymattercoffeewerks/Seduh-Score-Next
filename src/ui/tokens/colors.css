@@ -48,6 +48,10 @@
      Not a text or surface colour: nothing but --color-chrome reads it. (Night console concept, 2026-11-26) */
   --clr-petrol-975: #070a0b;
 
+  /* Coffee in a cup, seen from above. Illustration only (the Formats page's three cups), never an interface colour. */
+  --clr-coffee-700: #4a2814;
+  --clr-coffee-500: #7a4a24;
+
   /* Teal — primary brand/interactive accent. Dropped the coffee-cherry
      meaning Cherry's chartreuse accent carried; teal here reads as
      instrumentation/telemetry (racing HUD, timing displays) — this
@@ -63,6 +67,21 @@
   --clr-teal-800: #054a43;
   --clr-teal-900: #0f2e2b;
 
+  /* Field — the brand green as a ground to stand on, not an accent on something else (Petrol RON 98). 700 is the day
+     ground (the same green as --clr-teal-700), 900 the night one; 650/800 are the logo arches one step up from each;
+     100 to 400 are the ink, edges and hairlines that sit on them; the three -300 inks are messages. Only the
+     [data-surface='field'] block in field.css reads these. */
+  --clr-field-100: #c5dcd7;
+  --clr-field-200: #8fbdb5;
+  --clr-field-400: #3f7f77;
+  --clr-field-650: #0b655a;
+  --clr-field-700: var(--clr-teal-700);
+  --clr-field-800: #10473f;
+  --clr-field-900: #0b3732;
+  --clr-field-danger-300: #ffc4b8;
+  --clr-field-success-300: #c3e09a;
+  --clr-field-warning-300: #f5d9a0;
+
   /* Gold — secondary, ceremonial accent (podium, champion, finals). Carried
      forward unchanged in role from Cherry; hue nudged only enough to sit
      comfortably on the graphite ramp instead of the old bottle-green. Fill, and a short label
@@ -73,6 +92,7 @@
      reference's own gold label color, #d8c48f, didn't match this token, and
      the handoff explicitly flagged reconciling to one value). */
   --clr-gold-100: #faf3de;
+  --clr-gold-300: #f0cf74; /* gold ink and lines on the field, where gold-500 is only 3.5:1 */
   --clr-gold-500: #cfa53b;
   --clr-gold-700: #8a6a1f;
   --clr-gold-900: #2a2312;

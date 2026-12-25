@@ -831,3 +831,28 @@ describe('champion screen', () => {
     expect(text(host, '.stage-champion-name')).toBe('Taufiq Manan');
   });
 });
+
+describe('standings before the first score', () => {
+  it('rank nobody: no places, no "tied" and no 0/4', () => {
+    const waiting = standingsOf(2).map((r) => ({
+      ...r,
+      position: 1,
+      numCorrect: 0,
+      totalElapsedSecs: null,
+      tieStatus: 'tied',
+    }));
+    const { host, handle } = mountFor({ standings: waiting, stage });
+    const table = host.querySelector('table').textContent;
+    expect(table).toContain('Cupper 1');
+    expect(table).not.toMatch(/tied|0\/7/);
+    expect(host.querySelector('tbody tr').cells[0].textContent).toBe('—');
+    handle.destroy();
+  });
+
+  it('and the heat screen names no leader', () => {
+    const waiting = [{ ...standingsOf(1)[0], numCorrect: 0, totalElapsedSecs: null }];
+    const { host, handle } = mountFor({ activeHeat: heat(), standings: waiting, stage });
+    expect(host.textContent).not.toContain('Leading');
+    handle.destroy();
+  });
+});

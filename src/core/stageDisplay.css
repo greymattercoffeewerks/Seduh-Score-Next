@@ -48,8 +48,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 2vw;
-  padding: calc(1.6 * var(--stage-unit)) 2.5vw;
-  border-bottom: var(--border-hairline) solid var(--color-border);
+  padding: calc(2.2 * var(--stage-unit)) 4vw;
   font-size: max(1rem, calc(3 * var(--stage-unit)));
 }
 
@@ -84,23 +83,23 @@
 }
 
 .stage-band-section {
-  background: var(--color-surface-sunken);
-  padding: 0.2em 0.8em;
-  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-semibold);
 }
 
+/* Gold means live now or won (DESIGN.md, RON 98): the dot carries it, the word stays plain ink. */
 .stage-band-live {
   display: inline-flex;
   align-items: center;
   gap: 0.45em;
-  color: var(--color-danger);
+  color: var(--color-text);
   font-weight: var(--font-weight-bold);
 }
 
 .stage-band-live-dot {
   width: 0.6em;
   height: 0.6em;
-  background: currentColor;
+  background: var(--color-gold);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -128,6 +127,23 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* The logo's arches behind the champion (core/arches.js), rising from the footer. Sized by the screen, not the page. */
+.stage-screen:has(> .arches) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --color-arch: color-mix(in srgb, var(--color-accent) 10%, var(--color-canvas));
+  --color-arch-sweep: var(--color-accent);
+}
+
+.stage-screen > .arches {
+  right: 50%;
+  bottom: 0;
+  width: auto;
+  height: 97%;
+  transform: translateX(50%);
 }
 
 .stage-main {

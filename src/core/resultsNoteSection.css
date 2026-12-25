@@ -23,9 +23,7 @@
 }
 
 .results-note-caption {
-  font-size: var(--text-2xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
+  font-size: var(--text-sm);
 }
 
 .results-note-field {

@@ -63,6 +63,7 @@
 // `ct_heat_entries.elapsed_secs`, never a second write path for one.
 import { markRankRow } from '../../core/rankMotion.js';
 import { el, withSrExpansion } from '../../core/dom.js';
+import { createViewerHero } from '../../core/viewerHero.js';
 import { chainComparators } from '../../core/ranking.js';
 import { renderCountdown } from '../../core/countdownDisplay.js';
 import { formatDuration, formatDurationLong } from '../../core/duration.js';
@@ -115,6 +116,11 @@ function renderTimeCell(secs) {
 // the purely-additive part, so aria-hidden is correct rather than a gap).
 const MEDAL_BY_POSITION = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
+// Before anyone in the stage has tasted, every cupper is level on nothing: no places, no medals and no "tied".
+export function nobodyScoredYet(standings) {
+  return standings.every((row) => !row.numCorrect && row.totalElapsedSecs == null);
+}
+
 function renderPositionCell(position) {
   const medal = MEDAL_BY_POSITION[position];
   if (!medal) return el('td', { text: String(position), attrs: { 'data-label': 'Pos' } });
@@ -129,18 +135,20 @@ function renderStandingsTable(stage, standings) {
     return el('p', { className: 'stage-meta', text: 'No scores yet.' });
   }
 
+  const waiting = nobodyScoredYet(standings);
   const rows = standings.map((row) => {
+    const tieStatus = waiting ? null : row.tieStatus;
     // Text-carried, not color-alone (matches the cupper-chip convention
     // above): standingsScreen.css's `.standings-row[data-status]` already
     // styles these two states by color, but that alone isn't a signal for
     // anyone who can't distinguish it, so the label carries the word too.
     const statusSuffix =
-      row.tieStatus === 'tied' ? ' (tied)' : row.tieStatus === 'advancing' ? ' (advancing)' : '';
+      tieStatus === 'tied' ? ' (tied)' : tieStatus === 'advancing' ? ' (advancing)' : '';
     const tr = el(
       'tr',
-      { className: 'standings-row', attrs: row.tieStatus ? { 'data-status': row.tieStatus } : {} },
+      { className: 'standings-row', attrs: tieStatus ? { 'data-status': tieStatus } : {} },
       [
-        renderPositionCell(row.position),
+        renderPositionCell(waiting ? '—' : row.position),
         // The name is cut with an ellipsis, the "(tied)" beside it never is (core/stageVocabulary.js's pattern).
         el(
           'td',
@@ -164,8 +172,9 @@ function renderStandingsTable(stage, standings) {
         el('td', {
           // `stage` can be absent (see mountViewerBody) — fall back to a
           // bare count rather than crashing or showing "N/undefined".
-          text:
-            stage?.setCount != null
+          text: waiting
+            ? '—'
+            : stage?.setCount != null
               ? `${row.numCorrect}/${stage.setCount}`
               : String(row.numCorrect),
           attrs: { 'data-label': 'Correct' },
@@ -324,14 +333,33 @@ function renderRecentHeats(recentHeats) {
 // a safety-relevant mistake; a champion reveal is a celebratory moment, not
 // an urgent one, so it stays in the same polite bucket as every other
 // content update this passive "watch and wait" surface already makes.
-function renderChampionHero(name) {
-  return el('div', { className: 'viewer-champion-hero' }, [
-    el('p', { className: 'viewer-champion-label', text: 'Champion' }),
-    el('h2', { className: 'viewer-champion-name' }, [
-      el('span', { text: '🏆', attrs: { 'aria-hidden': 'true' } }),
-      document.createTextNode(` ${name}`),
-    ]),
-  ]);
+//
+// Until then the band names who is in front (never gold: nobody has won yet); level at the top, or before
+// anyone has a correct cup (time alone orders them then), it names nobody.
+function heroOf(payload) {
+  const base = { eventName: payload.eventName };
+  if (payload.champion) {
+    return {
+      ...base,
+      className: 'viewer-champion-hero',
+      kicker: 'Champion',
+      lines: [{ name: payload.champion, won: true }],
+    };
+  }
+  const first = (payload.standings ?? []).filter((row) => row.position === 1);
+  if (first.length !== 1 || !first[0].numCorrect) return base;
+  const { displayName, numCorrect } = first[0];
+  return {
+    ...base,
+    kicker: payload.stage ? `In front, ${stageKindLabel(payload.stage.kind)}` : 'In front',
+    lines: [
+      {
+        name: displayName,
+        score:
+          payload.stage?.setCount != null ? `${numCorrect}/${payload.stage.setCount}` : numCorrect,
+      },
+    ],
+  };
 }
 
 // The renderBody callback viewer-shell.js's mountViewerShell calls once
@@ -348,12 +376,11 @@ function renderChampionHero(name) {
 // Sections are grouped into a main group (champion, standings) and a side
 // group (active heat, recent heats). Both groups are `display: contents`
 // (viewerBody.css), so the sections lay out as flat siblings.
-export function mountViewerBody(container, payload) {
+// `buildHero` keeps what it last showed, so whoever mounts a body for an event passes one in (liveSurfaces.js).
+export function mountViewerBody(container, payload, { buildHero = createViewerHero() } = {}) {
+  const hero = heroOf(payload);
   const sections = [];
   const side = [];
-  if (payload.champion) {
-    sections.push(renderChampionHero(payload.champion));
-  }
   // Standings can arrive without a `stage` descriptor (see the payload-shape
   // comment above) — render the table on its own rather than silently
   // dropping real standings data, which would leave the shell's "Live"
@@ -384,6 +411,6 @@ export function mountViewerBody(container, payload) {
   const groups = [];
   if (sections.length > 0) groups.push(el('div', { className: 'viewer-body-main' }, sections));
   if (side.length > 0) groups.push(el('div', { className: 'viewer-body-side' }, side));
-  container.append(...groups);
+  container.append(...(hero.eventName || hero.lines ? [buildHero(hero)] : []), ...groups);
   return cleanup;
 }

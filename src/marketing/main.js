@@ -4,6 +4,7 @@
 // "live now" bar (events whose organiser opted in). The page is complete without either. The build-time
 // prerender (jsdom) never asks.
 import { mountLandingScreen } from './landingScreen.js';
+import { installPreviewSamples } from './previewSamples.js';
 import { raceTimeout } from '../core/timeout.js';
 
 const LATEST_TIMEOUT_MS = 6000;
@@ -13,20 +14,24 @@ const DISCOVERY_TIMEOUT_MS = 6000;
 // Node's own, so read it from `window`.
 const prerendering = /jsdom/i.test(window.navigator?.userAgent ?? '');
 
+const samples = prerendering ? null : installPreviewSamples();
+
 mountLandingScreen(document.getElementById('app'), {
   loadLatest: prerendering
     ? undefined
     : () =>
         // Loaded on demand so the Supabase client stays off the page's critical path.
         raceTimeout(
-          import('../core/publicResults.js').then((m) => m.findLatestPublishedResult()),
+          samples
+            .then(() => import('../core/publicResults.js'))
+            .then((m) => m.findLatestPublishedResult()),
           LATEST_TIMEOUT_MS,
         ),
   loadLive: prerendering
     ? undefined
     : () =>
         raceTimeout(
-          import('../core/publicLiveNow.js').then((m) => m.findLiveNow()),
+          samples.then(() => import('../core/publicLiveNow.js')).then((m) => m.findLiveNow()),
           LIVE_TIMEOUT_MS,
         ),
   // Seduh ID discovery: the database's own switch. True shows the "Find a competitor" box and the Seduh ID links.
@@ -34,7 +39,9 @@ mountLandingScreen(document.getElementById('app'), {
     ? undefined
     : () =>
         raceTimeout(
-          import('../core/seduhDiscovery.js').then((m) => m.fetchDiscoveryOpen()),
+          samples
+            .then(() => import('../core/seduhDiscovery.js'))
+            .then((m) => m.fetchDiscoveryOpen()),
           DISCOVERY_TIMEOUT_MS,
         ),
 });

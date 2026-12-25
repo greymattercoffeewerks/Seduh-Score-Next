@@ -31,6 +31,8 @@
 }
 
 .people-name {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
   font-weight: var(--font-weight-semibold);
 }
 
@@ -41,9 +43,7 @@
 }
 
 .people-tag {
-  font-size: var(--text-2xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 

@@ -13,7 +13,7 @@
 // published before they existed): the band then has no event name and the idle loop has no "up next" page.
 import { el, withSrExpansion } from '../../core/dom.js';
 import { renderScreenFrame } from '../../core/stageDisplay.js';
-import { revealChampion } from '../../core/stageChampionReveal.js';
+import { drawChampion, revealChampion } from '../../core/stageChampionReveal.js';
 import { renderCountdown } from '../../core/countdownDisplay.js';
 import { formatDuration, formatDurationLong } from '../../core/duration.js';
 import { paginate, pageRange } from '../../core/pageRotator.js';
@@ -29,7 +29,7 @@ import {
 } from '../../core/stageVocabulary.js';
 import { stageKindLabel } from './setup.js';
 import { formatHeatName } from './heats.js';
-import { isNoClockHeat, showsCountdown, cupperStatus } from './viewerBody.js';
+import { isNoClockHeat, showsCountdown, cupperStatus, nobodyScoredYet } from './viewerBody.js';
 
 // Eight rows of standings are readable from the back of a 1080p room; more is the old shrunk table again.
 export const STANDINGS_PAGE_SIZE = 8;
@@ -149,7 +149,7 @@ const heatScreen = {
       frame.main.replaceChildren(head, el('ul', { className: 'projector-stations' }, cards));
       frame.footerStart.textContent = upNextLine(next);
       const leader = next.standings?.[0];
-      frame.footerEnd.textContent = leader
+      frame.footerEnd.textContent = leader?.numCorrect
         ? `Leading: ${leader.displayName} · ${standingLine(leader, next.stage)}`
         : '';
     }
@@ -201,17 +201,26 @@ function renderNextPage(upNext) {
   ];
 }
 
-function renderStandingsPage(stage, page, range, pageCount) {
+function renderStandingsPage(stage, page, range, pageCount, waiting) {
   // Words, never colour alone: a tie or an advancing place says so in the row itself. The suffix is its own
   // element (core/stageVocabulary.js) so a long name is cut with an ellipsis and the suffix is never the part
   // that goes.
   const rows = page.map((row) => ({
-    position: row.position,
+    position: waiting ? '—' : row.position,
     name: row.displayName,
-    suffix:
-      row.tieStatus === 'tied' ? ' (tied)' : row.tieStatus === 'advancing' ? ' (advancing)' : '',
+    suffix: waiting
+      ? ''
+      : row.tieStatus === 'tied'
+        ? ' (tied)'
+        : row.tieStatus === 'advancing'
+          ? ' (advancing)'
+          : '',
     cells: [
-      stage?.setCount != null ? `${row.numCorrect}/${stage.setCount}` : String(row.numCorrect),
+      waiting
+        ? '—'
+        : stage?.setCount != null
+          ? `${row.numCorrect}/${stage.setCount}`
+          : String(row.numCorrect),
       row.totalElapsedSecs == null
         ? [document.createTextNode('—')]
         : withSrExpansion(
@@ -263,6 +272,7 @@ const idleScreen = {
               page,
               pageRange(standingPages, i),
               standingPages.length,
+              nobodyScoredYet(standings),
             ),
           label:
             standingPages.length > 1
@@ -331,14 +341,15 @@ const championScreen = {
   urgent: false,
   minDwellMs: CHAMPION_MIN_DWELL_MS,
   mount(host, payload) {
-    const frame = renderScreenFrame();
+    const frame = renderScreenFrame({ arches: true });
     host.append(frame.el);
     function paint(next) {
       const standings = next.standings ?? [];
       // The champion's own row, by name — never a stand-in: with no match the score line is simply left out.
       const row = standings.find((r) => r.displayName === next.champion);
-      frame.main.replaceChildren(
-        ...renderChampion({
+      drawChampion(
+        frame.main,
+        renderChampion({
           name: next.champion,
           scoreLine: row ? standingLine(row, next.stage) : null,
           podiumLine: podiumLine(standings, next.champion),

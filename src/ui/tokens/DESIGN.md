@@ -1,6 +1,6 @@
 # Seduh Score Next — Design System ("Petrol")
 
-_Tokens live in `colors.css`, `typography.css`, `spacing.css`, `motion.css`, `base.css` — import
+_Tokens live in `colors.css`, `field.css`, `typography.css`, `spacing.css`, `motion.css`, `base.css` — import
 `index.css`. This file explains the reasoning; the CSS is the source of truth for values._
 
 _Reworked again (2026-09-13) — "Petrol" replaces "Cherry" (2026-09-11: chartreuse-green
@@ -276,7 +276,7 @@ specific to Petrol:
    selected-state classes, input edges, `.cut-*` retired from buttons) done; P3 (screens, and adopting the selected
    classes) and the drift guard (`tokenDrift.test.js`) are done.
    Existing `--radius-full` pills and badges were moved to `--radius-sm` in P1 so they do
-   not turn into pills; the splash glow keeps `--radius-full`.
+   not turn into pills.
 
 ## Petrol V2 P3: surfaces
 
@@ -304,9 +304,9 @@ specific to Petrol:
 - **Colours:** `colors.css` gained `--clr-white`, `--clr-black` (paper and ink for print) and
   `--clr-chart-1..8` (the categorical chart palette). Behind the Seduh (`bts/index.html`) links the tokens like any
   other page since 2026-11-09 (it used to keep a copy in `public/bts/`), so `src/marketing/bts.css` is drift-guarded.
-- **Motion exceptions** (named, deliberately not on the tokens): ambient loops (splash glow, Guess the Bean
-  float/bob/spin, landing marquee, the live blip's 4s breathe), the Guess the Bean
-  celebration (pop, confetti, burst), the splash intro, the landing hero fade (1.1s), and stepped animations (Random
+- **Motion exceptions** (named, deliberately not on the tokens): ambient loops (Guess the Bean
+  float/bob/spin, the live blip's 4s breathe), the Guess the Bean
+  celebration (pop, confetti, burst), the splash intro, the landing demo's wifi drain (scripted, `eventDayDemo.js`), and stepped animations (Random
   Selector flip, timer blink).
 
 ## Public pages: shared primitives
@@ -330,14 +330,6 @@ their own `.form-field` and `.screen-feedback` names), and its `.btn` carries th
 `.card` (components.css) and `.panel` carry the same two declarations, `border` and `border-radius`; a test holds them
 equal, so a card and a pricing card cannot drift. A page adds only layout and, where it must, a variable
 (`--tag-edge: var(--color-success)`); it never restates the border, fill or corner.
-
-**One page hero (2026-11-09).** Tour, Community hub, Pricing and Results open on the same `.page-hero` (`base.css`):
-a 3.5rem to 6rem gap below the header, a 2.75rem to 6rem uppercase display headline with its accent words in a `span`,
-the mono kicker (`.page-hero-kicker`, "Seduh Score / …"), the intro (`.page-hero-intro`) and the faint grid backdrop
-(`.page-hero-grid`, `aria-hidden`). They had drifted to four sizes (3.5rem to 7.75rem), three gaps and a grid on two
-of four. A page keeps only its width and what it alone has (the hub's circles, the tour's status line, the results
-stats). Distinct on purpose, so not on it: the landing page's full-bleed photo hero and the trust pages' document
-title. `sharedPrimitives.test.js` fails if a page drops a hero part or restates `-hero h1`.
 
 **Stays square, on purpose:** full-bleed page bands and roots, the header bar and mobile menu panel, the landing ticker,
 live bar and edge-to-edge format rows, the printable results sheet, a flag glyph and decorative fills. A rounded
@@ -431,11 +423,11 @@ only by `core/tablist.js`.
 
 Three layers, each reading only the one below (Ant Design's seed, map and alias, in Petrol's words):
 
-| Layer    | Where                                 | Names                                                            | Holds                                          |
-| -------- | ------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
-| ramp     | `colors.css`, `spacing.css`           | `--clr-teal-700`, `--clr-petrol-400`, `--radius-md`              | the raw values                                 |
-| semantic | `colors.css` (paper and stage)        | `--color-accent`, `--color-border-input`, `--radius-sm`          | what a value means; `data-surface` flips it    |
-| role     | `roles.css` (imported by `index.css`) | `--btn-primary-bg`, `--field-edge`, `--box-edge`, `--radius-box` | what a **part** uses; a bare `var()`, no value |
+| Layer    | Where                                       | Names                                                            | Holds                                          |
+| -------- | ------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
+| ramp     | `colors.css`, `spacing.css`                 | `--clr-teal-700`, `--clr-petrol-400`, `--radius-md`              | the raw values                                 |
+| semantic | `colors.css` (paper and stage), `field.css` | `--color-accent`, `--color-border-input`, `--radius-sm`          | what a value means; `data-surface` flips it    |
+| role     | `roles.css` (imported by `index.css`)       | `--btn-primary-bg`, `--field-edge`, `--box-edge`, `--radius-box` | what a **part** uses; a bare `var()`, no value |
 
 A role token is a renaming layer: it never holds a literal and never aliases another role, so a part moved onto one
 renders the same pixels (checked in a real browser, old tokens against new, over the preview and a synthetic page with
@@ -533,7 +525,7 @@ screen changed; the BTC dashboard thread is the first consumer.
 - **The organiser console at night is `data-surface="stage"`**, not a third mode. Before this, stage meant the projector and the
   audience; it now also serves a hand-held console in a dark hall. The 360px stacked tables and compact density apply as before.
 - **`--tracking-caps`** (`0.14em`) and **`.eyebrow`**: the mono uppercase muted label above a heading, a table head, a stat or a
-  section (`--text-2xs`, so 12px, not the concept's 11px). `.page-hero-kicker` and `.ok-next-kicker` stay as they are.
+  section (`--text-2xs`, so 12px, not the concept's 11px). `.ok-next-kicker` stays as it is.
 - **`.queue`**: the "needs you" list. `<li>` = a 4px severity edge, `.queue-title` and `.queue-detail`, one `.btn.btn-outline`.
   Default edge is the accent; `data-severity="attention"` is the warning colour and the item must also carry a `.status` mark with its word (the edge is colour only, and forced colours flattens it). **No gold**: the concept drew a tie in gold, but
   gold is ceremonial, so it is dropped. The edge is a background, so forced-colours keeps it with `CanvasText`.
@@ -568,6 +560,85 @@ phone and projector views take them instead of drawing their own. Throwdown is t
 
 Rule of thumb for any list of matches on a phone: the result is read first, so the name and the number are the two biggest things
 on it; everything else is quiet. Tested in `core/vocabulary.test.js` and `throwdown/surfaces.test.js`.
+
+## Petrol RON 98: the field, the arches and one gold line (2026-12-24)
+
+Codename **Cruise** (owner, 2026-12-25): same power, less noise. Owner direction for V6: Seduh no longer has to shout to be noticed. It should read as ready, tested and able, and keep
+some of its edge. So the edge moves out of loud lettering and into three things only Seduh has: its green, its mark and
+its scores. No existing token changed value. It is on every screen of the site since 2026-12-25, for release 6.0.0; emails and the Android widget still have the old look.
+
+| Before (RON 95)                                              | From RON 98                                                                               |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Uppercase bold headlines, accent words in teal               | Sentence case, semibold, one colour (`.page-title`, `.name-title`)                        |
+| Mono uppercase kicker above most headings                    | None by default. `.eyebrow` stays for table heads, stats and run-sheet cells              |
+| Grid backdrop and golden-ratio rings behind a header         | The logo's arches (`core/arches.js`) on a green band                                      |
+| Gold for podiums, live, and as decoration (rings, underline) | Gold means **live now** or **won** (a podium, a champion, a career of them). Nothing else |
+| Several moving parts on a page                               | One moment per screen, always caused by something real                                    |
+
+- **`data-surface="field"`** (`field.css`) is the third surface, beside paper and stage. It re-points the same semantic tokens, so
+  buttons, tags, fields and tabs work on green unedited. Wrap a page's opening in
+  `<header class="field-band" data-surface="field">`. One per screen, at the top; content goes on paper or stage below.
+  Inside a night page it drops to a deeper green by itself.
+- **On the field the accent is paper.** The primary button is the one light thing on the band. Do not put a teal button
+  there.
+- **`--color-arch`** is the arches' tone. Every ink holds 4.5:1 on the arches as well as on the ground, because
+  headlines cross them; `fieldSurface.test.js` holds that by day and by night. Do not lighten the arches without it.
+- **`.win-line`** is the gold stroke under the name that won. One per screen. It draws once (`--dur-draw`).
+- **`sweepArches()`** runs one sweep of light through the arches. Call it when a result goes out or a connection comes
+  back, never on a timer and never on load for decoration. The passing light is brighter than the
+  4.5:1 rule allows (about a third of a second at its peak), so sweep only when nothing on the band must be read that instant.
+- **`--clr-gold-300`** is gold on the field (`--color-gold` picks it there); `gold-500` is only 3.5:1 on the day green.
+- **`--text-page` and `--text-name`** are fluid. `--text-name` is for a person or a winner, never a page's title.
+
+**Where it goes.** Main page: the loudest, with a playable demo. Public sub pages: a slim band and one small moment.
+Organiser and admin screens: a slim band holds the screen's title (taller on a dashboard, with the next step), and the body under it is open and calm (below). The projector keeps the
+stage surface: a hall screen needs dark, not green. What it takes from RON 98:
+
+- **Open, not boxed.** A match side, a station, a bracket slot or a row has one rule along its top, no box. Names are in the
+  display face and take the room the box used; labels are sentence case.
+- **Gold is the Live dot, the line over the side that won, and the champion** (the tie-break chip stays gold: it says who won). The
+  word "Live" is plain ink.
+- **The arches are for the champion and the splash only**, at 10% of the accent over the canvas, so the last screen of the night is
+  the one that looks different. `renderScreenFrame({ arches: true })`; they sweep once with the reveal, then stand still.
+- **"Updated 13:31" sits under the footer**; the "connection lost" bar stays at the top.
+
+**The open body** (organiser, admin, judge, tools and forms). A box round every section made the screens look like any console, so:
+
+- **A section is a rule and a large heading on the page itself**, not a card. Rows are ruled; names are large; labels are sentence case.
+- **One filled button leads.** A row's own actions are quiet underlined words. A decision between two (Approve or Reject) keeps its button edges.
+- **Tabs carry a green underline.** On a phone a table row reads as a name with its figures under it.
+- **Long, rarely used parts fold.** "Share with your audience" on Events is an accordion: native `<details>`, one open at a time.
+- **Look only.** Moving to it changes no control, label or reading order. Files: `core/screenBand.css`, `core/openScreens.css`,
+  `core/openBody.css`; `admin.css` for the console; how a screen joins is in `CONVENTIONS.md`.
+
+**A band that holds paper or stage objects** (the landing page's tablet and phone) puts `data-surface="field"` on each piece
+of the band, not on the band itself, so those objects keep the page's own day or night surface.
+
+**Offline** is the landing demo's own state, not a surface: `.is-offline` on its band drains the green to graphite with broken
+arches (`src/marketing/eventDay.css`). It stays on that page.
+
+**The public header on the field** is `buildPublicHeader({ onField: true })`: no fill, not sticky, sentence case, and its
+"Request access" is an outline because the page's own button is the band's one light thing.
+
+**The bands built on it.** Reuse one before drawing another:
+
+| Band                                 | For                       | Its one moment                              |
+| ------------------------------------ | ------------------------- | ------------------------------------------- |
+| `marketing/pageBand.js`              | Public sub pages          | The page's own first content, passed in     |
+| `core/dashboardBand.js`              | Event dashboards          | None: the next step and its button          |
+| `core/viewerHero.js`                 | Audience phone            | `.win-line` under a new result, once        |
+| `core/registrationFormScreen.js/css` | Registration form         | The arches sweep when the entry is accepted |
+| `core/screenBand.css`                | Organiser working screens | None: the screen's own title                |
+| `toolChrome.js`                      | Free tools                | One live figure, where the tool has one     |
+| `admin.css` (`.adm-head`)            | Admin console             | None: the screen's own title                |
+
+- **Gold on the phone view needs `won: true`.** Someone in front is not a winner: name them in the plain ink.
+- **`.status[data-state='live']` is gold on the field**, because the accent there is paper.
+- **A short band and an open phone menu:** `.field-band` clips its arches, so while the menu is open it stops clipping and
+  hides them (`base.css`). A band needs a `z-index` above the content below it.
+
+**Retired:** the compact header and its rings. So are `.page-hero`, its grid and its kicker, with the country pages' move to
+the band: every public page now opens on it.
 
 ## Drift guard
 
@@ -608,7 +679,7 @@ several screens need the same value.
 
 ## Live preview
 
-`src/ui/tokens/preview.html` renders every token — palette swatches for both surface
+`src/ui/tokens/preview.html` renders every token — the field band by day and by night, palette swatches for both surface
 modes, the type scale, spacing/radius, buttons (big bevel, busy, disabled), the selected state, inputs and feedback, the feedback ladder (toast, confirm in place, dialog, field states, empty states, in paper and stage), the role tokens as the browser resolves them in paper and stage, compact density next to normal (with the measured row and button heights), the decorative `.cut-lg`, a mock scoreboard using
 `.font-mono-score`, and the `is_test` banner. Open it via the dev server (`npm run dev`,
 then navigate to `/src/ui/tokens/preview.html`) when changing any token value.

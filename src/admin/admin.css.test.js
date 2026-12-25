@@ -57,3 +57,33 @@ describe('admin Menu button above 861px', () => {
     expect(outside).not.toMatch(/adm-menu-toggle[^{}]*\{[^}]*display:\s*none/);
   });
 });
+
+describe("admin title band: the field surface's own colours, by hand", () => {
+  const field = readFileSync(join(process.cwd(), 'src', 'ui', 'tokens', 'field.css'), 'utf8');
+  const colours = (text, selector) => {
+    const at = text.indexOf(selector);
+    expect(at).toBeGreaterThan(-1);
+    const body = text.slice(text.indexOf('{', at) + 1, text.indexOf('}', at));
+    return [...body.matchAll(/(--color-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]);
+  };
+  it.each([
+    ['day', '\n.adm-head,\n.adm-main h1', "[data-surface='field'] {", 13],
+    [
+      'night',
+      "\n[data-surface='stage'] .adm-head,",
+      "[data-surface='stage'] [data-surface='field'] {",
+      3,
+    ],
+  ])('%s', (_, band, surface, count) => {
+    const day = Object.fromEntries(colours(field, "[data-surface='field'] {"));
+    const own = { ...day, ...Object.fromEntries(colours(field, surface)) }; // night only re-points some
+    // the field surface may name one of its own colours by alias (the focus ring is the strong border)
+    const settle = (value) => {
+      const alias = value?.match(/^var\((--color-[\w-]+)\)$/)?.[1];
+      return alias ? settle(own[alias]) : value;
+    };
+    const set = colours(css, band);
+    expect(set).toHaveLength(count);
+    for (const [name, value] of set) expect([name, settle(own[name])]).toEqual([name, value]);
+  });
+});

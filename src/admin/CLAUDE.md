@@ -187,6 +187,14 @@ The top bar is one row (2026-12-06, matching the prototype): the search (with it
   `tests/e2e/admin-console-top-bar.spec.js` (360px: tag, ring name, theme kept through a reload, `/` then a link name opens
   the organisation).
 
+## The V6 look (2026-12-25)
+
+- Every screen, sign in included, opens on the green title band with the logo's arches; the rail and top bar stay as they were. The band is the
+  screen's own title (`.adm-head`, or its `h1`), so a new panel gets it without markup. `admin.css.test.js` holds its colours to
+  `tokens/field.css`.
+- Bodies are open ruled lists, not boxes, with sentence-case labels. A row's own action is an underlined word; a decision between two (Approve or
+  Reject) keeps its button edges.
+
 ## Adding a panel
 
 An entry in `panels.js` (`{ id, label, route, mount(host, ctx) }`) plus a screen module. `shell.js` draws the

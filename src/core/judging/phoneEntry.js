@@ -1,14 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
+import { buildArches } from '../arches.js';
 import { buildSurfaceSwitch, initConsoleSurface } from '../consoleSurface.js';
 import { openJudgeDoor } from './judgeDoor.js';
 import { mountJudgePhone } from './phoneSession.js';
 
 const root = document.querySelector('main');
-document
-  .querySelector('header')
-  .append(
-    buildSurfaceSwitch({ target: document.documentElement, initial: initConsoleSurface(document) }),
-  );
+const band = document.querySelector('header');
+band.prepend(buildArches());
+band.append(
+  buildSurfaceSwitch({ target: document.documentElement, initial: initConsoleSurface(document) }),
+);
 
 async function start() {
   const hash = location.hash;

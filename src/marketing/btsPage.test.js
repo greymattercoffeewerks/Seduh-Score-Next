@@ -97,7 +97,13 @@ describe('Behind the Seduh: the static content', () => {
     const sheets = [...root.querySelectorAll('link[rel="stylesheet"]')].map((l) =>
       l.getAttribute('href'),
     );
-    expect(sheets).toEqual(['/src/ui/tokens/index.css', '/src/marketing/bts.css']);
+    expect(sheets).toEqual([
+      '/src/ui/tokens/index.css',
+      '/src/marketing/publicHeader.css',
+      '/src/core/consoleSurface.css',
+      '/src/marketing/pageBand.css',
+      '/src/marketing/bts.css',
+    ]);
     expect(root.querySelectorAll('style')).toHaveLength(0);
   });
 

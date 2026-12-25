@@ -568,7 +568,12 @@ export async function mountPeopleScreen(
       const filterInput = el('input', {
         className: 'field-input',
         id: 'people-filter',
-        attrs: { type: 'search', 'aria-label': 'Find a person by name', autocomplete: 'off' },
+        attrs: {
+          type: 'search',
+          'aria-label': 'Find a person by name',
+          placeholder: 'Find a person by name',
+          autocomplete: 'off',
+        },
       });
       filterInput.value = filter;
       filterInput.addEventListener('input', () => {

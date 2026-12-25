@@ -37,6 +37,12 @@ export function fetchWithTimeout(input, init = {}, { timeoutMs = REQUEST_TIMEOUT
   return fetch(input, { ...init, signal });
 }
 
+// For a build with no database configured (a branch preview): the page's entry hands in its own read-only stand-in before
+// anything asks. It never replaces a client that already exists.
+export function provideSupabase(standIn) {
+  client ??= standIn;
+}
+
 export function getSupabase() {
   if (!client) {
     client = createClient(

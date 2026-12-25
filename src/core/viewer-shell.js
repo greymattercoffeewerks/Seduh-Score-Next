@@ -200,7 +200,10 @@ export function renderChrome(session, connectionLost = false, brand = null) {
   // new "lastElementChild" and get treated as the badge instead. Found
   // missing entirely in a live production check — this whole surface (the
   // audience-facing identity band) was text-only, no mark.
-  return el('div', { className: 'viewer-chrome' }, [
+  // On the green band, joined to the body's own hero (core/viewerHero.js), except with an organiser's brand: their logo was
+  // made for a light page, so it keeps one.
+  const surface = branded ? {} : { 'data-surface': 'field' };
+  return el('div', { className: 'viewer-chrome', attrs: surface }, [
     el('h1', { className: 'viewer-chrome-name' }, [
       branded
         ? renderBrandIdentity(branded, { className: 'viewer-chrome-brand' })
@@ -296,7 +299,9 @@ export async function mountViewerShell(
   let hasEvent = false;
 
   root.innerHTML = '';
-  const container = el('div', { className: 'viewer-shell' });
+  const container = el('div', {
+    className: showChrome ? 'viewer-shell viewer-phone' : 'viewer-shell',
+  });
   // showChrome:false's own <h1> — see renderChrome()'s comment above for
   // why every render path needs one; this is the visually-hidden
   // equivalent for the surface (the projector) that never calls
@@ -322,7 +327,10 @@ export async function mountViewerShell(
     attrs: { role: 'status', 'aria-live': 'polite' },
   });
   // Under the TEST banner, above the results: "Updated HH:MM" while fresh, a clear "Connection lost" bar when not.
-  const freshnessHost = el('div', { className: 'viewer-freshness-host' });
+  const freshnessHost = el('div', {
+    className: 'viewer-freshness-host',
+    attrs: showChrome ? { 'data-surface': 'field' } : {},
+  });
   container.append(
     ...(hiddenHeading ? [hiddenHeading] : []),
     chromeHost,
@@ -374,6 +382,8 @@ export async function mountViewerShell(
       // Replace the heading's CHILDREN, never the heading: it may hold the screen reader's focus (see render()).
       const fresh = renderChrome(session, isLost(), brand);
       chromeEl.firstElementChild.replaceChildren(...fresh.firstElementChild.childNodes);
+      if (fresh.dataset.surface) chromeEl.dataset.surface = fresh.dataset.surface;
+      else delete chromeEl.dataset.surface;
     }
     const credit = brand ? renderPoweredBy('powered-by-footer') : null;
     if (credit) {

@@ -73,47 +73,32 @@
   color: var(--color-text-secondary);
 }
 
-.liga-aud-champion {
-  border: var(--border-strong) solid var(--color-accent);
-  text-align: center;
-}
-
-.liga-aud-kicker {
-  margin: 0;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-weight: var(--font-weight-bold);
-}
-
-.liga-aud-champion-name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  overflow-wrap: anywhere;
-}
-
 /* ---------- venue display ---------- */
+/* A page that is one list has no title of its own, so its kicker is the heading. */
+.stage-kicker:has(+ .liga-stage-list) {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: max(1.5rem, calc(7.36 * var(--stage-fit)));
+}
+
 .liga-stage-list {
   list-style: none;
   margin: calc(2 * var(--stage-fit)) 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(1.4 * var(--stage-fit)) 1.6vw;
+  gap: calc(1.4 * var(--stage-fit)) 4vw;
 }
 
 .liga-stage-match {
-  padding: calc(2 * var(--stage-fit)) 1.4vw;
-  background: var(--color-surface);
-  border: var(--border-hairline) solid var(--color-border);
+  padding: calc(1.6 * var(--stage-fit)) 0;
+  border-top: var(--border-hairline) solid var(--color-border);
 }
 
 .liga-stage-match-title {
   margin: 0 0 calc(1 * var(--stage-fit));
   color: var(--color-text-secondary);
-  font-size: max(0.875rem, calc(2.8 * var(--stage-fit)));
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: max(1rem, calc(3.4 * var(--stage-fit)));
 }
 
 .liga-stage-lines {

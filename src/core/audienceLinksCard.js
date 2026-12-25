@@ -8,6 +8,10 @@
 // the URL alone (never from anything a person typed into the page), and it is hidden from assistive technology:
 // the link it encodes is shown beside it as selectable text with its own Copy and Open buttons, so nothing is
 // only reachable by scanning.
+//
+// The three links are an accordion, all closed, so the panel is three lines until one is wanted. Each is a native
+// <details>, and their shared `name` makes the browser close the open one when another opens (one without that support
+// just leaves both open).
 import { el } from './dom.js';
 import { copyText } from './clipboard.js';
 
@@ -115,19 +119,25 @@ export function buildAudienceLinksCard(
     // The new-tab warning a screen reader would not otherwise get (the same words the nav links carry).
     openLink.appendChild(el('span', { className: 'sr-only', text: ' (opens in a new tab)' }));
 
-    return el(
-      'li',
-      { className: 'audience-links-item' },
-      [
-        el('div', { className: 'audience-links-text' }, [
+    return el('li', { className: 'audience-links-item' }, [
+      el('details', { className: 'audience-links-fold', attrs: { name: 'audience-links' } }, [
+        el('summary', { className: 'audience-links-summary' }, [
           el('h3', { id: labelId, className: 'audience-links-label', text: surface.label }),
-          el('p', { className: 'audience-links-hint', text: surface.hint }),
-          el('code', { className: 'audience-links-url', text: url }),
-          el('div', { className: 'audience-links-actions' }, [copyButton, openLink]),
         ]),
-        qrHost,
-      ].filter(Boolean),
-    );
+        el(
+          'div',
+          { className: 'audience-links-body' },
+          [
+            el('div', { className: 'audience-links-text' }, [
+              el('p', { className: 'audience-links-hint', text: surface.hint }),
+              el('code', { className: 'audience-links-url', text: url }),
+              el('div', { className: 'audience-links-actions' }, [copyButton, openLink]),
+            ]),
+            qrHost,
+          ].filter(Boolean),
+        ),
+      ]),
+    ]);
   });
 
   // Fill the QR once the library has arrived. The card is complete without it.

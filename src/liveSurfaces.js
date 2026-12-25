@@ -21,6 +21,7 @@ import { createThrowdownProjectorBody } from './formats/throwdown/projectorBody.
 import { createThrowdownViewerBody } from './formats/throwdown/viewerBody.js';
 import { createLigaProjectorBody } from './formats/liga-seduh/projectorBody.js';
 import { createLigaViewerBody } from './formats/liga-seduh/viewerBody.js';
+import { createViewerHero } from './core/viewerHero.js';
 import { mountViewerBody, hasViewableContent } from './formats/cup-taster/viewerBody.js';
 import { COUNTRY_PAGES_PUBLIC, countryHubUrl } from './core/countryPages.js';
 import { buildQrBlock } from './core/qrBlock.js';
@@ -60,7 +61,13 @@ export const PROJECTOR_BODIES = {
 };
 
 export const PHONE_BODIES = {
-  cup_taster: () => ({ renderBody: mountViewerBody, hasContent: hasViewableContent }),
+  cup_taster: () => {
+    const buildHero = createViewerHero();
+    return {
+      renderBody: (container, payload) => mountViewerBody(container, payload, { buildHero }),
+      hasContent: hasViewableContent,
+    };
+  },
   btc: () => createBtcViewerBody(),
   throwdown: () => createThrowdownViewerBody(),
   liga_seduh: () => createLigaViewerBody(),

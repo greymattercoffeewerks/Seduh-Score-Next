@@ -10,19 +10,21 @@
 .gtb-session-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin: var(--space-4) 0;
+  margin: var(--space-5) 0;
+  border-bottom: var(--border-hairline) solid var(--box-edge);
 }
 
 .gtb-session-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 0 var(--space-4);
-  border: var(--border-hairline) solid var(--color-border);
-  background: var(--color-surface);
+  padding: var(--space-4) 0;
+  border: 0;
+  border-top: var(--border-hairline) solid var(--box-edge);
+  background: none;
   color: var(--color-text);
+  font: inherit;
   text-align: left;
   cursor: pointer;
   width: 100%;
@@ -30,10 +32,17 @@
 }
 
 .gtb-session-row-name {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.gtb-session-row:hover .gtb-session-row-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .gtb-session-row-status {
@@ -68,10 +77,8 @@
 .gtb-url-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  background: var(--color-canvas);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--box-edge);
 }
 
 .gtb-url-code {
@@ -83,15 +90,31 @@
   white-space: nowrap;
 }
 
-.gtb-url-row .gtb-btn {
-  width: auto;
+/* Second-rank actions: words with a line under them, still 44px tall. */
+.gtb-quiet {
   flex-shrink: 0;
+  min-height: var(--tap-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.gtb-quiet:hover {
+  text-decoration-thickness: 2px;
+}
+.gtb-back {
+  margin-bottom: var(--space-2);
 }
 
 .gtb-qr {
   width: 100%;
   max-width: 16rem;
-  margin: var(--space-4) auto 0;
+  margin: var(--space-4) 0 0;
   background: var(--clr-white);
   padding: var(--space-3);
   box-sizing: border-box;
@@ -106,37 +129,32 @@
 .gtb-danger-zone {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  border-color: var(--color-danger);
+  gap: var(--space-3);
 }
 
-.gtb-danger-label {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-danger);
-  margin: 0 0 var(--space-2);
+/* The detail view's sections: ruled apart, each with its own large heading. */
+.gtb-card + .gtb-card {
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: var(--border-hairline) solid var(--box-edge);
 }
 
-/* Cards stack with a gap between them on the detail view — shared.css's
-   .gtb-card has no margin of its own since list/create screens only ever
-   show one at a time. */
-.gtb-screen .gtb-card + .gtb-card {
+.gtb-card > h2 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+.gtb-card > .gtb-btn {
   margin-top: var(--space-4);
 }
-
-.gtb-screen > .gtb-btn-outline {
-  width: auto;
-  margin-bottom: var(--space-4);
-}
-
-.gtb-winner-heading {
-  font-size: var(--text-lg);
-  margin: 0 0 var(--space-2);
+.gtb-danger-zone > .gtb-btn {
+  margin-top: 0;
 }
 
 .gtb-winner-help {
   color: var(--color-text-secondary);
-  font-size: var(--text-sm);
   margin: 0 0 var(--space-4);
 }
 
@@ -144,9 +162,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding: var(--space-3);
-  border: var(--border-hairline) solid var(--color-success);
-  border-radius: var(--radius-md);
-  background: var(--color-canvas);
+  margin-top: var(--space-5);
+}
+.gtb-winner-result strong {
+  padding-bottom: var(--space-2);
+  border-bottom: 6px solid var(--color-gold);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
 }
