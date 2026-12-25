@@ -79,8 +79,12 @@ the payload keys (plus `organiser_name`), reject keeps nothing public. Update `0
 3. Owner SQL: create the community organisation (admin console) and `insert into app.results_public_settings values (true, '<org id>')`.
    Its plan must not cap events (the event-create entitlement hook), and the OWNER must be a member of it (approve creates the event
    through the normal membership gate; the owner cannot be added through the console, so owner SQL adds the `org_members` row).
-4. Live test with a throwaway sender, approve, check the public page and sheet, then reject-path.
-5. Release; only then link the page and add the banner. Fallback if not ready by 8 Jan: an organiser account for Borneo Coffee
+4. Live test with a throwaway sender, approve, check the public page and sheet, then reject-path. This is the ONLY place the
+   Edge Function's own decide path and its emails run for real (the PC has no mail, and pgTAP and the PC run call the database
+   functions directly): do ONE real approve and ONE real reject from the console, and check both emails arrive (the approved one
+   links the results page, the declined one carries the owner's reason), with the code email and the receipt on the way in.
+5. Hold: keep PR 805 unmerged until 6.0.0 is out on 1 Jan (that release takes everything on dev live); then merge dev in, add its
+   CHANGELOG and STATUS.md entries, and ask the owner for the merge. Release; only then link the page and add the banner. Fallback if not ready by 8 Jan: an organiser account for Borneo Coffee
    Collective on the signed-in results-only page.
 
 ## 8. Known limits
