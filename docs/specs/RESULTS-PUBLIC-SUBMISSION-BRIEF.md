@@ -12,7 +12,7 @@ sender controls the inbox. Nothing is public until the owner approves it in the 
 results-only event under ONE platform-owned organisation (the "community organisation") and is published through the existing
 `app.results_only_publish`, labelled Organiser-reported, with `organiser_name` shown as "Organised by ...".
 
-## 2. Database (migration `20270123100000_results_public_submissions.sql`)
+## 2. Database (migration `20270127100000_results_public_submissions.sql`)
 
 - `app.results_public_submissions`: platform data in `app`, RLS on, **no API role has any table privilege**. The page can only add a
   row through `public.submit_results_public` (service role only). Statuses pending / approved / rejected / expired. Placings and event
