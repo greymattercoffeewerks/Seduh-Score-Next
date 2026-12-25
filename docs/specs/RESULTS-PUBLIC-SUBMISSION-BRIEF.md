@@ -91,3 +91,12 @@ the payload keys (plus `organiser_name`), reject keeps nothing public. Update `0
 - Claim and dispute for these results arrive with the Seduh ID phase 3; until then a "Report a problem" link emails the owner.
 
 - The forwarded address (`x-forwarded-for` last hop) is assumed to be the caller's. If the gateway shares one address for everyone, the per-address limit (30 per 10 minutes) becomes a global one. Check by logging two clients at the live test; the per-source figure is only a review signal.
+
+## 9. Next phase: Seduh ID claim links (owner decision, 25 Dec 2026)
+
+Not part of this build and not started. At launch the names in a sent-in result are plain text and link to no Seduh ID, new or
+existing, and are never matched by name (an "Ali" who wins in Kota Kinabalu must not be given to an unrelated "Ali" in Brunei).
+Order the owner chose: the reporting page first (16 January 2027), then claim links, which may start earlier if there is spare
+capacity over the new year. Shape of the later phase: the organiser gets a claim link per person, the person opens it and signs in to
+or creates their Seduh ID, and the result then shows on their page marked Organiser-reported. It needs its own migration, its own
+security review (the link is the only proof of identity), and its own tests. Day one's "Report a problem" email stays until then.
