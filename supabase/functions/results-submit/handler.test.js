@@ -181,3 +181,11 @@ it('puts nothing the sender typed into an email header, and escapes it in the bo
     expect(mail.html).not.toContain('<b>x</b>');
   }
 });
+
+it('agrees with the form and the database on the link: up to 300 characters pass the shape check, 301 do not', () => {
+  const link = (n) => 'https://example.com/' + 'a'.repeat(n - 20);
+  expect(validForm({ ...form, proof_url: link(300) })).toBe(true);
+  expect(validForm({ ...form, proof_url: link(301) })).toBeFalsy();
+  expect(validForm({ ...form, proof_url: 'https://example.com/results-post' })).toBe(true);
+  expect(validForm({ ...form, proof_url: null })).toBe(true);
+});

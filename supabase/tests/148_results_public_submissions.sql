@@ -7,7 +7,7 @@
 --   * an anonymous caller is refused every door, and a signed-in login that is not a platform admin is refused both admin doors
 --     with the standard admin_required hint, so approving cannot be reached without the platform-admin gate.
 begin;
-select plan(14);
+select plan(20);
 
 select is(
   (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -62,5 +62,23 @@ select throws_ok(
   '42501', null, 'and cannot approve');
 select throws_ok($$select * from app.results_public_submissions$$, '42501', null, 'a signed-in login cannot read the table');
 reset role;
+-- the optional link: https only, 12 to 300 characters. (A regex repeat count above 255 was refused by Postgres on every link; these
+-- send real links through the real door, as the Edge Function does.)
+create function pg_temp.send(p_email text, p_proof text) returns uuid language plpgsql as $$
+begin
+  insert into app.org_signup_codes (email, digest, expires_at) values ('results:' || p_email, 'd148', now() + interval '10 minutes')
+    on conflict (email) do update set digest = 'd148', expires_at = excluded.expires_at;
+  return public.submit_results_public(jsonb_build_object(
+    'email', p_email, 'sender_name', 'Sam Sender', 'organiser_name', 'Sample Collective', 'proof_url', p_proof,
+    'consent', true,
+    'event', jsonb_build_object('name', 'Sample Cup ' || p_email),
+    'placings', jsonb_build_array(jsonb_build_object('place', 1, 'name', 'Siti'))), 'd148', 'fp148');
+end $$;
+select lives_ok($$select pg_temp.send('a148@example.test', 'https://example.com/results-post')$$, 'a normal link is accepted');
+select lives_ok($$select pg_temp.send('b148@example.test', 'https://example.com/' || repeat('a', 280))$$, 'a link of exactly 300 characters is accepted');
+select throws_ok($$select pg_temp.send('c148@example.test', 'https://example.com/' || repeat('a', 281))$$, '22023', null, 'a link of 301 characters is refused');
+select throws_ok($$select pg_temp.send('d148@example.test', 'http://example.com/results-post')$$, '22023', null, 'a plain http link is refused');
+select throws_ok($$select pg_temp.send('e148@example.test', 'https://example.com/has space')$$, '22023', null, 'a link with a space is refused');
+select is((select max(char_length(proof_url)) from app.results_public_submissions), 300, 'the stored link keeps all 300 characters');
 select * from finish();
 rollback;

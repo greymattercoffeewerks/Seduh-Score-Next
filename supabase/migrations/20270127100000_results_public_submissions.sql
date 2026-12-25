@@ -25,7 +25,9 @@ create table app.results_public_submissions (
   -- who the sender says organised the event: free text, shown on the public page as "Organised by ..."
   organiser_name   text not null check (char_length(organiser_name) between 1 and 120 and organiser_name !~ '[[:cntrl:]]'),
   -- optional evidence, https only, never fetched by us; the owner opens it by hand
-  proof_url        text check (proof_url is null or (proof_url ~ '^https://[^[:space:][:cntrl:]]{4,290}$')),
+  -- https only, no whitespace or control characters, 12 to 300 characters in all (the form and the Edge Function use 300). The length
+  -- is its own check: a regex repeat count above 255 is refused by Postgres ("invalid repetition count(s)").
+  proof_url        text check (proof_url is null or (proof_url ~ '^https://[^[:space:][:cntrl:]]+$' and char_length(proof_url) between 12 and 300)),
   event_name       text not null check (char_length(event_name) between 1 and 120 and event_name !~ '[[:cntrl:]]'),
   event_date       date,
   venue            text check (venue is null or (char_length(venue) between 1 and 120 and venue !~ '[[:cntrl:]]')),
@@ -255,7 +257,7 @@ begin
   v_proof := app.results_only_clean(p_form ->> 'proof_url');
   if v_sname is null or char_length(v_sname) > 80 or not app.results_only_text_ok(v_sname)
      or v_org is null or char_length(v_org) > 120 or not app.results_only_text_ok(v_org)
-     or (v_proof is not null and (v_proof !~ '^https://[^[:space:][:cntrl:]]{4,290}$' or not app.results_only_text_ok(v_proof))) then
+     or (v_proof is not null and (v_proof !~ '^https://[^[:space:][:cntrl:]]+$' or char_length(v_proof) not between 12 and 300 or not app.results_only_text_ok(v_proof))) then
     raise exception 'submit_results_public: sender' using errcode = '22023', hint = 'sender_invalid';
   end if;
   v_ev := app.results_public_event(p_form -> 'event');
