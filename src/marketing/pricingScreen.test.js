@@ -91,7 +91,7 @@ describe('mountPricingScreen', () => {
     const unlisted =
       'You choose whether to publish results to the public archive. If you do not, the event is still named there, with no results.';
     expect(notes).toEqual([
-      'A Cup Taster podium is published to the public archive automatically, about 24 hours after the event ends. In other formats you publish it yourself; if you do not, the archive only names the event.',
+      'The podium is published to the public archive automatically, about 24 hours after the event ends. You can publish sooner.',
       unlisted,
       unlisted,
     ]);
@@ -163,17 +163,17 @@ describe('mountPricingScreen', () => {
   it('puts the same archive rule in the table and the FAQ', () => {
     const [, description, cells] = ALL_ROWS.find(([name]) => name === 'Result listing');
     expect(cells.map((cell) => cell.text)).toEqual([
-      'Cup Taster: the podium, automatically, about 24 hours after the event ends. Other formats: when you publish it (the event is always named)',
+      'Compulsory: podium only, published about 24 hours after the event ends',
       'Optional (the event is always named)',
       'Optional (the event is always named)',
     ]);
     expect(description).toMatch(
-      /On Community, a Cup Taster podium is published to the public archive automatically, about 24 hours after the event ends; in other formats you publish it yourself/,
+      /On Community, the podium is published to the public archive automatically, about 24 hours after the event ends/,
     );
     expect(description).toMatch(/an event that is not listed is still named in the archive/);
     const faq = FAQ.find((entry) => entry.question === 'Do my results have to be public?');
     expect(faq.answer).toMatch(
-      /^On Community, a Cup Taster podium does: it is published .* about 24 hours after the event ends, and you can publish it sooner\. In other formats you publish the podium yourself/,
+      /^On Community, yes: the podium is published .* about 24 hours after the event ends, and you can publish it sooner/,
     );
     expect(faq.answer).toMatch(/an unlisted event is still named in the archive with no results/);
     expect(faq.answer).toMatch(/Per-event and Annual, publishing is your choice/);

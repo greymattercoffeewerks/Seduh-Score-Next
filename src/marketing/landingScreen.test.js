@@ -85,9 +85,7 @@ describe('landing: pricing', () => {
       (column) => column.querySelector('.home-body').textContent,
     );
     expect(community).toMatch(/Up to 8 competitors, and one active event at a time/);
-    expect(community).toMatch(
-      /Cup Taster podium goes to the public archive automatically; in other formats you publish it/,
-    );
+    expect(community).toMatch(/podium is published to the public archive when the event ends/);
     expect(community).not.toMatch(/BTC/);
     expect(perEvent).toMatch(/One event, in the format you choose, branded, with PDF reports/);
     expect(annual).toMatch(/Every format and feature, with no competitor limit/);
