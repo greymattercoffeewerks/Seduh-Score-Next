@@ -420,7 +420,7 @@ deno_version = 2
 
 # EVERY function has verify_jwt = false (legacy-key exit, 22 Dec 2026). Supabase's built-in check only understands the
 # legacy JWT keys, so it cannot be the gate once publishable/secret keys are used. Each function proves its caller itself:
-#  - public doors (judge-door, registration-submit, registration-email, org-signup, seduh-claim): the caller must send one
+#  - public doors (judge-door, registration-submit, registration-email, org-signup, results-submit, seduh-claim): the caller must send one
 #    of the project's public keys (_shared/keys.js requireProjectKey, constant-time), then the function's own checks
 #    (token, device secret, Turnstile, rate limit, the database) decide the rest. Preflight (OPTIONS) passes.
 #  - signed-in callers (team-accounts, admin-accounts, branding-promote, billing-checkout, billing-refund): the caller's
@@ -459,6 +459,11 @@ verify_jwt = false
 
 # Public requests; decisions also require the live owner-admin gate.
 [functions.org-signup]
+verify_jwt = false
+
+# Open "send your results" page (no account) and the owner's decision on it: Turnstile, rate limits, the emailed code, then the
+# database. Decisions run as the caller and need the platform owner (admin_review_results_public).
+[functions.results-submit]
 verify_jwt = false
 
 # Organiser branding (BR-C1): checks an uploaded image and publishes it. Asks the database (branding_can_promote)

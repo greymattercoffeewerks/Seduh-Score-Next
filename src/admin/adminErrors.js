@@ -103,6 +103,11 @@ export const ADMIN_ERROR_COPY = Object.freeze({
     'That is not a list this screen can show. Pick submitted, approved, rejected or withdrawn.',
   submission_changed:
     'That submission was changed after you opened it. Open it again and review the new version.',
+  check_method_required: 'Choose how you checked that the sender is the organiser, then approve.',
+  community_org_missing:
+    'The community organisation is not set up yet. Do the owner SQL step first.',
+  community_org_member_required:
+    'You are not a member of the community organisation yet. Add yourself by owner SQL first.',
   already_reviewed: 'That results-only submission was already reviewed.',
   outcome_invalid: 'Choose one of the two decisions.',
   kind_invalid: 'Choose the kind of request.',

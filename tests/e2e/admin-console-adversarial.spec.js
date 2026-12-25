@@ -49,6 +49,16 @@ const ADMIN_FUNCTIONS = {
     p_note: null,
     p_expected_submitted_at: '2026-12-20T10:10:10.123456Z',
   }),
+  // open results page (PR 805): the list is a console door; the decision goes through the results-submit Edge Function, which
+  // calls admin_review_results_public as the caller, so both are attacked here.
+  admin_list_results_public: () => ({ p_status: 'pending' }),
+  admin_review_results_public: (w) => ({
+    p_id: w.a.orgId,
+    p_decision: 'reject',
+    p_note: 'no',
+    p_check_method: null,
+    p_expected_created_at: '2026-12-24 03:00:00.123456+00',
+  }),
   admin_signup_requests_list: () => ({ p_status: 'pending' }),
   admin_signup_prepare: (w) => ({ p_id: w.a.orgId, p_slug: 'demo' }),
   admin_signup_request_approve: (w) => ({

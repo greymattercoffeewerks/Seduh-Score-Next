@@ -20,6 +20,12 @@ export function publishedOrgName(payload) {
   return cleanOrgName(payload?.org_name) || null;
 }
 
+// The name to SHOW as "Organised by". A result sent in through the open page (results-submit) carries the group the sender
+// named in `organiser_name` while its `org_name` is the platform's community organisation; show the named group, else the owner.
+export function organisedByName(payload) {
+  return cleanOrgName(payload?.organiser_name) || publishedOrgName(payload);
+}
+
 // Anon-safe, newest-first — the public archive page's own read
 // (src/marketing/resultsScreen.js).
 export async function listPublishedResults(client = getSupabase()) {

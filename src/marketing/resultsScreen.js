@@ -10,7 +10,7 @@ import { el, withSrExpansion } from '../core/dom.js';
 import { revealOnScroll } from '../core/scrollReveal.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { linkClaimedNames } from '../core/seduhDiscovery.js';
-import { listPublishedResults, publishedOrgName } from '../core/publicResults.js';
+import { listPublishedResults, organisedByName } from '../core/publicResults.js';
 import { buildPageHeroRings } from '../core/pageHeroRings.js';
 import { buildTableSearch } from '../core/tableSearch.js';
 import { buildStripScroller } from '../core/stripScroller.js';
@@ -198,7 +198,7 @@ function buildLatestResult(event, client, chipFor) {
   // review (code-reviewer): an earlier version called formatDate()
   // unconditionally here, crashing the whole page for any event published
   // without a date.
-  const organiser = publishedOrgName(event);
+  const organiser = organisedByName(event);
   const metaParts = [
     event.eventDate ? formatDate(event.eventDate) : null,
     event.city,
@@ -282,7 +282,7 @@ function archiveRow(event, client) {
     .map((p) => p.name)
     .join(', ');
   // Whose event it is (rows published before the name was stamped have none: nothing is shown for them).
-  const organiser = publishedOrgName(event);
+  const organiser = organisedByName(event);
   const hasDetails = Boolean(winner) && !reported;
   const detailId = `archive-detail-${encodeURIComponent(event.eventId ?? name)}`;
   const row = el('tr', { className: 'results-archive-row', attrs: { 'data-search-main': '' } }, [

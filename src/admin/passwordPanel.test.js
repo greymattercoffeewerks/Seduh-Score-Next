@@ -94,6 +94,7 @@ describe('U-1 the registry', () => {
       'plan',
       'seduh-id',
       'results-review',
+      'results-public',
       'audit',
       'admins',
       'password',

@@ -45,7 +45,7 @@ function field(name, title, attrs = {}, tag = 'input') {
 const values = (fields) =>
   Object.fromEntries(Object.entries(fields).map(([key, f]) => [key, cleanText(f.input.value)]));
 
-function previewCard(payload, orgName) {
+function previewCard(payload, credit) {
   const list = el('ol');
   for (const { place, name, team, country } of payload.placings) {
     list.append(
@@ -68,11 +68,18 @@ function previewCard(payload, orgName) {
         .join(' · '),
     ),
     list,
-    copy('p', 'Reported by ' + cleanText(orgName), 'ro-credit'),
+    ...(credit ? [copy('p', credit, 'ro-credit')] : []),
   ]);
 }
 
-export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, onSubmitted }) {
+// `extra` turns this into the open (no account) form: { title, lede, top (node above the event details), beforeConsent (node
+// above the consent tick), ready() (extra condition for Submit), credit() (the preview's credit line) }. Without it, the
+// signed-in organiser's form is unchanged. Returns { refresh } so the host can re-check Submit after its own fields change.
+export function renderResultsOnlyEntry(
+  root,
+  { orgName, submit, now, initial, onSubmitted, extra },
+) {
+  const credit = () => (extra ? extra.credit?.() : 'Reported by ' + cleanText(orgName));
   const feedback = createCardFeedback();
   const eventFields = {
     name: field('name', 'Event name', { required: '' }),
@@ -100,7 +107,7 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, on
   const csv = field(
     'csv',
     'Paste CSV',
-    { rows: 4, placeholder: 'place,name,team,country' },
+    { rows: 4, placeholder: 'Placing,Name,Team or cafe,Country' },
     'textarea',
   );
   const file = field('file', 'Choose a CSV file', { type: 'file', accept: '.csv,text/csv' });
@@ -134,6 +141,7 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, on
     attrs: { type: 'submit' },
   });
   const controls = el('fieldset', { className: 'ro-stack' }, [
+    ...(extra?.top ? [extra.top] : []),
     section('Event details', copy('p', 'Only the event name is required.'), details),
     section(
       'Final placings',
@@ -144,14 +152,15 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, on
       add,
     ),
     section('Public preview', preview),
+    ...(extra?.beforeConsent ? [extra.beforeConsent] : []),
     el('label', { className: 'ro-consent tap-target' }, [consent, copy('span', CONSENT_SENTENCE)]),
     send,
   ]);
   const form = el('form', { className: 'ro-entry ro-stack', attrs: { novalidate: '' } }, [
     el('header', {}, [
-      copy('p', cleanText(orgName), 'ro-source'),
-      copy('h1', 'Report results'),
-      copy('p', 'Your first submission goes to the owner for review.'),
+      copy('p', extra ? 'Seduh Score' : cleanText(orgName), 'ro-source'),
+      copy('h1', extra?.title ?? 'Report results'),
+      copy('p', extra?.lede ?? 'Your first submission goes to the owner for review.'),
     ]),
     controls,
     feedback.element,
@@ -213,13 +222,14 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, on
       !event.name ||
       !result.ok ||
       !consent.checked ||
-      !eventFields.event_date.input.validity.valid;
+      !eventFields.event_date.input.validity.valid ||
+      (extra?.ready ? !extra.ready() : false);
     const payload = buildResultsOnlyPayload({
       event,
       placings: result.placings,
       now: typeof now === 'function' ? now() : now,
     });
-    preview.replaceChildren(previewCard(payload, orgName));
+    preview.replaceChildren(previewCard(payload, credit()));
     return { event, placings: result.placings };
   }
   function clearImport() {
@@ -330,4 +340,5 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, on
   else appendRow();
   root.replaceChildren(form);
   refresh();
+  return { refresh };
 }

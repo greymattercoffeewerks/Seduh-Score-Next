@@ -19,6 +19,8 @@ export const ADMIN_ONLY_STRINGS = Object.freeze([
   'admin_list_results_only',
   'admin_review_results_only',
   'Results review',
+  'admin_list_results_public',
+  'Sent-in results',
   'admin_signup_requests_list',
   'admin_find_user',
   'admin_list_orgs',

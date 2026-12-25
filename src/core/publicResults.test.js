@@ -252,3 +252,15 @@ describe('setResultsNote', () => {
     expect(publicClient.calls[0][2]).toBe('event_id, payload, published_at');
   });
 });
+
+import { organisedByName } from './publicResults.js';
+describe('organisedByName (open results page)', () => {
+  it('shows the group the sender named, cleaned, else the publishing organisation', () => {
+    expect(organisedByName({ org_name: 'Community', organiser_name: ' Sample Collective ' })).toBe(
+      'Sample Collective',
+    );
+    expect(organisedByName({ org_name: 'Community' })).toBe('Community');
+    expect(organisedByName({ org_name: 'Community', organiser_name: '   ' })).toBe('Community');
+    expect(organisedByName({})).toBeNull();
+  });
+});
