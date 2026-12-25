@@ -105,7 +105,7 @@ body {
    a much larger, viewport-filling size. */
 .timer-display-value {
   font-weight: var(--font-weight-bold);
-  font-size: clamp(var(--text-5xl), 27vw, 11rem);
+  font-size: clamp(var(--text-5xl), 27vw, 9.75rem);
 }
 
 /* The main event, once a countdown is actually on screen (user feedback,

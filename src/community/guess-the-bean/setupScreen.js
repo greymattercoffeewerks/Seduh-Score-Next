@@ -496,7 +496,7 @@ export async function mountSetupScreen(root, { client = getSupabase(), signal } 
     winnerButton.addEventListener('click', handleFindWinner);
 
     const winnerChildren = [
-      el('h2', { className: 'gtb-winner-heading', text: 'Winner contact' }),
+      el('h2', { text: 'Winner contact' }),
       el('p', {
         className: 'gtb-winner-help',
         text: session.revealed
@@ -578,7 +578,7 @@ export async function mountSetupScreen(root, { client = getSupabase(), signal } 
       ]),
       el('div', { className: 'gtb-card gtb-winner-card' }, winnerChildren),
       el('div', { className: 'gtb-card gtb-danger-zone' }, [
-        el('h2', { className: 'gtb-danger-label', text: 'Export, reset or end' }),
+        el('h2', { text: 'Export, reset or end' }),
         exportButton,
         resetButton,
         endButton,

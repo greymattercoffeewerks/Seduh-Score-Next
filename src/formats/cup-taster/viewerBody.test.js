@@ -153,6 +153,30 @@ describe('mountViewerBody — standings', () => {
     expect(rows[2].textContent).not.toContain('(advancing)');
   });
 
+  it('ranks nobody before the first score: no places, medals, "tied" or 0/4, on the phone', () => {
+    const container = document.createElement('div');
+    const row = (displayName) => ({
+      position: 1,
+      displayName,
+      numCorrect: 0,
+      totalElapsedSecs: null,
+      tieStatus: 'tied',
+    });
+    const stage = { kind: 'finals', setCount: 4 };
+    mountViewerBody(container, { stage, standings: [row('Alex'), row('Jordan')] });
+    const first = container.querySelector('tbody tr');
+    expect([...first.cells].map((cell) => cell.textContent)).toEqual(['—', 'Alex', '—', '—']);
+    expect(first.dataset.status).toBeUndefined();
+
+    // One cupper timed with nothing right is a result: the places come back.
+    container.replaceChildren();
+    mountViewerBody(container, {
+      stage,
+      standings: [{ ...row('Alex'), totalElapsedSecs: 200, tieStatus: null }, row('Jordan')],
+    });
+    expect(container.querySelector('tbody tr').textContent).toContain('0/4');
+  });
+
   it('shows a decorative medal for 1st/2nd/3rd place, on top of the numeral (never instead of it) — nothing for 4th and below', () => {
     const container = document.createElement('div');
     mountViewerBody(container, {

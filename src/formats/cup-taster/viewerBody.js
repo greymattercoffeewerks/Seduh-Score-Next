@@ -116,6 +116,11 @@ function renderTimeCell(secs) {
 // the purely-additive part, so aria-hidden is correct rather than a gap).
 const MEDAL_BY_POSITION = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
+// Before anyone in the stage has tasted, every cupper is level on nothing: no places, no medals and no "tied".
+export function nobodyScoredYet(standings) {
+  return standings.every((row) => !row.numCorrect && row.totalElapsedSecs == null);
+}
+
 function renderPositionCell(position) {
   const medal = MEDAL_BY_POSITION[position];
   if (!medal) return el('td', { text: String(position), attrs: { 'data-label': 'Pos' } });
@@ -130,18 +135,20 @@ function renderStandingsTable(stage, standings) {
     return el('p', { className: 'stage-meta', text: 'No scores yet.' });
   }
 
+  const waiting = nobodyScoredYet(standings);
   const rows = standings.map((row) => {
+    const tieStatus = waiting ? null : row.tieStatus;
     // Text-carried, not color-alone (matches the cupper-chip convention
     // above): standingsScreen.css's `.standings-row[data-status]` already
     // styles these two states by color, but that alone isn't a signal for
     // anyone who can't distinguish it, so the label carries the word too.
     const statusSuffix =
-      row.tieStatus === 'tied' ? ' (tied)' : row.tieStatus === 'advancing' ? ' (advancing)' : '';
+      tieStatus === 'tied' ? ' (tied)' : tieStatus === 'advancing' ? ' (advancing)' : '';
     const tr = el(
       'tr',
-      { className: 'standings-row', attrs: row.tieStatus ? { 'data-status': row.tieStatus } : {} },
+      { className: 'standings-row', attrs: tieStatus ? { 'data-status': tieStatus } : {} },
       [
-        renderPositionCell(row.position),
+        renderPositionCell(waiting ? '—' : row.position),
         // The name is cut with an ellipsis, the "(tied)" beside it never is (core/stageVocabulary.js's pattern).
         el(
           'td',
@@ -165,8 +172,9 @@ function renderStandingsTable(stage, standings) {
         el('td', {
           // `stage` can be absent (see mountViewerBody) — fall back to a
           // bare count rather than crashing or showing "N/undefined".
-          text:
-            stage?.setCount != null
+          text: waiting
+            ? '—'
+            : stage?.setCount != null
               ? `${row.numCorrect}/${stage.setCount}`
               : String(row.numCorrect),
           attrs: { 'data-label': 'Correct' },

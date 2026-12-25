@@ -252,7 +252,6 @@ export async function mountDisplayScreen(
     center.querySelector('.gtb-display-label').hidden = !done;
     pill.querySelector('.gtb-display-state').textContent = done ? 'Results' : 'Live';
     pill.querySelector('.status-live-dot').hidden = done;
-    pill.classList.toggle('is-results', done);
     qrWrap.hidden = done;
     count.textContent = String(guesses.length);
     renderList();

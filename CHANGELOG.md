@@ -15,7 +15,8 @@ On the redesign branch (PR 825). Look only; no rule, address or stored value cha
 - **Free tools:** `toolChrome.js` puts the tool's name, one sentence and an optional live figure on the band (the Throwdown planner's rounds and matches). The bodies lose their boxes and mono capitals.
 - **Forms:** Request access writes the organisation's name on the band; the claim page and My Seduh ID are open, with underlined tabs.
 - **One share picture**, `public/share-seduh.jpg` (1200x630), for every page but the badge one.
-- **Reviews:** REVIEWS_PENDING
+- **Cup Taster before the first score** (PC finding): the phone and the projector no longer show medals, "tied", "0/4" or a leader; places appear with the first result.
+- **Reviews:** `code-reviewer`: one Important, fixed (the open phone menu sat under the Timer's and the Random Selector's own parts) and two nits, fixed. `ui-accessibility-reviewer`: nothing Important; display names clip early on a portrait phone (the display is 16:9 by design, left).
 
 ## Behind the Seduh in the V6 look · 2026-12-24
 

@@ -132,10 +132,6 @@
   gap: var(--space-3);
 }
 
-.gtb-danger-label {
-  margin: 0;
-}
-
 /* The detail view's sections: ruled apart, each with its own large heading. */
 .gtb-card + .gtb-card {
   margin-top: var(--space-7);

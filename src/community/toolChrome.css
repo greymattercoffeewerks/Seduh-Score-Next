@@ -7,8 +7,8 @@
   display: none !important;
 }
 
-/* Keeps the open phone menu above the tool's own sticky parts. */
-.ct-header {
+/* Keeps the open phone menu above the tool's own positioned parts (the band is a stacking context of its own). */
+.ct-top {
   z-index: 30;
 }
 
