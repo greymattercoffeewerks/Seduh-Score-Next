@@ -11,7 +11,7 @@
 --   * GRANTS: only a 'manual' badge can be granted; a grant shows on the granted shelf.
 --   * NOTHING INTERNAL: no uuid and no phone in the door's output.
 begin;
-select plan(29);
+select plan(30);
 
 create schema t142;
 grant usage on schema t142 to anon, authenticated, service_role;
@@ -197,6 +197,10 @@ select is(t142.keys('golf-t142', 'earned'), 'first_pour, all_rounder, launch_sea
 select is((t142.door('golf-t142') -> 'progress' -> 'all_rounder' ->> 'have')::int, 3, 'progress: Golf has played 3 of the 3 formats');
 select is((select awardable from app.seduh_badge_defs where badge_key = 'all_rounder'), true,
   'All-Rounder is awardable (migration 20270125100000)');
+
+select is((select prosrc like '%format in (''cup_taster'', ''btc'', ''throwdown'', ''liga_seduh'')%' and prosrc not like '%where format is not null%'
+             from pg_proc where oid = 'app.seduh_badge_state(uuid, uuid, boolean)'::regprocedure), true,
+  'All-Rounder counts only the four original formats, so a format added later cannot move the goal post');
 
 select * from finish();
 rollback;
