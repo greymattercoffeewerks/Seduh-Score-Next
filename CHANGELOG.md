@@ -7,9 +7,37 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 6.0.0 (Muara), major · prepared 2026-12-25, for 1 January 2027
+
+The new look on every screen of the site, and Liga Seduh as the fourth live format. A major under `docs/versioning.md` (a whole new format); the place moves from Menglait to Muara. Carries PR 825 (the redesign, with PR 789's Liga launch pages inside it) and PRs 826, 829 and 830 from `dev`. The entries below say what changed. Emails and the Android widget keep the old look until January.
+
+**Launch order.** Nothing here is done by merging.
+
+1. Apply two migrations to the cloud, in this order: `20270124100000_archive_freshness_all_formats` (PR 830), then `20270125100000_seduh_badge_all_rounder_awardable` (PR 826; needs `20270118100000`, already there). Check both with `list_migrations`.
+2. Redeploy the `org-signup` Edge Function BEFORE the frontend, or ticking Liga Seduh on `/start/` is refused.
+3. Merge the release into `main`: Cloudflare deploys the frontend.
+4. The Liga plan key (`liga_participants`) stays as it is until the owner decides.
+
+**Owed:** the full browser run on this head, and a look on a real phone and a real projector.
+
+## Every Community podium publishes itself · 2026-12-25
+
+PR 830 (owner decision, 2026-12-25). The archive publishes a Community podium about 24 hours after an event ends, but only from a snapshot the organiser's browser prepares, and only Cup Taster prepared one; the other formats were listed by name only.
+
+- **`core/archiveStaging.js`** holds a registry of snapshot builders, one per format (`archiveSnapshot.js` in each); core still imports no format. An intent queued before this has no format and is read as Cup Taster's.
+- **When it is prepared:** when the organiser finishes the event, when the Final is confirmed, and when a decided event's dashboard opens. Never for a test event or an undecided podium, and it never blocks the organiser's own work.
+- **Migration `20270124100000`:** the freshness check also reads the Throwdown and Liga tables, so a Final undone afterwards cannot publish the old podium. Not in the cloud yet.
+- **Wording:** the finish note no longer says the report must be opened first. Pricing and the main page keep the promise for every format.
+- **Known limit:** a Throwdown or Liga name changed after the snapshot is not noticed until the dashboard is opened again.
+- **Reviews:** `security-reviewer` and `code-reviewer`: no findings.
+
+## Liga: Start the Final enables as you type · 2026-12-25
+
+PR 829. "Start the Final" stayed unavailable after both judges' names were typed, because the button was only drawn again on a reload. It now follows the two fields without redrawing the screen, so the cursor stays where it is, and it is no longer announced as busy while it waits. Checked again in the V6 look at 360px and 1280px.
+
 ## All-Rounder becomes awardable · unreleased · 2026-12-25
 
-No bump; goes out with Liga Seduh. Owner decision (25 Dec): Liga counts towards All-Rounder (recorded results in three formats). The rule already did: `seduh_badge_state` counts distinct formats in the recorded rows, and `seduh_recorded_rows` has accepted `liga_seduh` since `20270118100000`. Migration `20270125100000_seduh_badge_all_rounder_awardable` flips the catalogue flag and locks the count to the four original formats (`cup_taster`, `btc`, `throwdown`, `liga_seduh`): it replaces `seduh_badge_state` with the Behind the Bar body, only the two All-Rounder format lines changed, so a format added later cannot move the goal post (rollback: flag off and the previous body restored). **Apply it after the Liga profile migration (`20270118100000`).** The badge text now says it is about the four original formats (Cup Taster, BTC, Throwdown, Liga Seduh) and that new formats will not change it; the rule is still any three of those four (BTC is not in the recorded feed yet). pgTAP 142 gains a three-format fixture (Golf) and a check that the function names only the four. Reviews: security-reviewer found nothing (function diffed against Behind the Bar, rollback diffed against it, no grant change); its one nit, that the new test matches source text, stands because a fifth format cannot be fed through `seduh_recorded_rows` today. Not applied to the cloud. Also: the badge description box opens above the badge when there is no room below it in the window (the PC found the last lines fell off a 1280x800 window), `tipTop` in `profileBadges.js`.
+No bump; goes out with Liga Seduh. Owner decision (25 Dec): Liga counts towards All-Rounder (recorded results in three formats). The rule already did: `seduh_badge_state` counts distinct formats in the recorded rows, and `seduh_recorded_rows` has accepted `liga_seduh` since `20270118100000`. Migration `20270125100000_seduh_badge_all_rounder_awardable` flips the catalogue flag and locks the count to the four original formats (`cup_taster`, `btc`, `throwdown`, `liga_seduh`): it replaces `seduh_badge_state` with the Behind the Bar body, only the two All-Rounder format lines changed, so a format added later cannot move the goal post (rollback: flag off and the previous body restored). **Apply it after the Liga profile migration (`20270118100000`).** The badge text now says it is about the four original formats (Cup Taster, BTC, Throwdown, Liga Seduh) and that new formats will not change it; the rule is still any three of those four (BTC is not in the recorded feed yet). pgTAP 142 gains a three-format fixture (Golf) and a check that the function names only the four. Reviews: security-reviewer found nothing (function diffed against Behind the Bar, rollback diffed against it, no grant change); its one nit, that the new test matches source text, stands because a fifth format cannot be fed through `seduh_recorded_rows` today. Not applied to the cloud yet. Also: the badge description box opens above the badge when there is no room below it in the window (the PC found the last lines fell off a 1280x800 window), `tipTop` in `profileBadges.js`.
 
 ## The admin console, the country pages and the judge's phone in the V6 look · 2026-12-25
 
@@ -101,7 +129,7 @@ Merges PR 789's branch (28961095) into the redesign branch (PR 825); both go liv
 - **In-app Liga tour** (setup and play) run at 360px and 1280px: the vote step rings a visible counter. Its words now match the control (tap the cup).
 - **Branch previews show samples** (`previewSamples.js`): a build without the database settings on a `workers.dev` address used to show an error on Results and Seduh ID (owner report); it now shows labelled made-up rows. A production build drops the samples, and the public host refuses them.
 - **Release order:** redeploy the `org-signup` Edge Function BEFORE the frontend, or ticking Liga Seduh on `/start/` is refused.
-- **Gap closed by PR 830 (2026-12-25):** only Cup Taster used to save the snapshot the automatic Community podium needs. Every format does now, so the original promise stands on every page. Its migration `20270124100000` must be in the cloud before this ships.
+- **Gap closed by PR 830 (2026-12-25):** only Cup Taster used to save the snapshot the automatic Community podium needs. Every format does now, so the original promise stands on every page. See the entry above.
 - **Reviews:** `code-reviewer` (release order kept above; wording, pricing rows, weak tour test and stale comments fixed; "Liga tables are not in the cloud" was wrong, STATUS was out of date), `ui-accessibility-reviewer` (format names were under 44px to tap, fixed; the status line's contrast finding was wrong, it sits on the green band). Playwright still to run on the PC.
 
 ## The rest of the site in the V6 look · 2026-12-24
@@ -917,297 +945,3 @@ The three screens on top of the 5.1.0 backend. **Public form** `#/register/<org>
 - **Owed.** A real WhatsApp share after deploy (previews are cached).
 
 ---
-
-## Solo round: a bye style that makes the odd brewer brew · 4.39.0 · 2026-11-30
-
-- **Why.** At BSRC Vol 3 one brewer got a bye in R1 and R2 (the engine always gives the odd seat to the last winner). Owner: nobody should be rewarded or penalised for it; PCA-style solo rounds, which can eliminate for over time or wrong artwork, with per-event reasons so a Brewers Throwdown can reuse it.
-- **What.** New module `solo_round` (off = today's true bye, no trace). Setup picks True bye, Solo round, or Solo round with elimination (event-set reasons, optional "failed brewers can be revived"). The console gets a solo card (went through / failed + reason, two-tap confirm). Phone, projector, run sheet and match log say "Solo round", "Through" or "Out"; the reason stays in the console. The plan card and the community Bracket Planner offer "Odd brewer out" using the same pure module.
-- **Files.** Migration `20261205100000_td_solo_round.sql` (columns, `td_confirm_solo`, `td_advance`, `td_add_pair_match`, `td_reopen_match`, `td_save_settings`), pgTAP `099` and `041`, `soloRound.js` and the surfaces named in `src/formats/throwdown/CLAUDE.md`.
-- **Version.** Minor: a new usable capability. Merged to `dev` in #604 (30 Nov); the migration is in the cloud (applied 30 Nov by a PC session, cloud name `td_solo_round`, existing matches unaffected, registry lists `solo_round`).
-- **Reviews.** `security-reviewer`: 0 blocking; nit: `td_matches_solo_valid` let a reason with no outcome through on owner SQL (fixed). `schema-guardian`: 2 blocking, both the rollback block (the view still read `solo_outcome`; undo rows kept `previous_result_kind 'solo'`): fixed, and the block was then run in a transaction against all migrations (passes). `code-reviewer`: 1 blocking, 3 brewers with a failed solo ended with no champion in JS while SQL builds no Final: fixed in `deriveBracket` with tests. `ui-accessibility-reviewer`: 1 blocking, focus lost on the two-tap fail confirm: fixed (ids, focus target, test); nit: setup and plan used different legends for the same choice (fixed). `test-auditor`: 1 blocking, the module-off console test could not fail: rewritten over a real bye bracket; the solo preview is not held to the engine by the parity fixture (owed, noted in the folder CLAUDE.md); nits left (card what-if test, `soloModuleWords`, publish-record test). `module-boundary-checker`: clean. No independent second reader was run on the blocking findings; each was re-read against the code before fixing. Playwright e2e not run (no Docker here).
-
-## Docs: bump the version when Admin World ships · no version change · 2026-11-26
-
-- **What.** A remark in `ROADMAP.md` (version cycle plan) and a "Planned bumps" section in `docs/versioning.md`: bump a major when the Admin World console ships (owner decision; the place name moves; whichever of Admin World and Liga Seduh ships first takes 5.0.0 / Menglait, the other the next major), add a Behind the Seduh chapter, and a note that a sub-format under an existing format is a minor. Docs only.
-
-## Behind the Seduh brought up to 4.37.0, kb-sync · 4.37.1 · 2026-11-29
-
-- **What.** `/bts/` said v4.34.0. One new Kiarong chapter, "Plan a bracket, tidy the people list, and a review queue for Seduh IDs" (4.34.0 to 4.37.0, six entries: Plan the event, the free Bracket Planner, the results page NaN fix, People Tidy up, the Seduh ID review queue, Approve). Approve is shown as not live ("behind a switch"), since the page cannot know the switch state. Scoreboard v4.37.1, 77 entries, 11 Kiarong chapters.
-- **kb-sync.** `STATUS.md`: version 4.37.1; Approve now sits behind the Cloudflare Access edge gate and the owner reports `console_actions` is on (relayed 2026-11-29, not checked in the database by this session; a first real Approve and its audit row are still owed); the "surface Approve" owner decision is closed; the Petrol 4.29.0 venue and TV check is dropped as covered by Throwdown; the Vol 3 results note was found lost on a republish (the 4.34.1 entry says a republish drops it) and a separate thread restores it.
-- **Files.** `bts/index.html`, `STATUS.md`, `CHANGELOG.md`, `package.json`, `package-lock.json`. No code, migration or cloud change.
-- **Version.** Patch: copy and docs; the CI gate needs a bump because an `.html` file changed.
-- **Reviews.** `btsPage.test.js` (25 pass) and `check:docs`. No reviewer run: copy only.
-
-## Demo data for Cup Taster and Throwdown: Load and Clear, like BTC · 4.38.0 · 2026-11-27
-
-**Status: released in 4.38.0 (minor: a new capability). Migration `20261204100000` is in the cloud.** Firdaus wanted the BTC kind of demo, not just fake people: one click loads a pre-arranged event, one click clears it. This replaces the "Add demo people" card (4.31.0) with a "Demo data" card, on test events only, with Load demo and Clear demo.
-
-- **Cup Taster.** `load_ct_demo` makes 8 demo cuppers, a completed Prelims (two confirmed heats, 4 sets, scored with counts of correct cups), the top 4 advanced to a Finals with one pending heat. `clear_ct_demo` removes the stages and entries.
-- **Throwdown.** `load_td_demo` makes 8 competitors, a random 3-judge draw, the four quarter-finals and one semi-final decided by votes, and the other semi-final open with one vote. It goes through the real `td_save_settings`, `td_start_event`, `td_cast_vote` and `td_confirm_match`. `clear_td_demo` (SECURITY DEFINER, own org and member check, honours the event window lock) removes the bracket, draw, settings and entries. The card is offered after the draw has started so it can be cleared and reloaded.
-- **Safety.** Same rails as `load_btc_demo`: refused unless the event is the caller's, the right format and `is_test` (hints `demo_event_not_found`, `demo_wrong_format`, `demo_not_test`). Loading erases the test event's data, so the screen asks first when there is any. Demo people reuse `load_demo_roster` (Ofcom drama phones, no Seduh ID). Registration cap is the normal one.
-- **Code.** `src/core/demoData.js` (generic call, wording and card) replaces `demoRoster.js`; each format's `demo.js` holds its function names and wording. Tests: pgTAP `095`, `041` (49 RPCs), `034` (29/26), vitest `demoData.test.js` and the two screens.
-- **Reviews.** `security-reviewer`: 0 blocking; nit: `clear_ct_demo` on a window-locked event deletes nothing and reports success (invoker RLS; intentional, left). `schema-guardian`: clean (rollback run, repeat load at an enforced cap of 8 verified). `code-reviewer`: failed Throwdown load still published live (fixed: errors now throw out of `act`), format logic in core (fixed: moved to per-format `demo.js`), Cup Taster stages without entries (fixed: Load always confirms, Clear always offered). `ui-accessibility-reviewer`: 0 blocking; fixed missing button-row CSS, Clear firing when empty, busy labels. Not run in the container: pgTAP (no extension); the 095 logic was run through an equivalent shim, CI runs it.
-
----
-
-## Admin Seduh ID Approve button · 4.37.0 · 2026-11-29
-
-**Status: released in 4.37.0 (minor: a new capability for the operator, hidden until the owner flips its switch). Migration `20261203100000` is in the cloud (applied from the owner's PC session 2026-11-29).** The Approve button on the admin Seduh ID queue (PR #598). `app.seduh_feed_mode.console_actions` is still false and no edge key hash is stored until the owner does so.
-
-- **What it does.** With the switch on, each queued podium shows Approve: a preview (how many Seduh IDs would be created and how many people linked), a confirmation naming event, organisation and podium, then the run. The people it links are checked again: if the two counts changed since the preview, nothing runs (`feed_plan_changed`).
-- **How it is protected.** The browser calls the Worker route `/admin/api/seduh-feed-approve` (under `/admin`, so Cloudflare Access covers it); the Worker verifies the Access token (RS256, audience, issuer, expiry), checks the Origin, then forwards the admin's own Supabase login plus the secret `x-seduh-edge-key`. The database requires that key's hash (`app.seduh_feed_mode.console_gate_hash`, `app.require_edge_gate()`) on top of the admin gate (aal2, TOTP under 60 minutes, live session) and the switch. A call straight to Supabase is refused (`edge_gate_required`).
-- **Database.** `admin_seduh_feed_preview(uuid)`, `admin_seduh_feed_approve(uuid, integer, integer)` (replaces the one-argument version), `app.require_edge_gate()`, `app.admin_feed_preview_counts(uuid)`, column `console_gate_hash`. Runbook: `docs/runbooks/admin-console.md`, "Turning on Seduh ID Approve".
-- **Reviews.** security-reviewer: 0 Important; one unverified nit (the plan check compares counts, not each person; wording softened). schema-guardian: clean (rollback reasoned, not run). code-reviewer: one Important fixed (a gateway failure was reported as "nothing changed"), plus nits fixed. ui-accessibility-reviewer: nits fixed (button stays off after an unknown outcome; success shown if the list reload fails); a nit left (the shared confirm dialog's confirm button is red, `core/feedback.js`). pgTAP: CI green; the first CI run caught test 071's pinned function list, fixed by renaming the helper. Playwright e2e 227/227 on the owner's PC before the rename.
-- **Owed.** The owner: rotate and store the edge key, flip the switch, then a first real Approve on one podium (and check the audit log row). A 360px check of the queue row with both buttons.
-
----
-
-## Tidy up the People list: remove people who are in no event · 4.36.0 · 2026-11-28
-
-**Status: released in 4.36.0 (live on `main` 2026-11-28). Migration `20261202110000` applied to the cloud project (confirmed by the owner from their PC session).** Deleting a test event removes its entries but not the names, because a person belongs to the organisation. A real organisation (BSRC) kept throwaway names this way, and only SQL could remove them.
-
-- **What it does.** People screen, "Tidy up" at the bottom: "Find people not in any event" lists who is safe to remove, the organiser ticks names, a confirmation asks, then they go. Nothing is offered or removed for anyone with an entry on any event (a withdrawn entry counts), a Seduh ID link, or a staff or affiliate role (past or present).
-- **Database.** `public.list_unused_people(org)` and `public.remove_unused_people(org, ids)`, both SECURITY DEFINER with the shared rule in `app.unused_person_ids(org)` so the list and the delete cannot disagree. Membership first through `app.refuse_non_member`; every named person must belong to the organisation, else the one standard 42501 (another organisation's person and a missing id look alike); at most 200 per call (hint `too_many_people`). Rollback block in the migration. pgTAP `097`; added to the cross-organisation matrices `041` (47 RPCs) and `034` (26 RPCs that check `p_org_id`).
-- **Reviews.** security-reviewer: 0 Important; Nit fixed (a person who is the kept side of a merge is now kept, so no merge record is erased); `pg_temp.attempt` under the `authenticated` role in pgTAP `097` is unverified until the first `db:test`. code-reviewer: 2 Important (focus lost on each tick; focus target without `tabindex`), 2 Nits ("Saving…" shown for a search; a failed refresh after a good removal read as a failed removal), all fixed and covered by tests; the independent re-check of the two Important findings was not run.
-- **Not done / open.** pgTAP and Playwright were not run by the building session (no Docker); the owner's `npm run db:test` and e2e run on the PC is still owed. Not recorded anywhere: `schema-guardian` (migration and rollback), `module-boundary-checker` (`src/` change), `ui-accessibility-reviewer` (360px) and `test-auditor` (pgTAP `097`). **This entry is not final until those are run or recorded.**
-
-## Admin Seduh ID queue: names view, Reject, Approve built but off · 4.36.0 · 2026-11-28
-
-**Status: released in 4.36.0 (live on `main` 2026-11-28). Migration `20261202120000` applied to the cloud project (confirmed by the owner from their PC session).** Owner decisions 2026-11-28: the platform admin may see the names on the feed queue (an amendment of D-A4), Reject from the console, and build Approve but do not surface it (the owner will harden the console via Cloudflare first).
-
-- **What it does.** Admin, Seduh ID screen: "Waiting for review" lists each queued podium (event, organisation, date, queued time, places and names) with a Reject button after a confirmation. No phone, cafe or person id is returned or drawn (view columns pinned in pgTAP 098).
-- **Database.** `admin_seduh_feed_queue()`, `admin_seduh_feed_reject(id)`, `admin_seduh_feed_approve(id)`, all behind `app.require_platform_admin()`; audit `seduh_feed.reject` and `seduh_feed.approve` (ids and counts only). `app.seduh_feed_mode.console_actions` (default false) is the switch: Approve is refused for everyone (`seduh_feed_console_off`) until the owner sets it in SQL. `app.seduh_feed_apply` is redefined with ONE change, a third path `p_via = 'admin'` that needs the platform-admin gate AND the switch; it still has no grant to any API role. `processed_via` accepts 'admin'.
-- **Open owner decision (not made):** whether and when to surface Approve (a button) and set `app.seduh_feed_mode.console_actions` to true. Until then the database refuses Approve for everyone (`seduh_feed_console_off`) and no screen calls it. The owner wants to harden the admin console via Cloudflare first, and that hardening is still pending. Nothing changes here until the owner decides.
-- **Reviews (run after release, 2026-11-28).** security-reviewer: 0 Important, could not refute the approve wall (static read; the first pass also fixed the Reject race). schema-guardian: clean on both migrations (rollbacks checked by reading, not run). module-boundary-checker: clean. ui-accessibility-reviewer: 3 Important, all in `feedQueue.js` and fixed in this docs PR: focus was lost after Reject (now the section heading), the podium numbered by list position instead of the stored place (now drawn from `position`), and the rows had no styles. Its focus claim for People Tidy-up was wrong: the success message already takes focus. Open nits: a second Reject while one runs is silent; the "Waiting for the owner to review" count is stale until Refresh; a timed-out Reject's wording; pgTAP `098` never exercises the `'admin'` branch of `app.seduh_feed_apply` alone. pgTAP and the full local e2e passed on the owner's PC before merge.
-- **Not run here:** pgTAP 098, the matrices `041` and `050`, and the adversarial list (CI runs pgTAP; the owner's `npm run db:test` is still owed).
-- **Root rule is now out of step:** `CLAUDE.md`'s admin section still says no person is shown (D-A4). The owner's amendment is recorded only here and in `src/admin/CLAUDE.md`; the owner decides whether the root rule is amended.
-
-## Throwdown Bracket Planner, a free Community tool · 4.35.0 · 2026-11-28
-
-**Status: released in 4.36.0 (on `main` 2026-11-28); no migration.** The owner asked for the planner as a Community Tools entry (works with no event, saves nothing, open to anyone). `/tools/throwdown-planner/`, card 06 on the hub and in every tool's "More free community tools" strip. No migration.
-
-- **What it does.** Type 2 to 64 brewers, choose 3rd place and redemption (feed rounds, cap); it shows the summary, rounds, matches, byes, the Final's size, repeat-bye flags, a round-by-round list, and what flipping redemption or 3rd place would change. Same engine and words as the in-event planner, so the two cannot disagree.
-- **Boundary rule widened (owner, 2026-11-28).** A tool or other surface may import a format's PURE logic module (read-only calculation: no database, network, auth, storage or side effects), never its data, RPC, outbox, live or screen code; the server stays the only authority on scores and results; `src/core` still never imports a format. Held by `src/formats/pureLogicBoundary.test.js`: an allowlist (the three Throwdown modules the planner reads) plus a check that each module's whole import chain is pure. Documented in `CONVENTIONS.md` and `src/tools/CLAUDE.md`.
-- **Also.** "1 Byes" now reads "1 Bye" in both planners. The strip tests in the Timer, Brew Planner, Random Selector and toolChrome tests count four other tools.
-- **Not done:** prerender and a Playwright smoke test for the new page (the other tools have them); saving or sharing a link.
-- **Reviews:** module-boundary-checker: clean (its gap, a transitive import not being caught, is closed by `pureLogicBoundary.test.js`). code-reviewer: no blocking bug; fixed: page was not prerendered (route and smoke row added), the "no change" what-if wording. security-reviewer (shared pure modules): no findings; nothing in the chain can reach live data, no XSS path; nit left: the standalone page has no explicit "a plan only" line. Not fixed: a possible lost first click on a checkbox right after typing a brewer count (unverified, needs a real-browser check).
-
-## Guided tours: a reusable tour, first on Throwdown setup · unreleased · 2026-11-28
-
-**Status: PR into `dev`, built on top of #587 (the planner on the dashboard); not released. No migration.** Dim the page, spotlight one area with a short tip, Next / Back / Skip. Any screen declares its steps.
-
-- **Engine:** `src/core/tour.js` (`startTour`, `scheduleTour`, `tourHelpButton`, pure `placeTip`/`spotBox`/`dimClip`) and `src/ui/tokens/tour.css` (in `index.css`, tokens only, no shadows: the hole is a `clip-path`). Steps are `{ target, title, body }`; a step with no target is a centred card; a step whose target is not on the page is skipped; the target is looked up again after every redraw.
-- **First run** is remembered per device (`localStorage`, wrapped; blocked storage just means it offers itself again). It never starts by itself in an automated browser (Playwright) or a unit test. **Not per user:** a person on a second device sees it once more.
-- **Accessible:** the tip is a labelled `role=dialog` that takes focus each step; the page behind is `inert`; Escape skips; arrow keys go back and on; focus returns to where it was; entrance motion only under `prefers-reduced-motion: no-preference`. Checked at 360px day and night (no sideways scroll, tip inside the screen).
-- **Throwdown:** `tours.js` has two tours. Setup (Matches page): welcome, competitors, setup, redemption, What will happen, Plan the event, Draw. Dashboard: next step, What will happen, Plan the event. Both have a "Take the tour" button before the draw, none after. Anchors are `data-tour="..."` attributes (the planner card and button carry theirs, so they follow the card wherever it sits).
-- **Reviews:** `code-reviewer`: no 🔴; one nit, fixed (a running tour outlived a route change; `startTour` now takes the screen's `signal`). `ui-accessibility-reviewer`: one 🔴, fixed (Next/Back used the filtered-list position, so a step whose target vanished mid-step jumped to the wrong step; now uses the full-list position, with a test). Left on purpose: focus returns to the tip each step (so a screen reader reads each new step); a toast opened mid-tour is not inert (🟡). `module-boundary-checker` and `test-auditor`: no 🔴; added the Tab-wrap and Escape focus-return tests. Not done: a live keyboard and screen-reader pass. **CI fix:** the first CI run failed on an unhandled error from `btc/setupScreen.test.js` (all 8220 tests passed; a 1.5 s toast timer fired after the test's page was torn down). Not caused by the tour; `btc/setupScreen.js` now skips that redraw when its screen is no longer in the page.
-
-## Throwdown: the bracket planner moves to the event dashboard · 4.34.2 · 2026-11-28
-
-**Status: PR into `dev`, not released.** The owner could not find the "What will happen" planner (it sat between Setup and Draw on the Matches page). It is now on the event dashboard, under the Next step card, until the draw is made, with a link to the Matches page where the real setup is changed. The Matches page keeps its own copy.
-
-- **How.** `eventDashboardScreen.js` builds the same `createBracketPreviewCard` from the saved settings and roster; its what-if stays in memory and is never saved. The card gained a `setupHint` option so the dashboard does not say "setup above". The dashboard repaint now keeps focus (`withFocusPreservation`).
-- **Not built:** a standalone "Plan a Throwdown" entry from the organiser home without an event (owner to decide). Checked at 360px and 1100px in the preview page (no sideways scroll).
-- **Reviews:** none run yet beyond the tests.
-
-## Results page: per-format highlight line and organiser note · 4.34.1 · 2026-11-28
-
-**Status: PR #585, released as 4.34.1 on the owner's go-ahead (28 Nov). No migration.** The published Vol 3 Throwdown result showed "NaN:NaNNaN minutes NaN seconds winning time" on `/results/`: the Latest result card drew `winningTimeSecs` with no check, and a Throwdown payload has none.
-
-- **Per-format highlight** (`src/marketing/resultsFacts.js`, a lookup on the payload's `format`, no format imported): Cup Taster shows the winning time, Throwdown nothing, BTC the score between the two finalists (optional `finalScore: [{score},{score}]`; no BTC publisher exists yet, so nothing draws until one does). A value that is not a finite number is never drawn. The card and the printed sheet share it; a row with no format keeps the old behaviour.
-- **Organiser note:** a published payload may carry `organiserNote` (plain text, trimmed, 300 max), drawn as "Note from the organisers: ..." under the card and on the sheet. Set by SQL on the live Vol 3 row ("Final played as a 3-way, per the organisers."); a re-publish of that event would drop it. No organiser screen sets it yet.
-- **Not changed:** Vol 3 was published at podium scope, so its payload has no "Reached" field; the 3-way final is still recorded as a workaround (a proper 3-way final is on the wizard's later-stages list).
-- **Version:** patch (a fix plus a small display slot nobody sets from a screen).
-- **Reviews:** no reviewer agents run; the owner asked for a quick fix and release. Tests: new `resultsFacts.test.js` and two screen tests; `vitest src/marketing` 719 pass, eslint and prettier clean.
-
-## Throwdown bracket preview, "Plan the event" · 4.34.0 · 2026-11-28
-
-**Status: released as 4.34.0 (PR #582, owner approved 28 Nov). No migration; nothing to push to the cloud.** A new card on the Throwdown setup screen, before the draw, shows how the bracket will play out for the roster: rounds, byes, who rests twice in a row, whether 3rd place is played, the final's size, and what redemption does.
-
-- **The card.** `bracketPreview.js` (pure, from counts only) and `bracketPreviewCard.js`. Closed it shows a summary and "N things to check"; "Plan the event" opens a what-if (brewer count 2 to 64, 3rd place, redemption with feed rounds and cap) that is never saved. Redemption is included from the start. It follows the Setup ticks live and disappears once the draw is made.
-- **Drift guard.** A vitest plays a real bracket for 2 to 64 brewers and many setups; pgTAP `096` plays the real engine against 80 fixture cases (`supabase/tests/fixtures/td-bracket-preview-parity.json`, embedded in the SQL, kept equal by a unit test). 80/80 on the owner's PC.
-- **Not built yet:** rule lock (P3), bye style, a 3-way final. Spec: local post-mortem notes.
-- **Version:** minor (a new capability organisers can use).
-- **Reviews:** one real finding fixed (the Setup 3rd place tick did not refresh the card), plus round-label and focus nits. Browser check at 360px owed.
-
-## Throwdown redemption round (TD.3) · 4.33.0 · 2026-11-27
-
-**Status: released as 4.33.0 (PR #579 into `dev`, release #583 to `main`, 27 Nov, after the live Throwdown).** Migration `20261201110000_td_redemption.sql` is in the cloud (applied 28 Nov as `td_redemption`). Owner decisions of 27 Nov are spec section 14 (local): groups drawn randomly, several redemption rounds, a brewer can come back more than once, a new page shows the redemption competitors.
-
-- **The module** (`redemption`, key `throwdown_redemption`, Per-event and up, in the registry on both sides): setup is exactly `{ group_size 2..4 (3), cap (0 = none), feed [main round numbers 1..4] }`, stored by `td_save_settings`; off stores nothing. After a main round the organiser ticked, the losers (active only; a bye has no loser) are drawn at random in the database into groups (`app.td_group_sizes`: ceil(pool / size) groups, as even as possible, never one brewer alone, so with groups of 2 and an odd pool one group is a three). Each group is a pool match (the 2..4 slots TD.1 reserved); nothing in the match, slot or vote tables changed shape. A round only follows a main round that leaves MORE THAN FOUR winners, and only with two brewers to draw; otherwise the bracket goes straight on (no trace).
-- **Voting.** A group is the same table, view and functions as a pair: strictly the most votes wins. When every judge is in and the top is shared (a three-way 1-1-1 included), ONE tie-break vote opens and `td_cast_vote` refuses it for a brewer who is not in the tie (`td_tiebreak_slot`; a pair is unchanged). The console disables Vote for the others.
-- **The way back.** When every group is decided, `td_advance` builds the next main round from the feeding round's winners then the group winners (the cap keeps the group winners with the most votes, ties by group order: an ASSUMPTION for the owner). Several redemption rounds work (one per ticked feeding round); nothing blocks a returning brewer. Everything is derived and idempotent (a second Continue creates nothing).
-- **Pair assumption in `td_advance` fixed** (ROADMAP "Pool matches (TD.3)"): the latest round is the latest main OR redemption round, losers come from the decided winner's slot for any number of slots, and the 3rd place logic only reads a main round of two matches. `td_reopen_match` and `reopen.js` treat a redemption match like a main one (undo while no later round has a tap).
-- **Surfaces, each tested with a group in it and with the module off** (`redemptionSurfaces.test.js`): a new console page `#/events/:id/throwdown/redemption` (who is in, the groups, the winner; reached by a link on Matches that exists only once a redemption round does; no tab); group vote cards; run sheet (a phase per redemption round); phone ("Group 1: A, B, C", votes most first); projector (a group Up next page, "the groups" round page, latest result); results page ("Group 1: A, B and C"); the match-log CSV gains Competitor C/D and Votes C/D ONLY when a group exists (it dropped a third brewer before the test caught it); published places place a revived brewer once, by the last main round lost (a loser of Round 1 who came back and lost later was listed twice). A group is not in the published knockout record (owner to decide).
-- **Owner answers, 27 Nov:** build 1 v 1 first (the setup offers pairs only; the database and helpers still know sizes 2 to 4, tested, so bigger groups come later without a migration; an odd pool still leaves one group of three); the cap rule is fine (most votes, ties by group order; a walkover winner has no votes so ranks last); store the shuffle seed: done as `td_rounds.draw_seed`, a draw code the database makes, the pool ordered by `md5(code || competitor id)`, shown on the Redemption page, replayable (pgTAP `095`); the page layout is fine.
-- **Still open:** "strict majority" for a group of 3 or 4 (built as strictly the most votes, matters only when bigger groups ship); a "redemption round is drawn" projector moment (not built); whether a group result counts on a Seduh ID profile (it does not); (owner, 27 Nov, both OK for now: an odd pool leaves one group of three; the next round pairs the feeding round's winners in order then the revived, so the last group's winner gets any bye and a rematch with a just-beaten brewer is possible); a reopen of a feeding-round match redraws the groups with a new code.
-- **Tests.** pgTAP `095` (123 checks; `072`/`091` edited for the registry), `redemption.test.js`, `redemptionSurfaces.test.js`, `eventScreen.redemption.test.js`, Playwright `throwdown-redemption.spec.js` (12 players, groups of 3, tie-break, return into the quarter-finals on the real local stack). Full pgTAP and vitest pass (a handful of timing tests in `appShell`/`randomSelector` fail only under load and pass alone).
-- **Reviews:** see the PR description.
-
-## Share a result to an Instagram story, on the Results page · 4.32.0 · 2026-11-27
-
-**Status: released as 4.32.0 (the owner asked for it on 27 Nov, after the Throwdown).** The Latest result card on `/results/` has a **Share** button. It draws a 1080 x 1920 picture of the podium and opens the phone's share sheet (Instagram, then Story); where the browser cannot share a file it saves the picture. Owed: the owner's check on a real phone.
-
-- **The card.** Light "paper" look over the Petrol grid-lines backdrop (the public page heroes' own, fading toward the foot). The event name, a gold-edged winner box (name, cafe), the next places as ruled rows, then **Venue** and **Date** on lines of their own, and the page address as text. Square corners; no QR code, on purpose (nobody scans a code off the phone they are holding). Layout chosen by the owner from three mockups (`/mnt/project-files/design/ig-story-share/`).
-- **Every format.** It reads only the published payload (`eventName`, `format`, `venue`, `city`, `eventDate`, `podium`), so Throwdown, Cup Taster and BTC all get it. No winner means no button. A tie for third shows as two rows with the same place; at most three rows under the winner are drawn. A long event name steps down in size, then takes a third line; the rows give way before the venue block is pushed off.
-- **How.** `core/resultsStoryCard.js` (`drawResultsStoryCard`, `paperStoryTheme`: format-agnostic, pure drawing), `marketing/resultsStory.js` (pure content), `marketing/resultsShare.js` (the dialog, same pipeline as the person card: drawn when the dialog opens, never on the share tap). `core/storyCard.js` `renderStoryCard` gained a `draw` option, so there is still one render and share pipeline. No migration, no network, nothing leaves the device.
-- **Not built:** a Share button on archive rows (older events), or on the printable results sheet.
-- **Reviews.** `code-reviewer`: no important findings; one nit, left (a tie for FIRST would show the second co-winner as a row labelled 1 under "Champion"; no format publishes one today). `ui-accessibility-reviewer`: no important findings; two nits fixed (keyboard focus returns to the button after Try again; the backdrop uses `--clr-black`). `module-boundary-checker`: clean; two cosmetic nits left (the header comment names formats; a one-line `font` helper is duplicated). No real-phone or browser run of the dialog yet (jsdom has no canvas): the card itself was drawn in Chromium at 1080 x 1920 and checked by eye.
-
----
-
-## Throwdown phone: scoreboard results and collapsible rounds · 4.31.1 · 2026-11-27
-
-- **Why.** After 4.30.5 the owner found the phone view still too condensed to read. Of three roomier mock-ups (`design/td-phone-results/roomy-*.png` in the project files) they chose R3, the scoreboard rows, and asked for a header that tells the rounds apart and lets them be collapsed, and for it to be a Petrol pattern other formats can use.
-- **What.** New shared parts, `.result-row`, `.match-block` and `.round` (`vocabulary.css`, built by `buildResultRow`, `buildMatchBlock`, `buildRound` in `core/vocabulary.js`). Throwdown's phone body uses them: each decided match is a winner band (name, big number) over a loser row; Now playing is one name per line with "vs"; each round is a collapsible card headed "Round 2 · Now" / "Quarter-finals" / "1 of 2". The newest round starts open, earlier ones closed, and what the person opens or closes is kept across live updates. Latest results and Now playing stay first. The old `.td-phone-result*` and `.td-phone-score` styles are gone.
-- **Not changed.** The payload, the database, the projector. Scoresheet rounds still show no numbers (the test now checks the match blocks, since a round header's "2 of 4" counts matches). Names are set as text.
-- **Version.** Patch on 4.31.0: a layout change to an existing screen plus groundwork for the other formats. The collapsible header is the one new interaction, so a minor is arguable; if the Instagram share (4.32.0) releases first, this becomes 4.32.1.
-- **Reviews.** `code-reviewer`: one important (a default-open round was recorded as the person's own choice, because setting `open` queues a `toggle` event, so a newer round never closed the older one); fixed in `buildRound`, with two tests that fail without the fix. `ui-accessibility-reviewer`: none blocking, three nits: a bye lost its "Bye" word (real regression, fixed, tested), the round count had no noun (now "1 of 2 decided"), and keyboard focus on a round header is lost when a live update rebuilds the body (left open: the shell rebuilds the whole body, owner to decide). `module-boundary-checker`: clean. `vitest` for `src` passes (7717), including the token drift guard; checked by eye at 360px, day and night, open and collapsed.
-
----
-
-## The left side menu (rail), app-wide · 4.31.0 · 2026-11-27
-
-**Status: released together with the demo-people entry below as one 4.31.0 (release PR #567, merged to `main` 27 Nov after the Throwdown).** Firdaus adopted the concept's left menu for every organiser screen. The owner's device check passed on 27 Nov, and `organiser-flow.spec.js` (header tests rewritten for the rail and drawer, 1023/1024px) is green in CI.
-
-- **What.** From 1024px the console header is a left rail (15rem): brand, organisation, event name and sync chip, the links with the current one marked by the accent edge, and the account (email, Change password, Sign out) at the foot. Below 1024px the header stays a slim top bar and the same panel opens as a drawer from the left over a dimmed page (tap the dim area, Escape or the Menu button to close).
-- **360px, no scroll bar.** The concept's phone strip scrolled sideways. Here nothing is wider than the screen: the drawer is `min(18rem, 100vw - 4.5rem)` so the Menu button stays in view as the way to close it, and the drawer scrolls only vertically inside itself (measured at 360px: page width 360, drawer width = its client width).
-- **How.** CSS in `appShell.css` plus a scrim node and the breakpoint `INLINE_NAV_QUERY` moved 1366px to 1024px in `appShell.js`. The rail is the root grid (`.app-shell-root`); the header's height variable is 0 in the rail because the header is beside the page, not above it. The notices (organisation, sync) open beside the rail.
-- **Not changed.** Routes, nav content, `main.js`, the sync/organisation/sign-out logic. Screens that carry their own inner dashboard grid (BTC) keep it.
-- **Screens.** `/mnt/project-files/design/left-rail/` (1440 and 360, day and night, drawer open).
-- **Reviews.** `ui-accessibility-reviewer`: rail link focus rings were clipped sideways (fixed with side padding); notices could open under the drawer (fixed, z-index above it); a dead selector removed; two nits left (Escape only works while focus is in the menu; sync chip below 44px, pre-existing). `code-reviewer`: same notice finding (fixed), stale 1366px comments (fixed), and the `organiser-flow.spec.js` header tests that assumed the 1366px bar (rewritten, see above).
-
----
-
-## Demo people for Cup Taster and Throwdown test events · 4.31.0 · 2026-11-26
-
-**Status: released with the left side menu above as one 4.31.0; its migration `load_demo_roster` is in the cloud (applied 28 Nov; release PR #567, 27 Nov).** Since Seduh ID, every cupper and competitor needs a unique phone, so a rehearsal meant typing eight made-up numbers. A test event's Roster (Cup Taster) and Competitors (Throwdown, before the draw) now have an "Add demo people" card. BTC keeps its own demo loader (`load_btc_demo`).
-
-- **`public.load_demo_roster(org, event)`** (migration `20261130100000`, pgTAP `094`, row in matrix `041`): SECURITY INVOKER, refused unless the event is a Cup Taster or Throwdown TEST event (hints `demo_not_test`, `demo_roster_format`, `demo_event_not_found`). Adds 8 people named "Demo ...", café "Demo Cafe A..H", notes "Demo data (test events only)", phones +44 7700 900101 to 900108 (Ofcom's drama range, never a real subscriber). **Additive and repeatable: nothing is deleted**, an existing entry is left alone, a withdrawn one is reinstated. People are reused by phone, so Cup Taster and Throwdown test events in one organisation share the same 8.
-- **Seduh ID safety.** It never calls `link_person_identity`, so no demo person has a Seduh ID; a demo phone cannot be claimed (claiming sends a code to the phone); test-event results already never reach the feed, discovery, a person page or a country page. The Community cap (8) still applies through the normal entry trigger: a test event with a typed entry already on it is refused with the standard cap message once it would pass 8.
-- **Client:** `src/core/demoRoster.js` (call, wording, the shared card), used by `rosterScreen.js` and Throwdown's `eventScreen.js`.
-- **Not done:** scored Cup Taster or Throwdown demo data (stages, heats, matches); only the roster. The demo people stay in the organisation's People list after the event (named Demo); there is no bulk delete.
-- **Reviews:** see the PR (security-reviewer on the migration). Tests: `demoRoster.test.js`, the Throwdown screen test, pgTAP `094` and `041` (not run in the cloud container: no local Supabase stack there; CI runs them).
-
-## Homepage live bar aligned with the header · 4.30.6 · 2026-11-27
-
-- **Why.** On desktop the gold bar's Watch button sat well right of the nav's Start free button, and its left edge did not meet the logo (owner screenshot, 4.30.3).
-- **Cause.** The bar put its side padding on the full-width band and capped the inner box at 1360px of content, while `.petrol-nav-bar` caps at 1360px INCLUDING its padding. Inside the band the bar was 80px wider at 1440 and above.
-- **Fix.** `landing.css`: the padding moves to `.petrol-live-bar-main` (and the "+N more" list), the same box as the nav bar. Measured in a harness: at 1440, 1920 and 1100 the Watch button's right edge equals Start free's, and the dot's left edge equals the logo's, to the pixel.
-- **Version.** 4.30.6, after 4.30.4 (#571) and 4.30.5 (#572) on separate hotfix PRs; rebase `package.json`, the lock, CHANGELOG and STATUS on whichever lands first.
-- **Reviews.** No reviewer run: one CSS box change. `vitest` for `src/marketing` and `src/ui/tokens` (809) pass.
-
----
-
-## Throwdown phone: results first, readable at a glance · 4.30.5 · 2026-11-27
-
-- **Why.** During Throwdown Vol 3 the owner found the phone view hard to scan: Latest results sat under Now playing and each result printed both full names twice, then "X wins · 0 to 1". Option A of three mock-ups (`design/td-phone-results/`, project files), chosen by the owner.
-- **What.** `viewerBody.js`: Latest results now comes before Now playing. Each result is the winner's name (large, up to two lines), a score (winner first, so "2\u20131" not "1 to 2"; "Walkover" or "Bye" for those) and one muted line "beat <loser>" cut with an ellipsis. Styles in `audience.css`, tokens only, so day and night both work. The bracket round cards and Now playing are unchanged.
-- **Not changed.** The payload, the database, the projector. The winner's name is still set as text.
-- **Shipped as a hotfix.** Cut from `main` (not `dev`, which holds the unreleased side menu and demo data) for the 12 to 2 PM break; it follows the all-judges Confirm hotfix (4.30.4).
-- **Version.** Patch: polish of an existing screen.
-- **Reviews.** CSS and one render function: `vitest` for `src/formats/throwdown` passes with a new test for the order, the winner-first badge and the walkover; checked by eye at 360px, day and night.
-
----
-
-## Throwdown: Confirm needs every judge · 4.30.4 · 2026-11-27
-
-- **Why.** At the first live Throwdown (BSRC Latte Art Throwdown Vol 3, three judges) a match was confirmed on a single tap and recorded 1-0. Confirm only asked for a strict leader, not for all the judges' votes.
-- **What.** Confirm stays off until at least `judge_count` votes are in (an even panel that was level has one more, the tie-break), in the screen (`votes.js` `canConfirm(tallies, judgeCount)`; the card says "1 of 3 votes in. Confirm opens when every judge has voted.") and in the database (`td_confirm_match`, new hint `td_votes_incomplete`, migration `20261201100000_td_confirm_needs_all_judges.sql` with a rollback block). Level votes are still refused first (`td_votes_level`). Scored matches already needed every sheet; walkovers are unchanged.
-- **Not changed.** Results already confirmed stay as they are; correcting them is a separate, manual step.
-- **Rollout.** Migration pushed to the cloud by hand (merging does not do it), after the event break.
-- **Tests.** vitest: `canConfirm` cases (1 of 3, 2 of 3, 3 of 3, even panel, unknown judge count), the Confirm button on the event screen, the refusal wording. pgTAP 072: refused at 1-0 and 2-0 of three judges, accepted at 2-1, accepted at 2-0 of two judges; the one older fixture that confirmed on two of three taps now has all three.
-- **Reviews.** Pending (see PR).
-
----
-
-## Homepage live bar in gold · 4.30.3 · 2026-11-27
-
-- **Why.** The owner saw the "live now" bar on the homepage and found it not eye-catching enough. Option B of three mock-ups, in gold, with square corners (owner's choice).
-- **What.** `.petrol-live-bar` in `landing.css`: gold-tint band with a gold edge and soft glow, a gold "Live now:" stamp, a larger event name and a gold Watch button (full width at 360px); the shared live dot takes the bar's gold through a local `--color-accent`. DESIGN.md has a "Gold on the live bar" note: gold's one new role, owner-approved.
-- **Not changed.** Markup, the database door and every test. The "Updated N min ago" and format tags in the mock-up are not built (they need `last_activity_at` passed through).
-- **Shipped as a hotfix.** Cut from `main` so it does not carry the held 4.31.0 work (side menu, demo roster) while a Throwdown is running; `dev` takes it back through a merge of `main`.
-- **Version.** Patch: a visual polish of an existing element.
-- **Reviews.** No reviewer run: CSS and a design note only. `vitest` for `src/marketing` and `src/ui/tokens` (809) pass, including the token-drift guard; checked by eye at 1440 and 360.
-
----
-
-## BTC dashboard night mode, fix against the concept · 4.30.2 · 2026-11-26
-
-**Status: NOT FINAL.** The owner opened 4.30.0 in production and found it incomplete (screenshot): only the cards went dark, text on them was unreadable, and the layout was far from the concept. This is the fix. Owed: the owner's check on the real tablet and phone, a keyboard and screen-reader pass, and a decision on the side menu (below).
-
-- **Root cause.** 4.30.0 put `data-surface="stage"` on the app shell node. The page background and the text colour are set on `<body>`, outside it, so the canvas stayed light, and every element that does not set its own colour inherited body's dark `color`: "Round 2", "Setup" and the standings rows were dark on dark. The tests only checked that the attribute was set, and the preview harness had no shell, so none of it showed.
-- **Fix.** The night switch now sets the surface on `<html>`, so canvas, header, text and cards all follow, and `unmount` puts it back. The shell header sits one step off the canvas (`--color-chrome`; the same as the surface in day mode, so day is unchanged). The page is laid out in the concept's order: a top strip (Updated time, night switch), the event name over a mono label, the Next step, the six-phase strip, then two columns (Needs you and Live now beside Standings), then Records and the homepage listing. The six phase cards, which repeated the strip, are folded into "All phases, with their actions" (open by itself when a phase is blocked, so a blocking reason is never hidden). Panels use the hairline box edge.
-- **Not done, on purpose.** The concept's left side menu: the real app has a top header with the event links, and a side rail is an app-shell change for every screen, not a dashboard fix. The concept's live On-stage hero and stats row are Phase 2 (they need data the page does not have). Both are listed in `docs/backlog/btc.md`.
-- **Preview harness.** `eventDashboardScreen.preview.html` takes `&shell=1` to mount the page inside the real organiser shell, which is how it looks in the app; screens of the page must be checked that way.
-- **Tests.** The surface is asserted on `<html>` (and cleared on unmount), the page order and the top strip are asserted, and a stylesheet guard fails if the shell header leaves `--color-chrome`.
-- **Reviews.** Pending (see PR).
-
----
-
-## Behind the Seduh: brought up to 4.30.0 · 4.30.1 · 2026-11-26
-
-- **Why.** The page said v4.22.0; the app was at 4.30.0. Throwdown's scoresheet, Seduh ID and organiser work, and the Petrol freshness and BTC night releases were missing.
-- **What.** Two new Kiarong chapters at the top, six entries: "A night console for BTC, and results that stay on screen" (4.29.0 to 4.30.0) and "Throwdown, readied for its first real event" (4.23.0 to 4.28.0). Scoreboard v4.30.1, 67 log entries, 10 Kiarong chapters, latest-chapter link. Throwdown still said as not yet run at a live event.
-- **Files.** `bts/index.html`, `CHANGELOG.md`, `STATUS.md`, `package.json`, `package-lock.json`. No code, migration or cloud change.
-- **Version.** Patch: copy only. The CI gate needs a bump because an `.html` file changed.
-- **Reviews.** `btsPage.test.js` (place, version, entry count, topics, links). No reviewer run: copy only.
-
-## BTC event dashboard: night edition, Phase 1 · 4.30.0 · 2026-11-26
-
-**Status: NOT FINAL.** PR #557 to `dev` stays a draft until the owner's tablet and phone check. Owed: that check; a keyboard and screen-reader pass; a rendered contrast check (the reviewer measured from tokens only).
-
-- **Why.** The owner wants the BTC event dashboard usable in a dim room during a night session, and wants the organiser to see who is level at the cut before the committee sign-off. Phase 1 of `docs/specs/BTC-NIGHT-DASHBOARD-SPEC.md`, built on the Petrol night tokens (4.29.1).
-- **What.**
-  - `src/core/consoleSurface.js`: night or day is `data-surface="stage"` on `.app-shell-root`, kept in localStorage (read and write wrapped in try/catch), shown as a `role="switch"` toggle.
-  - `src/core/needsYou.js`: the `.queue` list, built from the `eventWarnings` data.
-  - `src/core/runStrip.js`: the `.runsheet` strip across the top.
-  - BTC only, `src/formats/btc/dashboardStandings.js`: top 8, plus 2 from `seedingRows`, with a `.cutline` after the 8th and a draft note. Where 8th and 9th are level on points, a note names the committee rule: the shortest combined preliminary time goes through. The organiser records the order on the Standings screen. The database orders by points only; the dashboard never decides.
-  - Freshness: "Updated HH:MM" is the last load time. "Connection lost" shows only when `navigator` is offline. The page does not poll.
-  - `eventDashboardScreen.js` and its CSS wire these in. Phase cards still sit under the strip (not replaced yet).
-- **Files.** `src/core/consoleSurface.js`, `needsYou.js`, `runStrip.js` (each with a `.test.js`); `src/formats/btc/dashboardStandings.js` (+ test), `eventDashboardScreen.js` (+ test), `eventDashboardScreen.css`; `docs/specs/BTC-NIGHT-DASHBOARD-SPEC.md`; `CHANGELOG.md`, `STATUS.md`, `package.json`, `package-lock.json`.
-- **No migration, RPC or new read.** Everything uses data the dashboard already loads.
-- **Decisions (owner, 2026-11-26).**
-  - No live On-stage hero now. It is written up as Phase 2 in the spec.
-  - Night is a toggle switch, not a third mode.
-  - Standings ship now as a draft preview.
-  - "Watching on phones" and "behind plan" need new data, so they wait.
-- **Verification.** Vitest core and btc: 4084 pass. ESLint and Prettier clean. CI was green on earlier heads of this branch; not re-confirmed on the current head. Screenshots taken at 360px and at 1280px in night mode (not committed).
-- **Reviews.**
-  - `code-reviewer`, pass 1: 1 Important. The freshness bar said "Connection lost" after 90s while online. Fixed: only offline says lost. Pass 2: clean, 1 nit (the level-at-the-cut note stayed after the tie was settled). Fixed.
-  - `module-boundary-checker`: clean, 2 nits, both left on purpose: the shell class lookup in the BTC screen; `needsYou` is a second renderer beside `eventWarnings` (it reads the same data, renders its own list).
-  - `ui-accessibility-reviewer`, pass 1: the stale freshness finding (same as above, fixed). An is_test finding was WRONG: `renderStatusBand` already draws the is_test mark, so nothing changed. Switch state disagreed with storage after a storage failure (fixed). Pressed state was not visible (fixed with On/Off words). Pass 2: 1 nit, the state word doubled in the switch's accessible name (fixed with `aria-hidden`).
-  - `test-auditor`: 1 Important, no negative test for a tie away from the cut (fixed: tests for a tie above, below, and once settled). 4 nits fixed.
-  - Not triggered: `security-reviewer`, `schema-guardian`, `scoring-auditor`, `offline-sync-auditor` (no RLS, migration, scoring or outbox change).
-- **Version.** Minor (4.29.1 to 4.30.0, `npm version minor --no-git-tag-version`, which also moved `package-lock.json`). The night switch and the standings preview are new things an organiser can use. The CI "Version bump" job runs only on PRs into `main`, so it does not check this PR; the release PR is the backstop.
-
-## Petrol: night console tokens and parts · 4.29.1 · 2026-11-26
-
-- **Why.** The owner asked for a night-mode BTC Event dashboard concept, then to feed what worked back into Petrol (and take Petrol back into the concept). A separate thread builds that dashboard and takes these names as they are, so the tokens land first.
-- **What.** `--clr-petrol-975` and `--color-chrome` (stage: under the canvas; paper: the surface step), `--tracking-caps`, and the parts `.eyebrow`, `.queue` (with `.queue-title`, `.queue-detail`, `data-severity="attention"`), `.runsheet` (with `.runsheet-title`, `.runsheet-detail`) and `.cutline` in `vocabulary.css`. "Console parts" section in `preview.html` (paper and stage). `DESIGN.md` "Night console and console parts"; `PDS-CHANGELOG.md` entry. No screen changed.
-- **Decisions.**
-  - The night console is the existing `data-surface="stage"`, not a third mode.
-  - The concept's gold on a tie is dropped (gold is ceremonial); the queue has accent and warning edges.
-  - No `.btn-sm`: the concept's small button is not added, since `.btn` already holds the 44px floor.
-  - Eyebrow is 12px (`--text-2xs`); the concept used 11px.
-- **Verification.** `src/ui/tokens` tests 113 pass (new `consoleChrome.test.js`: chrome and the parts' text pairings at 4.5:1 and the queue edges at 3:1, both modes; the parts reach every page; no raw colour, clip-path or shadow in the new block). ESLint and Prettier clean. The preview rendered in a real browser in paper and stage (checked by eye).
-- **Reviews.** `code-reviewer`: clean (one nit, fixed: the "975 used once" check now scans every token file). `ui-accessibility-reviewer`: 1 Important, fixed. The queue's attention edge was colour only, so an attention item now also carries a `.status` mark with a word (contract, preview, DESIGN.md), and 2 nits fixed (runsheet cells get a forced-colours border; the upcoming cell says "Upcoming"). `test-auditor`: 3 Important, all fixed: a missing marker made the "takes tokens" test vacuous, the raw-colour check was hex-only, and the queue edge was not tested where it is set. Fixes were not re-run past a second reviewer; the full suite (8,029 tests) and lint pass. Owed: a keyboard and screen-reader pass once a live screen uses the parts.
-- **Version.** Patch: groundwork nobody can use yet. The dashboard that uses it is the minor.
-
-## Tooling: history-intake skill for country-history batches · no version change · 2026-11-25
-
-**Status: NOT FINAL.** Owed: one end-to-end run on new sources (the 2019 to 2022 files, when the owner supplies them). The checker and the misread catch are verified (see Verification); the full skill flow is not.
-
-- **Why.** Past-edition results for the country pages were transcribed by hand, which is slow and error-prone. The owner asked about AI agents on 2026-11-25; this is the second one adopted, after the daily read-only "Seduh cloud drift check" scheduled task in the desktop app (outside the repo, first run all clear). It is an operator tool, not a product feature.
-- **What.** New project skill `.claude/skills/history-intake/SKILL.md` (`/history-intake`). It turns an organiser's past results (images, PDFs, pages) into the rounds and template CSVs in the main checkout's gitignored `Handoffs and Specs/country-history/<batch>/`, has a fresh subagent re-transcribe the sources independently to catch misreadings, runs `scripts/country-history/import.mjs` until it passes, writes `QUESTIONS.md` and stops. A load happens only after the owner approves; the cloud load only on the owner's explicit say-so per batch. The main checkout is found with `git worktree list`; the skill stops if `QUESTIONS.md` is missing, so earlier team-identity answers are never skipped.
-- **Also.** `CONVENTIONS.md`, "Country history: the owner's runbook": a "0. Intake" paragraph ahead of step 1.
-- **Decisions.** The skill forbids `--write-sql` while a permission is still "PENDING". The importer accepts any non-empty `permission_ref`, so the rule lives in the skill's text, not in a guard (found while testing). Real results stay out of git: no `git add -f` on either gitignored path.
-- **Verification.**
-  - The checker command from the skill, on the approved ACF 2023 to 2026 files: 70 results, 134 rounds, 0 errors.
-  - Negative case: a deliberately misread 2024 final score was caught as 2 errors, and nothing was written.
-  - Not run end to end on new sources: the original images are not on disk.
-- **Reviews.** `code-reviewer`, two rounds.
-  - Round 1: 1 Important, fixed. The skill pointed at gitignored `Handoffs and Specs` paths that do not exist in a worktree, so earlier answers would be skipped and a batch lost on cleanup. Fixed by resolving the main checkout via `git worktree list` and stopping if `QUESTIONS.md` is missing. Verified by hand (`ls`); no separate fresh-context checker was run, which the protocol asks for on every 🔴 finding.
-  - Round 1 nits, all fixed: a stage/placement mapping table; opponent = clean `team_name`; a real team-identity example replaced by a made-up one; the checker subagent given round names and a match key.
-  - Round 2: fix confirmed. One new nit (Prettier pulled a sentence into the table), fixed.
-- **Open.** The importer's `permission_ref` check (above) is logged in `docs/backlog/public-site.md`. Not a §14 build-plan task, so there is no task ID.

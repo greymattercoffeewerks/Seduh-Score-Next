@@ -1,18 +1,16 @@
 # Status — read this first
 
-_As of 2026-12-23, live 5.22.1 Menglait; this branch 6.0.0. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-25, live 5.22.1 Menglait; this branch 6.0.0 Muara. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
+- **Next release: 6.0.0 Muara, 1 January 2027** (PR 825): the V6 look everywhere, Liga Seduh public, automatic podiums for every format (PR 830), All-Rounder (PR 826). Launch order: `CHANGELOG.md`.
 - **Organiser recovery** D-PW1 shipped. D-PW4 awaits security review and the hosted email template.
-- **5.12.0 released**; judging migrations deliberately not in the cloud.
 - **Request access** live. **Billing** (5.11.0, fake provider): in cloud; reviews owed. **USD estimate** live. **Throwdown Final ends the event** (5.11.1).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
 - **Admin World console** (Menglait): W1 to W8 live. Claim rate per organisation (5.13.0): live. Results reviews in the needs list: PR, not in cloud. Owed: device checks
 - **Results pipeline** (5.7.0 BTC sheet and card; 5.9.0 shared placing rule and card kit): standard for Cup Taster, BTC and Throwdown.
-- **BTC same-country draws** (4.41.0) in the cloud.
-- **BTC guided tours** (4.40.0, #611): first-visit tours on BTC setup and dashboard. Owed: 360px.
 - **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and audit row. **Admin queue and People tidy-up** (4.36.0, reviews incomplete): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
 - **Throwdown bracket preview** (4.34.0; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
 - **Throwdown redemption** (4.33.0), **story share** (4.32.0, phone check owed), **phone results**, **left menu** and **demo people** (4.31.x) are live.
@@ -25,7 +23,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Organiser home** (`#/events` rebuild): live as 4.17.0; its migration is in the cloud. Owner's real-device check owed.
 - **Country pages** (4.10.2): live, data in the cloud. Board only: `noindex`, unlinked, `COUNTRY_PAGES_PUBLIC` false.
 - **Registration** live as 5.2.0 (#644, #647, #648; in the cloud); night mode app-wide 5.3.0 (#650, #651). Owed: 360px look.
-- **Cloud database:** through the badge migrations, `seduh_liga_profile` and `seduh_claim_refusals` (23 Dec). Liga's five too (23 Dec). Not in it on purpose: `judging_config_get`, `billing_mail_receipt_fields`. **Seduh ID badges** live (5.18.0 to 5.18.2); claim teaser waits for a `seduh-claim` redeploy after 28 Dec.
+- **Cloud database:** through the badge migrations, `seduh_liga_profile` and `seduh_claim_refusals` (23 Dec). Liga's five too (23 Dec). Not in it yet: `20270124100000`, `20270125100000` (approved, just before 6.0.0). Not in it on purpose: the judging migrations, `billing_mail_receipt_fields`. **Seduh ID badges** live (5.18.0 to 5.18.2); claim teaser waits for a `seduh-claim` redeploy after 28 Dec.
 - **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event.
 - **Throwdown joins Seduh ID** (**4.24.0**, #527 to #529). Owed: the owner to confirm that "This isn't
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.
