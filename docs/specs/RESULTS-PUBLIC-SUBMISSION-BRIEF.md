@@ -104,3 +104,23 @@ Order the owner chose: the reporting page first (16 January 2027), then claim li
 capacity over the new year. Shape of the later phase: the organiser gets a claim link per person, the person opens it and signs in to
 or creates their Seduh ID, and the result then shows on their page marked Organiser-reported. It needs its own migration, its own
 security review (the link is the only proof of identity), and its own tests. Day one's "Report a problem" email stays until then.
+
+### 9.1 Phase A, built on its own branch (`claude/results-public-claims`, on top of PR 805)
+
+Phase A covers a person who ALREADY has a Seduh ID. Creating an ID from a result link (phase B) is a separate build and review.
+
+- **What the sender gets.** When the owner approves, the Edge Function (service role) calls `results_public_make_claims`, which makes
+  one 64-hex secret per result and stores only hashes. The approval email links to `/results-claims/#<secret>` (the secret is in the
+  URL fragment, so no server ever sees it). The links page asks `results_claim_list(secret)` for the already-public placings and
+  derives each person's token in the browser: `token_i = sha256(secret + ':' + i)`. The database stores `sha256(token_i)` only, so a
+  token cannot be shown again by anyone but the holder of the secret. If making the links fails, the result is still approved and
+  the email goes out without them (the reply says `claim_links: false`).
+- **What the person does.** Opens `/id/me/#claim-result=<token>`, signs in as usual, and sees "An organiser sent you a result". Only
+  their yes calls `seduh_claim_result`, which adds one entry to their OWN record, marked organiser-reported. They can delete it, not
+  edit it (`seduh_update_entry` answers `not_editable`). It shows on their public page labelled Organiser-reported only while their
+  own results setting is public. One placing per person per result; a link works once; links expire after 60 days.
+- **Never by name.** Nothing compares names. The link is the only proof, so the sender must give each link to the right person.
+- **Revoking** a link or an entry is owner SQL, not an API. A claimed row stays claimed after the person deletes their entry.
+- **Launch steps added:** apply migration `20270128100000` after `20270127100000`; redeploy `results-submit`; real approve: check
+  the links email, open one link signed in as a test Seduh ID, add it, check the page; real reject sends no links.
+- **Tests:** pgTAP `149`, Edge Function tests, `meScreen`/`claimsScreen` unit tests. Not yet run on the PC.

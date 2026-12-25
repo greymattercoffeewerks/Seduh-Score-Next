@@ -106,6 +106,14 @@ const TEXT = {
   bad_placement: `A placing is a whole number from 1 to ${LIMITS.maxPlacement}, or leave it empty.`,
   bad_note: `The note can be up to ${LIMITS.note} characters for an entry, or ${LIMITS.course_note} for a course, of plain text on one line (no line breaks).`,
   too_many_entries: `You have reached the limit of ${ENTRY_LIMIT} entries. Delete one to add another.`,
+  // a result an organiser reported, added by the person's own link (migration 20270128100000)
+  link_invalid: 'That link does not work. Ask the organiser to send it again.',
+  link_used: 'That link has already been used. Each link works once, for one person.',
+  link_expired: 'That link has expired. Ask the organiser to send you a new one.',
+  result_unavailable: 'That result is no longer available.',
+  already_claimed_here: 'You have already added a placing from this result to your Seduh ID.',
+  not_editable:
+    'That entry came from an organiser’s result, so it cannot be edited. You can delete it.',
   // a course or certificate
   bad_title: `Enter the course's title (up to ${LIMITS.course_title} characters, plain text).`,
   bad_provider: `Enter who ran it (up to ${LIMITS.course_provider} characters, plain text).`,
@@ -402,7 +410,15 @@ function normaliseEntry(raw) {
     result_text: text(raw.result_text, LIMITS.result_text),
     placement: placement !== null && placement >= 1 ? placement : null,
     note: text(raw.note, LIMITS.note),
+    // a result the organiser reported and the person claimed with their own link: shown labelled, and not editable
+    organiser_reported: raw.provenance === 'organiser_reported',
   };
+}
+
+/** Pure. The claim token in a link `#claim-result=<64 hex>`, or null for any other fragment. */
+export function claimTokenFromHash(hash) {
+  const m = /^#claim-result=([0-9a-f]{64})$/.exec(typeof hash === 'string' ? hash : '');
+  return m ? m[1] : null;
 }
 
 function normaliseCourse(raw) {
