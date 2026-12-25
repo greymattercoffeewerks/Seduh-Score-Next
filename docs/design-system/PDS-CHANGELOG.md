@@ -15,7 +15,7 @@ live in `CHANGELOG.md` and `docs/archive/changelog/`; those stay the detailed so
 | **Petrol Kaizen P4**                                         | 2026-11-13               | 4.6.0 (release #459)                                           | Feedback ladder                                                 | Shipped; real-device check owed     |
 | **Petrol Kaizen P5**                                         | 2026-11-13               | 4.7.0 (dev #458, release #460)                                 | Vocabulary                                                      | Shipped; real-device check owed     |
 | **Petrol Kaizen P6**                                         | 2026-11-13               | 4.8.0 (dev #461; reached main in release #462, which is 4.9.0) | Token roles and density                                         | Shipped; real-device check owed     |
-| **Petrol RON 98**                                            | 2026-12-24               | none yet; planned with Liga Seduh, 1 January 2027              | Third surface (field), logo arches, calmer type, stricter gold  | Built across the site, not released |
+| **Petrol RON 98**                                            | 2026-12-24               | 6.0.0, planned with Liga Seduh, 1 January 2027                 | Third surface (field), logo arches, calmer type, stricter gold  | Built across the site, not released |
 
 "RON 95" appears only in `Handoffs and Specs/MARCH-2027-BOARD-PLAN.md` (local only) §2 (the V2 plan). The shipped changelog entries say "Petrol V2".
 
@@ -248,7 +248,7 @@ No new Petrol identity release is recorded after Kaizen P6; the 4.29.0 muted ste
 
 - **Audience match list, 4.31.1 · 2026-11-27:** from the Throwdown phone view (4.30.5 first made results winner-first; the owner then found it too condensed and picked the scoreboard layout, R3). New in `vocabulary.css` with builders in `core/vocabulary.js`: `.result-row` (winner band with a big number, loser row below), `.match-block` (an undecided match, one name per line) and `.round` (a collapsible round header with an eyebrow, title, count and chevron, a native `<details>`). Additive: no token changed. First consumer Throwdown; Cup Taster and BTC phone and projector views can take them. Rules in `DESIGN.md` "Audience match list"; tested in `core/vocabulary.test.js`.
 
-## Petrol RON 98 · 2026-12-24 (built, not released)
+## Petrol RON 98 · 2026-12-24 to 2026-12-25 (built, goes out with 6.0.0)
 
 A new grade, because the identity's voice changes. Owner brief: Petrol was loud and edgy to win attention; the platform is
 now mature, so it should say "we are here, ready, tested and able" without shouting, and keep a bit of the edge.
@@ -265,7 +265,19 @@ the foundation first.
 - **Rolled out the same day** (redesign branch): the main page, every public sub page, Seduh ID, the registration form, the four event
   dashboards and the audience phone view. The next day: the venue projector of all four formats, the champion screen and the
   splash, on the stage surface (open rules instead of boxes, gold for live and won, arches for the champion and the splash).
-- **Removed with it:** the compact page header and its golden-ratio rings (`.page-hero-compact`, `.page-hero-rings`), `.index-stats`.
+- **The rest, 2026-12-25:**
+  - **Screen band** (`core/screenBand.css`): every organiser screen's title becomes a slim green band with the arches.
+  - **Open body:** ruled sections, large names, sentence case and underlined row actions instead of boxes and mono capitals. First on Events and
+    the event dashboards (`core/openBody.css`), then, once the owner approved it, on every working screen of the four formats and the
+    account screens (`core/openScreens.css`).
+  - **Accordion** for "Share with your audience" on Events (owner's comment, to shorten the page): native `<details>`, one open at a time.
+  - **Guess the Bean, the free tools and the public forms**, and one share picture (`public/share-seduh.jpg`) for every page but the badge one.
+  - **The admin console, the country pages and the judge's phone page.** The country pages now follow day and night; they were dark only.
+  - **Gold tightened:** no medal, leader or place shows in Cup Taster before the first result.
+- **Removed with it:** the compact page header and its golden-ratio rings (`.page-hero-compact`, `.page-hero-rings`), `.index-stats`, and
+  `.page-hero` with its grid and kicker, last used by the country pages.
+- **Not moved yet:** emails and the Android widget (January).
+- **Checks:** the full PC run passed on 31d8c4d. A look on a real phone and a real projector is owed.
 - **Codename:** none yet; the owner names it.
 
 Rules: `DESIGN.md` "Petrol RON 98".

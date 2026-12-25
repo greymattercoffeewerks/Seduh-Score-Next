@@ -404,3 +404,9 @@ Shared with the admin console (2026-10-16, a refactor that changed no behaviour)
 "All phases" survives a repaint. `createViewerHero()` is also made once per mounted body: it remembers the last result, so the
 gold line draws for a new one and stays still on a repeat. `won` is the caller's claim, from the payload's own winner flag, never
 from a comparison made in the hero. Rules: `src/ui/tokens/DESIGN.md`, "Petrol RON 98".
+
+`screenBand.css`, `openScreens.css`, `openBody.css` (V6 look, 2026-12-25) — the band and the open body of every organiser screen.
+They style shared class names only and never name a rule of a format. How a screen joins: `CONVENTIONS.md`, the V6 look bullet.
+
+`archiveStaging.js` — prepares the podium the public archive publishes 24 hours after an event ends. A registry holds one builder per
+format (PR 830). Rules: `CONVENTIONS.md`, "Archive pipeline".

@@ -13,12 +13,12 @@ The new look on every screen of the site, and Liga Seduh as the fourth live form
 
 **Launch order.** Nothing here is done by merging.
 
-1. Apply two migrations to the cloud, in this order: `20270124100000_archive_freshness_all_formats` (PR 830), then `20270125100000_seduh_badge_all_rounder_awardable` (PR 826; needs `20270118100000`, already there). Check both with `list_migrations`.
-2. Redeploy the `org-signup` Edge Function BEFORE the frontend, or ticking Liga Seduh on `/start/` is refused.
+1. Apply two migrations to the cloud, in this order: `20270124100000_archive_freshness_all_formats` (PR 830), then `20270125100000_seduh_badge_all_rounder_awardable` (PR 826; needs `20270118100000`, already there). The owner approved both (2026-12-25). Check both with `list_migrations`.
+2. Redeploy the `org-signup` Edge Function BEFORE the frontend, or ticking Liga Seduh on `/start/` is refused. Approved by the owner (2026-12-25), for just before the release.
 3. Merge the release into `main`: Cloudflare deploys the frontend.
-4. The Liga plan key (`liga_participants`) stays as it is until the owner decides.
+4. Switch on the Liga plan key `liga_participants` (8 brewers on Community). Approved by the owner (2026-12-25), for 1 January.
 
-**Owed:** the full browser run on this head, and a look on a real phone and a real projector.
+**Tested:** the full PC run passed on 31d8c4d (8,677 database tests, 9,896 unit tests, all 14 browser projects); only documents changed after it. **Owed:** a look on a real phone and a real projector.
 
 ## Every Community podium publishes itself · 2026-12-25
 
@@ -47,7 +47,7 @@ On the redesign branch (PR 825). Look only; the gates, words and rules are uncha
 - **Country pages** join the shared band (`themedPage`), with the flag, the totals, the best finish and Share in the first screen, and follow day and night, the share picture too (they were dark only). `main.country-page` stays, for the browser tests.
 - **Judge's phone page** (`/judge/`): band, one reading column, each sample a ruled section; "This is me" is the filled button.
 - **Retired:** `.page-hero` and its parts (`base.css`), last used by the country pages.
-- **Reviews:** `code-reviewer`: four nits, fixed (the review queue's rows kept their boxes and touched; Reject lost its edges there; a gap above Change password's band; stale comments). `test-auditor`: one Important, fixed (the band test restated the focus ring instead of reading it). `ui-accessibility-reviewer`: two nits, one fixed (hover on underlined actions), one intentional. `module-boundary-checker`: clean. Playwright still to run on the PC.
+- **Reviews:** `code-reviewer`: four nits, fixed (the review queue's rows kept their boxes and touched; Reject lost its edges there; a gap above Change password's band; stale comments). `test-auditor`: one Important, fixed (the band test restated the focus ring instead of reading it). `ui-accessibility-reviewer`: two nits, one fixed (hover on underlined actions), one intentional. `module-boundary-checker`: clean. Playwright passed in the full PC run on 31d8c4d.
 
 ## The organiser's working screens in the V6 look · 2026-12-25
 
@@ -57,7 +57,7 @@ On the redesign branch (PR 825). Look only; every control, label and rule is the
 - **The four formats** (set up, roster, heats, matches, timing, scoring, standings, cut, bracket) and Results-only: large names, sentence case, no boxes; on a phone a standings row reads as a name with its figures under it. Gold marks only a decided champion.
 - **The rest:** sign in and passwords, New event, People, Team, Branding, Banners, Sponsors, Registrations, Billing. The event's section links are tabs with a green underline; a test receipt is violet, not gold.
 - **BTC scoring:** the title now comes before the sticky progress strip.
-- **Reviews:** `code-reviewer`: four nits, fixed (the Liga champion's size reached its dashboard; the Throwdown score sheet had lost its cup dividers; dead frames; stale comments). `ui-accessibility-reviewer` and `module-boundary-checker`: clean. Playwright still to run on the PC.
+- **Reviews:** `code-reviewer`: four nits, fixed (the Liga champion's size reached its dashboard; the Throwdown score sheet had lost its cup dividers; dead frames; stale comments). `ui-accessibility-reviewer` and `module-boundary-checker`: clean. Playwright passed in the full PC run on 31d8c4d.
 
 ## Guess the Bean, the free tools and the public forms in the V6 look · 2026-12-25
 
@@ -77,8 +77,8 @@ On the redesign branch (PR 825) until 1 January. Look only: the same words, move
 - **Band** with the shared header and arches (`btsFrame.js`); the page now follows day and night (it was dark only) and still reads in full without script.
 - **The first live run is drawn:** one line per competitor, each stopping where they did, the champion's in gold.
 - **The places are a road:** across on a desktop, down the page on a phone, so nothing there scrolls sideways. Entries lead with "Felt like"; boxes and mono capitals are gone. Chips use the shared `.filter-bar` (`watchEdges` exported from `chipFilter.js`).
-- **Owed by the page's own thread:** the V6 and Liga chapter ("Next" still says Liga is coming), Kiarong's "12 chapters" (the page has 13), and "Read left to right" in the place-names note (on a phone the road now runs down).
-- **Reviews:** `code-reviewer` (three nits, fixed), `ui-accessibility-reviewer` (two Important, fixed: no focus ring on a chapter opened by keyboard, a focused chip under the edge fade), `test-auditor` (one nit, fixed), `module-boundary-checker` clean. Playwright still to run on the PC.
+- **Its words** followed the next day: the V6 and Liga chapters, and Kiarong's chapter count (entry below, version 6.0.0).
+- **Reviews:** `code-reviewer` (three nits, fixed), `ui-accessibility-reviewer` (two Important, fixed: no focus ring on a chapter opened by keyboard, a focused chip under the edge fade), `test-auditor` (one nit, fixed), `module-boundary-checker` clean. Playwright passed in the full PC run on 31d8c4d.
 
 ## Every organiser screen opens on the green band · 2026-12-25
 
@@ -130,7 +130,7 @@ Merges PR 789's branch (28961095) into the redesign branch (PR 825); both go liv
 - **Branch previews show samples** (`previewSamples.js`): a build without the database settings on a `workers.dev` address used to show an error on Results and Seduh ID (owner report); it now shows labelled made-up rows. A production build drops the samples, and the public host refuses them.
 - **Release order:** redeploy the `org-signup` Edge Function BEFORE the frontend, or ticking Liga Seduh on `/start/` is refused.
 - **Gap closed by PR 830 (2026-12-25):** only Cup Taster used to save the snapshot the automatic Community podium needs. Every format does now, so the original promise stands on every page. See the entry above.
-- **Reviews:** `code-reviewer` (release order kept above; wording, pricing rows, weak tour test and stale comments fixed; "Liga tables are not in the cloud" was wrong, STATUS was out of date), `ui-accessibility-reviewer` (format names were under 44px to tap, fixed; the status line's contrast finding was wrong, it sits on the green band). Playwright still to run on the PC.
+- **Reviews:** `code-reviewer` (release order kept above; wording, pricing rows, weak tour test and stale comments fixed; "Liga tables are not in the cloud" was wrong, STATUS was out of date), `ui-accessibility-reviewer` (format names were under 44px to tap, fixed; the status line's contrast finding was wrong, it sits on the green band). Playwright passed in the full PC run on 31d8c4d.
 
 ## The rest of the site in the V6 look · 2026-12-24
 
@@ -142,8 +142,8 @@ Third step of the V6 look, on the redesign branch (PR 825) until the 1 January r
 - **Registration form:** the band shows the event, places left and the entry line filling in as you type; the reference number takes the band after registering.
 - **Event dashboards** (all four formats, `core/dashboardBand.js`): next step and run sheet in the band, phase cards folded under "All phases, with their actions". Buttons go where they went.
 - **Phone view** (all four formats, `core/viewerHero.js`): the newest result or the champion leads, gold only for a win. Cup Taster names who is in front, not in gold, until there is a champion; a bye never leads. Its standings take one line per cupper on a phone. The phone view is still light only.
-- **Retired:** the compact page header, golden-ratio rings, index figures and scroll reveal (`pageHeroRings`, `indexStats`, `scrollReveal`). `.page-hero` stays for the country pages, which are not public yet.
-- **Reviews:** `code-reviewer` twice (public pages; event screens), `ui-accessibility-reviewer`, `module-boundary-checker`, `test-auditor`. One Important confirmed by reading the specs and fixed: two Seduh ID e2e specs did not expect the search check. One Important **wrong**: the run sheet's list does carry its name (`runStrip.js`). Nits fixed: Liga's run sheet lost its words on a phone, Cup Taster could headline a cupper with nothing correct, "All phases" closed itself on a repaint, a focused badge lost its description when the row scrolled, missing padding on an empty profile, two e2e leak checks did not read the band, dead code. Left: 42px-wide "Pricing" link and in-sentence links under 44px (WCAG exempts them). Boundary check clean. **Owed:** Playwright e2e on the PC, and a real-phone check.
+- **Retired:** the compact page header, golden-ratio rings, index figures and scroll reveal (`pageHeroRings`, `indexStats`, `scrollReveal`). `.page-hero` stayed for the country pages until they moved too (entry above).
+- **Reviews:** `code-reviewer` twice (public pages; event screens), `ui-accessibility-reviewer`, `module-boundary-checker`, `test-auditor`. One Important confirmed by reading the specs and fixed: two Seduh ID e2e specs did not expect the search check. One Important **wrong**: the run sheet's list does carry its name (`runStrip.js`). Nits fixed: Liga's run sheet lost its words on a phone, Cup Taster could headline a cupper with nothing correct, "All phases" closed itself on a repaint, a focused badge lost its description when the row scrolled, missing padding on an empty profile, two e2e leak checks did not read the band, dead code. Left: 42px-wide "Pricing" link and in-sentence links under 44px (WCAG exempts them). Boundary check clean. Playwright passed in the full PC run on 31d8c4d. **Owed:** a real-phone check.
 
 ## The landing page in the V6 look: the product is the hero · 2026-12-24
 
@@ -155,7 +155,7 @@ Second step of the V6 look, on the redesign branch until the 1 January release. 
 - **Shared header:** the landing page's own nav is gone; it uses `buildPublicHeader({ onField: true })`. The links now fold into the menu below 1080px (was 840px) on every public page.
 - **Day and night:** the page was dark only. It now follows the device, with the same Night pill and saved choice as the console and Seduh ID.
 - **Copy:** format rows link to their Tour section (they went to the console's sign-in). Prices still come from `pricingContent.js`.
-- **Reviews:** `code-reviewer`: no Important, three nits, all fixed (the phone menu stayed open after "Find a competitor", the "Wifi drops" jump did nothing after the wifi was restored, a stale rule in `src/marketing/CLAUDE.md`). `ui-accessibility-reviewer`: two Important, both fixed and measured again (the menu button left the screen at 200% text on a phone, the stuck clock covered focused buttons on a phone held sideways), one nit on small targets (jump buttons fixed; the Night pill already has a 44px hit area). No separate checker ran on those two: both were reproduced by measurement. Playwright e2e is owed on the PC before the release.
+- **Reviews:** `code-reviewer`: no Important, three nits, all fixed (the phone menu stayed open after "Find a competitor", the "Wifi drops" jump did nothing after the wifi was restored, a stale rule in `src/marketing/CLAUDE.md`). `ui-accessibility-reviewer`: two Important, both fixed and measured again (the menu button left the screen at 200% text on a phone, the stuck clock covered focused buttons on a phone held sideways), one nit on small targets (jump buttons fixed; the Night pill already has a 44px hit area). No separate checker ran on those two: both were reproduced by measurement. Playwright passed in the full PC run on 31d8c4d.
 
 ## Petrol RON 98 foundation: a third surface, the arches, calmer type · 2026-12-24
 
@@ -164,7 +164,7 @@ First step of the V6 look (owner-approved prototypes; goes live with Liga Seduh 
 - **Field surface** (`data-surface="field"`, `tokens/field.css`): the brand green as a page's opening band. It re-points the same semantic tokens as stage, so existing parts work on it unedited, by day and by night.
 - **Parts** (`tokens/base.css`, `core/arches.js`): `.field-band`, `.arches` with one event-driven sweep, `.page-title`, `.name-title`, `.win-line`. New tokens `--text-page`, `--text-name`, `--leading-name`, `--dur-draw`, `--clr-gold-300`, `--color-arch`.
 - **Rules** in `DESIGN.md` "Petrol RON 98"; history in `docs/design-system/PDS-CHANGELOG.md`; live in `tokens/preview.html`.
-- **Reviews:** `code-reviewer`: no Important, two nits (stale file list in `DESIGN.md`, fixed; the sweep's light is briefly under 4.5:1, written down as a rule). `ui-accessibility-reviewer`, in the browser at 360px, day, night, reduced motion and forced colours: clean, one nit on a weak parity assertion (the contrast tests carry the invariant, left). Full unit suite passes; Playwright e2e is owed on the PC before the release.
+- **Reviews:** `code-reviewer`: no Important, two nits (stale file list in `DESIGN.md`, fixed; the sweep's light is briefly under 4.5:1, written down as a rule). `ui-accessibility-reviewer`, in the browser at 360px, day, night, reduced motion and forced colours: clean, one nit on a weak parity assertion (the contrast tests carry the invariant, left). Full unit suite passes; Playwright passed in the full PC run on 31d8c4d.
 
 ## Release 5.22.1 (Menglait), patch · 2026-12-25
 

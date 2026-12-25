@@ -565,7 +565,7 @@ on it; everything else is quiet. Tested in `core/vocabulary.test.js` and `throwd
 
 Owner direction for V6: Seduh no longer has to shout to be noticed. It should read as ready, tested and able, and keep
 some of its edge. So the edge moves out of loud lettering and into three things only Seduh has: its green, its mark and
-its scores. No existing token changed value. The landing page is the first to use it.
+its scores. No existing token changed value. It is on every screen of the site since 2026-12-25, for release 6.0.0; emails and the Android widget still have the old look.
 
 | Before (RON 95)                                              | From RON 98                                                                               |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -591,7 +591,7 @@ its scores. No existing token changed value. The landing page is the first to us
 - **`--text-page` and `--text-name`** are fluid. `--text-name` is for a person or a winner, never a page's title.
 
 **Where it goes.** Main page: the loudest, with a playable demo. Public sub pages: a slim band and one small moment.
-Organiser screens: the band is for the event's own header at most; working screens stay calm. The projector keeps the
+Organiser and admin screens: a slim band holds the screen's title (taller on a dashboard, with the next step), and the body under it is open and calm (below). The projector keeps the
 stage surface: a hall screen needs dark, not green. What it takes from RON 98:
 
 - **Open, not boxed.** A match side, a station, a bracket slot or a row has one rule along its top, no box. Names are in the
@@ -602,6 +602,15 @@ stage surface: a hall screen needs dark, not green. What it takes from RON 98:
   the one that looks different. `renderScreenFrame({ arches: true })`; they sweep once with the reveal, then stand still.
 - **"Updated 13:31" sits under the footer**; the "connection lost" bar stays at the top.
 
+**The open body** (organiser, admin, judge, tools and forms). A box round every section made the screens look like any console, so:
+
+- **A section is a rule and a large heading on the page itself**, not a card. Rows are ruled; names are large; labels are sentence case.
+- **One filled button leads.** A row's own actions are quiet underlined words. A decision between two (Approve or Reject) keeps its button edges.
+- **Tabs carry a green underline.** On a phone a table row reads as a name with its figures under it.
+- **Long, rarely used parts fold.** "Share with your audience" on Events is an accordion: native `<details>`, one open at a time.
+- **Look only.** Moving to it changes no control, label or reading order. Files: `core/screenBand.css`, `core/openScreens.css`,
+  `core/openBody.css`; `admin.css` for the console; how a screen joins is in `CONVENTIONS.md`.
+
 **A band that holds paper or stage objects** (the landing page's tablet and phone) puts `data-surface="field"` on each piece
 of the band, not on the band itself, so those objects keep the page's own day or night surface.
 
@@ -611,14 +620,17 @@ arches (`src/marketing/eventDay.css`). It stays on that page.
 **The public header on the field** is `buildPublicHeader({ onField: true })`: no fill, not sticky, sentence case, and its
 "Request access" is an outline because the page's own button is the band's one light thing.
 
-**The four bands built on it.** Reuse one before drawing another:
+**The bands built on it.** Reuse one before drawing another:
 
-| Band                                 | For               | Its one moment                              |
-| ------------------------------------ | ----------------- | ------------------------------------------- |
-| `marketing/pageBand.js`              | Public sub pages  | The page's own first content, passed in     |
-| `core/dashboardBand.js`              | Event dashboards  | None: the next step and its button          |
-| `core/viewerHero.js`                 | Audience phone    | `.win-line` under a new result, once        |
-| `core/registrationFormScreen.js/css` | Registration form | The arches sweep when the entry is accepted |
+| Band                                 | For                       | Its one moment                              |
+| ------------------------------------ | ------------------------- | ------------------------------------------- |
+| `marketing/pageBand.js`              | Public sub pages          | The page's own first content, passed in     |
+| `core/dashboardBand.js`              | Event dashboards          | None: the next step and its button          |
+| `core/viewerHero.js`                 | Audience phone            | `.win-line` under a new result, once        |
+| `core/registrationFormScreen.js/css` | Registration form         | The arches sweep when the entry is accepted |
+| `core/screenBand.css`                | Organiser working screens | None: the screen's own title                |
+| `toolChrome.js`                      | Free tools                | One live figure, where the tool has one     |
+| `admin.css` (`.adm-head`)            | Admin console             | None: the screen's own title                |
 
 - **Gold on the phone view needs `won: true`.** Someone in front is not a winner: name them in the plain ink.
 - **`.status[data-state='live']` is gold on the field**, because the accent there is paper.

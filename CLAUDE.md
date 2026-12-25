@@ -39,8 +39,8 @@ the context it actually touches:
   outside `src/` entirely (own Gradle build, anonymous-only Supabase reads).
 - [src/formats/cup-taster/CLAUDE.md](src/formats/cup-taster/CLAUDE.md) — Cup Taster.
 - [src/formats/throwdown/CLAUDE.md](src/formats/throwdown/CLAUDE.md) — Throwdown (TD.1 core built 2026-11-03; modules are later phases).
-- [src/formats/results-only/CLAUDE.md](src/formats/results-only/CLAUDE.md) — Results-only hosting (unreleased): an organiser's final placings, labelled Organiser-reported; not a competition format.
-- [src/formats/liga-seduh/CLAUDE.md](src/formats/liga-seduh/CLAUDE.md) — Liga Seduh (not started).
+- [src/formats/results-only/CLAUDE.md](src/formats/results-only/CLAUDE.md) — Results-only hosting (live since 5.14.0): an organiser's final placings, labelled Organiser-reported; not a competition format.
+- [src/formats/liga-seduh/CLAUDE.md](src/formats/liga-seduh/CLAUDE.md) — Liga Seduh (opens to organisers with 6.0.0).
 - [src/formats/btc/CLAUDE.md](src/formats/btc/CLAUDE.md) — BTC (Barista Team
   Championship; BBTC is the Brunei-specific instance, not the format's name — shipped
   2026-09-23 as the second live format, v3.0).
@@ -387,8 +387,8 @@ src/
     cup-taster/                 ← scoring, timing-surface, entry-surface, viewer-body,
                                    analytics. See src/formats/cup-taster/CLAUDE.md.
     throwdown/                  ← individual 1v1 knockout, TD.1 core. See src/formats/throwdown/CLAUDE.md.
-    results-only/               ← organiser-reported final placings (unreleased; no roster or scoring). See its CLAUDE.md.
-    liga-seduh/                 ← not started. See src/formats/liga-seduh/CLAUDE.md.
+    results-only/               ← organiser-reported final placings (live since 5.14.0; no roster or scoring). See its CLAUDE.md.
+    liga-seduh/                 ← a league in one night, opens with 6.0.0. See src/formats/liga-seduh/CLAUDE.md.
     btc/                        ← Barista Team Championship, live (2026-09-23). See
                                    src/formats/btc/CLAUDE.md.
   ui/

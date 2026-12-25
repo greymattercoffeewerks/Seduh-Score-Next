@@ -1,6 +1,6 @@
 # Backlog: results-only hosting
 
-Open items for results-only hosting (an organiser's final placings, labelled Organiser-reported; unreleased). Phase 1
+Open items for results-only hosting (an organiser's final placings, labelled Organiser-reported; live since 5.14.0). Phase 1
 (brief, format module, database, printed sheet) is in `dev` or on `claude/results-only-phase2`; see
 [`CHANGELOG.md`](../../CHANGELOG.md) "Results-only hosting, phase 1". **Add new deferred findings for this area here.**
 Section index: [`README.md`](README.md).

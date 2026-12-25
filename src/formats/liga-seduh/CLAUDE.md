@@ -1,7 +1,6 @@
 # src/formats/liga-seduh/ — Liga Seduh format
 
-**Stages 1 (pure rules) and 2 (database and doors) built, 2026-12-22.** Offered to organisers from the V6 release (1 January 2027). Placeholder so a directory-scoped `CLAUDE.md` exists from this format's
-first commit, rather than being retrofitted later.
+**Built, all stages. Offered to organisers from release 6.0.0 (1 January 2027).** Its migrations are in the cloud. Launch steps: `CHANGELOG.md`, release 6.0.0.
 
 Root non-negotiables apply here unconditionally — see
 [the repo root CLAUDE.md](../../../CLAUDE.md) for the full list, especially the module
@@ -17,13 +16,12 @@ sign-off) rather than fork a second implementation the way v4.x forked its timer
 
 ## Module history
 
-**Stage 1, pure modules (2026-12-22).** All pure (no DB, network, storage or DOM) and tested; nothing imports them yet.
+**Stage 1, pure modules (2026-12-22).** All pure (no DB, network, storage or DOM) and tested.
 
 - `resolveMatch.js`: votes in, placings and points out. Points 3/1/0 (duo 3/1). A revote only orders, never adds votes. Triad 2-1-0, sweep, 1-1-1 judge; duo 1-1 judge; Final of 5 votes (3 brewers + 2 judges), including the 3-1-1 split (the legacy app ordered the level pair by list position). `matchStage` says what is still missing, so Confirm shows only at `ready`. `WALKOVER_POINTS` is one constant (3) because the owner has not yet confirmed the value.
 - `schedule.js`: groups of three, duos where the field needs them, nobody meets twice. Uses `core/seededShuffle`; the seed is returned to be stored. `validateSchedule` is the rule the server re-checks. `withdrawBrewer` changes only the groups holding the leaver (triad becomes duo, duo becomes walkover). `addLateBrewer` redraws unplayed rounds, or rests the newcomer. `maxRounds` is a ceiling, not a promise: small fields (5 to 7 brewers) cannot draw two rounds, so screens must use the draw's own answer.
 - `standings.js`: table derived from confirmed regular matches (points, 1st places, votes; level brewers share a position via `core/ranking`). Final never feeds it. Withdrawn rows stay, flagged.
 - `finalists.js`: locked-in brewers and the contested level group; tie settlement validation (method, who went through, recorder). Withdrawn brewers are skipped.
-  Next stages: database and doors with security review, screens, audience, results publishing, demo data.
 
 **Stage 2, database (2026-12-22).** Migrations `20270115100000` to `20270115140000`; pgTAP `135` to `137`.
 
@@ -31,7 +29,7 @@ sign-off) rather than fork a second implementation the way v4.x forked its timer
 - Results and the league table are `security_invoker` views over `app.liga_resolve(match)`, which is held equal to `resolveMatch.js` by ONE fixture (`supabase/tests/fixtures/liga-parity.json`) played by both Vitest (`parityFixture.test.js`) and pgTAP `135`. After a rule change: `LIGA_PARITY_WRITE=1 npx vitest run parityFixture`, then paste the file into `135` between its markers.
 - The walkover value (3 points, 0 votes) lives only in `app.liga_walkover_rule()`.
 - A brewer who did not come to one group of three: `liga_mark_absent` sets `liga_matches.absent_entry_id` (only while no vote is in); the other two play a duo, the absent brewer scores 0 and the table counts a miss (`absences`), not a match played.
-- Plan keys `liga_participants` (Community cap 8) and `liga_devices` (Per-event) ship dark. `load_liga_demo` / `clear_liga_demo` fill a TEST event for trying the screens.
+- Plan keys `liga_participants` (Community cap 8) and `liga_devices` (Per-event) ship dark; `liga_participants` is switched on at the 6.0.0 launch (owner, 2026-12-25). `load_liga_demo` / `clear_liga_demo` fill a TEST event for trying the screens.
 
 **Stage 3, organiser screens (2026-12-22).** `eventScreen.js` mounts from the `liga_seduh` branch of the event-home dispatch in `main.js` (in the new-event list from the V6 release).
 

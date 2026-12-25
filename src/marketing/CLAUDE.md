@@ -360,10 +360,10 @@ permission covers the Board presentation only. Every entry point (the header "Re
 rows on the audience phone view and `/results/`, a QR code on the BTC splash and the printed BTC results sheet) reads the
 one constant `COUNTRY_PAGES_PUBLIC` in `core/countryPages.js`, false until the owner decides (spec CP4);
 `countryPages.test.js` fails if anything else reads it, or if it is true. The pages are not in the prerender list or the
-sitemap, on purpose. "Share to story" uses `core/storyCard.js` (reusable; Layer 2 will pass a person spec). Public pages
-stay dark (`stage`).
+sitemap, on purpose. "Share to story" uses `core/storyCard.js` (reusable; Layer 2 will pass a person spec). Since the V6
+look (2026-12-25) they use the shared band (`themedPage`, `buildBandHead`) and follow day and night, the share picture too.
 
-**Night/Day on Seduh ID pages (23 Dec 2026).** The four Seduh ID pages build their root with `idSurface.js` `themedPage` (surface on the root, Night pill in the header via `buildPublicHeader({ surfaceSwitch })`); first visit is night, a saved choice wins. Never hardcode `data-surface='stage'` on these roots again, and use tokens, not `--clr-*`, in their CSS (the header and the Latest unlock card were the two that were not). Country, Results and the rest stay dark with no pill.
+**Night/Day on Seduh ID pages (23 Dec 2026).** The four Seduh ID pages build their root with `idSurface.js` `themedPage` (surface on the root, Night pill in the header via `buildPublicHeader({ surfaceSwitch })`); first visit is night, a saved choice wins. Never hardcode `data-surface='stage'` on these roots again, and use tokens, not `--clr-*`, in their CSS (the header and the Latest unlock card were the two that were not). Since the V6 look every public page follows day and night.
 
 ## Seduh ID person pages: how `/id/<handle>/` is served (2026-11-15, Layer 2 task A1)
 
