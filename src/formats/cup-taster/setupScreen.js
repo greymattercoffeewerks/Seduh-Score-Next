@@ -42,6 +42,9 @@ import {
   STAGE_KINDS,
   stageKindLabel,
 } from './setup.js';
+import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
+import { buildGuideNav } from './setupGuideCard.js';
+import { SETUP_TOUR_ID, setupTourSteps } from './tours.js';
 
 const DEFAULT_SET_COUNT = 5;
 const DEFAULT_DURATION_SECS = 480;
@@ -294,6 +297,7 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
   let focusAfterRender = null;
   let loadFailedMessage = null;
   let loading = false;
+  let tourScheduled = false;
 
   function nextKey() {
     keyCounter += 1;
@@ -449,6 +453,13 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
       }),
     );
 
+    container.appendChild(buildGuideNav({ eventId, key: 'stages' }));
+    container.appendChild(
+      tourHelpButton({
+        onClick: () => startTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal }),
+      }),
+    );
+
     const feedback = el('div', {
       className: 'screen-feedback',
       attrs: { role: 'status', 'aria-live': 'polite', tabindex: '-1' },
@@ -486,12 +497,14 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
         },
       }),
     );
-    container.appendChild(el('div', { className: 'stage-rows' }, rows));
+    container.appendChild(
+      el('div', { className: 'stage-rows', attrs: { 'data-tour': 'ct-stage-rows' } }, rows),
+    );
 
     const addButton = el('button', {
       className: 'btn btn-outline tap-target',
       text: 'Add stage',
-      attrs: { type: 'button' },
+      attrs: { type: 'button', 'data-tour': 'ct-stage-add' },
     });
     addButton.disabled = saving;
     addButton.addEventListener('click', addStage);
@@ -500,7 +513,7 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
     const saveButton = el('button', {
       className: 'btn btn-primary tap-target',
       text: saving ? 'Saving…' : 'Save stage plan',
-      attrs: { type: 'button' },
+      attrs: { type: 'button', 'data-tour': 'ct-stage-save' },
     });
     saveButton.disabled = saving || draftStages.length === 0;
     saveButton.addEventListener('click', handleSave);
@@ -509,6 +522,10 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
     container.appendChild(feedback);
     root.appendChild(container);
 
+    if (!tourScheduled) {
+      tourScheduled = true;
+      scheduleTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal });
+    }
     if (focusAfterRender) {
       const target = root.querySelector(focusAfterRender);
       target?.focus();
