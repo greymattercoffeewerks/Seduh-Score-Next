@@ -73,19 +73,6 @@ body {
   color: var(--color-accent);
 }
 
-/* Hidden once running/paused/expired (user feedback, 2026-09-13) — with the
-   countdown claiming the screen, the "Seduh Timer" heading only ate space
-   the number could use instead. Still shown in idle/setup mode (below,
-   this rule is scoped to [data-mode='focus'] only). */
-.timer[data-mode='focus'] .timer-heading {
-  display: none;
-}
-
-.timer-heading {
-  font-size: var(--text-2xl);
-  margin: 0;
-}
-
 /* Shrunk slightly once running (user feedback, 2026-09-15) — the icon still
    identifies the page without competing with the countdown for attention.
    min-width/min-height stay at the full 44px tap target (base rule above)
@@ -94,12 +81,6 @@ body {
 .timer[data-mode='focus'] .timer-brand-mark {
   width: 1.125rem;
   height: 1.125rem;
-}
-
-.timer-tagline {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  margin: 0;
 }
 
 .timer-title {
@@ -115,7 +96,7 @@ body {
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
   line-height: var(--leading-mono);
-  padding: var(--space-5) 0;
+  padding: var(--space-2) 0;
 }
 
 /* Bigger and bolder than the container's own base size (user feedback,
@@ -124,7 +105,7 @@ body {
    a much larger, viewport-filling size. */
 .timer-display-value {
   font-weight: var(--font-weight-bold);
-  font-size: clamp(var(--text-5xl), 22vw, 7.5rem);
+  font-size: clamp(var(--text-5xl), 27vw, 9.75rem);
 }
 
 /* The main event, once a countdown is actually on screen (user feedback,
@@ -241,10 +222,11 @@ body {
 }
 
 .timer-preset {
+  font-family: inherit;
   min-height: var(--tap-target-min);
   padding: 0 var(--space-4);
   border-radius: var(--radius-md);
-  border: var(--border-hairline) solid var(--color-border);
+  border: var(--border-hairline) solid var(--color-border-strong);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--text-sm);
@@ -282,7 +264,7 @@ body {
 .form-field-label {
   font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-secondary);
+  color: var(--color-text);
 }
 
 /* Stretches this one field (and its width: 100% input) to the row's real
@@ -309,10 +291,11 @@ body {
 }
 
 .timer-input {
+  font-family: inherit;
   min-height: var(--tap-target-min);
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  border: var(--border-hairline) solid var(--color-border);
+  border: var(--border-hairline) solid var(--color-border-strong);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--text-md);
@@ -336,6 +319,7 @@ body {
 }
 
 .timer-btn {
+  font-family: inherit;
   min-height: var(--tap-target-min);
   min-width: 8rem;
   padding: 0 var(--space-5);
@@ -352,7 +336,7 @@ body {
 }
 
 .timer-btn-outline {
-  border: var(--border-hairline) solid var(--color-border);
+  border: var(--border-hairline) solid var(--color-border-strong);
   background: var(--color-surface);
   color: var(--color-text);
 }

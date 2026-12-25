@@ -14,7 +14,8 @@ import { fetchCountryIndex, fetchCountryRecord, provenanceLabel } from '../core/
 import { renderStoryCard, shareStoryCard, storyThemeFrom } from '../core/storyCard.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { buildPublicHeader } from './publicHeader.js';
+import { themedPage } from './idSurface.js';
+import { buildBandHead } from './pageBand.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
   addressText,
@@ -49,34 +50,28 @@ function flagTile(code, { large = false } = {}) {
   ]);
 }
 
-function pageShell(root, active, ...children) {
+// `head` goes in the shared green band (idSurface.js); the rest is the page.
+function pageShell(root, head, ...children) {
   root.replaceChildren(
-    el('main', { className: 'country-page', attrs: { 'data-surface': 'stage' } }, [
-      buildPublicHeader({ active }),
-      ...children.filter(Boolean),
-      buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
-    ]),
+    themedPage(
+      'country-frame',
+      [
+        el('main', { className: 'country-page' }, children.filter(Boolean)),
+        buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
+      ],
+      head,
+    ),
   );
 }
 
-function hero({ kicker, title, intro, titleId }) {
-  return el(
-    'section',
-    { className: 'country-hero page-hero', attrs: { 'aria-labelledby': titleId } },
-    [
-      el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
-      el('p', { className: 'page-hero-kicker', text: kicker }),
-      el('h1', { id: titleId, attrs: { tabindex: '-1' } }, title),
-      intro ? el('p', { className: 'page-hero-intro', text: intro }) : null,
-    ].filter(Boolean),
-  );
-}
+const hero = ({ title, intro }) =>
+  buildBandHead({ title, titleId: 'country-title', intro, focusable: true });
 
 function stateCard({ title, message, actions = [], role = 'status' }) {
-  return el('section', { className: 'country-body country-state' }, [
+  return el('section', { className: 'country-body country-state site-wrap' }, [
     el(
       'div',
-      { className: 'country-state-card panel', attrs: { role } },
+      { className: 'country-state-card', attrs: { role } },
       [
         el('h2', { text: title }),
         el('p', { text: message }),
@@ -94,7 +89,7 @@ const hubLink = (text = 'See every country') =>
 function countryTile(row) {
   const name = nameOf(row.code);
   return el('li', {}, [
-    el('a', { className: 'country-card panel', attrs: { href: countryPagePath(row.code) } }, [
+    el('a', { className: 'country-card', attrs: { href: countryPagePath(row.code) } }, [
       flagTile(row.code),
       el('span', { className: 'country-card-name', text: name }),
       el('span', {
@@ -107,7 +102,7 @@ function countryTile(row) {
 
 function countryGrid(heading, rows, id) {
   if (rows.length === 0) return null;
-  return el('section', { className: 'country-body', attrs: { 'aria-labelledby': id } }, [
+  return el('section', { className: 'country-body site-wrap', attrs: { 'aria-labelledby': id } }, [
     el('h2', { id, className: 'country-section-title', text: heading }),
     el('ul', { className: 'country-grid', attrs: { role: 'list' } }, rows.map(countryTile)),
   ]);
@@ -115,13 +110,11 @@ function countryGrid(heading, rows, id) {
 
 export async function mountCountryHub(root, { client, fetchIndex = fetchCountryIndex } = {}) {
   const heroNode = hero({
-    titleId: 'country-title',
-    kicker: 'Seduh Score / Seduh ID',
-    title: [document.createTextNode('Every country’s '), el('span', { text: 'record.' })],
+    title: 'Every country’s record',
     intro:
       'Each country’s teams at the ASEAN Barista Team Championship, built from the organiser’s official results. Nobody claims these pages.',
   });
-  const show = (...nodes) => pageShell(root, 'records', heroNode, ...nodes);
+  const show = (...nodes) => pageShell(root, heroNode, ...nodes);
   document.title = 'Countries — Seduh Score';
 
   async function load() {
@@ -187,7 +180,7 @@ function sourceNote(suppliers = []) {
   return el(
     'section',
     {
-      className: 'country-body country-source',
+      className: 'country-body country-source site-wrap',
       attrs: { 'aria-labelledby': 'country-source-title' },
     },
     [
@@ -320,7 +313,7 @@ function championshipSection(champ, index) {
     .filter(Boolean)
     .join(', ');
   const id = `country-champ-${index}`;
-  return el('section', { className: 'country-champ panel', attrs: { 'aria-labelledby': id } }, [
+  return el('section', { className: 'country-champ', attrs: { 'aria-labelledby': id } }, [
     el(
       'div',
       { className: 'country-champ-head' },
@@ -338,7 +331,7 @@ function teamsSummary(teams) {
   if (teams.length === 0) return null;
   return el(
     'section',
-    { className: 'country-body', attrs: { 'aria-labelledby': 'country-teams-title' } },
+    { className: 'country-body site-wrap', attrs: { 'aria-labelledby': 'country-teams-title' } },
     [
       el('h2', { id: 'country-teams-title', className: 'country-section-title', text: 'Teams' }),
       el(
@@ -364,7 +357,7 @@ function otherCountries(rows, code) {
   const { members, guests } = groupCountries(others, nameOf);
   return el(
     'nav',
-    { className: 'country-body', attrs: { 'aria-labelledby': 'country-others-title' } },
+    { className: 'country-body site-wrap', attrs: { 'aria-labelledby': 'country-others-title' } },
     [
       el('h2', {
         id: 'country-others-title',
@@ -435,7 +428,7 @@ function buildShareControl(
     button.setAttribute('aria-busy', 'true');
     status.textContent = 'Making the picture…';
     try {
-      const theme = storyThemeFrom(button.closest('[data-surface]') ?? document.body);
+      const theme = storyThemeFrom(button.closest('.site-page') ?? document.body);
       // A stalled flag or font fetch must not leave the button busy for ever: after the usual load budget it is a failure.
       const blob = await raceTimeout(
         loadFlagUrl(code)
@@ -467,20 +460,23 @@ function buildShareControl(
   return el('div', { className: 'country-share' }, [button, status]);
 }
 
-function countryHero(code, name, share) {
+// The country's name with its flag and, once the record is in, the totals, the best finish and Share: the first screen
+// answers "how has this country done".
+function countryHero(code, name, summary = [], share = null) {
   return el(
     'section',
-    {
-      className: 'country-hero page-hero country-hero-one',
-      attrs: { 'aria-labelledby': 'country-title' },
-    },
+    { className: 'country-hero site-wrap', attrs: { 'aria-labelledby': 'country-title' } },
     [
-      el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
-      el('p', { className: 'page-hero-kicker', text: 'Seduh Score / Seduh ID / Country' }),
       el('div', { className: 'country-identity' }, [
         flagTile(code, { large: true }),
-        el('h1', { id: 'country-title', text: name, attrs: { tabindex: '-1' } }),
+        el('h1', {
+          id: 'country-title',
+          className: 'name-title',
+          text: name,
+          attrs: { tabindex: '-1' },
+        }),
       ]),
+      ...summary,
       el('ul', { className: 'country-labels', attrs: { role: 'list' } }, [
         el('li', { className: 'tag tag-solid', text: 'Built from official results' }),
         el('li', { className: 'tag', text: 'Nobody claims this page' }),
@@ -503,12 +499,7 @@ export async function mountCountryPage(
     document.title = 'Country not found — Seduh Score';
     pageShell(
       root,
-      'records',
-      hero({
-        titleId: 'country-title',
-        kicker: 'Seduh Score / Seduh ID / Country',
-        title: [document.createTextNode('Not a country we know.')],
-      }),
+      hero({ title: 'Not a country we know' }),
       stateCard({
         title: 'We do not know that country code',
         message: 'Country pages use the two-letter code, such as bn for Brunei.',
@@ -524,7 +515,6 @@ export async function mountCountryPage(
   async function load() {
     pageShell(
       root,
-      'records',
       loadingHero,
       stateCard({ title: 'Loading the record…', message: 'One moment.' }),
     );
@@ -539,14 +529,13 @@ export async function mountCountryPage(
       record = rec;
       index = idx;
     } catch (err) {
-      pageShell(root, 'records', loadingHero, failureCard(err, load));
+      pageShell(root, loadingHero, failureCard(err, load));
       return;
     }
 
     if (!record.hasRecord) {
       pageShell(
         root,
-        'records',
         loadingHero,
         stateCard({
           title: 'No record here yet',
@@ -560,16 +549,24 @@ export async function mountCountryPage(
     const suppliers = [...new Set(record.championships.map((c) => c.suppliedBy).filter(Boolean))];
     pageShell(
       root,
-      'records',
-      countryHero(upper, name, buildShareControl(record, upper, share)),
-      el(
-        'section',
-        { className: 'country-body country-summary', attrs: { 'aria-label': 'Summary' } },
-        [statsRow(record), bestFinishCard(record.stats.bestFinish)],
+      countryHero(
+        upper,
+        name,
+        [
+          el(
+            'section',
+            { className: 'country-summary', attrs: { 'aria-label': 'Summary' } },
+            [statsRow(record), bestFinishCard(record.stats.bestFinish)].filter(Boolean),
+          ),
+        ],
+        buildShareControl(record, upper, share),
       ),
       el(
         'section',
-        { className: 'country-body', attrs: { 'aria-labelledby': 'country-champs-title' } },
+        {
+          className: 'country-body site-wrap',
+          attrs: { 'aria-labelledby': 'country-champs-title' },
+        },
         [
           el('h2', {
             id: 'country-champs-title',

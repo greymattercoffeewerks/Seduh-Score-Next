@@ -31,6 +31,25 @@ describe('createChampionScreen', () => {
     expect(host.querySelector('.stage-footer-end').textContent).toBe('Results stay on screen');
   });
 
+  it('draws the arches behind the screen, once, and keeps them through an update', () => {
+    const host = document.createElement('div');
+    const handle = createChampionScreen({ paint }).mount(host, { name: 'Ana' });
+    handle.update({ name: 'Ben' });
+    expect(host.querySelectorAll('.stage-screen > .arches')).toHaveLength(1);
+  });
+
+  it('the same snapshot again changes nothing, and a new one mid-reveal ends it, so nothing fades in twice', () => {
+    const host = document.createElement('div');
+    const handle = createChampionScreen({ paint }).mount(host, { name: 'Ana' });
+    const main = host.querySelector('.stage-main');
+    expect(main.classList.contains('stage-champion-reveal')).toBe(true);
+    const name = main.querySelector('.stage-champion-name');
+    handle.update({ name: 'Ana' });
+    expect(main.querySelector('.stage-champion-name')).toBe(name);
+    handle.update({ name: 'Ana', podium: 'Runner-up Ben' });
+    expect(main.classList.contains('stage-champion-reveal')).toBe(false);
+  });
+
   it('updates in place on a new snapshot', () => {
     const host = document.createElement('div');
     const handle = createChampionScreen({ paint }).mount(host, { name: 'Ana' });

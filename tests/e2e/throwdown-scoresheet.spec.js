@@ -158,6 +158,12 @@ test.describe('Throwdown scoresheet rounds (real app, real local Supabase)', () 
     ).toBe(true);
     for (const screen of judgingScreens.screens) expect(screen).not.toMatch(LEAK);
     expect(await phone.locator('.td-phone').innerText()).not.toMatch(LEAK);
+    // the green band above it: names and words only, before anything is confirmed
+    for (const line of await phone
+      .locator('.viewer-hero-line, .viewer-hero-note')
+      .allInnerTexts()) {
+      expect(line).not.toMatch(LEAK);
+    }
 
     // ---- first match: the totals are level but two judges scored Competitor 1 higher => "more judges"
     const first = page.locator('article.td-scored').first();

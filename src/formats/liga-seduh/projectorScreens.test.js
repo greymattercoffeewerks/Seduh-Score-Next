@@ -148,6 +148,13 @@ describe('Liga projector pages', () => {
     expect(ligaBand(done).sectionLabel).toBe('Final result');
   });
 
+  it('the band says which round it is, not a second "Live"', () => {
+    const now = { ...live, final: null, rounds: { current: 2, total: 2 } };
+    expect(ligaBand(now)).toMatchObject({ sectionLabel: 'Round 2', live: true });
+    expect(ligaBand({ ...now, final: { brewers: ['Alya'] } }).sectionLabel).toBe('Final');
+    expect(ligaBand({ ...now, rounds: { current: null, total: 0 } }).sectionLabel).toBeNull();
+  });
+
   it('a long table pages without splitting a level pair', () => {
     const rows = Array.from({ length: 11 }, (_, i) => row(i + 1, `Brewer ${i + 1}`, 20 - i));
     rows[7] = row(8, 'Level A', 5);

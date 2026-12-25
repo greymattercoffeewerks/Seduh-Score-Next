@@ -2,58 +2,39 @@
    its own. Tags, cards and actions are the shared primitives (tokens/base.css: .tag, .panel, .action); this adds layout.
    The look follows the country pages (gold best card, compact stats row, native <details>). Phone first: written for
    360px, widened with min-width queries. The page uses the same 1160px width as the country pages; years stay in ONE column at every width (owner, 2026-11-17). */
-body {
-  min-width: 320px;
-}
-.profile-page {
-  min-height: 100vh;
-  overflow-x: clip;
-  background: var(--color-canvas);
-  color: var(--color-text);
-}
-.profile-hero,
-.profile-body {
-  width: min(100% - 2rem, 1160px);
-  margin-inline: auto;
+.profile-main {
+  padding-bottom: clamp(var(--space-7), 8vw, 6rem);
 }
 .profile-body {
-  padding-block: clamp(0.75rem, 2.5vw, 1.25rem);
+  padding-top: clamp(var(--space-7), 6vw, 4.5rem);
 }
 .profile-section-title {
   margin: 0 0 var(--space-3);
-  color: var(--color-accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.8vw, 2.25rem);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
 }
 
-/* ---- Hero: avatar, name, chips ---- */
-.profile-hero-one {
-  padding-block: clamp(2rem, 5vw, 3rem) var(--space-3);
+/* ---- The band: who this is, their best result, the totals ---- */
+.profile-who {
+  display: grid;
+  gap: var(--space-5) var(--space-7);
+  padding-top: clamp(var(--space-3), 2.6vw, 2.5rem);
 }
 .profile-identity {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-4);
-  margin-top: var(--space-3);
+  gap: var(--space-4) clamp(var(--space-4), 2.4vw, 2rem);
 }
-.profile-identity-text {
-  min-inline-size: 0;
-}
-.profile-identity h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.75rem, 8vw, 3rem);
-  line-height: 1.05;
-  overflow-wrap: anywhere;
+.profile-identity .name-title:focus {
+  outline: none; /* focus is moved here after Try again; nobody tabs to it */
 }
 .profile-handle {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
 /* The initials stand in when there is no photo (or it fails to load). A true circle is what --radius-full is for. */
@@ -61,95 +42,85 @@ body {
   display: grid;
   flex: none;
   place-items: center;
-  /* Big on purpose: people like to show off their identity. 96px on a phone, 144px on a wide screen. */
-  inline-size: clamp(6rem, 18vw, 9rem);
-  block-size: clamp(6rem, 18vw, 9rem);
+  /* Big on purpose: people like to show off their identity. */
+  inline-size: clamp(5.75rem, 13vw, 10.5rem);
+  aspect-ratio: 1;
   background: var(--color-accent);
   border-radius: var(--radius-full);
   color: var(--color-accent-contrast);
   font-family: var(--font-display);
-  font-size: clamp(var(--text-2xl), 6vw, 3rem);
-  font-weight: var(--font-weight-bold);
+  font-size: clamp(2.5rem, 5.4vw, 4.5rem);
+  font-weight: var(--font-weight-semibold);
+}
+.profile-identity .profile-avatar {
+  box-shadow:
+    0 0 0 4px var(--color-canvas),
+    0 0 0 7px var(--color-gold);
 }
 /* The photo takes the initials' place: the same circle, cropped to fill it. */
 .profile-avatar-photo {
   display: block;
+  block-size: auto;
   object-fit: cover;
 }
-.profile-report {
-  margin: var(--space-3) 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  overflow-wrap: anywhere;
-}
-.profile-report-link {
-  display: inline-block;
-  min-block-size: var(--tap-target-min, 44px);
-  line-height: var(--tap-target-min, 44px);
-  color: inherit;
-  text-decoration: underline;
-}
 .profile-labels {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
   padding: 0;
   list-style: none;
+  font-weight: var(--font-weight-semibold);
 }
-/* The founding number is gold, as the best-result card is. */
 .profile-founding {
-  --tag-edge: var(--color-gold);
-  --tag-ink: var(--color-gold);
+  color: var(--color-gold);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
 }
-
-/* The best result sits in the hero: under the name on a phone, in the empty space beside it on a wide screen. */
-.profile-hero-split {
+.profile-aside {
   display: grid;
+  align-content: end;
+  justify-items: start;
   gap: var(--space-4);
-}
-.profile-hero-main {
   min-inline-size: 0;
 }
-.profile-hero-split > .profile-best {
-  align-self: start;
-}
-@media (min-width: 900px) {
-  .profile-hero-split.has-best {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    column-gap: var(--space-6);
-    align-items: start;
-  }
-}
-
-/* ---- Summary: one compact row of totals, then the best result on the gold tint ---- */
-.profile-summary-block {
+.profile-best {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-1);
+  inline-size: 100%;
+  padding-top: var(--space-3);
+  border-top: var(--border-strong) solid var(--color-border);
 }
-.profile-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
-  gap: var(--space-3);
+.profile-best.is-podium {
+  border-top-color: var(--color-gold);
 }
-.profile-stat b {
-  display: block;
+.profile-best > * {
+  margin: 0;
+}
+.profile-best-label {
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-regular);
+}
+.profile-best-finish {
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 5vw, 1.75rem);
-  line-height: 1.1;
-  color: var(--color-accent);
-}
-.profile-stat span {
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
+  font-size: clamp(1.5rem, 2.6vw, 2.125rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
-.profile-stats-note,
-.profile-best-source,
-.profile-provenances {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
+.profile-best-detail {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+/* On the band the source is a plain line, not boxes: the box would outshout the result it belongs to. */
+.profile-best .profile-provenance {
+  padding: 0;
+  border: 0;
+  color: var(--color-text-muted);
 }
 .profile-best-source,
 .profile-provenances {
@@ -157,41 +128,209 @@ body {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
 }
-.profile-best {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-gold-tint);
-  border-radius: var(--radius-box);
+@media (min-width: 900px) {
+  .profile-who:has(> .profile-aside) {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
 }
-.profile-best-label {
-  margin: 0;
-  color: var(--color-gold);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+
+.profile-summary-block {
+  padding-top: clamp(var(--space-5), 3vw, 2.25rem);
 }
-.profile-best-finish {
-  margin: 0;
+.profile-summary-block:last-child,
+.profile-who:last-child {
+  padding-bottom: var(--space-6);
+}
+.profile-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) clamp(var(--space-5), 6vw, 4.5rem);
+}
+.profile-stat b {
+  display: block;
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 4.5vw, 1.625rem);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.1;
+  font-size: clamp(2.125rem, 5vw, 4rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+.profile-stat.is-podium b {
+  color: var(--color-gold);
+}
+.profile-stat span {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.profile-stats-note {
+  margin: var(--space-3) 0 0;
+  max-width: 62ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- The career line (profileCareer.js): one gold line, a step per competition ---- */
+.career {
+  padding-block: var(--space-5) var(--space-6);
+}
+.career-stage {
+  --career-gutter: 2.5rem;
+  padding-inline-start: var(--career-gutter);
+}
+.career-plot {
+  position: relative;
+  block-size: clamp(9rem, 18vw, 13rem);
+}
+.career-marks {
+  position: absolute;
+  inset: 0;
+}
+.career-row {
+  position: absolute;
+  inset-inline: calc(-1 * var(--career-gutter)) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  block-size: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.career-row::after {
+  content: '';
+  flex: 1;
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+.career-drawing {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.career-stroke {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+.career-cursor {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: 2px dotted var(--color-text);
+  transform: translateX(-50%);
+}
+.career-point {
+  position: absolute;
+  box-sizing: border-box;
+  inline-size: 0.875rem;
+  aspect-ratio: 1;
+  border: 3px solid var(--color-gold);
+  border-radius: var(--radius-full);
+  background: var(--color-canvas);
+  transform: translate(-50%, -50%);
+}
+.career-stage.is-long .career-point {
+  inline-size: 0.5rem;
+  border-width: 2px;
+}
+.career-point.is-podium {
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+}
+.career-point.is-current,
+.career-stage.is-long .career-point.is-current {
+  border-radius: var(--radius-full);
+  z-index: 1;
+  inline-size: 1.25rem;
+  border-color: var(--color-text);
+  background: var(--color-text);
+}
+/* The real control lies over the whole drawing, unseen; its focus ring is drawn round the drawing instead. */
+.career-range {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.career-plot:has(.career-range:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 6px;
+}
+.career-years {
+  position: relative;
+  block-size: 1.75rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.career-year {
+  position: absolute;
+  inset-block-end: 0;
+}
+.career-pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 0 var(--space-3);
+  margin: var(--space-3) 0 0;
+  /* room for a two-line name and its detail, so the page below does not jump while someone drags */
+  min-block-size: 6.5rem;
+}
+@media (min-width: 900px) {
+  .career-pick {
+    min-block-size: 4.25rem;
+  }
+}
+.career-place,
+.career-title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+}
+.career-place.is-podium {
+  color: var(--color-gold);
+}
+.career-title {
+  grid-column: 2;
   overflow-wrap: anywhere;
 }
-.profile-best-detail {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
+.career-place[hidden] ~ .career-title,
+.career-detail {
+  grid-column: 1 / -1;
+}
+.career-detail {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .career-drawing {
+    animation: career-draw var(--dur-draw) var(--ease-out) backwards;
+  }
+}
+@keyframes career-draw {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+}
+@media (forced-colors: active) {
+  .career-stroke {
+    stroke: CanvasText;
+  }
+}
+.profile-report {
   overflow-wrap: anywhere;
 }
 
 /* ---- The record: summary, filters, then years ---- */
 .profile-summary,
 .profile-quiet {
-  margin: 0 0 var(--space-3);
-  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
 }
 .profile-filters,
 .profile-share-styles {
@@ -200,26 +339,6 @@ body {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
-.profile-filter,
-.profile-share-style {
-  min-block-size: var(--tap-target-min, 44px);
-  padding-inline: var(--space-3);
-  background: transparent;
-  border: var(--border-hairline) solid var(--color-border-card);
-  border-radius: var(--radius-field);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.profile-filter[aria-pressed='true'],
-.profile-share-style[aria-pressed='true'] {
-  background: var(--color-accent);
-  border-radius: var(--radius-field);
-  border-color: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-weight: var(--font-weight-bold);
-}
 .profile-year {
   border-top: var(--border-hairline) solid var(--color-border);
 }
@@ -227,7 +346,7 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-block-size: var(--tap-target-min, 44px);
+  min-block-size: 3.75rem;
   cursor: pointer;
   list-style: none;
 }
@@ -237,8 +356,8 @@ body {
 .profile-year-label {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-semibold);
 }
 .profile-year-count {
   flex: 1 1 auto;
@@ -290,9 +409,8 @@ body {
 }
 .profile-entry-date {
   padding-top: 2px;
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 .profile-entry-main {
   display: grid;
@@ -310,31 +428,29 @@ body {
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-.profile-entry-detail {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
-/* the kind of a non-competed entry ("Judged"): a small label at the start of the meta line */
+/* the kind of a non-competed entry ("Judged"), at the start of the meta line */
 .profile-entry-kind {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
   color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
 }
 .profile-entry-place {
+  align-self: start;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
   text-align: end;
 }
-.profile-entry-place.is-first {
-  color: var(--color-gold);
+/* A podium is underlined in gold, not written in it: gold ink is too pale on the day page. */
+.profile-entry-place.is-podium {
+  border-bottom: 4px solid var(--color-gold);
 }
 /* The label is the trust signal on every row: one step above the tag's fine-print size. */
 .profile-provenance {
-  font-size: var(--text-xs);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: normal;
+  text-transform: none;
   /* a long label wraps inside its row instead of running under the place on the right (360px) */
   max-inline-size: 100%;
   white-space: normal;
@@ -360,8 +476,7 @@ body {
   border-top: var(--border-hairline) solid var(--color-border);
 }
 .profile-h2h-rec {
-  font-family: var(--font-mono);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
 
@@ -469,6 +584,7 @@ body {
   gap: var(--space-4);
   padding: var(--space-4);
   background: var(--color-surface);
+  color: var(--color-text);
 }
 .ach-latest {
   display: flex;
@@ -486,10 +602,7 @@ body {
 .ach-latest-kicker {
   display: block;
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-3xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  font-size: var(--text-sm);
 }
 .ach-latest-name {
   display: block;
@@ -507,13 +620,9 @@ body {
   justify-content: space-between;
   gap: var(--space-3);
 }
-.ach-shelf-granted .profile-section-title {
-  color: var(--color-gold);
-}
 .ach-count {
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 .ach-grid {
   /* ONE row that scrolls sideways (a carousel). Scroll-snap helps a swipe land on a badge; nothing moves by itself. */
@@ -569,10 +678,7 @@ body {
 .ach-swipe {
   margin: 0;
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-3xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  font-size: var(--text-sm);
   text-align: end;
   display: none;
 }
@@ -591,7 +697,7 @@ body {
     display: grid;
     place-items: center;
     position: absolute;
-    inset-block-start: 1.25rem;
+    inset-block-start: 1.75rem;
     inline-size: var(--tap-target-min, 44px);
     block-size: var(--tap-target-min, 44px);
     padding: 0;
@@ -612,7 +718,7 @@ body {
   }
 }
 .ach-tile {
-  flex: 0 0 5rem; /* four and a bit fit at 360px, so the next one peeks in */
+  flex: 0 0 6.5rem; /* two and a bit fit at 360px, so the next one peeks in */
   scroll-snap-align: start;
   display: grid;
   align-content: start;
@@ -621,7 +727,7 @@ body {
   text-align: center;
 }
 .ach-gem {
-  inline-size: 3.75rem;
+  inline-size: 5.25rem;
   block-size: auto;
   aspect-ratio: 1; /* the artwork is square: the line-icon stand-in takes the same box, so the swap does not move the page */
 }
@@ -646,10 +752,7 @@ body {
 }
 .ach-sub {
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-3xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  font-size: var(--text-sm);
 }
 /* the locked how-to line: plain text under the status */
 .ach-how {
@@ -666,7 +769,10 @@ body {
 }
 @media (min-width: 900px) {
   .ach-tile {
-    flex-basis: 5.5rem;
+    flex-basis: 8.5rem;
+  }
+  .ach-tile .ach-gem {
+    inline-size: 6.5rem;
   }
 }
 /* The badge and its name are one button (hover, tap, Tab): it shows the short description below the row. */

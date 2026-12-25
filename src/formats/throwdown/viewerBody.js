@@ -1,11 +1,12 @@
 // Throwdown's phone body (the audience view): what core/viewer-shell.js mounts once a Throwdown live session has
-// content. A single column of cards, 360px first: the champion (when decided), the latest results, what is being played now
+// content. The green band first (core/viewerHero.js: the champion, or the latest result), then one column: earlier results, what is being played now
 // and the bracket by round. Reads only the live payload (liveSession.js). The TEST banner is the shell's
 // (it is told isTest by the live row), so it is on this surface from the first publish.
 //
 // Words, never colour alone: the winner is labelled "Winner", a walkover says "Walkover", a bye says "Bye". Names are set as
 // text. A round that has not been earned does not appear (the payload never contains one).
 import { el } from '../../core/dom.js';
+import { createViewerHero } from '../../core/viewerHero.js';
 import { buildMatchBlock, buildResultRow, buildRound } from '../../core/vocabulary.js';
 
 export function hasThrowdownPublicContent(payload) {
@@ -78,39 +79,58 @@ function card(title, children) {
   ]);
 }
 
+// What the green band says: the champion, else the latest result, else where the event has got to. A redemption group or a
+// solo round has no winner and loser to set against each other, so it stays in the lists below.
+function heroOf(payload) {
+  const base = { eventName: payload.eventName };
+  if (payload.champion) {
+    const { name, runnerUp, thirdPlace } = payload.champion;
+    return {
+      ...base,
+      className: 'td-phone-champion',
+      kicker: 'Champion',
+      lines: [{ name, won: true }],
+      notes: [
+        runnerUp ? `Runner-up: ${runnerUp}` : null,
+        thirdPlace ? `3rd place: ${thirdPlace}` : null,
+      ],
+    };
+  }
+  if (payload.phase === 'setup') {
+    return {
+      ...base,
+      lines: [{ name: 'Starting soon' }],
+      notes: [`${payload.competitors ?? 0} competitors. The draw has not been made yet.`],
+    };
+  }
+  // a bye is a place in the next round, not something that was played
+  const latest = payload.recent?.find((m) => m.resultKind !== 'bye');
+  const winner = latest?.sides.find((s) => s.winner);
+  if (!winner?.name || latest.pool || latest.solo) return base;
+  const loser = latest.sides.find((s) => !s.winner);
+  const counted = typeof winner.votes === 'number' && typeof loser?.votes === 'number';
+  return {
+    ...base,
+    latest,
+    kicker: ['Latest result', latest.roundLabel].filter(Boolean).join(', '),
+    lines: [
+      { name: winner.name, score: counted ? winner.votes : null, won: true },
+      ...(loser?.name ? [{ name: loser.name, score: counted ? loser.votes : null }] : []),
+    ],
+    notes: [latest.resultKind === 'walkover' ? 'Walkover' : null],
+  };
+}
+
 export function createThrowdownViewerBody() {
+  const buildHero = createViewerHero();
   const userOpen = new Map();
   function renderBody(container, payload) {
     const cards = [];
-    if (payload.champion) {
-      cards.push(
-        el(
-          'section',
-          { className: 'card td-phone-champion', attrs: { 'aria-label': 'Champion' } },
-          [
-            el('p', { className: 'td-phone-kicker', text: 'Champion' }),
-            el('p', { className: 'td-phone-champion-name', text: payload.champion.name }),
-            payload.champion.runnerUp
-              ? el('p', { text: `Runner-up: ${payload.champion.runnerUp}` })
-              : null,
-            payload.champion.thirdPlace
-              ? el('p', { text: `3rd place: ${payload.champion.thirdPlace}` })
-              : null,
-          ].filter(Boolean),
-        ),
-      );
-    }
-    if (payload.phase === 'setup') {
-      cards.push(
-        card('Starting soon', [
-          el('p', {
-            text: `${payload.competitors ?? 0} competitors. The draw has not been made yet.`,
-          }),
-        ]),
-      );
-    }
-    if (payload.recent?.length) {
-      cards.push(card('Latest results', [matchList(payload.recent)]));
+    const { latest, ...hero } = heroOf(payload);
+    // The band already shows the newest one.
+    const recent = (payload.recent ?? []).filter((m) => m !== latest);
+    if (recent.length) {
+      cards.push(card(latest ? 'Earlier results' : 'Latest results', [matchList(recent)]));
     }
     if (payload.nowPlaying?.length) {
       cards.push(card('Now playing', [matchList(payload.nowPlaying)]));
@@ -135,7 +155,7 @@ export function createThrowdownViewerBody() {
         }),
       );
     });
-    container.append(el('div', { className: 'td-phone' }, cards));
+    container.append(buildHero(hero), el('div', { className: 'td-phone' }, cards));
   }
   return { hasContent: hasThrowdownPublicContent, renderBody };
 }

@@ -528,7 +528,14 @@ owner-approved rollout step (T-ARC.7). Operating it: `select state, count(*) fro
 after the cause is fixed. Every state but `pending` is terminal and never revisited, which is what makes a Community organiser's unpublish
 stick. Tests call the tick directly (`066`); the skip-locked behaviour between two sessions is `supabase/tests/manual/archive-tick-concurrency.sh`.
 
-### Results-only hosting: the event, the door and the review (phase 1, 20261230100000, unreleased)
+**The podium comes from a snapshot the organiser's browser prepares (all formats since PR 830, 2026-12-25).** Without one the tick lists
+the event by name only. A new format registers a builder with `registerArchiveSnapshotBuilder(format, buildPayload)` in its own
+`archiveSnapshot.js` (`core/archiveStaging.js` never imports a format), returns null for an undecided podium, and calls
+`stageArchiveSnapshotFor(event, handlers)` where its Final is confirmed and when a decided event's dashboard opens; finishing an event does
+it for every format (`main.js`, `onEventFinished`). It never runs for a test event and never blocks the organiser. The tick's freshness check
+must also read the new format's tables (`20270124100000`), or a Final undone after the snapshot would publish the old podium.
+
+### Results-only hosting: the event, the door and the review (phase 1, 20261230100000, live since 5.14.0)
 
 - **The event is the key.** A results-only event is `events.format = 'results_only'`. Readers, the archive tick and the feed must
   decide by the event's format. Never by `payload.format` or `payload.source` alone: `publish_event_results` accepts any payload for
@@ -736,6 +743,12 @@ section only records the conventions a new screen or token needs to follow.
   source order decided which rendered): `components.test.js` fails CI for it, and for a page that links a
   stylesheet relying on the shapes without linking this one. A surface that needs a different look overrides
   the specific property in its own CSS, after this file (see `src/admin/admin.css`), and says why.
+- **An organiser screen gets the V6 look from three core stylesheets, not from its own CSS (25 Dec 2026).** `core/screenBand.css` turns a
+  `.screen-container`'s direct-child `h1` into the green band, `core/openScreens.css` opens the body of a working screen, and
+  `core/openBody.css` does the event dashboards and Events (a screen joins by being named in its `:is()`). They load last in
+  `app/index.html`, in the order open body, open screens, band. A new screen stylesheet must be linked in `app/index.html`, not only in
+  its `.preview.html`: `src/stylesheetLinks.test.js` fails otherwise. In a production build `components.css` can load after a screen's own
+  CSS, so an override of `.btn` or `.card` needs two classes.
 - **Projector motion is shared, never a format's own keyframes (24 Dec 2026).** A standings screen uses `core/stageVocabulary.js`'s
   `renderStandingsTable` (rows slide and a changed first number counts up, words held still, via `core/rankMotion.js` and `core/countUp.js`); a champion
   screen calls `core/stageChampionReveal.js`'s `revealChampion(frame.main)` once, right after mount. Both are decoration: the

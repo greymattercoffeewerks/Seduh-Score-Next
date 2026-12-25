@@ -1,0 +1,53 @@
+/*
+ * Field — the third surface (Petrol RON 98): a band of brand green that opens a page, under the logo's arches. It
+ * re-points the same semantic tokens as stage does, so every part (button, tag, field, tabs) works on it unedited.
+ * Use it once per screen, for the opening band only; content sits on paper or stage below it. Inside a night page it
+ * drops to the deeper green. `--color-arch` is the arches' own tone and exists only here.
+ */
+[data-surface='field'] {
+  --color-canvas: var(--clr-field-700);
+  --color-surface: var(--clr-field-650);
+  --color-surface-sunken: var(--clr-teal-800);
+  --color-border: var(--clr-field-400);
+  --color-border-strong: var(--clr-petrol-50);
+  --color-border-card: var(--clr-field-400);
+  --color-border-input: var(--clr-field-200);
+  --color-field-bg: var(--clr-teal-800);
+  --color-chrome: var(--clr-field-700);
+  --color-arch: var(--clr-field-650);
+
+  --color-text: var(--clr-petrol-50);
+  --color-text-secondary: var(--clr-petrol-100);
+  --color-text-muted: var(--clr-field-100);
+
+  /* On green the accent is paper: the one light thing on the band is the thing to press. */
+  --color-accent: var(--clr-petrol-50);
+  --color-accent-hover: var(--clr-white);
+  --color-accent-contrast: var(--clr-field-900);
+  --color-accent-tint: var(--clr-teal-800);
+  --color-accent-tint-text: var(--clr-petrol-50);
+
+  --color-gold: var(--clr-gold-300);
+  --color-gold-contrast: var(--clr-petrol-950);
+  --color-gold-tint: var(--clr-teal-800);
+
+  --color-danger: var(--clr-field-danger-300);
+  --color-danger-contrast: var(--clr-petrol-950);
+  --color-success: var(--clr-field-success-300);
+  --color-success-contrast: var(--clr-petrol-950);
+  --color-warning: var(--clr-field-warning-300);
+  --color-warning-contrast: var(--clr-petrol-950);
+
+  --color-focus-ring: var(--color-border-strong);
+}
+
+[data-surface='stage'] [data-surface='field'] {
+  --color-canvas: var(--clr-field-900);
+  --color-surface: var(--clr-field-800);
+  --color-surface-sunken: var(--clr-teal-900);
+  --color-field-bg: var(--clr-teal-900);
+  --color-chrome: var(--clr-field-900);
+  --color-arch: var(--clr-field-800);
+  --color-accent-tint: var(--clr-teal-900);
+  --color-gold-tint: var(--clr-teal-900);
+}

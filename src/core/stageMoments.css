@@ -30,14 +30,15 @@
 }
 
 .stage-move-pos {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+  font-family: var(--font-display);
 }
 
 /* The name is cut with an ellipsis; the "(tied)" beside it never is. */
 .stage-move-name {
   display: flex;
   min-width: 0;
+  font-family: var(--font-display);
   font-weight: var(--font-weight-semibold);
 }
 

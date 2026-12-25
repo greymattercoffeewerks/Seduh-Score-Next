@@ -1,0 +1,227 @@
+/* The body of the organiser's working screens (V6), under screenBand.css's slim green band: open, not boxed. A section is a
+   rule and a large heading on the page itself, rows are ruled, and a row's own actions are quiet underlined words, so
+   the filled button is the thing to press. The same idea as openBody.css, which does the event dashboards and Events.
+   Look only: every control and label is the screen's own, and a format's own parts are in that format's stylesheet.
+   Screen only: printed sheets keep theirs. Loaded after the screens' styles (app/index.html). */
+@media screen {
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    :is(.card, .ok-card) {
+    padding: var(--space-6) 0 0;
+    border: 0;
+    border-top: var(--border-hairline) solid var(--box-edge);
+    border-radius: 0;
+    background: none;
+  }
+
+  /* A card inside a card is a part of it, not a second section. */
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .card
+    .card {
+    margin-top: var(--space-4);
+    padding-top: var(--space-5);
+  }
+
+  [data-density='compact']
+    .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .card,
+  .app-shell-outlet
+    .screen-container:where(
+      :not(.ok-dash, .events-screen:not(.new-event-screen))
+    )[data-density='compact']
+    .card {
+    padding-top: var(--density-stack);
+  }
+
+  /* The band is already an edge: the first section under it (or under one short line below it) has no rule of its own. */
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    > h1
+    + .card,
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    > h1
+    + :not(.card)
+    + .card,
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    > .tour-help
+    + :is(.card, .ok-card) {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .ok-cut-rail
+    > .card:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    h2 {
+    font-size: 1.5rem;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .card
+    h3 {
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .stage-meta {
+    font-size: var(--text-base);
+  }
+
+  /* The screen's own gap spaces its paragraphs; their margins would double it. */
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    > p {
+    margin-block: 0;
+  }
+
+  /* A link drawn as a button is a button: no second line under it. */
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    a.btn {
+    text-decoration: none;
+  }
+
+  /* A group of choices: its question in plain words, no frame. */
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    fieldset {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    fieldset
+    > legend {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    color: var(--color-text);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  /* Two parts of one form (Sponsors): each legend is that part's heading. */
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    fieldset.form-fieldset {
+    margin-block: var(--space-4) 0;
+  }
+
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    fieldset
+    > legend:is(.ok-card-heading, .form-fieldset > legend) {
+    margin-bottom: var(--space-3);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    letter-spacing: var(--tracking-tight);
+  }
+
+  /* The next section's rule closes a list or a table: its last row does not draw a second one. */
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .card
+    > :is(ul, ol):last-child
+    > li:last-child,
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .card
+    > table:last-child
+    > tbody
+    > tr:last-child,
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .card
+    > table:last-child
+    > tbody
+    > tr:last-child
+    > td {
+    border-bottom: 0;
+  }
+
+  /* A state is a word with its mark, not a stamped tag. */
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .status {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  /* A row's own actions, and the way back into the tour: words with a line under them, still 44px tall. A choice that
+     can be pressed in (aria-pressed) stays a button. */
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    :is(li .btn-outline:not([aria-pressed]), .tour-help) {
+    min-height: var(--tap-target-min);
+    padding-inline: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    :is(li .btn-outline:not([aria-pressed]), .tour-help):hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .tour-help {
+    align-self: flex-start;
+  }
+
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    li
+    :is(div, span):has(> .btn-outline + .btn-outline) {
+    column-gap: var(--space-5);
+  }
+}
+
+/* A button is as wide as its words once there is room; on a phone it fills the line for the thumb. */
+@media screen and (min-width: 640px) {
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    > .btn,
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    .card
+    > .btn,
+  .app-shell-outlet
+    .screen-container:where(:not(.ok-dash, .events-screen:not(.new-event-screen)))
+    form
+    > .btn {
+    align-self: flex-start;
+  }
+}

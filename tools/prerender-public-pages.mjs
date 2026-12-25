@@ -11,25 +11,25 @@ const ROUTES = [
   {
     output: 'index.html',
     url: 'https://www.seduhscore.com/',
-    rootMarker: '<div class="petrol-page"',
-    marker: 'Every cup brewed',
+    rootMarker: '<div class="home-page"',
+    marker: 'From the first draw to the last result.',
   },
   {
     output: 'tour/index.html',
     url: 'https://www.seduhscore.com/tour/',
-    rootMarker: '<main class="tour-page"',
+    rootMarker: '<main class="tour-page site-page"',
     marker: 'A better way to ',
   },
   {
     output: 'pricing/index.html',
     url: 'https://www.seduhscore.com/pricing/',
-    rootMarker: '<div class="pricing-page"',
+    rootMarker: '<div class="pricing-page site-page"',
     marker: 'Pricing, stated ',
   },
   {
     output: 'community/index.html',
     url: 'https://www.seduhscore.com/community/',
-    rootMarker: '<main class="community-hub"',
+    rootMarker: '<main class="community-hub site-page"',
     marker: 'Useful on the ',
   },
   {

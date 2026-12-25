@@ -22,7 +22,7 @@ import { findPublishedResultForEvent, publishedOrgName } from '../core/publicRes
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../core/timeout.js';
 import { linkClaimedNames } from '../core/seduhDiscovery.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { buildPublicHeader } from './publicHeader.js';
+import { buildPageBand } from './pageBand.js';
 import { formatDate, formatLabel, scoreCell } from './resultsScreen.js';
 import { COUNTRY_PAGES_PUBLIC, countryHubUrl } from '../core/countryPages.js';
 import { buildQrBlock } from '../core/qrBlock.js';
@@ -636,16 +636,12 @@ export async function mountResultsSheet(
     attrs: { role: 'status', 'aria-live': 'polite' },
   });
   root.replaceChildren(
-    el(
-      'main',
-      { className: 'results-page results-sheet-page', attrs: { 'data-surface': 'stage' } },
-      [
-        buildPublicHeader({ active: 'results' }),
-        announcer,
-        content,
-        buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
-      ],
-    ),
+    el('main', { className: 'site-page results-page results-sheet-page' }, [
+      buildPageBand({ active: 'results' }),
+      announcer,
+      content,
+      buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
+    ]),
   );
   // Until a sheet is shown the page keeps a neutral title; the printed header and the default file name
   // for "Save as PDF" both come from the page title, so a sheet names the page after its event.

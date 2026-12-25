@@ -351,28 +351,14 @@ describe('mountSplashScreen', () => {
     shell.unmount();
   });
 
-  it('anchors the glow at a randomized position within the documented range, off the exact edges and off dead-center', () => {
+  it('draws the arches behind the name once, hidden from assistive tech', () => {
     const root = document.createElement('div');
     const client = fakeClient({ tables: { events: { data: null, error: null } } });
-    const randomSpy = vi.spyOn(Math, 'random');
-
-    // Deterministic ends of the 0..1 range Math.random() can return, so the
-    // resulting anchor is checked against the exact documented bounds
-    // (mountSplashScreen's own comment: 22-78% / 26-68%) rather than just
-    // "some value was set."
-    randomSpy.mockReturnValueOnce(0).mockReturnValueOnce(0);
     mountSplashScreen(root, { orgId: 'org1', client });
-    let drift = root.querySelector('.splash-glow-drift');
-    expect(drift.style.left).toBe('22%');
-    expect(drift.style.top).toBe('26%');
-
-    randomSpy.mockReturnValueOnce(1).mockReturnValueOnce(1);
-    mountSplashScreen(root, { orgId: 'org1', client });
-    drift = root.querySelector('.splash-glow-drift');
-    expect(drift.style.left).toBe('78%');
-    expect(drift.style.top).toBe('68%');
-
-    randomSpy.mockRestore();
+    const arches = root.querySelectorAll(':scope > .arches');
+    expect(arches).toHaveLength(1);
+    expect(arches[0].getAttribute('aria-hidden')).toBe('true');
+    expect(root.querySelector('.splash-content .arches')).toBeNull();
   });
 });
 

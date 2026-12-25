@@ -220,13 +220,13 @@ export async function mountJudgePhone(root, door) {
       el('p', { text: judge.name + ' · Seat ' + judge.seat + ' · ' + judge.role_label }),
     );
     if (!confirmed) {
-      view.append(
-        button('This is me', () => {
-          confirmed = true;
-          if (state === 'ready') run(refresh);
-          else render();
-        }),
-      );
+      const me = button('This is me', () => {
+        confirmed = true;
+        if (state === 'ready') run(refresh);
+        else render();
+      });
+      me.classList.replace('btn-outline', 'btn-primary'); // the one thing to press here
+      view.append(me);
     } else if (state === 'waiting_for_approval') {
       view.append(
         el('p', { text: 'Waiting for approval. Show the organiser this phone.' }),

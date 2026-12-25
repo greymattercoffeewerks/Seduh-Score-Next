@@ -19,6 +19,7 @@
 // client-side only. This is the criterion the spec's own Phase 3 pass/fail
 // list misattributed to booth/setup.html; the real legacy code for it lives
 // here, confirmed by reading the actual source.
+import { buildArches, sweepArches } from '../../core/arches.js';
 import { getSupabase } from '../../core/supabaseClient.js';
 import { el, labeledField, setBusyDisabled, withFocusPreservation } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
@@ -202,12 +203,38 @@ function heroEl() {
   ]);
 }
 
+// The green band every view opens with. The view's own heading and words go inside it.
+function band(children, className = '') {
+  return el(
+    'header',
+    { className: `field-band gtb-band ${className}`.trim(), attrs: { 'data-surface': 'field' } },
+    [buildArches(), el('div', { className: 'gtb-screen gtb-band-body' }, children)],
+  );
+}
+
 function statusCard(emoji, title, body) {
-  return el('div', { className: 'gtb-screen gtb-status' }, [
-    el('div', { className: 'gtb-status-emoji', text: emoji, attrs: { 'aria-hidden': 'true' } }),
-    el('h1', { text: title }),
-    el('p', { className: 'gtb-lead', text: body }),
-  ]);
+  return band(
+    [
+      el('div', { className: 'gtb-status-emoji', text: emoji, attrs: { 'aria-hidden': 'true' } }),
+      el('h1', { className: 'page-title', text: title }),
+      el('p', { className: 'gtb-lead', text: body }),
+    ],
+    'gtb-status',
+  );
+}
+
+// The number on the band follows the guess field, so the player sees their guess at the size it will be locked in.
+// Hidden from assistive tech: the field itself already says it.
+function echoGuess(form, draft) {
+  const echo = el('p', { className: 'gtb-guess-echo', attrs: { 'aria-hidden': 'true' } });
+  const show = () => {
+    const typed = draft.guess.trim();
+    echo.textContent = typed || '?';
+    echo.classList.toggle('is-waiting', !typed);
+  };
+  show();
+  form.querySelector('[data-field="guess"]').addEventListener('input', show);
+  return echo;
 }
 
 // Fixed 14-particle CSS burst, ported from legacy's own burstHtml() — pure
@@ -329,11 +356,17 @@ export async function mountEntryScreen(
         const form = renderEntryForm(draft, { errors, submitting, submitError });
         form.addEventListener('submit', handleSubmit);
         root.appendChild(
-          el('section', { className: 'gtb-screen gtb-entry-screen' }, [
-            heroEl(),
-            el('h1', { text: 'Guess the Bean' }),
-            el('p', { className: 'gtb-lead', text: 'One jar. One winner. How good is your gut?' }),
-            el('div', { className: 'gtb-card' }, [form]),
+          el('section', { className: 'gtb-entry-screen' }, [
+            band([
+              heroEl(),
+              el('h1', { className: 'page-title', text: 'Guess the Bean' }),
+              el('p', {
+                className: 'gtb-lead',
+                text: 'One jar. One winner. How good is your gut?',
+              }),
+              echoGuess(form, draft),
+            ]),
+            el('div', { className: 'gtb-screen' }, [form]),
           ]),
         );
         if (isViewChange) {
@@ -368,22 +401,21 @@ export async function mountEntryScreen(
       }
       if (view === 'confirmed') {
         root.appendChild(
-          el('section', { className: 'gtb-screen gtb-confirm-screen' }, [
-            confettiBurst(),
-            el('div', {
-              className: 'gtb-confirm-check',
-              attrs: { 'aria-hidden': 'true' },
-              text: '✓',
-            }),
-            el('h1', { text: `You're in, ${draft.name}!` }),
-            el('p', { className: 'gtb-confirm-label', text: 'Your guess' }),
-            el('p', { className: 'gtb-guess-pill', text: String(submittedGuess) }),
-            el('p', {
-              className: 'gtb-lead',
-              text: 'Eyes on the big screen — the closest guess takes the win. Good luck! 🍀',
-            }),
-          ]),
+          band(
+            [
+              confettiBurst(),
+              el('h1', { className: 'gtb-confirm-title', text: `You're in, ${draft.name}!` }),
+              el('p', { className: 'gtb-confirm-label', text: 'Your guess' }),
+              el('p', { className: 'gtb-guess-pill', text: String(submittedGuess) }),
+              el('p', {
+                className: 'gtb-lead',
+                text: 'Eyes on the big screen. The closest guess takes the win. Good luck! 🍀',
+              }),
+            ],
+            'gtb-confirm-screen',
+          ),
         );
+        sweepArches(root.querySelector('.arches'));
         focusHeading();
         return true;
       }

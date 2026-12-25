@@ -75,6 +75,12 @@
   overflow-wrap: anywhere;
 }
 
+.btc-roster-info > :first-child {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: var(--font-weight-semibold);
+}
+
 .btc-roster-actions {
   display: flex;
   flex-wrap: wrap;

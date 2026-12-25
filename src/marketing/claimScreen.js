@@ -11,7 +11,8 @@
 // regions (never display:none), so a screen reader hears them without the form being rebuilt; every control is 44px or more.
 import { el } from '../core/dom.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { themedPage } from './idSurface.js';
+import { setBandHead, themedPage } from './idSurface.js';
+import { buildBandHead } from './pageBand.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
   HANDLE_CHECK_TEXT,
@@ -55,24 +56,18 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
 
   function hero({ title, intro }) {
     const label = stepLabel(step);
-    return el(
-      'section',
-      { className: 'claim-hero page-hero', attrs: { 'aria-labelledby': 'claim-title' } },
-      [
-        el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
-        el('p', {
-          className: 'page-hero-kicker',
-          text: label ? `Seduh ID · ${label}` : 'Seduh ID',
-        }),
-        el('h1', { id: 'claim-title', text: title, attrs: { tabindex: '-1' } }),
-        intro ? el('p', { className: 'page-hero-intro', text: intro }) : null,
-      ].filter(Boolean),
-    );
+    return buildBandHead({
+      title,
+      titleId: 'claim-title',
+      intro,
+      kicker: label ? `Seduh ID · ${label}` : 'Seduh ID',
+      focusable: true,
+    });
   }
 
   function body(children) {
-    return el('section', { className: 'claim-body' }, [
-      el('div', { className: 'claim-card panel' }, children),
+    return el('section', { className: 'claim-body site-wrap' }, [
+      el('div', { className: 'claim-card' }, children),
     ]);
   }
 
@@ -124,10 +119,12 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
     if (text && buttons[0]) buttons[0].textContent = text;
   }
 
-  function show(children, focus = '#claim-title') {
+  // The first child is the step's heading (hero), which lives in the band; the rest is the page.
+  function show([head, ...children], focus = '#claim-title') {
     if (destroyed) return;
+    setBandHead(page, head);
     main.replaceChildren(...children);
-    main.querySelector(focus)?.focus();
+    page.querySelector(focus)?.focus();
   }
 
   // ---- states that end the flow ----

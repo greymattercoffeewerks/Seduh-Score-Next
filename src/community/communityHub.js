@@ -3,10 +3,9 @@
 // tool's logic or styling; future community gifts can be added as another card.
 import { el, svgEl } from '../core/dom.js';
 import { COMMUNITY_TOOLS } from './communityTools.js';
-import { buildPageHeroRings } from '../core/pageHeroRings.js';
 import { buildTablist } from '../core/tablist.js';
 import { buildPublicFooter } from '../marketing/publicFooter.js';
-import { buildPublicHeader } from '../marketing/publicHeader.js';
+import { buildPageBand } from '../marketing/pageBand.js';
 
 function icon(paths, label) {
   const svg = svgEl('svg', {
@@ -100,36 +99,13 @@ const INSTRUMENTS = {
   'throwdown-planner': bracketInstrument,
 };
 
-function buildHero() {
-  return el(
-    'section',
-    {
-      className: 'community-hero page-hero page-hero-compact',
-      attrs: { 'aria-labelledby': 'community-title' },
-    },
-    [
-      el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
-      buildPageHeroRings(),
-      el('p', { className: 'page-hero-kicker', text: 'Seduh Score / Community shelf' }),
-      el('h1', { id: 'community-title' }, [
-        document.createTextNode('Useful on the '),
-        el('span', { text: 'day of.' }),
-      ]),
-      el('p', {
-        className: 'page-hero-intro',
-        text: 'A growing collection of practical tools for coffee people running things, making things, and bringing a room together. Free, built in Brunei.',
-      }),
-    ],
-  );
-}
-
 // The shelf is a rail of tools (left on a wide screen, a row of tabs on a phone) and one detail panel: what the tool
 // is, what it needs, a real screenshot of it and the link. The tabs are the shared tablist (core/tablist.js): arrow
 // keys move between them, and the address hash (#brew-planner) picks one so a tool can be linked to.
 function toolPanel(tool, instrument) {
   return el('div', { className: 'community-detail-body' }, [
-    el('p', { className: 'community-card-eyebrow', text: tool.eyebrow }),
-    el('h2', { className: 'community-detail-title', text: tool.title }),
+    el('h2', { className: 'community-detail-title site-heading', text: tool.title }),
+    el('p', { className: 'community-detail-pitch', text: tool.eyebrow }),
     el('p', { className: 'community-detail-copy', text: tool.body }),
     el('p', { className: 'community-tool-meta', text: tool.meta }),
     el(
@@ -187,17 +163,15 @@ function buildShelf() {
     },
   });
   list.classList.add('community-rail');
-  // Each tab keeps the tablist's own button and label; the number and the tool's one-line pitch ride along.
+  // Each tab keeps the tablist's own button and label; the tool's drawing and its one-line pitch ride along.
   COMMUNITY_TOOLS.forEach((tool, i) => {
     const tab = list.children[i];
     tab.classList.add('community-rail-item');
-    // The number and the pitch are for the eye; the tab's name stays the tool's title.
+    // The drawing and the pitch are for the eye; the tab's name stays the tool's title.
     tab.prepend(
-      el('span', {
-        className: 'community-rail-ix',
-        text: tool.number,
-        attrs: { 'aria-hidden': 'true' },
-      }),
+      el('span', { className: 'community-rail-icon', attrs: { 'aria-hidden': 'true' } }, [
+        INSTRUMENTS[tool.id]?.() ?? document.createElement('span'),
+      ]),
     );
     tab.append(
       el('span', {
@@ -222,7 +196,10 @@ function buildShelf() {
   });
   return el(
     'section',
-    { className: 'community-shelf', attrs: { 'aria-label': 'Free community tools' } },
+    {
+      className: 'community-shelf site-section site-wrap',
+      attrs: { 'aria-label': 'Free community tools' },
+    },
     [el('div', { className: 'community-rail-layout' }, [list, panel])],
   );
 }
@@ -230,34 +207,34 @@ function buildShelf() {
 function buildFuture() {
   return el(
     'section',
-    { className: 'community-future', attrs: { 'aria-labelledby': 'future-title' } },
+    {
+      className: 'community-future site-section site-wrap',
+      attrs: { 'aria-labelledby': 'future-title' },
+    },
     [
-      el('div', { className: 'community-future-index', text: '03' }),
-      el('div', { className: 'community-future-copy' }, [
-        el('p', { className: 'community-kicker', text: 'More to share' }),
-        el('h2', { id: 'future-title', text: 'A home for the useful extras.' }),
-        el('p', {
-          text: 'As Seduh Score grows, this shelf will make room for downloadable guides, templates and more small tools worth passing around.',
-        }),
-      ]),
-      el(
-        'div',
-        { className: 'community-future-list', attrs: { 'aria-label': 'Planned additions' } },
-        [
-          el('span', { text: 'GUIDES' }),
-          el('span', { text: 'TEMPLATES' }),
-          el('span', { text: 'TOOLS' }),
-        ],
-      ),
+      el('h2', {
+        id: 'future-title',
+        className: 'site-heading',
+        text: 'A home for the useful extras',
+      }),
+      el('p', {
+        className: 'site-note',
+        text: 'As Seduh Score grows, this shelf will make room for downloadable guides, templates and more small tools worth passing around.',
+      }),
     ],
   );
 }
 
 function mountCommunityHub(root) {
   root.replaceChildren(
-    el('main', { className: 'community-hub', attrs: { 'data-surface': 'stage' } }, [
-      buildPublicHeader({ active: 'community' }),
-      buildHero(),
+    el('main', { className: 'community-hub site-page' }, [
+      buildPageBand({
+        active: 'community',
+        title: 'Useful on the day of.',
+        titleId: 'community-title',
+        intro:
+          'A growing collection of practical tools for coffee people running things, making things, and bringing a room together. Free, built in Brunei.',
+      }),
       buildShelf(),
       buildFuture(),
       buildPublicFooter({ companionHref: '/tour/', companionText: 'Take the tour →' }),

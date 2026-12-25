@@ -7,6 +7,7 @@ import { endActiveTour } from '../../core/tour.js';
 import { mountLigaEventScreen } from './eventScreen.js';
 import { dataHandlers } from './data.js';
 import { LIGA_LIVE_OPERATION } from './liveSession.js';
+import { playTourSteps } from './tours.js';
 
 const EVENT = { id: 'ev', org_id: 'org', format: 'liga_seduh', name: 'Liga night', is_test: true };
 
@@ -385,6 +386,57 @@ describe('the Liga Seduh organiser screen: play', () => {
       expect(startButton(root).getAttribute('aria-disabled')).toBe('true');
       expect(startButton(root).hasAttribute('aria-busy')).toBe(false);
     });
+  });
+});
+
+describe('the Liga Seduh organiser screen: the guided tour', () => {
+  it('offers the setup tour before the draw and the play tour after it, each with its own button', async () => {
+    const tourTitle = async (tables) => {
+      const { root } = await mount(tables);
+      root.querySelector('[data-tour-help]').click();
+      const title = document.querySelector('.tour-title').textContent;
+      endActiveTour();
+      document.body.innerHTML = '';
+      return title;
+    };
+    expect(await tourTitle({ event_entries: entries })).toBe('Setting up a Liga');
+    expect(await tourTitle(playing(false))).toBe('Running the Liga');
+  });
+  const step = (title) => playTourSteps.find((st) => st.title === title).target;
+  it('the table, Final and rounds anchors are on the page once every match is in', async () => {
+    const { root } = await mount(playing(true));
+    for (const title of ['One round at a time', 'The league table', 'The Final'])
+      expect(root.querySelector(step(title)), title).not.toBeNull();
+  });
+  it('the vote step points at a counter inside an OPEN round, and finds none once the round is folded away', async () => {
+    const { root } = await mount(playing(false));
+    const counter = root.querySelector(step('Count the votes per cup'));
+    expect(counter).not.toBeNull();
+    expect(counter.closest('details').open).toBe(true);
+    // the organiser folds the round: the highlight must not land on a hidden counter (the tour skips the step instead)
+    const round = root.querySelector('[data-tour="liga-round"]');
+    round.open = false;
+    expect(root.querySelector(step('Count the votes per cup'))).toBeNull();
+    expect(root.querySelector(step('Someone did not come'))).toBeNull();
+  });
+  it('the tour names the classes the match card really uses for the vote counter and the no-show control', async () => {
+    const card = await import('./matchCard.js');
+    const { renderMatchCard } = card;
+    const triad = {
+      id: 'm9',
+      round: 1,
+      position: 1,
+      type: 'triad',
+      brewerIds: ['a', 'b', 'c'],
+      counts: {},
+      confirmed: false,
+    };
+    const el = renderMatchCard(triad, {
+      nameOf: (id) => id,
+      handlers: { setVotes() {}, pickJudge() {}, markAbsent() {}, confirmResult() {}, reopen() {} },
+    });
+    expect(el.querySelector('.liga-counter')).not.toBeNull();
+    expect(el.querySelector('.liga-absent')).not.toBeNull();
   });
 });
 

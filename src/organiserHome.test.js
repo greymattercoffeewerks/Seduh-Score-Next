@@ -22,8 +22,13 @@ const facts = (extra) => ({ ...base, ...extra });
 const event = (format, extra = {}) => ({ id: 'e1', format, name: 'E', ended_at: null, ...extra });
 
 describe('FORMAT_OPTIONS', () => {
-  it('has the three formats an organiser can create, each with a label, a kind and a one-line description', () => {
-    expect(FORMAT_OPTIONS.map((f) => f.value)).toEqual(['cup_taster', 'btc', 'throwdown']);
+  it('has the four formats an organiser can create, each with a label, a kind and a one-line description', () => {
+    expect(FORMAT_OPTIONS.map((f) => f.value)).toEqual([
+      'cup_taster',
+      'btc',
+      'throwdown',
+      'liga_seduh',
+    ]);
     for (const option of FORMAT_OPTIONS) {
       expect(option.label).toBeTruthy();
       expect(option.kind).toBeTruthy();
@@ -166,8 +171,24 @@ describe('describeEventForHome', () => {
     });
   });
 
+  describe('Liga Seduh', () => {
+    it('counts brewers and needs two before it is worth opening', () => {
+      expect(describeEventForHome(event('liga_seduh'), facts({ entries_active: 8 }))).toMatchObject(
+        {
+          summary: '8 brewers',
+          next: null,
+          attention: [],
+        },
+      );
+      const few = describeEventForHome(event('liga_seduh'), facts({ entries_active: 1 }));
+      expect(few.summary).toBe('1 brewer');
+      expect(few.next).toBe('next: add the brewers');
+      expect(few.attention[0].id).toBe('few-brewers');
+    });
+  });
+
   it('never throws on a facts object with missing or odd values', () => {
-    for (const format of ['cup_taster', 'btc', 'throwdown']) {
+    for (const format of ['cup_taster', 'btc', 'throwdown', 'liga_seduh']) {
       expect(() => describeEventForHome(event(format), {})).not.toThrow();
       expect(() =>
         describeEventForHome(event(format), { teams: 'x', heats: null, matches: NaN }),

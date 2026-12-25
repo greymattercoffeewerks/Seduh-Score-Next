@@ -846,6 +846,9 @@ export async function mountScoringScreen(
       );
     }
 
+    ui.heading = el('h1', { text: 'Score match', attrs: { tabindex: '-1' } });
+    container.appendChild(ui.heading);
+
     // Stays in view while the cups scroll: the way back to the match list, the count, and the next unscored cup.
     ui.stripCount = el('span', { className: 'btc-strip-count' });
     ui.stripBar = el('i');
@@ -890,9 +893,6 @@ export async function mountScoringScreen(
     };
     syncStripHeight();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncStripHeight).observe(stripEl);
-
-    ui.heading = el('h1', { text: 'Score match', attrs: { tabindex: '-1' } });
-    container.appendChild(ui.heading);
 
     ui.statusNote = el('p', { className: 'stage-meta' });
     const summary = el('div', { className: 'card' }, [

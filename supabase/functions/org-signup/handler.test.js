@@ -33,6 +33,12 @@ it('requires consent and all request answers, with no unknown plans or formats',
   ])
     expect(validForm({ ...form, ...change })).toBeFalsy();
 });
+it('accepts Liga Seduh and every format at once, and still refuses an unknown format', () => {
+  const all = ['Cup Taster', 'BTC', 'Throwdown', 'Liga Seduh', 'Not sure'];
+  expect(validForm({ ...form, formats: all })).toBe(true);
+  expect(validForm({ ...form, formats: ['Liga Seduh'] })).toBe(true);
+  expect(validForm({ ...form, formats: ['Liga'] })).toBeFalsy();
+});
 it('fails closed on Turnstile or throttling, without sending or persisting a code', async () => {
   const rpc = vi.fn().mockResolvedValue({ data: true });
   const deps = {

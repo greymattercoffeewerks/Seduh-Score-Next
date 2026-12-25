@@ -126,6 +126,8 @@ const isVerified = (e) =>
 // A team link the person made themselves does not move the totals until the team's captain, the organiser or Seduh confirms it
 // (it still shows in the record below, labelled). Only team links carry a `membership`, so no other entry is affected.
 const isUnconfirmedTeamLink = (e) => e.membership === 'self_reported';
+/** Whether an entry counts in the totals and on the career line. */
+export const countsInTotals = (e) => !isUnconfirmedTeamLink(e);
 
 /**
  * The stats row. It counts everything on the page by kind, and podiums among competed entries, EXCEPT a team link whose
@@ -133,7 +135,7 @@ const isUnconfirmedTeamLink = (e) => e.membership === 'self_reported';
  * own are counted, and the screen says so. Only kinds that occur are shown. Empty when nothing is left to count.
  */
 export function computeStats(allEntries) {
-  const entries = allEntries.filter((e) => !isUnconfirmedTeamLink(e));
+  const entries = allEntries.filter(countsInTotals);
   if (entries.length === 0) return [];
   const stats = [];
   for (const kind of ENTRY_KINDS) {
@@ -150,8 +152,7 @@ export function computeStats(allEntries) {
 }
 
 /** True when any entry that the totals count is self-reported (the stats note says so). An unconfirmed team link is not counted. */
-export const hasSelfReported = (entries) =>
-  entries.some((e) => !isUnconfirmedTeamLink(e) && !isVouched(e));
+export const hasSelfReported = (entries) => entries.some((e) => countsInTotals(e) && !isVouched(e));
 
 const bestOf = (candidates) => {
   let best = null;

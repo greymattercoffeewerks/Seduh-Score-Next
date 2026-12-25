@@ -6,7 +6,7 @@
 .liga-screen {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-6);
   /* .screen-container centres itself with auto margins, which switch off stretching in a flex-column parent: without a
      width the screen then sizes to its widest child (the table) and the page scrolls sideways on a phone. */
   width: 100%;
@@ -17,10 +17,29 @@
 .liga-match {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  background: var(--color-surface);
-  padding: var(--space-3);
+  gap: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
+  padding-top: var(--space-5);
+}
+
+.liga-match + .liga-match {
+  margin-top: var(--space-6);
+}
+
+/* The band is already an edge, and so is the card a match or a form sits in. */
+.liga-screen > h1 + .liga-card,
+.liga-screen > .tour-help + .liga-card,
+.liga-card > .liga-match:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.liga-card > h2,
+.liga-card > summary {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
 }
 
 .liga-match-head {
@@ -32,7 +51,9 @@
 
 .liga-match-title {
   margin: 0;
-  font-size: var(--text-base);
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: var(--font-weight-semibold);
 }
 
 .liga-note {
@@ -43,29 +64,22 @@
 }
 
 .liga-q {
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
 }
 
 .liga-tag {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
-  padding: 0 var(--space-2);
-  border: var(--border-hairline) solid var(--color-border-strong);
-  border-radius: var(--radius-selector);
 }
 
 .liga-tag-ready,
 .liga-tag-confirmed {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-contrast);
+  color: var(--color-accent);
 }
 
 .liga-tag-judge,
 .liga-tag-revote {
-  background: var(--color-warning);
-  border-color: var(--color-warning);
-  color: var(--color-warning-contrast);
+  color: var(--color-warning);
 }
 
 .liga-counter {
@@ -105,7 +119,7 @@
 .liga-pick {
   min-height: var(--tap-target-min);
   min-width: var(--tap-target-min);
-  border: var(--border-strong) solid var(--color-border-strong);
+  border: var(--border-hairline) solid var(--color-border-strong);
   border-radius: var(--radius-field);
   background: var(--color-surface);
   color: var(--color-text);
@@ -170,10 +184,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-inline-start: 6px solid var(--color-warning);
-  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface));
-  border-radius: var(--radius-field);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 4px solid var(--color-warning);
 }
 
 .liga-result,
@@ -195,6 +207,24 @@
   gap: var(--space-2);
   padding: var(--space-1) 0;
   border-bottom: var(--border-hairline) solid var(--color-border);
+}
+
+.liga-roster li {
+  align-items: center;
+}
+
+.liga-roster li > :first-child {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* A button is as wide as its words once there is room. */
+@media (min-width: 640px) {
+  .liga-card > .btn,
+  .liga-match > .btn {
+    align-self: flex-start;
+  }
 }
 
 .liga-steps li {
@@ -258,16 +288,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  padding: var(--space-2);
 }
 
-.liga-champion {
-  border: var(--border-strong) solid var(--color-accent);
-  background: var(--color-surface);
-  padding: var(--space-3);
-  text-align: center;
-  font-weight: var(--font-weight-bold);
+/* The event screen's own line; the dashboard's champion card has the same class and keeps its body sizes. */
+p.liga-champion {
+  padding-block: var(--space-3);
+  border-bottom: 4px solid var(--color-gold);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Tap targets: the round toggle and each finalist tick are real controls (token minimum, 360px first). */
@@ -295,8 +324,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  padding: var(--space-2);
 }
 
 .liga-publish-option {

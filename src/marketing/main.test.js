@@ -12,7 +12,7 @@ describe('landing entry (main.js)', () => {
     await import('./main.js');
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(findLatestPublishedResult).not.toHaveBeenCalled();
-    expect(document.querySelector('.petrol-story')).not.toBeNull();
-    expect(document.querySelector('.petrol-story-latest')).toBeNull();
+    expect(document.querySelector('.home-records')).not.toBeNull();
+    expect(document.querySelector('.home-record-latest')).toBeNull();
   });
 });

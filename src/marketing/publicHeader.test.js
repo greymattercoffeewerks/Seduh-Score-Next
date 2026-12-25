@@ -50,8 +50,7 @@ describe('buildPublicHeader — active link', () => {
   );
 });
 
-// Every public page's header sends each link to the same place, including the landing page's own nav, which is
-// built separately (landingScreen.js). Formats and Pricing are the full pages, never the landing page's #formats /
+// Every public page's header sends each link to the same place, the landing page included. Formats and Pricing are the full pages, never the landing page's #formats /
 // #pricing preview sections, and Org login goes into the console and Request access to /start/, not back to the landing page.
 const EXPECTED_NAV = [
   ['Formats', '/tour/'],
@@ -79,30 +78,22 @@ describe('buildPublicHeader — nav targets', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('matches the landing page nav link for link, desktop and mobile', () => {
-    // jsdom has no matchMedia; "reduced motion" keeps the landing page's scroll-reveal and carousel synchronous.
+  it('is the landing page header too: one header, and its buttons are never the chamfered big-button shape', () => {
+    // jsdom has no matchMedia; "reduced motion" keeps the landing page's demo still.
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const root = document.createElement('div');
     mountLandingScreen(root);
+    expect(root.querySelectorAll('.public-header')).toHaveLength(1);
     const pairs = (selector) =>
       [...root.querySelectorAll(selector)].map((a) => [a.textContent, a.getAttribute('href')]);
-    expect(pairs('.petrol-nav-links .petrol-nav-link')).toEqual(EXPECTED_NAV);
-    expect(pairs('.petrol-nav-mobile-links .petrol-nav-link')).toEqual(EXPECTED_NAV);
-    const startFree = [
-      ...root.querySelectorAll(
-        '.petrol-nav-desktop .public-header-action, .petrol-nav-mobile-links .public-header-action',
-      ),
-    ].map((a) => [a.textContent, a.getAttribute('href')]);
-    expect(startFree).toEqual([
+    expect(pairs('.public-header-links .public-header-link')).toEqual(EXPECTED_NAV);
+    expect(pairs('.public-header-mobile-links .public-header-link')).toEqual(EXPECTED_NAV);
+    expect(pairs('.public-header-action')).toEqual([
       ['Request access', '/start/'],
       ['Request access', '/start/'],
     ]);
-    // One button design in both headers: the shared small one, never the chamfered big-button shape.
-    for (const a of root.querySelectorAll(
-      '.petrol-nav-desktop .public-header-action, .petrol-nav-mobile-links .public-header-action',
-    )) {
+    for (const a of root.querySelectorAll('.public-header-action'))
       expect(a.classList.contains('btn-bevel')).toBe(false);
-    }
   });
 
   it('adds Records before Org login on both headers once the country pages go public', () => {

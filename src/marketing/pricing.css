@@ -1,137 +1,116 @@
-/* Public pricing page. Mobile-first (360px): the comparison table reflows into one
-   card per feature below 760px, and becomes a real grid above it. Only tokens and the
-   shared stage surface (data-surface="stage"), like the Tour. */
-body {
-  min-width: 320px;
-}
-.pricing-page {
-  min-height: 100vh;
-  /* clip, not hidden: the sticky header must stay pinned (see the Tour). */
-  overflow-x: clip;
-  background: var(--color-canvas);
-  color: var(--color-text);
-}
-.pricing-hero,
-.pricing-compare,
-.pricing-faq,
-.pricing-closing {
-  width: min(100% - 2.5rem, 1160px);
-  margin-inline: auto;
-}
-.pricing-kicker {
-  margin: 0 0 var(--space-4);
-  color: var(--color-accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-}
-.pricing-compare h2,
-.pricing-faq h2,
-.pricing-closing h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-tight);
-  text-transform: uppercase;
-}
-/* The hero's spacing, headline, kicker, intro and grid are the shared .page-hero (tokens/base.css). */
-.pricing-lede {
-  max-width: 40rem;
-  margin: var(--space-5) 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-lg);
-  line-height: var(--leading-relaxed);
-}
+/* Public pricing page (V6). The three prices stand on the green band; the comparison below it is paper. Nothing moves
+   here: people are deciding. Mobile-first: under 760px every feature is a block with one line per tier. */
 
-/* ---- Tier cards ---- */
-.pricing-tier-name {
+/* ---- The tiers, on the band ---- */
+.pricing-tiers {
+  display: grid;
+  margin-block: 0;
+  padding: 0 0 clamp(var(--space-5), 4vw, var(--space-8));
+  list-style: none;
+}
+.pricing-tier {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-block: var(--space-5);
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+.pricing-tier > * {
   margin: 0;
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+}
+.pricing-tier-name {
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
 }
 .pricing-tier-price {
-  margin: var(--space-3) 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xl);
+  font-family: var(--font-display);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  font-size: clamp(2.5rem, 3.9vw, 3.5rem);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
 }
 .pricing-price-suffix {
-  margin-left: var(--space-2);
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-family: var(--font-body);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-normal);
+}
+/* A USD estimate under the BND price: smaller and quieter, so the BND price stays the price. */
+.pricing-tier-usd {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 .pricing-tier-summary {
-  color: var(--color-text-secondary);
-  line-height: var(--leading-relaxed);
+  max-width: 44ch;
+  line-height: var(--leading-normal);
 }
 .pricing-tier-founding {
-  margin: 0 0 var(--space-4);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-}
-/* The archive rule, set apart so it is read before the button. */
-.pricing-tier-note {
-  margin: 0 0 var(--space-5);
-  padding-left: var(--space-3);
-  border-left: 3px solid var(--color-accent);
-  color: var(--color-text);
+  max-width: 44ch;
   font-weight: var(--font-weight-semibold);
-  line-height: var(--leading-relaxed);
+  line-height: var(--leading-normal);
 }
-/* Shape, fill and hover are the shared .action .action-primary .btn-bevel (pricingScreen.js); this page adds its
-   mono small caps, padding and place in the card. */
 .pricing-cta {
-  margin-top: auto;
-  padding: var(--space-3) var(--space-5);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  margin-top: var(--space-3);
 }
-.pricing-footnote {
-  margin: var(--space-5) 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
+
+@media (min-width: 900px) {
+  /* Name, price, estimate, words, founding rate, button: every tier shares the same six lines, so the buttons sit level
+     whatever one tier has that another lacks. */
+  .pricing-tiers {
+    grid-template: repeat(6, auto) / repeat(3, minmax(0, 1fr));
+    column-gap: clamp(var(--space-5), 4vw, var(--space-8));
+  }
+  .pricing-tier {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    row-gap: var(--space-2);
+  }
+  .pricing-tier-usd {
+    grid-row: 3;
+  }
+  .pricing-tier-summary {
+    grid-row: 4;
+  }
+  .pricing-tier-founding {
+    grid-row: 5;
+  }
+  .pricing-cta {
+    grid-row: 6;
+  }
 }
 
 /* ---- Comparison ---- */
-.pricing-compare,
-.pricing-faq {
-  padding-block: clamp(3rem, 7vw, 6rem) 0;
-  border-top: var(--border-hairline) solid var(--color-border);
-  margin-top: clamp(3rem, 7vw, 6rem);
+.pricing-lede {
+  margin-top: var(--space-2);
 }
-.pricing-compare h2,
-.pricing-faq h2,
-.pricing-closing h2 {
-  font-size: clamp(2.25rem, 5vw, 4.25rem);
+.pricing-bar {
+  margin-top: var(--space-5);
 }
 .pricing-table-wrap {
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
+}
+/* The explicit ARIA roles in pricingScreen.js keep the table's meaning while its parts are laid out as blocks. */
+.pricing-table,
+.pricing-table tbody,
+.pricing-group-row,
+.pricing-row,
+.pricing-group-title,
+.pricing-feature {
+  display: block;
+  text-align: left;
 }
 .pricing-table {
   width: 100%;
   border-collapse: collapse;
 }
-/* Below 760px the header row is hidden visually (each cell carries its own tier
-   label) and every feature becomes a card. The explicit ARIA roles in
-   pricingScreen.js keep the table semantics when `display` is overridden. */
-.pricing-head-row {
-  display: grid;
-  gap: var(--space-3);
-}
-.pricing-head-feature {
+/* On a phone each cell names its own tier, so the head row is only for assistive tech. */
+.pricing-table thead {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -139,52 +118,18 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* On a phone each tier's head is its own card: name, price, button. */
-.pricing-head-tier {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-field);
-  background: var(--color-surface);
-  text-align: left;
-}
-.pricing-head-tier-featured {
-  border-top: var(--border-strong) solid var(--color-accent);
-}
-.pricing-bar {
-  margin-top: var(--space-4);
-}
-.pricing-table,
-.pricing-table tbody,
-.pricing-table thead {
-  display: block;
-}
-.pricing-group-row,
-.pricing-row {
-  display: block;
-}
 .pricing-group-title {
-  display: block;
   padding: var(--space-6) 0 var(--space-3);
-  color: var(--color-accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-align: left;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
 }
 .pricing-row {
-  margin-bottom: var(--space-3);
-  padding: var(--space-4);
-  /* the edge and 6px corner are the shared .panel (pricingScreen.js) */
-  background: var(--color-surface);
+  padding-block: var(--space-4);
+  border-top: var(--border-hairline) solid var(--color-border);
 }
 .pricing-feature {
-  display: block;
-  margin-bottom: var(--space-3);
-  text-align: left;
+  margin-bottom: var(--space-2);
   font-weight: var(--font-weight-regular);
 }
 .pricing-feature-name {
@@ -193,27 +138,24 @@ body {
 }
 .pricing-feature-desc {
   display: block;
+  max-width: 62ch;
   margin-top: var(--space-1);
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
+  line-height: var(--leading-normal);
 }
 .pricing-cell {
   display: flex;
   align-items: baseline;
-  gap: var(--space-3);
-  padding-block: var(--space-2);
-  border-top: var(--border-hairline) solid var(--color-border);
+  gap: var(--space-2);
+  padding-block: var(--space-1);
   font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 .pricing-cell::before {
   content: attr(data-label);
   flex: 0 0 6.5rem;
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 .pricing-glyph {
   display: inline-block;
@@ -224,11 +166,16 @@ body {
   color: var(--color-accent);
 }
 .pricing-cell-no {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 /* "Planned" is told apart by its dashed outline and its word, not by colour alone. */
 .pricing-cell-soon .pricing-cell-word {
   --tag-edge: var(--color-text-secondary);
+}
+.pricing-footnote {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 @media (min-width: 760px) {
@@ -237,153 +184,83 @@ body {
     table-layout: fixed;
   }
   .pricing-table thead {
+    position: static;
     display: table-header-group;
+    clip-path: none;
+    white-space: normal;
   }
   .pricing-table tbody {
     display: table-row-group;
   }
-  .pricing-head-feature {
-    position: static;
-    width: 40%;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    white-space: normal;
-  }
   .pricing-group-row,
-  .pricing-row,
-  .pricing-head-row {
-    display: table-row;
-  }
   .pricing-row {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
+    display: table-row;
   }
   .pricing-head-feature,
   .pricing-head-tier {
-    padding: var(--space-3) var(--space-4);
-    border: 0;
-    border-bottom: var(--border-hairline) solid var(--color-border);
-    border-radius: 0;
-    background: none;
-    vertical-align: bottom;
-    color: var(--color-text-secondary);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: var(--tracking-wide);
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
     text-align: left;
-    text-transform: uppercase;
+    vertical-align: bottom;
   }
-  .pricing-head-tier {
-    display: table-cell;
+  .pricing-head-feature {
+    width: 40%;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-regular);
   }
-  .pricing-head-tier-featured {
-    color: var(--color-accent);
-    border-top: 0;
-  }
-  .pricing-head-tier > * {
+  .pricing-head-name,
+  .pricing-head-price {
     display: block;
-    margin-bottom: var(--space-2);
+  }
+  .pricing-head-price,
+  .pricing-head-price .pricing-price-suffix {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-regular);
   }
   .pricing-group-title {
     display: table-cell;
-    padding: var(--space-7) var(--space-4) var(--space-3);
+    padding-top: var(--space-7);
   }
   .pricing-feature,
   .pricing-cell {
     display: table-cell;
-    padding: var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-4) 0;
     border-top: var(--border-hairline) solid var(--color-border);
     vertical-align: top;
-  }
-  .pricing-feature {
-    margin: 0;
   }
   .pricing-cell::before {
     content: none;
   }
-  .pricing-cell > * + * {
-    margin-left: var(--space-2);
-  }
 }
 
-/* ---- FAQ and closing ---- */
+/* ---- Questions and the way in ---- */
 .pricing-faq-list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  margin-top: var(--space-6);
+  gap: var(--space-6) var(--space-7);
+  margin-top: var(--space-5);
 }
 .pricing-faq-item h3 {
   margin: 0;
+  font-family: var(--font-body);
   font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
 }
 .pricing-faq-item p {
+  max-width: 62ch;
   margin: var(--space-2) 0 0;
-  color: var(--color-text-secondary);
-  line-height: var(--leading-relaxed);
+  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
 }
-.pricing-closing {
-  margin-top: clamp(3rem, 7vw, 6rem);
-  padding-block: clamp(3rem, 7vw, 6rem);
-  border-top: var(--border-hairline) solid var(--color-border);
-}
-.pricing-closing p {
-  max-width: 36rem;
-  margin: var(--space-4) 0 var(--space-6);
-  color: var(--color-text-secondary);
-  font-size: var(--text-lg);
-  line-height: var(--leading-relaxed);
+.pricing-closing .site-note {
+  margin-top: var(--space-2);
 }
 .pricing-closing .pricing-cta {
-  margin-top: 0;
+  display: inline-flex;
+  margin-top: var(--space-5);
 }
 @media (min-width: 760px) {
   .pricing-faq-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-6) var(--space-7);
   }
-}
-
-/* A USD estimate under the BND price: smaller and quieter, so the BND price stays the price. */
-.pricing-tier-usd {
-  margin: calc(var(--space-2) * -1) 0 var(--space-3);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-}
-
-/* ---- Index layout: the comparison is the page, so it starts right under the figures ---- */
-.pricing-compare {
-  margin-top: var(--space-5);
-  padding-block-start: var(--space-5);
-}
-.pricing-compare .pricing-lede {
-  margin-top: 0;
-  font-size: var(--text-sm);
-}
-
-/* Tier heads in the table: name over price over button, top-aligned so the three line up. */
-@media (min-width: 760px) {
-  .pricing-head-tier {
-    vertical-align: top;
-  }
-  .pricing-head-tier .pricing-tier-price {
-    color: var(--color-text);
-    font-size: var(--text-xl);
-    display: flex;
-    align-items: baseline;
-    line-height: 2rem;
-    block-size: 2rem;
-    text-transform: none;
-  }
-  .pricing-head-tier .pricing-price-suffix {
-    display: inline;
-    margin-left: var(--space-1);
-    text-transform: none;
-  }
-}
-.pricing-head-tier > [hidden] {
-  display: none;
 }

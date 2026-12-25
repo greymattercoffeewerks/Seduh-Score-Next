@@ -317,7 +317,7 @@ export function tipTop(tile, tipHeight, viewportHeight, gap = 2) {
   return above >= 0 || tile.top > viewportHeight - tile.bottom ? Math.max(above, 0) : below;
 }
 let tipCount = 0;
-function shelf(title, count, tiles, extraClass = '') {
+function shelf(title, count, tiles) {
   const list = el(
     'ul',
     {
@@ -430,7 +430,7 @@ function shelf(title, count, tiles, extraClass = '') {
     tip,
     el('p', { className: 'ach-swipe', attrs: { 'aria-hidden': 'true' }, text: 'Swipe for more' }),
   );
-  return el('div', { className: `ach-shelf ${extraClass}`.trim() }, [
+  return el('div', { className: 'ach-shelf' }, [
     el(
       'div',
       { className: 'ach-shelf-head' },
@@ -509,11 +509,11 @@ export function buildBadgesSection(badges, opts = {}) {
   const latest = latestUnlock(badges);
   return el(
     'section',
-    { className: 'profile-body profile-badges', attrs: { 'aria-label': 'Badges' } },
+    { className: 'profile-body profile-badges site-wrap', attrs: { 'aria-label': 'Badges' } },
     [
       el(
         'div',
-        { className: 'panel profile-badges-panel' },
+        { className: 'panel profile-badges-panel', attrs: { 'data-surface': 'stage' } },
         [
           latest ? latestCard(latest) : null,
           latest && isRare(latest) ? soundToggle() : null,

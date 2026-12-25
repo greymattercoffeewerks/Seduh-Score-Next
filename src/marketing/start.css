@@ -1,10 +1,54 @@
-.claim-hero .console-surface-switch {
-  margin-block-end: var(--space-4);
-}
 .start-consent {
   display: block;
   min-block-size: var(--tap-target-min);
 }
 .start-consent .claim-link {
   min-inline-size: var(--tap-target-min);
+}
+/* The line you write yourself onto. White, not gold: gold is for live and won. */
+.start-name {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding-block: var(--space-3) var(--space-2);
+  border-bottom: 2px solid var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.start-name.is-waiting {
+  border-bottom-color: var(--color-text-muted);
+  color: var(--color-text-muted);
+}
+.start-formats {
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: var(--border-hairline) solid var(--box-edge);
+}
+.start-formats legend {
+  float: left; /* a floated legend leaves the rule whole above it */
+  width: 100%;
+  padding: 0;
+  font-weight: var(--font-weight-semibold);
+}
+.start-formats legend + * {
+  clear: both;
+}
+.start-formats .claim-link {
+  gap: var(--space-3);
+  color: var(--color-text);
+  font-weight: var(--font-weight-regular, 400);
+}
+.start-formats input,
+.start-consent input {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+.start-consent input {
+  margin-inline-end: var(--space-2);
+  vertical-align: middle;
 }

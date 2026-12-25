@@ -12,6 +12,8 @@
 //  - `progress`: optional `{ done, active, total }` for the bar: `done` confirmed units, `active` units under way
 //    (drawn hatched after the confirmed part), `total` all units. Numbers are clamped; no total, no bar.
 //  - `nextAction`: where to go to move the phase on. `href` must pass core/kitLink.js's `safeHref`.
+//    Optional `subject` and `detail` name the one thing to do next ("Aina vs Omar", "Quarter-finals. 2 of 3 votes");
+//    the next-step card then says those instead of the phase's label and count.
 //  - `blockedReason`: one sentence naming the fix, shown on a blocked (and a waiting) phase.
 //
 // The next-step card is chosen by `deriveNextStep` (below). Every state is said in words as well as colour.
@@ -37,7 +39,10 @@ function cleanText(value) {
 function cleanAction(action) {
   const label = cleanText(action?.label);
   const href = safeHref(action?.href);
-  return label && href ? { label, href } : null;
+  if (!label || !href) return null;
+  const subject = cleanText(action.subject);
+  const detail = cleanText(action.detail);
+  return { label, href, ...(subject ? { subject } : {}), ...(detail ? { detail } : {}) };
 }
 
 // Pure. A phase's progress as bar widths: { done, active, total, donePct, activePct } with the numbers made whole
@@ -130,8 +135,9 @@ function nextStepCard(next) {
   const body = [];
   let tone = next.kind;
   if (next.kind === 'action') {
-    body.push(el('p', { className: 'ok-next-title', text: next.phase.label }));
-    const detail = next.phase.blockedReason ?? next.phase.count;
+    const title = next.action.subject ?? next.phase.label;
+    body.push(el('p', { className: 'ok-next-title', text: title }));
+    const detail = next.phase.blockedReason ?? next.action.detail ?? next.phase.count;
     if (detail) body.push(el('p', { className: 'ok-next-detail', text: detail }));
     body.push(
       el('a', {

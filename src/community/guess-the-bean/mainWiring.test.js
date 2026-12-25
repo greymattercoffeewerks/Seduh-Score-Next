@@ -28,7 +28,7 @@ describe('Guess the Bean organiser page wiring', () => {
   });
 
   it('mounts the screens into a host between the shared header and the tools strip', () => {
-    const kids = [...document.getElementById('app').children].map((n) => n.className);
+    const kids = [...document.getElementById('app').children].map((n) => n.classList[0]);
     expect(kids).toEqual(['ct-top', 'gtb-host', 'ct-bottom']);
     expect(document.querySelector('.ct-crumb-current').textContent).toBe('Guess the Bean');
   });

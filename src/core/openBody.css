@@ -1,0 +1,264 @@
+/* The body under a green band (V6): open, not boxed. Sections are ruled lists on the page itself, names are large, and
+   the second-rank actions are quiet underlined words, so the one filled button in the band is the thing to press.
+   Look only: every control, label and order is the screen's own. A screen joins by being named in the :is() below
+   (the event dashboards, and Events). Loaded after the screens' own styles (app/index.html). */
+:is(.ok-dash, .events-screen:not(.new-event-screen)) {
+  --open-name: 1.1875rem;
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen)) :is(.ok-card, .card) {
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen)) :is(.ok-card-heading, .card > h2) {
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen))
+  :is(.ok-warn-count, .events-org-meta, .events-row-summary) {
+  font-family: var(--font-body);
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen))
+  :is(.ok-warn-text, .audience-links-hint, .stage-meta) {
+  font-size: var(--text-base);
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen))
+  :is(.ok-dashboard, .ok-dashboard-main, .ok-dashboard-rail) {
+  gap: 2.75rem;
+}
+
+@media (min-width: 64rem) {
+  :is(.ok-dash, .events-screen:not(.new-event-screen)) .ok-dashboard {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    column-gap: 3.5rem;
+  }
+}
+
+/* Quiet actions: words with a line under them, still 44px tall. */
+:is(.ok-dash, .events-screen:not(.new-event-screen))
+  :is(
+    .ok-warn-action,
+    .ok-live-link-actions .btn,
+    .audience-links-actions .btn,
+    .ok-records-button,
+    .events-manage-toggle
+  ) {
+  min-height: var(--tap-target-min);
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen))
+  :is(
+    .ok-warn-action,
+    .ok-live-link-actions .btn,
+    .audience-links-actions .btn,
+    .ok-records-button,
+    .events-manage-toggle
+  ):hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Needs attention: the rule at the side carries the severity, its word leads the sentence. */
+:is(.ok-dash, .events-screen:not(.new-event-screen)) .ok-warn-item {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding-inline-start: var(--space-4);
+  border-inline-start-width: 4px;
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen)) .ok-warn-item > * {
+  grid-column: 1;
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen)) .ok-warn-tag {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Live screens: a line each, its actions at the end. The address stays, small: it is what a person copies by hand. */
+.ok-dash .ok-live-links {
+  gap: 0;
+}
+
+.ok-dash .ok-live-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-2);
+  border-top: var(--border-hairline) solid var(--box-edge);
+}
+
+.ok-dash .ok-live-link-label {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-text);
+}
+
+.ok-dash .ok-live-link-actions {
+  grid-area: 1 / 2;
+  gap: var(--space-4);
+}
+
+.ok-dash .ok-live-url {
+  grid-column: 1 / -1;
+  font-family: var(--font-body);
+  color: var(--color-text-secondary);
+}
+
+.ok-dash .ok-records-file {
+  font-family: var(--font-body);
+}
+
+/* ---- Events ---- */
+.events-screen .audience-links-url {
+  font-family: var(--font-body);
+}
+
+.events-screen .events-list-head {
+  padding: 0;
+}
+
+.events-screen :is(.events-group-heading, .events-finished-toggle, .events-group-none) {
+  padding-inline: 0;
+  background: none;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.events-screen .events-finished-toggle {
+  min-height: 3.5rem;
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.events-screen .events-row,
+.events-screen .events-row:first-child {
+  padding-inline: 0;
+  border-top: var(--border-hairline) solid var(--box-edge);
+}
+
+.events-screen .events-row-main {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.events-screen .events-row-title a {
+  font-family: var(--font-display);
+  font-size: var(--open-name);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* The format is a word on the line under the name, not a tag beside it. */
+.events-screen .events-row-main .events-format-tag {
+  order: 1;
+  align-self: flex-start;
+  min-inline-size: 0;
+}
+
+:is(.events-screen, .events-band) .events-format-tag {
+  padding: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+}
+
+/* One filled button in the band: the event's. A new event is the quieter one beside it. */
+.events-band:has(.events-featured) .events-new {
+  border: var(--border-hairline) solid var(--color-border-input);
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--color-text);
+}
+
+/* The featured event, in the band: its words on the left, its one button on the right. */
+.events-band .events-featured {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.events-band .events-featured-kicker {
+  gap: var(--space-1) var(--space-3);
+}
+
+.events-band :is(.events-featured-eyebrow, .events-featured-meta, .events-featured-figures) {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
+.events-band .events-featured-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(var(--text-xl), 3vw, var(--text-2xl));
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.events-band .events-featured-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+.events-band .events-manage-toggle {
+  margin: 0;
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Nothing to do: one calm line behind a rule, not a dashed box. */
+:is(.ok-dash, .events-screen:not(.new-event-screen)) .ok-warn .empty {
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  border: 0;
+  border-radius: 0;
+  border-inline-start: 4px solid var(--box-edge);
+  background: none;
+  text-align: start;
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen)) .ok-warn .empty::before {
+  content: none;
+}
+
+:is(.ok-dash, .events-screen:not(.new-event-screen)) .stage-meta a {
+  color: var(--color-text);
+}

@@ -267,6 +267,57 @@
         <code>DESIGN.md</code> for the reasoning behind every value on this page.
       </p>
 
+      <h2 class="guide-heading">The field band (Petrol RON 98)</h2>
+      <p>
+        <code>data-surface="field"</code> on a <code>.field-band</code>: the green opening of a
+        page, on a day page and inside a night one. The parts below are the ordinary ones, unedited.
+      </p>
+      <div class="pv-field-row">
+        <div data-surface="paper" class="pv-field"></div>
+        <div data-surface="stage" class="pv-field"></div>
+      </div>
+      <style>
+        .pv-field-row {
+          display: grid;
+          gap: var(--space-4);
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+          margin-block: var(--space-4) var(--space-6);
+        }
+        .pv-field > header {
+          display: grid;
+          gap: var(--space-4);
+          padding: var(--space-5);
+          border-radius: var(--radius-lg);
+        }
+        .pv-field p {
+          margin: 0;
+        }
+        .pv-field .name-title {
+          font-size: clamp(2.75rem, 7vw, 4.5rem);
+          color: var(--color-gold);
+        }
+      </style>
+      <script type="module">
+        import { buildArches, sweepArches } from '/src/core/arches.js';
+        for (const holder of document.querySelectorAll('.pv-field')) {
+          const band = document.createElement('header');
+          band.className = 'field-band';
+          band.dataset.surface = 'field';
+          band.innerHTML = `
+            <h3 class="page-title">Results</h3>
+            <p style="color: var(--color-text-muted)">Muted text, crossing the arches.</p>
+            <div><p class="name-title">Winner</p><span class="win-line"></span></div>
+            <div class="btn-row"><button type="button" class="btn btn-primary btn-lg">Sweep the arches</button>
+              <button type="button" class="btn btn-outline">Outline</button></div>
+            <p style="color: var(--color-danger)">Danger, <span style="color: var(--color-success)">success</span>,
+              <span style="color: var(--color-warning)">warning</span></p>`;
+          const arches = buildArches();
+          band.prepend(arches);
+          band.querySelector('.btn-primary').addEventListener('click', () => sweepArches(arches));
+          holder.append(band);
+        }
+      </script>
+
       <h2 class="guide-heading">Color — paper mode</h2>
       <div class="swatch-grid">
         <div class="swatch">

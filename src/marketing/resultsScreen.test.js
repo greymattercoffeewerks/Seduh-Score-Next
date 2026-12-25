@@ -38,11 +38,7 @@ describe('mountResultsScreen', () => {
   beforeEach(() => {
     root = document.createElement('div');
     document.body.replaceChildren(root);
-    // revealOnScroll (core/scrollReveal.js) checks prefers-reduced-motion
-    // before attaching an IntersectionObserver — jsdom implements neither by
-    // default. Stubbing "reduced motion: true" takes its simpler
-    // add-the-class-immediately path, which is all this test file needs
-    // (it isn't testing scroll-reveal behavior itself).
+    // jsdom has no matchMedia; "reduced motion" keeps every moment still.
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
   });
 
@@ -158,15 +154,26 @@ describe('mountResultsScreen', () => {
     await mountResultsScreen(root, { client });
 
     expect(root.querySelector('#results-title').textContent).toContain('Every table tells a');
-    const stats = [...root.querySelectorAll('.results-stat b')].map((b) => b.textContent);
     // 4 events, 60+45+20+15 = 140 competitors (a real per-event sum, not
     // events.length * one event's count), still only 2 distinct cities
     // (Jakarta shared by ev1/ev3, ev4's null city excluded — not counted as
     // its own "city," and not inflating the count to 3).
-    expect(stats).toEqual(['4', '140', '2']);
+    expect(root.querySelector('.results-totals').textContent).toBe(
+      '4 competitions, 140 competitor results, 2 cities so far',
+    );
 
-    expect(root.querySelector('#latest-title').textContent).toBe('Jakarta Cup Tasters #09');
-    expect(root.querySelector('.results-eyebrow').textContent).toBe('Cup Taster');
+    expect(root.querySelector('#latest-title').textContent).toBe('Latest: Jakarta Cup Tasters #09');
+    expect(root.querySelector('.results-latest-meta').textContent).toMatch(/^Cup Taster, /);
+    // The latest winner is in the green band, under the page's name, and only the winner has the gold line.
+    expect(root.querySelector('.site-band .results-latest')).not.toBeNull();
+    const lines = [...root.querySelectorAll('.results-podium-row')].map((li) => [
+      li.querySelector('.results-podium-rank').textContent,
+      li.querySelector('.win-line') !== null,
+    ]);
+    expect(lines).toEqual([
+      ['1st', true],
+      ['2nd', false],
+    ]);
     expect(root.textContent).toContain('Raka Pradana');
     expect(root.textContent).toContain('Kedai Runduk');
 
@@ -185,7 +192,7 @@ describe('mountResultsScreen', () => {
     // event's sits in a list BELOW the table (prose must reflow at 360px, and a full-width row
     // per event would break the table's semantics), each named after its own event. Each event
     // still has exactly one plain row in the table.
-    expect(root.querySelector('.results-latest .results-record summary').textContent).toBe(
+    expect(root.querySelector('.results-details .results-record summary').textContent).toBe(
       'How “Jakarta Cup Tasters #09” was scored',
     );
     // Each podium event's disclosure lives in its own hidden details row inside the table (one <tbody> per event),
@@ -236,9 +243,8 @@ describe('mountResultsScreen', () => {
     const client = fakeClient({ data: rows, error: null });
     await mountResultsScreen(root, { client });
     expect(root.querySelector('#latest-title')).not.toBeNull();
-    // No date segment, but the city is still shown — the meta line degrades
-    // gracefully rather than showing "· Jakarta" with a leading separator.
-    expect(root.querySelector('.results-latest-meta').textContent).toBe('Jakarta');
+    // No date segment, but the format and city are still shown, with no stray separator.
+    expect(root.querySelector('.results-latest-meta').textContent).toBe('Cup Taster, Jakarta');
   });
 
   it('a Throwdown result draws no winning-time line, and no result ever prints NaN (the live bug)', async () => {
@@ -283,7 +289,7 @@ describe('mountResultsScreen', () => {
     ];
     const client = fakeClient({ data: rows, error: null });
     await mountResultsScreen(root, { client });
-    expect(root.querySelector('.results-eyebrow').textContent).toBe('Competition');
+    expect(root.querySelector('.results-latest-meta').textContent).toMatch(/^Competition, /);
   });
 
   it('falls back to a readable label for a format this page has no explicit name for, rather than crashing or showing a raw snake_case string', async () => {
@@ -296,7 +302,7 @@ describe('mountResultsScreen', () => {
     ];
     const client = fakeClient({ data: rows, error: null });
     await mountResultsScreen(root, { client });
-    expect(root.querySelector('.results-eyebrow').textContent).toBe('Liga Seduh');
+    expect(root.querySelector('.results-latest-meta').textContent).toMatch(/^Liga Seduh, /);
   });
 
   it('shows "BTC" for a published BTC result — regression coverage for a real bug where this key used to read "bbtc", which no real BTC event\'s format column has ever matched (BBTC is the Brunei-specific instance, not the format\'s own name)', async () => {
@@ -309,7 +315,7 @@ describe('mountResultsScreen', () => {
     ];
     const client = fakeClient({ data: rows, error: null });
     await mountResultsScreen(root, { client });
-    expect(root.querySelector('.results-eyebrow').textContent).toBe('BTC');
+    expect(root.querySelector('.results-latest-meta').textContent).toMatch(/^BTC, /);
   });
 
   it('skips an archive row entirely (not a crash) for a published event with an empty podium', async () => {
@@ -364,9 +370,9 @@ describe('mountResultsScreen', () => {
       { event_id: 'ev1', payload: samplePayload(), published_at: '2026-09-14T10:00:00Z' },
     ];
     await mountResultsScreen(root, { client: fakeClient({ data: rows, error: null }) });
-    const link = root.querySelector('.results-latest .results-sheet-link');
+    const link = root.querySelector('.results-latest .results-sheet-open');
     expect(link.getAttribute('href')).toBe('/results/?sheet=ev1');
-    expect(link.textContent).toContain('Results sheet — print or save as PDF');
+    expect(link.textContent).toContain('Open results sheet');
     // A screen reader hears which event the link is for.
     expect(link.querySelector('.sr-only').textContent).toContain(samplePayload().eventName);
   });
@@ -392,7 +398,7 @@ describe('mountResultsScreen', () => {
       { event_id: 'a b&c', payload: samplePayload(), published_at: '2026-09-14T10:00:00Z' },
     ];
     await mountResultsScreen(root, { client: fakeClient({ data: rows, error: null }) });
-    expect(root.querySelector('.results-sheet-link').getAttribute('href')).toBe(
+    expect(root.querySelector('.results-sheet-open').getAttribute('href')).toBe(
       '/results/?sheet=a%20b%26c',
     );
   });
@@ -409,7 +415,7 @@ describe('mountResultsScreen', () => {
     const headings = root.querySelectorAll('h1');
     expect(headings).toHaveLength(1);
     expect(headings[0].textContent).toBe('Results');
-    expect(headings[0].closest('section').getAttribute('aria-labelledby')).toBe(headings[0].id);
+    expect(headings[0].closest('.site-band')).not.toBeNull();
   });
 
   it('gives the loading state a page heading before the query answers', () => {
@@ -537,7 +543,7 @@ describe('mountResultsScreen', () => {
         }),
       });
       expect(root.querySelector('.results-latest-meta').textContent).toBe(
-        '14 Sept 2026 · Jakarta · Organised by Grey Matter Coffee Werks',
+        'Cup Taster, 14 Sept 2026, Jakarta. Organised by Grey Matter Coffee Werks',
       );
       expect(root.querySelector('.results-archive-organiser').textContent).toBe(
         'Organised by Grey Matter Coffee Werks',
@@ -579,7 +585,9 @@ describe('mountResultsScreen', () => {
         }),
       });
       expect(root.querySelector('.results-archive-organiser')).toBeNull();
-      expect(root.querySelector('.results-latest-meta').textContent).toBe('14 Sept 2026 · Jakarta');
+      expect(root.querySelector('.results-latest-meta').textContent).toBe(
+        'Cup Taster, 14 Sept 2026, Jakarta',
+      );
       expect(root.textContent).not.toContain('Organised by');
       expect(root.querySelectorAll('.results-archive-row')).toHaveLength(1);
     });
@@ -636,14 +644,16 @@ describe('mountResultsScreen', () => {
         { event_id: 'ev1', payload: samplePayload(), published_at: '2026-10-01T10:00:00Z' },
       ];
       await mountResultsScreen(root, { client: fakeClient({ data: rows, error: null }) });
-      expect(root.querySelector('#latest-title').textContent).toBe('Jakarta Cup Tasters #09');
+      expect(root.querySelector('#latest-title').textContent).toBe(
+        'Latest: Jakarta Cup Tasters #09',
+      );
       const archiveRows = [...root.querySelectorAll('.results-archive-row')];
       expect(archiveRows).toHaveLength(1);
       expect(archiveRows[0].textContent).toContain('Unlisted Cup');
       expect(archiveRows[0].textContent).toContain('Results not published');
       expect(archiveRows[0].querySelector('.results-score')).toBeNull();
       // only the podium event has a results sheet link
-      expect(root.querySelectorAll('.results-sheet-link-row')).toHaveLength(1);
+      expect(root.querySelectorAll('.results-sheet-open, .results-sheet-link')).toHaveLength(1);
     });
 
     it('renders when EVERY row is a stub: no latest card, the archive names them all, nothing throws', async () => {
@@ -658,7 +668,7 @@ describe('mountResultsScreen', () => {
       await mountResultsScreen(root, { client: fakeClient({ data: rows, error: null }) });
       expect(root.querySelector('#latest-title')).toBeNull();
       expect(root.querySelectorAll('.results-archive-row')).toHaveLength(2);
-      expect(root.querySelector('.results-hero')).not.toBeNull();
+      expect(root.querySelector('#results-title').textContent).toBe('Every table tells a story.');
     });
 
     it('still skips a row with neither a podium nor the stub marker', async () => {

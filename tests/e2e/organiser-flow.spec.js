@@ -512,7 +512,8 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
     ]);
     // Absolute, so it can be pasted into a message: the page the organiser is on, plus the hash.
     expect(urls[0].startsWith(new URL(page.url()).origin)).toBe(true);
-    // The QR is a drawn picture, not an empty frame, and the card never overflows a phone.
+    // The links are a closed accordion. Open, the QR is a drawn picture, not an empty frame, and the card never overflows a phone.
+    await card.locator('summary', { hasText: 'Phone view' }).click();
     await expect(card.locator('.audience-links-qr svg')).toBeVisible({ timeout: 15000 });
     await page.setViewportSize({ width: 360, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
