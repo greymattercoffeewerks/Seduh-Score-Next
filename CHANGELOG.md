@@ -9,7 +9,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## All-Rounder becomes awardable · unreleased · 2026-12-25
 
-No bump; goes out with Liga Seduh. Owner decision (25 Dec): Liga counts towards All-Rounder (recorded results in three formats). The rule already did: `seduh_badge_state` counts distinct formats in the recorded rows, and `seduh_recorded_rows` has accepted `liga_seduh` since `20270118100000`. Migration `20270125100000_seduh_badge_all_rounder_awardable` only flips the catalogue flag (rollback: set it back). **Apply it after the Liga profile migration (`20270118100000`).** pgTAP 142 gains a three-format fixture (Golf). Not applied to the cloud.
+No bump; goes out with Liga Seduh. Owner decision (25 Dec): Liga counts towards All-Rounder (recorded results in three formats). The rule already did: `seduh_badge_state` counts distinct formats in the recorded rows, and `seduh_recorded_rows` has accepted `liga_seduh` since `20270118100000`. Migration `20270125100000_seduh_badge_all_rounder_awardable` only flips the catalogue flag (rollback: set it back). **Apply it after the Liga profile migration (`20270118100000`).** The badge text now says it is about the four original formats (Cup Taster, BTC, Throwdown, Liga Seduh) and that new formats will not change it; the rule is still any three distinct recorded formats (BTC is not in the recorded feed yet). pgTAP 142 gains a three-format fixture (Golf). Not applied to the cloud.
 
 ## Release 5.22.0 (Menglait), minor · 2026-12-24
 

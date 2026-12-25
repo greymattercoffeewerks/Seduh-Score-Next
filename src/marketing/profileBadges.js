@@ -18,7 +18,11 @@ export const BADGE_COPY = {
   champion: { name: 'Champion', how: 'Win a competition.', icon: 'star' },
   hat_trick: { name: 'Hat-trick', how: 'Reach three podiums.', icon: 'crown' },
   regular: { name: 'Regular', how: 'Compete at five different events.', icon: 'five' },
-  all_rounder: { name: 'All-Rounder', how: 'Compete in three different formats.', icon: 'rings' },
+  all_rounder: {
+    name: 'All-Rounder',
+    how: 'Compete in three of the four original formats: Cup Taster, BTC, Throwdown and Liga Seduh. New formats will not change this.',
+    icon: 'rings',
+  },
   launch_season: {
     name: 'Launch Season',
     how: 'Compete at an event scored by Seduh Score in 2026.',
