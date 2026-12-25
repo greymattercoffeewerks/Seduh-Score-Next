@@ -11,7 +11,7 @@
 --   * GRANTS: only a 'manual' badge can be granted; a grant shows on the granted shelf.
 --   * NOTHING INTERNAL: no uuid and no phone in the door's output.
 begin;
-select plan(26);
+select plan(29);
 
 create schema t142;
 grant usage on schema t142 to anon, authenticated, service_role;
@@ -43,11 +43,11 @@ grant execute on all functions in schema t142 to anon, authenticated, service_ro
 -- ============ fixtures (as postgres) ============
 -- identities: 1 alpha (founding 25, three podiums), 2 bravo (founding 26, only a TEST win), 3 charlie (name hidden),
 -- 4 delta (recorded results hidden), 5 echo (account closed)
-insert into auth.users (id, email) select t142.u(n), 'u' || n || '@t142.seduh-next' from generate_series(1, 6) n;
+insert into auth.users (id, email) select t142.u(n), 'u' || n || '@t142.seduh-next' from generate_series(1, 7) n;
 insert into orgs (id, name, slug) values (t142.u(901), 'T142 Org', 't142-org');
 insert into app.seduh_identities (id, phone_e164, display_name, source, country_code)
   select t142.u(n), '+67314200' || lpad(n::text, 2, '0'), 'T142 ' || nm, 'organiser_roster', 'BN'
-    from (values (1, 'Alpha'), (2, 'Bravo'), (3, 'Charlie'), (4, 'Delta'), (5, 'Echo'), (6, 'Foxtrot')) v(n, nm);
+    from (values (1, 'Alpha'), (2, 'Bravo'), (3, 'Charlie'), (4, 'Delta'), (5, 'Echo'), (6, 'Foxtrot'), (7, 'Golf')) v(n, nm);
 -- founding_number and claimed_at are frozen after insert (forbid_parent_change), so they are set here, one distinct number each.
 insert into app.seduh_accounts (id, identity_id, user_id, handle, claim_method, adult_attested_at, founding_number, claimed_at)
   select t142.u(100 + n), t142.u(n), t142.u(n), h, 'organiser_link', now(), fn, ca
@@ -113,6 +113,26 @@ insert into public.public_results (id, org_id, event_id, payload) values
   (t142.u(608), t142.u(901), t142.u(308), jsonb_build_object('format', 'cup_taster', 'eventName', 'T142 Ended No Person'));
 -- Bravo also has a real 2nd place at E3 (so Bravo has a podium but no win); the TEST win must not make a champion.
 
+
+-- All-Rounder: Golf (#40) has recorded results in THREE formats: Cup Taster (E11), Throwdown (E12) and Liga Seduh (E13), each a
+-- 4th place so no podium badge is involved.
+insert into app.seduh_accounts (id, identity_id, user_id, handle, claim_method, adult_attested_at, founding_number, claimed_at)
+  values (t142.u(107), t142.u(7), t142.u(7), 'golf-t142', 'organiser_link', now(), 40, timestamptz '2027-01-05 10:00:00+08');
+insert into people (id, org_id, display_name, phone) values (t142.u(207), t142.u(901), 'T142 P7', '+6731421007');
+select set_config('app.seduh_link_write', 'on', true);
+update people set global_person_id = t142.u(7) where id = t142.u(207);
+select set_config('app.seduh_link_write', '', true);
+insert into events (id, org_id, format, name, event_date) values
+  (t142.u(311), t142.u(901), 'cup_taster', 'T142 Golf Cup', '2026-12-10'),
+  (t142.u(312), t142.u(901), 'throwdown', 'T142 Golf Throwdown', '2026-12-11'),
+  (t142.u(313), t142.u(901), 'liga_seduh', 'T142 Golf Liga', '2026-12-12');
+insert into event_entries (id, event_id, person_id, display_name, cafe)
+  select t142.u(700 + n), t142.u(310 + n), t142.u(207), 'T142 Golf', 'Cafe Golf' from generate_series(1, 3) n;
+insert into public.public_results (id, org_id, event_id, payload) values
+  (t142.u(611), t142.u(901), t142.u(311), jsonb_build_object('format', 'cup_taster', 'eventName', 'T142 Golf Cup', 'standings', jsonb_build_array(t142.stand(4, 'Golf')))),
+  (t142.u(612), t142.u(901), t142.u(312), jsonb_build_object('format', 'throwdown', 'eventName', 'T142 Golf Throwdown', 'standings', jsonb_build_array(t142.stand(4, 'Golf')))),
+  (t142.u(613), t142.u(901), t142.u(313), jsonb_build_object('format', 'liga_seduh', 'eventName', 'T142 Golf Liga', 'standings', jsonb_build_array(t142.stand(4, 'Golf'))));
+
 -- ============ ACL and catalog ============
 select is((select count(*)::int from pg_proc p where p.oid = 'public.public_seduh_badges(text)'::regprocedure
             and has_function_privilege('anon', p.oid, 'execute') and has_function_privilege('authenticated', p.oid, 'execute')
@@ -170,6 +190,13 @@ select is(t142.keys('alpha-t142', 'earned'), 'first_pour, podium, champion, laun
   'a result Alpha disputes ("This isn''t mine") stops counting: no longer three podiums, no hat-trick');
 select is(t142.door('alpha-t142')::text ~ '[0-9a-f]{8}-[0-9a-f]{4}-' or t142.door('alpha-t142')::text like '%+673%', false,
   'the door returns no uuid and no phone number');
+
+-- ============ All-Rounder (Liga is the third format) ============
+select is(t142.keys('golf-t142', 'earned'), 'first_pour, all_rounder, launch_season',
+  'Golf: recorded results in Cup Taster, Throwdown and Liga Seduh give All-Rounder');
+select is((t142.door('golf-t142') -> 'progress' -> 'all_rounder' ->> 'have')::int, 3, 'progress: Golf has played 3 of the 3 formats');
+select is((select awardable from app.seduh_badge_defs where badge_key = 'all_rounder'), true,
+  'All-Rounder is awardable (migration 20270125100000)');
 
 select * from finish();
 rollback;
