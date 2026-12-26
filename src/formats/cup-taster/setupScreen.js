@@ -297,7 +297,7 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
   let focusAfterRender = null;
   let loadFailedMessage = null;
   let loading = false;
-  let tourScheduled = false;
+  let cancelTour = null;
 
   function nextKey() {
     keyCounter += 1;
@@ -498,7 +498,15 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
       }),
     );
     container.appendChild(
-      el('div', { className: 'stage-rows', attrs: { 'data-tour': 'ct-stage-rows' } }, rows),
+      // Hidden while empty: an empty wrapper would be a sliver for the tour to spotlight.
+      el(
+        'div',
+        {
+          className: 'stage-rows',
+          attrs: { 'data-tour': 'ct-stage-rows', ...(rows.length === 0 ? { hidden: '' } : {}) },
+        },
+        rows,
+      ),
     );
 
     const addButton = el('button', {
@@ -522,10 +530,15 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
     container.appendChild(feedback);
     root.appendChild(container);
 
-    if (!tourScheduled) {
-      tourScheduled = true;
-      scheduleTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal });
-    }
+    // Offer the tour only when its real steps can show; until then it is not marked as seen (core/tour.js `when`).
+    const tourReady = draftStages.length > 0;
+    cancelTour?.();
+    cancelTour = scheduleTour({
+      id: SETUP_TOUR_ID,
+      steps: setupTourSteps,
+      signal,
+      when: () => tourReady,
+    });
     if (focusAfterRender) {
       const target = root.querySelector(focusAfterRender);
       target?.focus();

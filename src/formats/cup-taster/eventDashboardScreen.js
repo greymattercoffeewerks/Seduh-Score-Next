@@ -93,7 +93,7 @@ export async function mountEventDashboardScreen(
   let loadFailedMessage = null;
   let loading = false;
   let focusAfterRender = null;
-  let tourScheduled = false;
+  let cancelTour = null;
 
   function renderLoading() {
     root.innerHTML = '';
@@ -287,10 +287,15 @@ export async function mountEventDashboardScreen(
       target?.focus();
       focusAfterRender = null;
     }
-    if (!tourScheduled) {
-      tourScheduled = true;
-      scheduleTour({ id: DASHBOARD_TOUR_ID, steps: dashboardTourSteps, signal });
-    }
+    // Offer the tour only when its real steps can show; until then it is not marked as seen (core/tour.js `when`).
+    const tourReady = data.stages.length > 0;
+    cancelTour?.();
+    cancelTour = scheduleTour({
+      id: DASHBOARD_TOUR_ID,
+      steps: dashboardTourSteps,
+      signal,
+      when: () => tourReady,
+    });
   }
 
   await attemptLoad();

@@ -549,7 +549,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
   let focusAfterRender = null;
   let loadFailedMessage = null;
   let loading = false;
-  let tourScheduled = false;
+  let cancelTour = null;
 
   async function loadPersisted() {
     const [ev, evEntries] = await Promise.all([
@@ -615,10 +615,15 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
     });
     container.appendChild(feedback);
     root.appendChild(container);
-    if (!tourScheduled) {
-      tourScheduled = true;
-      scheduleTour({ id: ROSTER_TOUR_ID, steps: rosterTourSteps, signal });
-    }
+    // Offer the tour only when its real steps can show; until then it is not marked as seen (core/tour.js `when`).
+    const tourReady = true;
+    cancelTour?.();
+    cancelTour = scheduleTour({
+      id: ROSTER_TOUR_ID,
+      steps: rosterTourSteps,
+      signal,
+      when: () => tourReady,
+    });
     // Found in review (ui-accessibility-reviewer): a Retry click destroys
     // the focused Retry button (root.innerHTML = '' above) with nothing
     // taking its place — without this, a keyboard/screen-reader user gets

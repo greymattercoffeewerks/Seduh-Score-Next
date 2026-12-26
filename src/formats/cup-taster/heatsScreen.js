@@ -311,7 +311,7 @@ export async function mountHeatGenerationScreen(
   // heat) — this closes the narrow but real window between a click and the
   // re-render that would otherwise remove the button.
   let actionInFlight = false;
-  let tourScheduled = false;
+  let cancelTour = null;
 
   function setFeedback(feedback, message, tone) {
     feedback.textContent = message ?? '';
@@ -643,10 +643,15 @@ export async function mountHeatGenerationScreen(
 
     container.appendChild(feedback);
     root.appendChild(container);
-    if (!tourScheduled) {
-      tourScheduled = true;
-      scheduleTour({ id: HEATS_TOUR_ID, steps: heatsTourSteps, signal });
-    }
+    // Offer the tour only when its real steps can show; until then it is not marked as seen (core/tour.js `when`).
+    const tourReady = data.hydrated.length > 0;
+    cancelTour?.();
+    cancelTour = scheduleTour({
+      id: HEATS_TOUR_ID,
+      steps: heatsTourSteps,
+      signal,
+      when: () => tourReady,
+    });
 
     // Rebuild-then-refocus (§15.3): `container` is fully built and attached
     // to `root` above — only past this point does the target element
