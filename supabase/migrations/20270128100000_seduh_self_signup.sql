@@ -268,6 +268,12 @@ begin
   if v_confirmed is null or v_email is null then
     raise exception 'Confirm your email first.' using errcode = 'P0001', hint = 'signed_out';
   end if;
+  -- the login must have been opened with an emailed code (the Edge Function's flow), not with a password someone set while Auth
+  -- sign-up was open: a ticket proves a robot check passed for an address, not that this login's holder reads that mailbox
+  if not exists (select 1 from jsonb_array_elements(coalesce(auth.jwt() -> 'amr', '[]'::jsonb)) a
+                  where a ->> 'method' in ('otp', 'magiclink')) then
+    raise exception 'Sign in with the emailed code.' using errcode = 'P0001', hint = 'signed_out';
+  end if;
   v_gate := public.seduh_join_begin();
   if v_gate ->> 'status' = 'closed' then
     raise exception 'Sign-up is not open.' using errcode = 'P0001', hint = 'join_closed';

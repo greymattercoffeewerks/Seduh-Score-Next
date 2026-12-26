@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 5.23.0 (Menglait), minor · 2026-12-26
+
+Open Seduh ID sign-up (DRAFT, PR 836, cut from main 378ae68 so it can ship alone): a person with no roster entry, for example a past ABTC competitor, makes their own Seduh ID at `/id/claim/#join`. Email code, Cloudflare robot check, name, country, handle, 18+ tick; numbers start at #0026 (Pioneer #0002 to #0025 stay for invited people). What they add themselves is labelled Self-reported. Migration `20270128100000_seduh_self_signup.sql` (phone-less identity, `join_seduh_id`, `seduh_join_begin`, `seduh_join_ticket`, an owner switch that is OFF by default with a daily cap), Edge Function `seduh-join`, pgTAP 147. "Link my results" and merging two Seduh IDs are not in this release (plan: open-seduh-id/OPEN-SEDUH-ID-PLAN.md). Cloud steps after merge, each needing the owner's OK: apply the migration, deploy `seduh-join` after the key switch, then `update app.seduh_join_config set enabled = true`.
+
+**Reviews:** security-reviewer (twice): the first pass found the direct-call bypass of the Edge Function's robot check (fixed with the ticket) and three stale pinned lists in 050, 061 and 062; the re-check found one test written against the old check order (fixed). code-reviewer: same pin findings plus the `config.toml` entry and an order-dependent test (all fixed). Wrong: none.
+
 ## Release 5.22.1 (Menglait), patch · 2026-12-25
 
 Carries PR 820 from `dev` (cut at 89c7bdc): the Seduh ID page layout. The person's best result moves into the header, the role sits beside the café name on wide screens, the Add café spacing is fixed, and a badge's description stays shown when Tab scrolls its row into view. Layout and polish, so a patch under `docs/versioning.md`. No migrations, functions or cloud settings, checked from the diff against main. PRs 805, 825 and 826 are not in this release.

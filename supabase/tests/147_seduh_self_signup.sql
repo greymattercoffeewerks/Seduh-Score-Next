@@ -1,7 +1,7 @@
 -- Seduh Score Next · open Seduh ID sign-up (migration 20270128100000_seduh_self_signup.sql). Proves:
 --   * the door is SHUT by default (join_closed) and seduh_join_begin says closed; it opens only by owner SQL;
 --   * anon cannot call join_seduh_id, seduh_join_begin or seduh_join_ticket (and authenticated cannot call the last two); an admin
---     login, an unconfirmed email, a missing 18+ tick and a login with NO ticket (a script calling the door directly) are refused;
+--     login, an unconfirmed email, a login opened by password rather than an emailed code, a missing 18+ tick and a login with NO ticket (a script calling the door directly) are refused;
 --   * a good join makes ONE identity (no phone, source self_signup) and ONE account (claim_method self_signup), numbered from
 --     #0026 even while the shared sequence is still low, writes one audit row, and does not advance the shared sequence;
 --   * the next self-signup takes the next number; an invited claim (app.seduh_claim_make_account) never takes a number a self-signup holds;
@@ -10,20 +10,21 @@
 --   * the identity check: a null phone is allowed only for source self_signup;
 --   * nobody reaches the switch table or helpers through the API.
 begin;
-select plan(29);
+select plan(30);
 
 create schema t147;
 grant usage on schema t147 to anon, authenticated, service_role;
 create function t147.u(n int) returns uuid language sql immutable as $$
   select ('00000000-0000-0000-0000-00000147' || lpad(n::text, 4, '0'))::uuid
 $$;
-create function t147.as_user(n int) returns void language plpgsql as $$
+create function t147.as_user(n int, method text default 'otp') returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
-  perform set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'sub', t147.u(n), 'aal', 'aal1')::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'sub', t147.u(n), 'aal', 'aal1',
+    'amr', jsonb_build_array(jsonb_build_object('method', method, 'timestamp', extract(epoch from now())::bigint)))::text, true);
   perform set_config('request.jwt.claim.sub', t147.u(n)::text, true);
 end $$;
-create function t147.join(n int, handle text, name text default 'Ali Rahman', country text default 'BN', adult boolean default true)
+create function t147.join(n int, handle text, name text default 'Ali Rahman', country text default 'BN', adult boolean default true, method text default 'otp')
 returns text language plpgsql as $$
 declare r text; h text;
 begin
@@ -32,7 +33,7 @@ begin
     perform set_config('request.jwt.claims', jsonb_build_object('role', 'anon')::text, true);
     perform set_config('request.jwt.claim.sub', '', true);
   else
-    perform t147.as_user(n);
+    perform t147.as_user(n, method);
   end if;
   begin
     r := public.join_seduh_id(handle, name, country, adult)::text;
@@ -68,6 +69,7 @@ select is(public.seduh_join_begin() ->> 'status', 'ok', 'begin says ok once on')
 select is(t147.join(0, 'anon-try'), '42501|', 'anon: refused (no sign-in)');
 select is(t147.join(1, 'admin-try'), 'P0001|admin_cannot_claim', 'an administrator login is refused');
 select is(t147.join(2, 'unconfirmed-try'), 'P0001|signed_out', 'an unconfirmed email is refused');
+select is(t147.join(7, 'password-try', 'Ali Rahman', 'BN', true, 'password'), 'P0001|signed_out', 'a login opened with a password, not an emailed code, is refused');
 select is(t147.join(9, 'no-ticket-try'), 'P0001|join_not_started', 'a login with no ticket (a direct call that skipped the Edge Function) is refused');
 select is(t147.join(3, 'ali-rahman', 'Ali Rahman', 'BN', false), 'P0001|adult_required', 'no 18+ tick: refused');
 select is(t147.join(3, 'ab'), 'P0001|handle_invalid', 'a too short handle');
@@ -85,6 +87,7 @@ select is((select count(*)::int from app.seduh_identities i join app.seduh_accou
           1, 'one identity with no phone and one self_signup account');
 select is((select count(*)::int from app.seduh_claim_audit where action = 'join.create' and detail ->> 'founding_number' = (select n::text from t147_n where k = 1)),
           1, 'one audit row, with the number and nothing else');
+select public.seduh_join_ticket('t147-a@test.seduh-next');
 select is(t147.join(3, 'ali-again'), 'P0001|account_exists', 'the same login cannot join twice');
 select is(t147.join(4, 'ali-rahman'), 'P0001|handle_taken', 'a taken handle');
 insert into t147_n select 2, ((t147.join(4, 'second-one'))::jsonb ->> 'founding_number')::int;
@@ -95,8 +98,8 @@ select throws_ok($$ insert into app.seduh_identities (phone_e164, display_name, 
                  '23514', null, 'a null phone is allowed only for a self_signup identity');
 
 -- the daily cap
-select like(t147.join(5, 'third-one'), '%"status": "joined"%', 'third sign-up');
-select like(t147.join(6, 'fourth-one'), '%"status": "joined"%', 'fourth sign-up reaches the cap of four');
+select ok(t147.join(5, 'third-one') like '%"status": "joined"%', 'third sign-up');
+select ok(t147.join(6, 'fourth-one') like '%"status": "joined"%', 'fourth sign-up reaches the cap of four');
 select is(t147.join(7, 'fifth-one'), 'P0001|join_full', 'past the daily cap: join_full');
 
 -- an invited claim never takes a number a self-signup holds: force the shared sequence onto the first self-signup number
