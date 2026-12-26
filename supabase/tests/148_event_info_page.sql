@@ -1,7 +1,7 @@
 -- The competition info page (20270128100000): the two anonymous doors, the organiser's functions, the publish plan gate
 -- and the rules PDF's Storage rules. The cross-organisation matrices (040, 041) and window lock (056) cover the rest.
 begin;
-select plan(47);
+select plan(52);
 
 create schema t148;
 grant usage on schema t148 to anon, authenticated, service_role;
@@ -172,11 +172,24 @@ select throws_ok($$ insert into storage.objects (bucket_id, name) values ('event
   '42501', null, 'and uploads nothing');
 reset role;
 
+-- the email links to a published page only
+update event_info_pages set is_published = false where event_id = '00000000-0000-0000-0148-000000000e01';
+select is(app.registration_email_payload('00000000-0000-0000-0148-000000000d01') ->> 'info_path', null, 'no published page: no link');
+update event_info_pages set is_published = true where event_id = '00000000-0000-0000-0148-000000000e01';
+select is(app.registration_email_payload('00000000-0000-0000-0148-000000000d01') ->> 'info_path',
+  'info-org-a/00000000-0000-0000-0148-000000000e01', 'a published page: its path');
+
 -- a closed workspace serves nothing
 update event_info_pages set is_published = true where event_id = '00000000-0000-0000-0148-000000000e01';
 create or replace function app.event_window_locked(p_event uuid, p_at timestamptz default now()) returns boolean language sql stable security definer set search_path = '' as 'select true';
 set local role anon;
 select is(public.public_event_info('info-org-a', '00000000-0000-0000-0148-000000000e01'), null, 'a locked event: no page');
+select is(public.public_event_briefing_link('info-org-a', '00000000-0000-0000-0148-000000000e01', 'SS-2345-6789'), null,
+  '...no briefing link');
+select is((public.public_registration_form('info-org-a', '00000000-0000-0000-0148-000000000e01') ->> 'info_page')::boolean, false,
+  '...and the form does not link to it');
+reset role;
+select is(app.registration_email_payload('00000000-0000-0000-0148-000000000d01') ->> 'info_path', null, '...nor does the email');
 reset role;
 
 select * from finish();

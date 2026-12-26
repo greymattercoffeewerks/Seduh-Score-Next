@@ -11,6 +11,7 @@
 --   * public.public_event_info(org slug, event)                anon: the published page, or null. NEVER the briefing link.
 --   * public.public_event_briefing_link(org slug, event, ref)  anon: the link, only for the reference of a registration
 --                                                               that still holds a place.
+--   * app.registration_email_payload                          also returns info_path (the confirmation email's link).
 --   * public.public_registration_form                           also returns place_limit, taken (only when the bar is
 --                                                               to be shown) and info_page.
 --   * organiser (members, app.registration_guard first): save_event_info_page, set_event_info_rules,
@@ -71,6 +72,32 @@
 --       'fee', jsonb_build_object('mode', s.fee_mode, 'deadline_hours', s.fee_deadline_hours, 'note', s.fee_note,
 --                                  'auto_release', s.auto_release));
 --   end;
+--   $$;
+--   -- the email payload as it was (20261213100000), also BEFORE the tables go:
+--   create or replace function app.registration_email_payload(p_registration_id uuid)
+--   returns jsonb
+--   language sql
+--   stable
+--   security definer
+--   set search_path = ''
+--   as $$
+--     select jsonb_build_object(
+--       'registration_id', r.id,
+--       'to', r.email,
+--       'reference', r.reference,
+--       'registered_at', r.registered_at,
+--       'event_name', e.name,
+--       'org_name', o.name,
+--       'is_test', e.is_test,
+--       'fee', jsonb_build_object(
+--         'mode', coalesce(s.fee_mode, 'none'),
+--         'note', s.fee_note,
+--         'due_at', case when s.fee_mode = 'deadline' then r.registered_at + make_interval(hours => s.fee_deadline_hours) end))
+--       from public.event_registrations r
+--       join public.events e on e.id = r.event_id
+--       join public.orgs o on o.id = e.org_id
+--       left join public.registration_settings s on s.event_id = r.event_id
+--      where r.id = p_registration_id
 --   $$;
 --   drop table if exists event_info_updates;
 --   drop table if exists event_info_pages;
@@ -411,6 +438,36 @@ begin
     'fee', jsonb_build_object('mode', s.fee_mode, 'deadline_hours', s.fee_deadline_hours, 'note', s.fee_note,
                                'auto_release', s.auto_release));
 end;
+$$;
+
+-- As 20261213100000, plus info_path for the confirmation email's link.
+create or replace function app.registration_email_payload(p_registration_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'registration_id', r.id,
+    'to', r.email,
+    'reference', r.reference,
+    'registered_at', r.registered_at,
+    'event_name', e.name,
+    'org_name', o.name,
+    'is_test', e.is_test,
+    -- the info page to link to, when there is one a visitor can open: '<slug>/<event id>'
+    'info_path', (select o.slug || '/' || e.id from public.event_info_pages p
+                   where p.event_id = e.id and p.is_published and not app.event_window_locked(e.id)),
+    'fee', jsonb_build_object(
+      'mode', coalesce(s.fee_mode, 'none'),
+      'note', s.fee_note,
+      'due_at', case when s.fee_mode = 'deadline' then r.registered_at + make_interval(hours => s.fee_deadline_hours) end))
+    from public.event_registrations r
+    join public.events e on e.id = r.event_id
+    join public.orgs o on o.id = e.org_id
+    left join public.registration_settings s on s.event_id = r.event_id
+   where r.id = p_registration_id
 $$;
 
 -- ============ the rules PDF ============

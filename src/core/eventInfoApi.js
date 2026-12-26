@@ -129,9 +129,9 @@ export async function uploadRules(orgId, eventId, file, previousPath, client = g
   try {
     await setRules(orgId, eventId, path, file.name, client);
   } catch (err) {
-    // Refused, so nothing points at the new file: remove it, or strays fill the event's five places. After a timeout
-    // the page may well point at it, so it stays.
-    if (!err?.timedOut) await discard(path, client);
+    // The database refused (an SQLSTATE), so nothing points at the new file: remove it, or strays fill the event's five
+    // places. On a lost or timed-out answer the page may well point at it, so it stays.
+    if (/^[0-9A-Z]{5}$/.test(err?.code ?? '')) await discard(path, client);
     throw err;
   }
   await discard(previousPath, client);
