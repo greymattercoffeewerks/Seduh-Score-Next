@@ -39,7 +39,7 @@ select set_config('app.seduh_link_write', '', true);
 insert into event_entries (id, event_id, person_id, display_name)
 select t151.u(15170 + n), case when n = 5 then t151.u(15122) else t151.u(15121) end, t151.u(15130 + n), 'Entrant ' || n from generate_series(1, 5) n;
 insert into event_registrations (id, event_id, reference, contact, members, email, claim_invite_at, on_roster_at, roster_ref, withdrawn_at)
-select t151.u(15180 + n), case when n = 5 then t151.u(15122) else t151.u(15121) end, 'T151-AAAA-000' || n, '{"name":"x"}', '[]',
+select t151.u(15180 + n), case when n = 5 then t151.u(15122) else t151.u(15121) end, 'T151-AAAA-' || repeat(chr(64 + n), 4), '{"name":"x"}', '[]',
        'p' || n || '@t151.test', case when n = 4 then null else now() end, now(), t151.u(15170 + n), null
   from generate_series(1, 5) n;
 insert into app.seduh_claim_links (identity_id, org_id, issued_by, token_hash, expires_at)
