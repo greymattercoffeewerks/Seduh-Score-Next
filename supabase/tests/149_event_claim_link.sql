@@ -45,7 +45,6 @@ insert into events (id, org_id, format, name, is_test) values
   (t149.u(14924), t149.u(14911), 'cup_taster', 'T149 Other Org Cup', false);
 insert into public_results (org_id, event_id, payload) values
   (t149.u(14910), t149.u(14921), '{"podium":[]}'::jsonb),
-  (t149.u(14910), t149.u(14923), '{"podium":[]}'::jsonb),
   (t149.u(14911), t149.u(14924), '{"podium":[]}'::jsonb);
 
 -- identities 1..6 active, 7 opted out; people 1..7 of A (phone has identity), person 8 has no identity; person 9 of B
