@@ -1,7 +1,7 @@
 -- Seduh Score Next · open Seduh ID sign-up (migration 20270128100000_seduh_self_signup.sql). Proves:
 --   * the door is SHUT by default (join_closed) and seduh_join_begin says closed; it opens only by owner SQL;
 --   * anon cannot call join_seduh_id, seduh_join_begin or seduh_join_ticket (and authenticated cannot call the last two); an admin
---     login, an unconfirmed email, a login opened by password rather than an emailed code, a login that already holds a password, a missing 18+ tick and a login with NO ticket (a script calling the door directly) are refused;
+--     login, an unconfirmed email, a login opened by password rather than an emailed code, a missing 18+ tick and a login with NO ticket (a script calling the door directly) are refused;
 --   * a good join makes ONE identity (no phone, source self_signup) and ONE account (claim_method self_signup), numbered from
 --     #0026 even while the shared sequence is still low, writes one audit row, and does not advance the shared sequence;
 --   * the next self-signup takes the next number; an invited claim (app.seduh_claim_make_account) never takes a number a self-signup holds;
@@ -10,7 +10,7 @@
 --   * the identity check: a null phone is allowed only for source self_signup;
 --   * nobody reaches the switch table or helpers through the API.
 begin;
-select plan(31);
+select plan(30);
 
 create schema t147;
 grant usage on schema t147 to anon, authenticated, service_role;
@@ -54,9 +54,6 @@ insert into auth.users (id, email, email_confirmed_at) values
   (t147.u(7), 't147-e@test.seduh-next', now());
 insert into app.platform_admins (user_id, note) values (t147.u(1), 't147 admin');
 insert into auth.users (id, email, email_confirmed_at) values (t147.u(9), 't147-noticket@test.seduh-next', now());
--- 10: someone set a password on this address (Auth sign-up was open) before its real owner arrived, and a ticket exists for it
-insert into auth.users (id, email, email_confirmed_at, encrypted_password) values (t147.u(10), 't147-pw@test.seduh-next', now(), 'x-not-empty');
-select public.seduh_join_ticket('t147-pw@test.seduh-next');
 -- the Edge Function writes a ticket per email once the robot check and the budgets pass; users 1 to 7 get one, user 9 never does
 select public.seduh_join_ticket(email) from auth.users where id in (t147.u(1), t147.u(2), t147.u(3), t147.u(4), t147.u(5), t147.u(6), t147.u(7));
 
@@ -73,7 +70,6 @@ select is(t147.join(0, 'anon-try'), '42501|', 'anon: refused (no sign-in)');
 select is(t147.join(1, 'admin-try'), 'P0001|admin_cannot_claim', 'an administrator login is refused');
 select is(t147.join(2, 'unconfirmed-try'), 'P0001|signed_out', 'an unconfirmed email is refused');
 select is(t147.join(7, 'password-try', 'Ali Rahman', 'BN', true, 'password'), 'P0001|signed_out', 'a login opened with a password, not an emailed code, is refused');
-select is(t147.join(10, 'pw-try'), 'P0001|login_has_password', 'an emailed-code session on a login that already holds a password is refused, ticket or not');
 select is(t147.join(9, 'no-ticket-try'), 'P0001|join_not_started', 'a login with no ticket (a direct call that skipped the Edge Function) is refused');
 select is(t147.join(3, 'ali-rahman', 'Ali Rahman', 'BN', false), 'P0001|adult_required', 'no 18+ tick: refused');
 select is(t147.join(3, 'ab'), 'P0001|handle_invalid', 'a too short handle');

@@ -20,7 +20,7 @@
 --     {status: ok | closed | full, codes_per_10_min}.
 --   * public.join_seduh_id(handle, display_name, country_code, adult) (authenticated): the signed-in person with a CONFIRMED
 --     email and no account makes their identity and account in one transaction, audited. Hints: join_closed, join_full,
---     join_not_started (no ticket from the Edge Function), login_has_password, adult_required, handle_invalid, handle_reserved, handle_taken, bad_name, bad_country, account_exists, signed_out,
+--     join_not_started (no ticket from the Edge Function), adult_required, handle_invalid, handle_reserved, handle_taken, bad_name, bad_country, account_exists, signed_out,
 --     admin_cannot_claim.
 --   * the handle `join` is not reserved here: nothing routes to /id/join (the page lives at /id/claim/#join).
 --
@@ -273,11 +273,6 @@ begin
   if not exists (select 1 from jsonb_array_elements(coalesce(auth.jwt() -> 'amr', '[]'::jsonb)) a
                   where a ->> 'method' in ('otp', 'magiclink')) then
     raise exception 'Sign in with the emailed code.' using errcode = 'P0001', hint = 'signed_out';
-  end if;
-  -- a login that already holds a password was either made by someone else with this address while Auth sign-up was open
-  -- (an emailed-code sign-in would not remove their password) or is an organiser's login: neither gets an open sign-up here
-  if exists (select 1 from auth.users u where u.id = v_uid and coalesce(u.encrypted_password, '') <> '') then
-    raise exception 'This email already has a password sign-in.' using errcode = 'P0001', hint = 'login_has_password';
   end if;
   v_gate := public.seduh_join_begin();
   if v_gate ->> 'status' = 'closed' then
