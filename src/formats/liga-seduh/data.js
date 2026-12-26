@@ -17,6 +17,7 @@ export const LIGA_OPERATIONS = Object.freeze({
   confirm: 'liga_confirm_match',
   reopen: 'liga_reopen_match',
   markAbsent: 'liga_mark_absent',
+  setBrought: 'liga_set_brought',
   withdraw: 'liga_withdraw_brewer',
   lateArrival: 'liga_add_late_brewer',
   finalJudges: 'liga_set_final_judges',
@@ -32,6 +33,7 @@ export const ligaOperationLabels = {
   liga_confirm_match: 'confirming a match',
   liga_reopen_match: 'undoing a match result',
   liga_mark_absent: 'recording who did not come',
+  liga_set_brought: 'noting what they brought',
   liga_withdraw_brewer: 'recording a withdrawal',
   liga_add_late_brewer: 'adding a late brewer',
   liga_set_final_judges: 'naming the Final judges',
@@ -75,7 +77,13 @@ export async function loadLiga(eventId, client = getSupabase()) {
         'id, round, position, type, is_final, judge_vote_entry_id, absent_entry_id, confirmed_at',
         eventId,
       ),
-      readAll(client, 'liga_seats', 'match_id, entry_id, position, device', eventId, 'match_id'),
+      readAll(
+        client,
+        'liga_seats',
+        'match_id, entry_id, position, device, filter_name',
+        eventId,
+        'match_id',
+      ),
       readAll(
         client,
         'liga_vote_counts',
@@ -133,7 +141,11 @@ export function assembleMatches(matches, seats, counts) {
         type: m.type,
         isFinal: m.is_final,
         brewerIds: own.map((s) => s.entry_id),
+        // what each brewer brought to this match (free text, optional): the brewer type and the filter
         devices: Object.fromEntries(own.filter((s) => s.device).map((s) => [s.entry_id, s.device])),
+        filters: Object.fromEntries(
+          own.filter((s) => s.filter_name).map((s) => [s.entry_id, s.filter_name]),
+        ),
         counts: tally('first'),
         revoteCounts: tally('revote'),
         judgeVote: m.judge_vote_entry_id ?? null,
@@ -216,6 +228,21 @@ export const setJudgeVote = ({ orgId, matchId, entryId }, handlers) =>
   submit(
     LIGA_OPERATIONS.judgeVote,
     { p_org_id: orgId, p_match_id: matchId, p_entry_id: entryId },
+    handlers,
+  );
+
+// What one brewer brought to one match (brewer type and filter, free text; a blank clears it). A note only: it never
+// changes a vote or a point. Queued like every other write, so an offline Stage Manager loses nothing.
+export const setBrought = ({ orgId, matchId, entryId, brewer, filter }, handlers) =>
+  submit(
+    LIGA_OPERATIONS.setBrought,
+    {
+      p_org_id: orgId,
+      p_match_id: matchId,
+      p_entry_id: entryId,
+      p_brewer: brewer ?? null,
+      p_filter: filter ?? null,
+    },
     handlers,
   );
 

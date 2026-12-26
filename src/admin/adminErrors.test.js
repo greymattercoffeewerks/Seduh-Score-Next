@@ -160,6 +160,7 @@ const NOT_FOR_THE_CONSOLE = {
   liga_judge_not_needed: 'Liga Seduh format',
   liga_devices_off: 'Liga Seduh format',
   liga_device_invalid: 'Liga Seduh format',
+  liga_brought_invalid: 'Liga Seduh format',
   liga_seat_invalid: 'Liga Seduh format',
   liga_result_changed: 'Liga Seduh format',
   liga_brewer_not_found: 'Liga Seduh format',

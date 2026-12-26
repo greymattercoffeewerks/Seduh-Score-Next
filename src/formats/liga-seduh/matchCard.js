@@ -1,7 +1,16 @@
 // One Liga Seduh match on the organiser's screen: votes counted per cup, then (only when the rules call for it) the
 // tiebreaker judge's pick and a revote, then Confirm. The card never works a result out itself: it asks resolveMatch.js
 // what is missing (matchStage) and what the result would be (a preview); the database repeats the rules and is the authority.
-import { el } from '../../core/dom.js';
+import { el, labeledField } from '../../core/dom.js';
+import {
+  BREWER_SUGGESTIONS,
+  BROUGHT_MAX,
+  broughtLine,
+  broughtOf,
+  cleanBrought,
+  FILTER_SUGGESTIONS,
+  limitHint,
+} from './brought.js';
 import {
   asPresent,
   matchStage,
@@ -88,6 +97,102 @@ function absenceBlock(match, { nameOf, confirmed, busy, locked, handlers }) {
   return [box];
 }
 
+// "What did they bring?" for ONE match: the brewer type and the filter each brewer chose, free text with suggestions, never
+// assigned or limited and free to change every match. A note only: it never touches a vote or a point, so it stays open to
+// edit after the match is confirmed. Saved when a box is left, not on every key (a redraw would cost the caret), and what is
+// typed but not yet saved is kept in `drafts` so a redraw in the middle of typing loses nothing.
+function broughtBlock(match, { nameOf, open, drafts, handlers }) {
+  if (!handlers.setBrought || match.type === 'rest' || match.type === 'walkover') return [];
+  const present = match.brewerIds.filter((id) => id !== match.absentId);
+  const notes = broughtOf(match);
+  const noted = present.filter((id) => notes[id]).length;
+  const details = el('details', {
+    className: 'liga-brought',
+    attrs: { 'data-focus-key': `m-${match.id}-brought` },
+  });
+  details.open = open;
+  details.addEventListener('toggle', () => handlers.toggleBrought?.(details.open));
+  const brewerList = `m-${match.id}-brewers`;
+  const filterList = `m-${match.id}-filters`;
+  const options = (list) => list.map((text) => el('option', { attrs: { value: text } }));
+  details.append(
+    el('summary', {
+      className: 'liga-brought-summary',
+      text:
+        noted > 0
+          ? `What did they bring? ${noted} of ${present.length} noted`
+          : 'What did they bring?',
+    }),
+    el('p', {
+      className: 'liga-note',
+      text: 'Optional. Anything goes: type your own or pick a suggestion. It can change every match.',
+    }),
+    el('datalist', { id: brewerList }, options(BREWER_SUGGESTIONS)),
+    el('datalist', { id: filterList }, options(FILTER_SUGGESTIONS)),
+  );
+  for (const id of present) {
+    const stored = { brewer: notes[id]?.brewer ?? null, filter: notes[id]?.filter ?? null };
+    const key = (kind) => `${match.id}:${id}:${kind}`;
+    // a draft that has caught up with what is saved is no longer needed
+    for (const kind of ['brewer', 'filter']) {
+      if (drafts.has(key(kind)) && cleanBrought(drafts.get(key(kind))) === stored[kind]) {
+        drafts.delete(key(kind));
+      }
+    }
+    const input = (kind, label, list) => {
+      const box = el('input', {
+        className: 'field-input liga-brought-input',
+        attrs: {
+          type: 'text',
+          maxlength: String(BROUGHT_MAX),
+          autocomplete: 'off',
+          list,
+          'aria-label': `${nameOf(id)}: ${label}`,
+          'data-focus-key': `m-${match.id}-${id}-${kind}`,
+        },
+      });
+      box.value = drafts.has(key(kind)) ? drafts.get(key(kind)) : (stored[kind] ?? '');
+      // the limit is shown, never a silent cut: "36 of 40" near the end, "40 of 40: that is the limit" at it
+      const hint = el('span', {
+        className: 'liga-brought-hint',
+        attrs: { 'aria-live': 'polite' },
+        text: limitHint(box.value.length),
+      });
+      box.addEventListener('input', () => {
+        drafts.set(key(kind), box.value);
+        hint.textContent = limitHint(box.value.length);
+      });
+      return { box, hint };
+    };
+    const { box: brewer, hint: brewerHint } = input('brewer', 'brewer', brewerList);
+    const { box: filter, hint: filterHint } = input('filter', 'filter', filterList);
+    const save = () => {
+      const next = { brewer: cleanBrought(brewer.value), filter: cleanBrought(filter.value) };
+      if (next.brewer === stored.brewer && next.filter === stored.filter) {
+        drafts.delete(key('brewer'));
+        drafts.delete(key('filter'));
+        return;
+      }
+      handlers.setBrought(id, next.brewer, next.filter);
+    };
+    brewer.addEventListener('change', save);
+    filter.addEventListener('change', save);
+    details.append(
+      el('div', { className: 'liga-brought-row' }, [
+        el('p', {
+          className: 'liga-brought-name',
+          text: broughtLine(notes[id]) ? `${nameOf(id)}: ${broughtLine(notes[id])}` : nameOf(id),
+        }),
+        el('div', { className: 'liga-brought-fields' }, [
+          labeledField('Brewer', brewer, [brewerHint]),
+          labeledField('Filter', filter, [filterHint]),
+        ]),
+      ]),
+    );
+  }
+  return [details];
+}
+
 function absentNote(match, nameOf) {
   const here = match.brewerIds.filter((id) => id !== match.absentId).map(nameOf);
   return el('p', {
@@ -97,10 +202,19 @@ function absentNote(match, nameOf) {
 }
 
 // match: the shape resolveMatch.js takes (with `id`, `round`, `position`, `confirmed`), already laid over with queued taps.
-// handlers: { setVotes(stage, cupId, n, { total, need, what }), pickJudge(id), markAbsent(id, absent), confirmResult(placings), reopen(placings) } (all return nothing; the screen queues writes).
+// handlers: { setVotes(stage, cupId, n, { total, need, what }), pickJudge(id), markAbsent(id, absent), setBrought(id, brewer, filter), toggleBrought(open), confirmResult(placings), reopen(placings) } (all return nothing; the screen queues writes).
 export function renderMatchCard(
   match,
-  { nameOf, busy = false, locked = false, reopenArmed = false, handlers, label = null },
+  {
+    nameOf,
+    busy = false,
+    locked = false,
+    reopenArmed = false,
+    handlers,
+    label = null,
+    broughtOpen = false,
+    broughtDrafts = new Map(),
+  },
 ) {
   const confirmed = match.confirmed;
   const stage = confirmed ? 'confirmed' : match.type === 'rest' ? 'ready' : matchStage(match);
@@ -145,6 +259,9 @@ export function renderMatchCard(
     const cups = play.brewerIds.map((id) => ({ id, name: nameOf(id) }));
     const need = voterCount(match);
     card.append(...absenceBlock(match, { nameOf, confirmed, busy, locked, handlers }));
+    card.append(
+      ...broughtBlock(match, { nameOf, open: broughtOpen, drafts: broughtDrafts, handlers }),
+    );
     card.append(
       el('b', { className: 'liga-q', text: 'How many votes did each cup get?' }),
       renderVoteCounter({
