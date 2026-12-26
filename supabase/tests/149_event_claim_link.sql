@@ -56,8 +56,8 @@ select t149.u(14930 + n), t149.u(14910), 'Person ' || n, '+67383' || lpad(n::tex
 insert into people (id, org_id, display_name, phone) values (t149.u(14938), t149.u(14910), 'No identity', '+67383999998');
 insert into people (id, org_id, display_name, phone) values (t149.u(14939), t149.u(14911), 'Person of B', '+67383000009');
 select set_config('app.seduh_link_write', 'on', true);
-update people p set global_person_id = t149.u(14950 + (right(p.id::text, 4)::int - 14930))
- where p.org_id = t149.u(14910) and right(p.id::text, 4)::int between 14931 and 14937;
+update people p set global_person_id = t149.u(14950 + (right(p.id::text, 5)::int - 14930))
+ where p.org_id = t149.u(14910) and right(p.id::text, 5)::int between 14931 and 14937;
 select set_config('app.seduh_link_write', '', true);
 -- entries: persons 1..7 and 8 in event 1; person 1 also in the unpublished event; person 9 in B's event
 insert into event_entries (event_id, person_id, display_name)
@@ -106,7 +106,7 @@ select is(public.public_event_claim_roster((select tok from t149_tok where n = 2
 reset role;
 
 -- ============ mint ============
-create function t149.key_of(n int) returns text language sql as $$
+create function t149.key_of(n int) returns text language sql security definer set search_path = '' as $$
   select app.seduh_event_claim_key((select token_hash from app.seduh_event_claim_links where event_id = t149.u(14921) and revoked_at is null), t149.u(14930 + n))
 $$;
 grant execute on function t149.key_of(int) to service_role;
