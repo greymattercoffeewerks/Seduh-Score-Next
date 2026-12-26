@@ -6,7 +6,7 @@
 --     organisation is refused with the key named; anonymous callers cannot run it at all;
 --   * the old list-based door (liga_set_device) is gone.
 begin;
-select plan(20);
+select plan(21);
 
 create schema t148;
 grant usage on schema t148 to anon, authenticated;
