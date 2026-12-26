@@ -178,7 +178,7 @@ export default defineConfig({
       // against the real local stack. Last, for the same shared-backend reason as the projects above.
       name: 'dev-throwdown',
       testMatch:
-        /(throwdown-(event|scoresheet|redemption)|liga-event|registration-screens|registration-20-teams|billing)\.spec\.js/,
+        /(throwdown-(event|scoresheet|redemption)|liga-event|registration-screens|registration-20-teams|event-info|billing)\.spec\.js/,
       dependencies: ['dev-archive-ui'],
       use: { baseURL: 'http://127.0.0.1:5273' },
     },

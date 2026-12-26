@@ -32,7 +32,7 @@
 --   * the privileges `anon` holds on tables and columns are exactly the pinned list below.
 -- (org_id immutability on every table that carries the column is pinned separately by 033.)
 begin;
-select plan(299);
+select plan(309);
 
 -- ============ helpers (rolled back with the rest) ============
 
@@ -243,6 +243,9 @@ begin
     insert into registration_settings (event_id, is_open) values (e1.u(t, 1), true);
     insert into event_registrations (id, event_id, reference, contact, email) values
       (e1.u(t, 80), e1.u(t, 1), 'SS-2345-6789', '{"name": "Reg"}'::jsonb, 'reg-' || t || '@test.seduh-next');
+    -- the competition info page (20270128100000): the page and one posted update
+    insert into event_info_pages (event_id, about) values (e1.u(t, 1), 'About');
+    insert into event_info_updates (id, event_id, body) values (e1.u(t, 82), e1.u(t, 1), 'Update');
     -- the per-event audit counters (kept by the definer functions; no member can touch them)
     insert into score_change_counts (event_id, table_name, n) values (e1.u(t, 1), 'ct_results', 1);
   end loop;
@@ -318,6 +321,8 @@ insert into e1.spec (tbl, filter, set_col, member_read, member_update, read_rule
   ('results_only_submissions', 'id = e1.u(''@'', 71)',     'status',        true,  false, 'members', 'update public.results_only_submissions set org_id = e1.u(''#'', 100) where id = e1.u(''@'', 71)'),
   ('registration_settings',  'event_id = e1.u(''@'', 1)',    'fee_mode',      true,  false, 'members', 'update public.registration_settings set event_id = e1.u(''#'', 1) where event_id = e1.u(''@'', 1)'),
   ('event_registrations',    'id = e1.u(''@'', 80)',        'email',         true,  false, 'members', 'update public.event_registrations set event_id = e1.u(''#'', 1) where id = e1.u(''@'', 80)'),
+  ('event_info_pages',       'event_id = e1.u(''@'', 1)',    'show_places',   true,  false, 'members', 'update public.event_info_pages set event_id = e1.u(''#'', 1) where event_id = e1.u(''@'', 1)'),
+  ('event_info_updates',     'id = e1.u(''@'', 82)',        'body',          true,  false, 'members', 'update public.event_info_updates set event_id = e1.u(''#'', 1) where id = e1.u(''@'', 82)'),
   ('liga_settings',         'event_id = e1.u(''@'', 120)',  'rounds',        true,  false, 'members', 'update public.liga_settings set event_id = e1.u(''#'', 120) where event_id = e1.u(''@'', 120)'),
   ('liga_draws',            'event_id = e1.u(''@'', 120)',  'reason',        true,  false, 'members', 'update public.liga_draws set event_id = e1.u(''#'', 120) where event_id = e1.u(''@'', 120)'),
   ('liga_brewers',          'id = e1.u(''@'', 130)',        'joined_from_round', true, false, 'members', 'update public.liga_brewers set event_id = e1.u(''#'', 120) where id = e1.u(''@'', 130)'),
@@ -347,7 +352,7 @@ update e1.spec set insert_cols = 'org_id, person_id, relationship, started_on, e
 -- an update where default privileges grant one; either way only the owning organisation's members may
 update e1.spec set update_env = true where tbl = 'processed_operations';
 
-select is((select count(*)::int from e1.spec), 54, 'the matrix covers 54 tenant tables');
+select is((select count(*)::int from e1.spec), 56, 'the matrix covers 56 tenant tables');
 
 -- one captured row per table and organisation, so a copy of it can be INSERTed by someone it does not belong to
 create table e1.fx (tbl text, org text, doc jsonb);

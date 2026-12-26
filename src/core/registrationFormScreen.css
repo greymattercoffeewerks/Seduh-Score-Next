@@ -74,10 +74,11 @@
 .reg-done-title:focus {
   outline: none; /* focus is moved here by the router or after registering; nobody tabs to it */
 }
-.reg-places {
-  padding-top: var(--space-3);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
+.reg-info-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
 }
 .reg-closes {
   color: var(--color-text-muted);

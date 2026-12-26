@@ -1,0 +1,109 @@
+/* The public competition info page. The band and frame are the registration form's (.reg-page, .reg-band). */
+.info-band-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.info-page {
+  display: grid;
+  gap: var(--space-8);
+  align-items: start;
+  padding-block: clamp(1.5rem, 4vw, 3rem) var(--space-9);
+}
+.info-main,
+.info-side {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+.info-page h2,
+.info-page p,
+.info-facts,
+.info-facts dd,
+.info-updates {
+  margin: 0;
+}
+.info-page h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+.info-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.info-fact {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+.info-fact dt {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+}
+.info-fact dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.info-fact a,
+.info-briefing .screen-feedback a {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+}
+.info-updates {
+  padding: 0;
+  list-style: none;
+}
+.info-updates li {
+  padding-block: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+.info-updates time {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm, 0.875rem);
+}
+.info-rules {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-box);
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.info-briefing,
+.info-briefing form,
+.info-register {
+  display: grid;
+  gap: var(--space-3);
+}
+.info-briefing .field-input {
+  width: 100%;
+}
+.info-register .btn {
+  text-decoration: none;
+}
+.info-closed {
+  font-weight: var(--font-weight-semibold);
+}
+@media (min-width: 900px) {
+  .info-page {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+
+/* ---- the organiser's editor: the registration setup screen's look, plus these ---- */
+.info-setup > input[type='file'] {
+  min-height: 44px;
+}
+.info-setup > .btn {
+  justify-self: start;
+  align-self: flex-start;
+}
