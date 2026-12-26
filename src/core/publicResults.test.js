@@ -118,6 +118,7 @@ describe('publishEventResults', () => {
     const client = fakeRpcClient({ data: null, error: null });
     const payload = { eventName: 'October Cup', podium: [] };
     await publishEventResults('org1', 'ev1', payload, client);
+    await new Promise((r) => setTimeout(r, 0));
     expect(client.calls[0]).toEqual([
       'publish_event_results',
       { p_org_id: 'org1', p_event_id: 'ev1', p_payload: payload },

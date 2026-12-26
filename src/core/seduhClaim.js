@@ -195,6 +195,10 @@ export async function sendClaimInvites(eventId, token, client = getSupabase()) {
     { event_id: eventId, token },
     { timeoutMs: 60000 },
   );
+  if (error?.timedOut)
+    throw Object.assign(new Error('claim-invite-send timed out'), {
+      hint: 'invites_still_sending',
+    });
   if (error)
     throw Object.assign(new Error('claim-invite-send failed'), {
       hint: error.hint,
@@ -241,6 +245,8 @@ const EVENT_CLAIM_ERROR_TEXT = {
     'Publish the results first. The link lists the people in the published results.',
   event_is_test: 'A test event has no claim link.',
   no_open_link: 'There is no open claim link for this event.',
+  invites_still_sending:
+    'The emails are still being sent. Check again in a minute, and do not make a new link, or the emailed ones stop working.',
 };
 
 export function describeEventClaimError(error) {

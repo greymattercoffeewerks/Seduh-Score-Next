@@ -9,7 +9,7 @@
 --   * the minted link works with the ordinary claim (claim_seduh_id) and does not weaken it.
 begin;
 update app.seduh_claim_settings set review_mode = 'off';
-select plan(35);
+select plan(36);
 
 create schema t149;
 grant usage on schema t149 to anon, authenticated, service_role;
@@ -44,7 +44,7 @@ insert into events (id, org_id, format, name, is_test) values
   (t149.u(14923), t149.u(14910), 'cup_taster', 'T149 Test Cup', true),
   (t149.u(14924), t149.u(14911), 'cup_taster', 'T149 Other Org Cup', false);
 insert into public_results (org_id, event_id, payload) values
-  (t149.u(14910), t149.u(14921), '{"podium":[]}'::jsonb),
+  (t149.u(14910), t149.u(14921), '{"podium":[{"name":"Entrant 1"},{"name":"Entrant 2"},{"name":"Entrant 3"},{"name":"Entrant 4"},{"name":"Entrant 5"}]}'::jsonb),
   (t149.u(14911), t149.u(14924), '{"podium":[]}'::jsonb);
 
 -- identities 1..6 active, 7 opted out; people 1..7 of A (phone has identity), person 8 has no identity; person 9 of B
@@ -98,8 +98,10 @@ set local role anon;
 select is((public.public_event_claim_roster((select tok from t149_tok where n = 1)) ->> 'status'), 'invalid', 'the replaced link is dead');
 select is((public.public_event_claim_roster('short') ->> 'status'), 'invalid', 'a malformed token is invalid');
 select is((public.public_event_claim_roster((select tok from t149_tok where n = 2)) ->> 'status'), 'ok', 'the current link answers');
-select is(jsonb_array_length(public.public_event_claim_roster((select tok from t149_tok where n = 2)) -> 'people'), 6,
-          'six people listed: seven entrants with an identity, minus the opted-out one; the person with no identity is absent');
+select is(jsonb_array_length(public.public_event_claim_roster((select tok from t149_tok where n = 2)) -> 'people'), 5,
+          'five people listed: only names the published payload shows (entrants 6 and 7 are not in it; the opted-out one and the person with no identity are absent either way)');
+select is(public.public_event_claim_roster((select tok from t149_tok where n = 2))::text ~ 'Entrant [67]', false,
+          'a podium-only publish never names an entrant who is not in the published payload');
 select is((public.public_event_claim_roster((select tok from t149_tok where n = 2)) ->> 'event_name'), 'T149 Published Cup', 'the event name is shown');
 select is(public.public_event_claim_roster((select tok from t149_tok where n = 2))::text ~ '(\+673|@|t149-a|0000000149)', false,
           'no phone, email or person id appears in the roster');

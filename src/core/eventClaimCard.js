@@ -71,7 +71,7 @@ export function buildEventClaimCard(
   function showIssued() {
     const status = el('p', { className: 'stage-meta', attrs: { role: 'status' } });
     const input = el('input', {
-      className: 'claim-input',
+      className: 'event-claim-input',
       attrs: { type: 'text', readonly: '', value: issued.url, 'aria-label': 'Event claim link' },
     });
     const copy = el('button', {

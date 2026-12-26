@@ -17,7 +17,7 @@
 --   public.seduh_event_claim_mint(tok, k) SERVICE ROLE ONLY (the `seduh-event-claim` Edge Function): mints the personal link
 --
 -- Who is listed: an entry of a published, non-test event whose person has an ACTIVE (not opted-out, not merged) identity.
--- Names are the roster's own display names, which the event's published results already show.
+-- Names are the roster's own display names, which the event's published results payload itself shows.
 --
 -- Abuse limits: a personal link minted this way lasts 2 hours; at most 5 mints per person per hour and 300 per event link per
 -- hour; a person whose identity already has an organiser-issued open link, an open account or a waiting claim is refused.
@@ -215,6 +215,11 @@ begin
         join public.people p on p.id = en.person_id
         join app.seduh_identities i on i.id = p.global_person_id and i.status = 'active'
        where en.event_id = l.event_id and not en.withdrawn and nullif(btrim(en.display_name), '') is not null
+         -- only a name the organiser's published payload itself shows (a podium-only publish lists the podium only)
+         and exists (select 1 from public.public_results pr
+                      where pr.event_id = l.event_id
+                        and jsonb_path_exists(pr.payload, '$.** ? (@.type() == "string" && @ == $n)',
+                                              jsonb_build_object('n', to_jsonb(btrim(en.display_name)))))
        limit 300
     ) r;
   return jsonb_build_object('status', 'ok', 'event_name', left(v_ev.name, 120), 'event_date', v_ev.event_date,

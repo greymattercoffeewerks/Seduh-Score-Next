@@ -245,7 +245,8 @@ begin
     raise exception 'new row violates row-level security policy for table "events"' using errcode = '42501';
   end if;
   update public.event_registrations r set claim_invite_sent_at = null
-   where r.event_id = p_event_id and r.id = any (coalesce(p_ids, '{}'::uuid[]));
+   where r.event_id = p_event_id and r.id = any (coalesce(p_ids, '{}'::uuid[]))
+     and r.claim_invite_sent_at > now() - interval '15 minutes'; -- only a send that has just failed, never an old, delivered one
 end;
 $$;
 

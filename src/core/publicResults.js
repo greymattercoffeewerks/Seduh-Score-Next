@@ -84,7 +84,7 @@ export async function publishEventResults(orgId, eventId, payload, client = getS
   });
   if (error) throw error;
   // Seduh ID: email the registrants who asked for their claim link (core/seduhClaim.js). Never fails the publish.
-  await autoInviteAfterPublish(eventId, client);
+  void autoInviteAfterPublish(eventId, client);
 }
 
 // The organiser's note on a published result (public.set_results_note, migration 20261208100000). `note` is the text; an empty
