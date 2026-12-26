@@ -141,12 +141,14 @@ describe('describeClaimHint: every refusal has its own plain words', () => {
 });
 
 describe('which hints end the flow and which send the person back', () => {
-  it('ends the flow for the link-level refusals only', () => {
+  it('ends the flow for the link-level refusals and the two closed-door sign-up refusals only', () => {
     expect([...TERMINAL_HINTS].sort()).toEqual(
       [
         'claim_pending',
         'identity_claimed',
         'identity_unavailable',
+        'join_closed',
+        'join_full',
         'link_expired',
         'link_invalid',
         'link_revoked',

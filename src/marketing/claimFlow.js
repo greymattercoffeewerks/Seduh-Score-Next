@@ -7,6 +7,14 @@
 // The token is 43 URL-safe characters (256 bits). It arrives after the `#`, so it is in no server log.
 export const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
+// Open sign-up (a person with no roster entry): /id/claim/#join. The fragment is this word, not a token.
+export const JOIN_FRAGMENT = 'join';
+
+/** Pure. True when the URL fragment asks for open sign-up. */
+export function isJoinFragment(hash) {
+  return String(hash ?? '').replace(/^#/, '') === JOIN_FRAGMENT;
+}
+
 /** Pure. The token from a URL fragment ("#abc..." or "abc..."), or null when it cannot be one. */
 export function readClaimToken(hash) {
   const raw = String(hash ?? '').replace(/^#/, '');
@@ -71,6 +79,9 @@ export const TERMINAL_HINTS = new Set([
   'identity_unavailable',
   'identity_claimed',
   'claim_pending',
+  // open sign-up: nothing the person types will help
+  'join_closed',
+  'join_full',
 ]);
 
 // Hints that mean "go back and use a different email address".
@@ -118,6 +129,13 @@ const TEXT = {
   email_mismatch:
     'That email address is not the one the organiser has for this person. Go back and use the email address the organiser has on file, or ask the organiser to correct it. This same link keeps working until it expires, so you do not need a new one.',
   signed_out: 'Your sign-in ended. Enter your email address and confirm the code again.',
+  // open sign-up
+  join_closed: 'Sign-up for new Seduh IDs is not open yet. Please check back soon.',
+  join_full: 'Sign-up is full for today. Please try again tomorrow.',
+  rate_limited: 'Too many tries just now. Wait a few minutes and try again.',
+  turnstile_failed: 'The robot check did not pass. Tick it again, then send the code.',
+  bad_name: 'Enter your name, up to 120 characters, with no special control characters.',
+  bad_country: 'Choose your country from the list.',
   // no answer
   offline: 'We could not reach Seduh Score. Check your connection and try again.',
   timeout:
