@@ -54,6 +54,76 @@
 --   $fn$;
 --   revoke all on function public.liga_set_device(uuid, uuid, uuid, uuid, text) from public, anon;
 --   grant execute on function public.liga_set_device(uuid, uuid, uuid, uuid, text) to authenticated;
+--   create or replace function public.liga_save_settings(
+--     p_org_id uuid, p_event_id uuid, p_rounds int, p_devices_enabled boolean, p_devices text[], p_operation_id uuid default null
+--   )
+--   returns void
+--   language plpgsql
+--   security definer
+--   set search_path = ''
+--   as $fn2$
+--   declare
+--     v_old     public.liga_settings;
+--     v_devices text[] := coalesce(p_devices, '{}');
+--     v_enabled boolean := coalesce(p_devices_enabled, false);
+--   begin
+--     perform app.liga_guard('liga_save_settings', p_org_id, p_event_id);
+--     perform pg_advisory_xact_lock(hashtext('liga:' || p_event_id::text));
+--     if p_operation_id is not null and exists (select 1 from public.processed_operations where id = p_operation_id) then
+--       return;
+--     end if;
+--
+--     if p_rounds is null or p_rounds not between 1 and 15 then
+--       raise exception 'liga_save_settings: rounds must be between 1 and 15' using hint = 'liga_rounds_invalid';
+--     end if;
+--     if not app.liga_names_ok(v_devices, 12, 40) then
+--       raise exception 'liga_save_settings: the device list is not valid' using hint = 'liga_devices_invalid';
+--     end if;
+--     if v_enabled and cardinality(v_devices) = 0 then
+--       raise exception 'liga_save_settings: list at least one device' using hint = 'liga_devices_invalid';
+--     end if;
+--     if v_enabled and not app.has_entitlement(p_org_id, 'liga_devices', p_event_id) then
+--       raise exception 'entitlement_required' using errcode = '42501', hint = 'entitlement_required', detail = 'liga_devices';
+--     end if;
+--     if not v_enabled then
+--       v_devices := '{}';
+--     end if;
+--
+--     select * into v_old from public.liga_settings s where s.event_id = p_event_id;
+--     if found and p_rounds <> v_old.rounds then
+--       if exists (select 1 from public.liga_matches m where m.event_id = p_event_id and m.is_final) then
+--         raise exception 'liga_save_settings: the Final has started' using hint = 'final_started';
+--       end if;
+--       if exists (select 1 from public.liga_matches m where m.event_id = p_event_id and m.confirmed_at is not null) then
+--         if p_rounds > v_old.rounds then
+--           raise exception 'liga_save_settings: scoring has started, rounds can only be reduced'
+--             using errcode = '23001', hint = 'liga_setup_locked';
+--         end if;
+--         if exists (select 1 from public.liga_matches m
+--                     where m.event_id = p_event_id and m.round > p_rounds and m.confirmed_at is not null) then
+--           raise exception 'liga_save_settings: a round that has been played cannot be dropped' using hint = 'liga_round_played';
+--         end if;
+--       end if;
+--       if p_rounds < v_old.rounds then
+--         delete from public.liga_matches m where m.event_id = p_event_id and m.round > p_rounds and not m.is_final;
+--       end if;
+--     end if;
+--
+--     insert into public.liga_settings (event_id, rounds, devices_enabled, devices)
+--     values (p_event_id, p_rounds, v_enabled, v_devices)
+--     on conflict (event_id) do update
+--       set rounds = excluded.rounds, devices_enabled = excluded.devices_enabled, devices = excluded.devices;
+--
+--     -- a device that is no longer offered is taken off the seats that carried it
+--     update public.liga_seats s set device = null
+--      where s.event_id = p_event_id and s.device is not null and s.device <> all (v_devices);
+--     if p_operation_id is not null then
+--       insert into public.processed_operations (id, org_id, kind) values (p_operation_id, p_org_id, 'liga_save_settings');
+--     end if;
+--   end;
+--   $fn2$;
+--   revoke all on function public.liga_save_settings(uuid, uuid, int, boolean, text[], uuid) from public, anon;
+--   grant execute on function public.liga_save_settings(uuid, uuid, int, boolean, text[], uuid) to authenticated;
 
 alter table public.liga_seats add column filter_name text;
 alter table public.liga_seats add constraint liga_seats_filter_valid
@@ -96,3 +166,74 @@ revoke all on function public.liga_set_brought(uuid, uuid, uuid, uuid, text, tex
 grant execute on function public.liga_set_brought(uuid, uuid, uuid, uuid, text, text) to authenticated;
 
 drop function public.liga_set_device(uuid, uuid, uuid, uuid, text);
+
+-- liga_save_settings used to null every seat's device that was not on the event's list (a list this change no longer uses:
+-- with devices off the list is empty, so EVERY brewer-type note would have been wiped by any settings save). The note is
+-- free text now, so the cleanup goes; everything else in the function is unchanged.
+create or replace function public.liga_save_settings(
+  p_org_id uuid, p_event_id uuid, p_rounds int, p_devices_enabled boolean, p_devices text[], p_operation_id uuid default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_old     public.liga_settings;
+  v_devices text[] := coalesce(p_devices, '{}');
+  v_enabled boolean := coalesce(p_devices_enabled, false);
+begin
+  perform app.liga_guard('liga_save_settings', p_org_id, p_event_id);
+  perform pg_advisory_xact_lock(hashtext('liga:' || p_event_id::text));
+  if p_operation_id is not null and exists (select 1 from public.processed_operations where id = p_operation_id) then
+    return;
+  end if;
+
+  if p_rounds is null or p_rounds not between 1 and 15 then
+    raise exception 'liga_save_settings: rounds must be between 1 and 15' using hint = 'liga_rounds_invalid';
+  end if;
+  if not app.liga_names_ok(v_devices, 12, 40) then
+    raise exception 'liga_save_settings: the device list is not valid' using hint = 'liga_devices_invalid';
+  end if;
+  if v_enabled and cardinality(v_devices) = 0 then
+    raise exception 'liga_save_settings: list at least one device' using hint = 'liga_devices_invalid';
+  end if;
+  if v_enabled and not app.has_entitlement(p_org_id, 'liga_devices', p_event_id) then
+    raise exception 'entitlement_required' using errcode = '42501', hint = 'entitlement_required', detail = 'liga_devices';
+  end if;
+  if not v_enabled then
+    v_devices := '{}';
+  end if;
+
+  select * into v_old from public.liga_settings s where s.event_id = p_event_id;
+  if found and p_rounds <> v_old.rounds then
+    if exists (select 1 from public.liga_matches m where m.event_id = p_event_id and m.is_final) then
+      raise exception 'liga_save_settings: the Final has started' using hint = 'final_started';
+    end if;
+    if exists (select 1 from public.liga_matches m where m.event_id = p_event_id and m.confirmed_at is not null) then
+      if p_rounds > v_old.rounds then
+        raise exception 'liga_save_settings: scoring has started, rounds can only be reduced'
+          using errcode = '23001', hint = 'liga_setup_locked';
+      end if;
+      if exists (select 1 from public.liga_matches m
+                  where m.event_id = p_event_id and m.round > p_rounds and m.confirmed_at is not null) then
+        raise exception 'liga_save_settings: a round that has been played cannot be dropped' using hint = 'liga_round_played';
+      end if;
+    end if;
+    if p_rounds < v_old.rounds then
+      delete from public.liga_matches m where m.event_id = p_event_id and m.round > p_rounds and not m.is_final;
+    end if;
+  end if;
+
+  insert into public.liga_settings (event_id, rounds, devices_enabled, devices)
+  values (p_event_id, p_rounds, v_enabled, v_devices)
+  on conflict (event_id) do update
+    set rounds = excluded.rounds, devices_enabled = excluded.devices_enabled, devices = excluded.devices;
+
+  if p_operation_id is not null then
+    insert into public.processed_operations (id, org_id, kind) values (p_operation_id, p_org_id, 'liga_save_settings');
+  end if;
+end;
+$$;
+revoke all on function public.liga_save_settings(uuid, uuid, int, boolean, text[], uuid) from public, anon;
+grant execute on function public.liga_save_settings(uuid, uuid, int, boolean, text[], uuid) to authenticated;

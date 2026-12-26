@@ -6,7 +6,7 @@
 --     organisation is refused with the key named; anonymous callers cannot run it at all;
 --   * the old list-based door (liga_set_device) is gone.
 begin;
-select plan(18);
+select plan(20);
 
 create schema t148;
 grant usage on schema t148 to anon, authenticated;
@@ -90,6 +90,7 @@ select t148.contains(
 select t148.contains(
   t148.as_user(t148.u(2), format('select public.liga_set_brought(gen_random_uuid(), %L, %L, %L, ''UFO'', null)', t148.u(200), t148.u(2001), t148.u(1001))),
   '%event not found', 'another organisation''s own id does not reach this match either');
+select is(t148.seat_now(1001), '- / -', 'and the two refused callers wrote nothing');
 
 -- ============ the plan key ============
 update app.entitlement_keys set enforced = true where key = 'liga_devices';
@@ -99,6 +100,10 @@ insert into entitlement_grants (org_id, event_id, tier, valid_from, valid_until,
   values (t148.u(100), t148.u(110), 'per_event', now() - interval '1 day', now() + interval '10 days', 'manual');
 select is(t148.brought(1001, gen_random_uuid(), 'UFO', 'Abaca'), 'ok', 'with a Per-event window it works');
 update app.entitlement_keys set enforced = false where key = 'liga_devices';
+-- a settings save must leave the notes alone (it used to null every brewer type not on the old device list)
+select is(t148.as_user(t148.u(1), format('select public.liga_save_settings(%L, %L, 3, false, null)', t148.u(100), t148.u(110))), 'ok',
+  'the organiser saves the event settings');
+select is(t148.seat_now(1001), 'UFO / Abaca', 'and the notes already made are still there');
 
 select ok(not has_function_privilege('anon', 'public.liga_set_brought(uuid, uuid, uuid, uuid, text, text)', 'execute')
   and to_regprocedure('public.liga_set_device(uuid, uuid, uuid, uuid, text)') is null,
