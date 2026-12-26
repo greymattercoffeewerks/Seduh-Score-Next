@@ -166,11 +166,11 @@ create table app.seduh_join_config (
   id               boolean primary key default true,
   enabled          boolean not null default false,
   daily_cap        integer not null default 40,
-  codes_per_10_min integer not null default 5,
+  codes_per_10_min integer not null default 40,
   updated_at       timestamptz not null default now(),
   constraint seduh_join_config_one_row check (id),
   constraint seduh_join_config_daily_cap check (daily_cap between 0 and 1000),
-  constraint seduh_join_config_codes check (codes_per_10_min between 0 and 20)
+  constraint seduh_join_config_codes check (codes_per_10_min between 0 and 200)
 );
 insert into app.seduh_join_config default values;
 alter table app.seduh_join_config enable row level security;
