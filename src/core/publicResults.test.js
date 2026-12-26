@@ -118,9 +118,22 @@ describe('publishEventResults', () => {
     const client = fakeRpcClient({ data: null, error: null });
     const payload = { eventName: 'October Cup', podium: [] };
     await publishEventResults('org1', 'ev1', payload, client);
-    expect(client.calls).toEqual([
-      ['publish_event_results', { p_org_id: 'org1', p_event_id: 'ev1', p_payload: payload }],
+    expect(client.calls[0]).toEqual([
+      'publish_event_results',
+      { p_org_id: 'org1', p_event_id: 'ev1', p_payload: payload },
     ]);
+    // Then the Seduh ID claim-invite check runs (it never fails the publish).
+    expect(client.calls[1]?.[0]).toBe('event_claim_link_status');
+  });
+
+  it('a publish still succeeds when the claim-invite follow-up fails', async () => {
+    const client = fakeRpcClient({ data: null, error: null });
+    const rpc = client.rpc;
+    client.rpc = (name, args) => {
+      if (name === 'event_claim_link_status') throw new Error('boom');
+      return rpc(name, args);
+    };
+    await expect(publishEventResults('org1', 'ev1', {}, client)).resolves.toBeUndefined();
   });
 
   it('throws on an RPC error rather than silently succeeding — e.g. the server-side refusal to publish a test event', async () => {

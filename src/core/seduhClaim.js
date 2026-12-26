@@ -204,6 +204,24 @@ export async function sendClaimInvites(eventId, token, client = getSupabase()) {
   return { sent: whole(data?.sent), failed: whole(data?.failed) };
 }
 
+/**
+ * Runs right after results are published, with no press from the organiser: when the event has no claim link yet and
+ * someone ticked "Email me my Seduh ID link", it makes the link and emails them once. It never replaces a link an
+ * organiser already made (their raw link would stop working) and it never throws: publishing must not fail because
+ * of this. Anyone it misses (a late tick, a failed send) is picked up by the button on the event card.
+ * Answers { sent, failed } or null when it did nothing.
+ */
+export async function autoInviteAfterPublish(eventId, client = getSupabase(), api = {}) {
+  try {
+    const status = await (api.status ?? fetchEventClaimLinkStatus)(eventId, client);
+    if (!status?.canIssue || status.state !== 'none' || status.invites < 1) return null;
+    const token = await (api.issue ?? issueEventClaimLink)(eventId, client);
+    return await (api.invite ?? sendClaimInvites)(eventId, token, client);
+  } catch {
+    return null;
+  }
+}
+
 /** Where people open it. The token follows "#event/", so it never reaches a server log. */
 export function eventClaimLinkUrl(token, origin) {
   return `${origin}/id/claim/#event/${token}`;
