@@ -105,4 +105,24 @@ describe('the organiser side', () => {
     await expect(uploadRules('o', 'e', fake, null, client)).rejects.toThrow('PDF file');
     expect(client.storage.from).not.toHaveBeenCalled();
   });
+  it('removes a new upload only when the database clearly refused it', async () => {
+    const pdf = {
+      size: 10,
+      name: 'r.pdf',
+      type: 'application/pdf',
+      slice: () => ({ text: async () => '%PDF-' }),
+    };
+    const run = async (error) => {
+      const remove = vi.fn(async () => ({}));
+      const client = {
+        storage: { from: () => ({ upload: async () => ({ error: null }), remove }) },
+        rpc: async () => ({ data: null, error }),
+      };
+      await expect(uploadRules('o', 'e', pdf, null, client)).rejects.toBe(error);
+      return remove.mock.calls.length;
+    };
+    expect(await run({ code: '22023' })).toBe(1);
+    expect(await run({ message: 'connection reset', code: '' })).toBe(0);
+    expect(await run({ code: 'PGRST301' })).toBe(0);
+  });
 });

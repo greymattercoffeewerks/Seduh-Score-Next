@@ -60,7 +60,9 @@ export function buildEmail(p) {
     `Hello,\n\n` +
     `Thank you for registering for ${p.event_name}, run by ${p.org_name}.\n\n` +
     `Your reference: ${p.reference}\n\n` +
-    (infoUrl ? `Venue, times, rules and updates:\n${infoUrl}\n\n` : '') +
+    (infoUrl
+      ? `Venue, times, rules and updates:\n${infoUrl}\nYour reference also opens the briefing link there, if there is one.\n\n`
+      : '') +
     (feeLines.length ? feeLines.join('\n') + '\n\n' : '') +
     `Seduh Score takes no payment: the organiser collects any fee directly and confirms it.\n` +
     `Your details are shared with ${p.org_name} only. If you did not register, you can ignore this email.\n` +
