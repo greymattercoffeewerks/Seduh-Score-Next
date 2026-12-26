@@ -292,7 +292,7 @@ update e1.rpc set own_expect = case name
   when 'judge_unit_open'             then '22023: judge_unit_open: the unit is not valid'
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
-  when 'issue_event_claim_link'      then 'P0001: A test event has no claim link'
+  when 'issue_event_claim_link'      then 'P0001: Publish the results first'
   when 'revoke_event_claim_link'     then 'P0001: There is no open claim link for this event'
   else 'ok' end;
 select is((select count(*)::int from e1.rpc), 112, 'the matrix covers 112 RPCs');
