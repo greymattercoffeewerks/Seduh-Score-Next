@@ -80,6 +80,7 @@ set local role anon;
 select is(t150.attempt($$ select public.claim_invites_begin(t150.u(15021), repeat('A', 43)) $$), '42501/', 'anon cannot begin');
 reset role;
 select is((select claim_invite_sent_at is not null from event_registrations where id = t150.u(15101)), true, 'the first registration stays stamped');
+select t150.as_user(15001);
 -- a BTC event: its teams are never in the Seduh ID record, so the link would lead nowhere: no invites, and the tick is not stored
 insert into events (id, org_id, format, name, is_test) values (t150.u(15022), t150.u(15010), 'btc', 'T150 BTC', false);
 insert into public_results (org_id, event_id, payload) values (t150.u(15010), t150.u(15022), '{"podium":[]}'::jsonb);
