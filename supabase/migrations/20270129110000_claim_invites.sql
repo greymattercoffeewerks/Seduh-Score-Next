@@ -226,6 +226,11 @@ begin
                                   join public.people pp on pp.id = x.person_id
                                   join app.seduh_identities ii on ii.id = pp.global_person_id and ii.status = 'active'
                                  where x.id = r.roster_ref))
+       -- someone who already holds an open claim link (an organiser's, or the sweep's) is not sent a second, different one
+       and not exists (select 1 from public.event_entries x
+                         join public.people pp on pp.id = x.person_id
+                         join app.seduh_claim_links cl on cl.identity_id = pp.global_person_id
+                        where x.id = r.roster_ref and cl.used_at is null and cl.revoked_at is null and cl.expires_at > now())
      order by r.registered_at
      limit 300
      for update),

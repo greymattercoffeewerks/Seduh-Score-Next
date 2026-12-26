@@ -16,7 +16,7 @@
 --                                            re-minted on the next run). Only recent links with no issuer and no event link.
 --
 -- A crash between minting and emailing leaves an open link, so the person is skipped until it expires (72 hours) and then
--- re-minted: slow, never a double email. BTC teams are not swept (a team has several members; the event link covers them).
+-- re-minted. If the email DID go out but `done` was lost, that means at most one extra email after 72 hours. BTC teams are not swept (a team has several members; the event link covers them).
 --
 -- rollback:
 --   drop function if exists public.claim_invites_sweep_revoke(uuid[]);
@@ -49,6 +49,12 @@ begin
      where reg.claim_invite_at is not null and reg.claim_invite_sent_at is null
        and reg.withdrawn_at is null and reg.on_roster_at is not null
        and nullif(btrim(reg.email), '') is not null
+       -- skipped in the query, not after it, so the limit counts only people who can be emailed (a returning competitor
+       -- who already has an account must never crowd a first-timer out of every run)
+       and not exists (select 1 from app.seduh_accounts a where a.identity_id = i.id and a.closed_at is null)
+       and not exists (select 1 from app.seduh_claim_requests q where q.identity_id = i.id and q.status = 'pending')
+       and not exists (select 1 from app.seduh_claim_links x
+                        where x.identity_id = i.id and x.used_at is null and x.revoked_at is null and x.expires_at > now())
      order by reg.registered_at
      limit least(greatest(coalesce(p_limit, 50), 1), 100)
        for update of reg skip locked

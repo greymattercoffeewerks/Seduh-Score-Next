@@ -85,8 +85,9 @@ select is((select claim_invite_sent_at is not null from event_registrations wher
 select set_config('app.seduh_link_write', 'on', true);
 update people set global_person_id = t151.u(15152) where id = t151.u(15132);
 select set_config('app.seduh_link_write', '', true);
-select is((select j -> 'items' -> 0 ->> 'email' from (select public.claim_invites_sweep_begin(50) as j) q), 'p2@t151.test',
-          'the first-timer is picked up as soon as their ID exists (and the sent one is not swept again)');
+update event_registrations set registered_at = now() - interval '1 day' where id = t151.u(15183);
+select is((select j -> 'items' -> 0 ->> 'email' from (select public.claim_invites_sweep_begin(1) as j) q), 'p2@t151.test',
+          'the first-timer is picked up as soon as their ID exists, even with limit 1 and an older skipped row ahead of them (the limit counts only eligible people)');
 
 select * from finish();
 rollback;
