@@ -219,6 +219,13 @@ begin
     select r.id, r.email from public.event_registrations r
      where r.event_id = p_event_id and r.claim_invite_at is not null and r.claim_invite_sent_at is null
        and r.withdrawn_at is null and r.on_roster_at is not null
+       -- a competitor who has no Seduh ID yet is not on the claim page's list, so this email would lead nowhere: they are
+       -- emailed by the sweep (claim_invites_sweep_begin) once their ID exists. A BTC team (not an event entry) stays here.
+       and not (exists (select 1 from public.event_entries x where x.id = r.roster_ref)
+                and not exists (select 1 from public.event_entries x
+                                  join public.people pp on pp.id = x.person_id
+                                  join app.seduh_identities ii on ii.id = pp.global_person_id and ii.status = 'active'
+                                 where x.id = r.roster_ref))
      order by r.registered_at
      limit 300
      for update),

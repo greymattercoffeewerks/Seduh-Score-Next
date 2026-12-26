@@ -30,7 +30,7 @@
 --   drop function if exists public.issue_event_claim_link(uuid);
 --   alter table app.seduh_claim_links drop column if exists event_link_id;
 --   drop table if exists app.seduh_event_claim_links;
---   (and restore seduh_claim_audit_action_vocab without 'event_claim_link.issue', 'event_claim_link.revoke', 'claim_link.event_mint')
+--   (and restore seduh_claim_audit_action_vocab without 'event_claim_link.issue', 'event_claim_link.revoke', 'claim_link.event_mint', 'claim_link.invite_mint')
 
 create table app.seduh_event_claim_links (
   id          uuid primary key default gen_random_uuid(),
@@ -64,7 +64,7 @@ alter table app.seduh_claim_audit add constraint seduh_claim_audit_action_vocab
                     'membership.confirm', 'membership.unconfirm', 'membership.remove', 'photo.remove',
                     'result_dispute.open', 'result_dispute.withdraw', 'result_dispute.resolve',
                     'claim.request', 'claim.reject',
-                    'event_claim_link.issue', 'event_claim_link.revoke', 'claim_link.event_mint'));
+                    'event_claim_link.issue', 'event_claim_link.revoke', 'claim_link.event_mint', 'claim_link.invite_mint'));
 
 -- the opaque key of one person on one link: useless without the link's own hash, so a key cannot be carried to another event
 create function app.seduh_event_claim_key(p_link_hash text, p_person_id uuid)

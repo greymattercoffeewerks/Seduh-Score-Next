@@ -451,6 +451,11 @@ verify_jwt = false
 [functions.claim-invite-send]
 verify_jwt = false
 
+# The scheduled sweep that emails a ticked registrant their own claim link once their Seduh ID exists: proves itself with the
+# x-claim-cron secret (CLAIM_INVITE_CRON_SECRET), like billing-reconcile. A missing secret refuses every call.
+[functions.claim-invite-sweep]
+verify_jwt = false
+
 # Multi-device judging (J3a): the one public door a judge's phone talks to. Checks the shape and rate, then the database
 # proves the pass (see its handler.js).
 [functions.judge-door]
