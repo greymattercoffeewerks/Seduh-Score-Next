@@ -327,6 +327,7 @@ const NOT_FOR_THE_CONSOLE = {
   unit_not_found: 'multi-device judging (judge phone and organiser panel)',
   unit_not_open: 'multi-device judging (judge phone and organiser panel)',
   // owner SQL only: granting a hand-picked Seduh ID badge
+  event_is_test: 'the organiser event claim link (never the console)',
   badge_not_manual: 'Seduh ID badges (owner SQL grants, never the console)',
 };
 

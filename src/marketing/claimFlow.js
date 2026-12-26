@@ -13,6 +13,12 @@ export function readClaimToken(hash) {
   return TOKEN_SHAPE.test(raw) ? raw : null;
 }
 
+/** Pure. The EVENT link's token from a URL fragment ("#event/abc..."), or null. A personal link has no "event/" prefix. */
+export function readEventClaimToken(hash) {
+  const raw = String(hash ?? '').replace(/^#/, '');
+  return raw.startsWith('event/') && TOKEN_SHAPE.test(raw.slice(6)) ? raw.slice(6) : null;
+}
+
 export const HANDLE_SHAPE = /^[a-z0-9](-?[a-z0-9])*$/;
 export const HANDLE_MIN = 3;
 export const HANDLE_MAX = 30;
@@ -95,6 +101,11 @@ const TEXT = {
   identity_claimed: 'This Seduh ID has already been claimed.',
   claim_pending:
     'Someone has already asked to claim this Seduh ID and is waiting for approval. If that was you, you do not need to do anything. If not, ask the organiser who sent you the link.',
+  // the event link (pick your name)
+  not_found: 'That name is not on this list any more. Open the event link again.',
+  has_personal_link:
+    'The organiser already sent you a personal link for this name. Open that link instead.',
+  too_many: 'Too many tries for this name. Wait a while and try again.',
   // the email and the code
   bad_email: 'Enter a valid email address.',
   too_many_codes:

@@ -8,6 +8,7 @@
 // core/publish.js's own placement reasoning for findActiveLiveEventId.
 import { getSupabase } from './supabaseClient.js';
 import { cleanOrgName } from './orgLabel.js';
+import { autoInviteAfterPublish } from './seduhClaim.js';
 
 // Whose results these are. The database stamps the organiser's real name into every published payload
 // (`org_name`, trigger trg_public_results_stamp_org, T-TEN.B7), replacing anything the publisher sent, so
@@ -82,6 +83,8 @@ export async function publishEventResults(orgId, eventId, payload, client = getS
     p_payload: payload,
   });
   if (error) throw error;
+  // Seduh ID: email the registrants who asked for their claim link (core/seduhClaim.js). Never fails the publish.
+  void autoInviteAfterPublish(eventId, client);
 }
 
 // The organiser's note on a published result (public.set_results_note, migration 20261208100000). `note` is the text; an empty
