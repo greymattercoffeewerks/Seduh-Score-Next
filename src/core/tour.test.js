@@ -7,6 +7,7 @@ import {
   isTourRunning,
   placeTip,
   clipOutside,
+  headerClearance,
   scheduleTour,
   shouldAutoStart,
   spotBox,
@@ -40,6 +41,27 @@ afterEach(() => {
   endActiveTour();
   document.body.innerHTML = '';
   vi.useRealTimers();
+});
+
+describe('headerClearance (scroll a target below the real sticky header)', () => {
+  const nodeUnder = (value) => {
+    const shell = document.createElement('div');
+    if (value !== undefined) shell.style.setProperty('--app-shell-header-height', value);
+    const node = document.createElement('div');
+    shell.append(node);
+    document.body.append(shell);
+    return node;
+  };
+  it('uses the measured header height plus a little air', () => {
+    expect(headerClearance(nodeUnder('108px'))).toBe(116);
+  });
+  it('clears only the air when the nav is a side rail (height 0)', () => {
+    expect(headerClearance(nodeUnder('0px'))).toBe(8);
+  });
+  it('falls back to 5rem where nothing publishes the height', () => {
+    expect(headerClearance(nodeUnder(undefined))).toBe(80);
+    expect(headerClearance(nodeUnder('garbage'))).toBe(80);
+  });
 });
 
 describe('clipOutside (a docked tip never covers the lit part of a tall target)', () => {

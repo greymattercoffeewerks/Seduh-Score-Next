@@ -112,6 +112,26 @@ export function clipOutside(box, tip, gap = GAP) {
   return { ...box, height: Math.max(0, tip.top - gap - box.top) };
 }
 
+// How far down a scrolled-to target must sit to clear the sticky header: the app shell publishes the header's measured
+// height as --app-shell-header-height (0 when the nav is a side rail), so read that instead of guessing; a few px of air
+// go on top. Where nothing publishes it (a page without the shell, or a test) fall back to 5rem.
+export function headerClearance(node, fallback = 80, air = 8) {
+  // A browser inherits the property down to `node`; walking up as well covers an engine that does not.
+  let raw = '';
+  try {
+    for (let n = node; n && !raw; n = n.parentElement)
+      raw = (
+        getComputedStyle(n).getPropertyValue('--app-shell-header-height') ||
+        n.style?.getPropertyValue('--app-shell-header-height') ||
+        ''
+      ).trim();
+  } catch {
+    raw = '';
+  }
+  const px = /^(\d+(?:\.\d+)?)px$/.exec(raw);
+  return px ? Number(px[1]) + air : fallback;
+}
+
 // A full-screen shape with a hole where the spotlight is (even-odd fill), used as the dim layer's clip-path. A
 // clip-path, not a huge box-shadow: the design system has no shadows.
 export function dimClip(box, view) {
@@ -289,12 +309,12 @@ export function startTour({
     const rect = node.getBoundingClientRect();
     // Put the target at the top (under a sticky header) whenever the tip can then fit below it; otherwise centre a short
     // one, and for a target taller than the screen show its top, with the tip docked over the part below.
-    const header = 80;
+    const header = headerClearance(node);
     const fitsWithTip =
       header + rect.height + GAP + tip.offsetHeight + GUTTER <= window.innerHeight;
     const tall = rect.height > window.innerHeight * 0.6;
     const prior = node.style.scrollMarginTop;
-    node.style.scrollMarginTop = '5rem'; // clear a sticky header
+    node.style.scrollMarginTop = `${header}px`; // clear the sticky header
     try {
       node.scrollIntoView({ block: tall || fitsWithTip ? 'start' : 'center', inline: 'nearest' });
     } catch {
