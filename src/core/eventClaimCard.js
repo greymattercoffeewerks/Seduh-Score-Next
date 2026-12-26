@@ -13,6 +13,7 @@ import {
   fetchEventClaimLinkStatus,
   issueEventClaimLink,
   revokeEventClaimLink,
+  sendClaimInvites,
 } from './seduhClaim.js';
 
 const dateWords = (d) =>
@@ -25,7 +26,16 @@ export function eventClaimStateText(status) {
   if (status.state === 'open' && status.expiresAt)
     return `A link is open until ${dateWords(status.expiresAt)}. ${who} can find their name.`;
   if (status.state === 'expired') return 'The last link has expired. Make a new one.';
-  return `No link yet. ${who} would be listed.`;
+  return `No link yet. ${who} would be listed.${status.invites > 0 ? ` ${status.invites === 1 ? '1 registrant asked' : `${status.invites} registrants asked`} to be emailed the link.` : ''}`;
+}
+
+/** Pure. What happened to the invite emails. */
+export function mailedText(mailed) {
+  if (mailed.error) return `The link is ready, but the emails were not sent: ${mailed.error}`;
+  const sent = mailed.sent === 1 ? '1 email sent' : `${mailed.sent} emails sent`;
+  return mailed.failed > 0
+    ? `${sent}. ${mailed.failed} could not be sent; make a new link and email again to retry.`
+    : `${sent}.`;
 }
 
 export function buildEventClaimCard(
@@ -35,6 +45,7 @@ export function buildEventClaimCard(
   if (!event || event.is_test) return null;
   const fetchStatus = api.fetchStatus ?? fetchEventClaimLinkStatus;
   const issue = api.issue ?? issueEventClaimLink;
+  const invite = api.invite ?? sendClaimInvites;
   const revoke = api.revoke ?? revokeEventClaimLink;
   const body = el('div', { className: 'event-claim-body' });
   const details = el('details', { className: 'event-claim' }, [
@@ -92,23 +103,34 @@ export function buildEventClaimCard(
       load();
     });
     body.replaceChildren(
-      el('p', { className: 'people-claim-warning', text: EVENT_CLAIM_WARNING }),
-      input,
-      el('div', { className: 'people-actions' }, [copy, wa, done]),
-      status,
-      el('p', { className: 'stage-meta', text: WHATSAPP_NOTE }),
-      buildQrBlock({
-        url: issued.url,
-        caption: 'Show this code on the projector or at check-in',
-        label: 'seduhscore.com/id/claim',
-      }),
+      ...[
+        issued.mailed ? message(mailedText(issued.mailed)) : null,
+        el('p', { className: 'people-claim-warning', text: EVENT_CLAIM_WARNING }),
+        input,
+        el('div', { className: 'people-actions' }, [copy, wa, done]),
+        status,
+        el('p', { className: 'stage-meta', text: WHATSAPP_NOTE }),
+        buildQrBlock({
+          url: issued.url,
+          caption: 'Show this code on the projector or at check-in',
+          label: 'seduhscore.com/id/claim',
+        }),
+      ].filter(Boolean),
     );
   }
 
-  async function make(button) {
+  async function make(button, withInvites = false) {
     button.disabled = true;
     try {
-      issued = { url: eventClaimLinkUrl(await issue(event.id), origin) };
+      const token = await issue(event.id);
+      issued = { url: eventClaimLinkUrl(token, origin), mailed: null };
+      if (withInvites) {
+        try {
+          issued.mailed = await invite(event.id, token);
+        } catch (error) {
+          issued.mailed = { error: describeEventClaimError(error) };
+        }
+      }
       showIssued();
     } catch (error) {
       fail(error);
@@ -121,13 +143,24 @@ export function buildEventClaimCard(
       const status = await fetchStatus(event.id);
       const children = [message(eventClaimStateText(status))];
       if (status.canIssue) {
+        const again = status.state === 'open' ? 'Make a new link' : 'Make claim link';
+        const people = status.invites === 1 ? '1 person' : `${status.invites} people`;
         const makeBtn = el('button', {
           className: 'action action-primary',
-          text: status.state === 'open' ? 'Make a new link' : 'Make claim link',
+          text: status.invites > 0 ? `${again} and email ${people}` : again,
           attrs: { type: 'button' },
         });
-        makeBtn.addEventListener('click', () => make(makeBtn));
+        makeBtn.addEventListener('click', () => make(makeBtn, status.invites > 0));
         const row = [makeBtn];
+        if (status.invites > 0) {
+          const only = el('button', {
+            className: 'action action-outline',
+            text: `${again} only`,
+            attrs: { type: 'button' },
+          });
+          only.addEventListener('click', () => make(only, false));
+          row.push(only);
+        }
         if (status.state === 'open') {
           const cancel = el('button', {
             className: 'action action-outline',

@@ -446,6 +446,11 @@ verify_jwt = false
 [functions.seduh-event-claim]
 verify_jwt = false
 
+# Emails the registrants who ticked "Email me my Seduh ID link" the event's claim link. Signed-in organiser only: the database
+# (claim_invites_begin, run as them) checks membership (see its handler.js).
+[functions.claim-invite-send]
+verify_jwt = false
+
 # Multi-device judging (J3a): the one public door a judge's phone talks to. Checks the shape and rate, then the database
 # proves the pass (see its handler.js).
 [functions.judge-door]

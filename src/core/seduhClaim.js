@@ -7,6 +7,7 @@
 // it go. (The WhatsApp share is the one exception, by the organiser's own choice: wa.me receives the message text, so the
 // People screen says so beside the button.)
 import { getSupabase } from './supabaseClient.js';
+import { invokeEdgeFunction } from './edgeFunction.js';
 
 // seduh_claim_statuses refuses more than 500 ids in one call.
 export const STATUS_CHUNK = 500;
@@ -167,6 +168,7 @@ export async function fetchEventClaimLinkStatus(eventId, client = getSupabase())
     state: ['open', 'expired'].includes(data?.state) ? data.state : 'none',
     expiresAt: Number.isFinite(expires) ? new Date(expires) : null,
     listed: Number.isInteger(data?.listed) && data.listed >= 0 ? data.listed : 0,
+    invites: Number.isInteger(data?.invites) && data.invites >= 0 ? data.invites : 0,
   };
 }
 
@@ -183,6 +185,23 @@ export async function issueEventClaimLink(eventId, client = getSupabase()) {
 export async function revokeEventClaimLink(eventId, client = getSupabase()) {
   const { error } = await client.rpc('revoke_event_claim_link', { p_event_id: eventId });
   if (error) throw error;
+}
+
+/** Emails the registrants who ticked "Email me my Seduh ID link" the link just made. { sent, failed }; throws with a hint on a refusal. */
+export async function sendClaimInvites(eventId, token, client = getSupabase()) {
+  const { data, error } = await invokeEdgeFunction(
+    client,
+    'claim-invite-send',
+    { event_id: eventId, token },
+    { timeoutMs: 60000 },
+  );
+  if (error)
+    throw Object.assign(new Error('claim-invite-send failed'), {
+      hint: error.hint,
+      code: error.status === 403 ? '42501' : undefined,
+    });
+  const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
+  return { sent: whole(data?.sent), failed: whole(data?.failed) };
 }
 
 /** Where people open it. The token follows "#event/", so it never reaches a server log. */

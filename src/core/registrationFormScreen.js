@@ -23,6 +23,9 @@ import {
 } from './registrationApi.js';
 
 // Seduh ID nudge (2026-12-19). No link here: the identity does not exist until a result is published and reviewed.
+export const CLAIM_INVITE_LABEL =
+  'Email me my Seduh ID link when the results are published. Optional. We use this address for that one email only.';
+
 export const SEDUH_ID_THANKS =
   'After the event, you can claim a free Seduh ID: a page for your published results. Your organiser can send you the link once results are published. You must be 18 or over, you choose what is shown, and nothing is shared with third parties.';
 
@@ -53,6 +56,8 @@ export function buildSubmission(spec, draft, { orgSlug, eventId, website = '', t
       contact[f.key] = raw;
     }
   }
+  // the optional tick box: sent only when ticked, and kept out of the organiser's fields by the database
+  if (draft.claimInvite === true) contact.claimInvite = true;
   const members = spec.members
     ? (draft.members ?? []).map((m) =>
         Object.fromEntries(
@@ -328,6 +333,18 @@ export async function mountRegistrationForm(
       el('span', { text: consentText }),
     ]),
     consentError,
+  );
+
+  // Optional: the Seduh ID link by email once results are published (an organiser sends it with the event's claim link).
+  const invite = el('input', { id: 'reg-claim-invite', attrs: { type: 'checkbox' } });
+  invite.addEventListener('change', () => {
+    draft.claimInvite = invite.checked;
+  });
+  body.push(
+    el('label', { className: 'reg-consent', attrs: { for: 'reg-claim-invite' } }, [
+      invite,
+      el('span', { text: CLAIM_INVITE_LABEL }),
+    ]),
   );
 
   // The honeypot: a box people never see. A bot that fills it is refused by the database.

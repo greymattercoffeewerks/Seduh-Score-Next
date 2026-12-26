@@ -445,3 +445,26 @@ describe('formatWhen', () => {
     expect(formatWhen('nope')).toBe('');
   });
 });
+
+describe('the Seduh ID link tick box', () => {
+  const draft = {
+    contact: {
+      name: 'A',
+      email: 'a@x.com',
+      phone: '+673 712 3456',
+      country: 'BN',
+      dob: '1990-01-01',
+    },
+    consent: true,
+  };
+  it('adds claimInvite only when ticked', () => {
+    const base = { orgSlug: 's', eventId: 'e' };
+    expect(buildSubmission(PERSON_SPEC, draft, base).contact).not.toHaveProperty('claimInvite');
+    expect(
+      buildSubmission(PERSON_SPEC, { ...draft, claimInvite: false }, base).contact,
+    ).not.toHaveProperty('claimInvite');
+    expect(
+      buildSubmission(PERSON_SPEC, { ...draft, claimInvite: true }, base).contact.claimInvite,
+    ).toBe(true);
+  });
+});

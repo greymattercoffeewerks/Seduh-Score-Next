@@ -107,10 +107,50 @@ describe('seduhClaim event helpers', () => {
     const s = await fetchEventClaimLinkStatus('e', {
       rpc: async () => ({ data: { can_issue: true, state: 'weird', listed: -4 }, error: null }),
     });
-    expect(s).toEqual({ canIssue: true, state: 'none', expiresAt: null, listed: 0 });
+    expect(s).toEqual({ canIssue: true, state: 'none', expiresAt: null, listed: 0, invites: 0 });
     expect(describeEventClaimError({ code: '42501' })).toMatch(/cannot do that/);
     expect(
       eventClaimStateText({ canIssue: true, state: 'expired', expiresAt: null, listed: 2 }),
     ).toMatch(/expired/);
+  });
+});
+
+describe('emailing the registrants who ticked the box', () => {
+  const status = { canIssue: true, state: 'none', expiresAt: null, listed: 3, invites: 2 };
+  const make = (invite, extra = {}) =>
+    buildEventClaimCard(
+      { id: 'e', name: 'Cup' },
+      { api: { fetchStatus: async () => status, issue: async () => TOKEN, invite, ...extra } },
+    );
+  it('offers "and email 2 people" and sends the token it just made, once', async () => {
+    const invite = vi.fn(async () => ({ sent: 2, failed: 0 }));
+    const card = make(invite);
+    await open(card);
+    expect(card.textContent).toContain('2 registrants asked');
+    const primary = card.querySelector('.action-primary');
+    expect(primary.textContent).toBe('Make claim link and email 2 people');
+    primary.click();
+    await flush();
+    expect(invite).toHaveBeenCalledWith('e', TOKEN);
+    expect(card.textContent).toContain('2 emails sent.');
+  });
+  it('"only" makes the link and sends nothing', async () => {
+    const invite = vi.fn();
+    const card = make(invite);
+    await open(card);
+    [...card.querySelectorAll('button')].find((b) => b.textContent.endsWith('only')).click();
+    await flush();
+    expect(invite).not.toHaveBeenCalled();
+    expect(card.querySelector('input').value).toContain('#event/');
+  });
+  it('still shows the link when the emails failed, and says so', async () => {
+    const card = make(async () => {
+      throw { hint: 'link_invalid' };
+    });
+    await open(card);
+    card.querySelector('.action-primary').click();
+    await flush();
+    expect(card.querySelector('input').value).toContain(TOKEN);
+    expect(card.textContent).toContain('emails were not sent');
   });
 });
