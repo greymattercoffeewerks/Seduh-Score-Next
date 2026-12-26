@@ -19,6 +19,7 @@ export function buildClaimInvite({ eventName, orgName, link }) {
     `Hello,\n\n` +
     `The results of ${eventName}, run by ${orgName}, are published. You asked us to email you the link to claim your free Seduh ID.\n\n` +
     `Open this link, find your name and tap it:\n${link}\n\n` +
+    `If your name is not there yet, the results are still being checked (usually within a day). Open the same link again later; it works for 30 days.\n\n` +
     `We email a code to the address you give, and every claim is checked before it is approved. You must be 18 or over, ` +
     `you choose what is shown, and nothing is shared with third parties. If this was not you, ignore this email.\n` +
     footerText(WHY);
@@ -29,6 +30,9 @@ export function buildClaimInvite({ eventName, orgName, link }) {
       `The results of ${eventName}, run by ${orgName}, are published. You asked us to email you the link to claim your free Seduh ID.`,
     ) +
     button('Find my name', link) +
+    muted(
+      'If your name is not there yet, the results are still being checked (usually within a day). Open the same link again later; it works for 30 days.',
+    ) +
     muted(
       'We email a code to the address you give, and every claim is checked before it is approved. You must be 18 or over, you choose what is shown, and nothing is shared with third parties. If this was not you, ignore this email.',
     );

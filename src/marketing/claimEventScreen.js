@@ -136,7 +136,7 @@ export function mountClaimEventScreen(root, { api, eventToken, onMinted } = {}) 
       feedback,
       el('p', {
         className: 'claim-hint',
-        text: 'Not on the list? Ask the organiser. Choosing a name starts a claim: we email a code to the address you give, and every claim is checked before it is approved.',
+        text: 'Not on the list yet? If this is your first time on Seduh, your name appears once the results have been checked, usually within a day: open this same link again, it works for 30 days. Only people named in the published results are listed, so if you are not in them, ask the organiser. Choosing a name starts a claim: we email a code to the address you give, and every claim is checked before it is approved.',
       }),
     );
     const when = roster.eventDate ? ` (${roster.eventDate})` : '';
@@ -173,7 +173,7 @@ export function mountClaimEventScreen(root, { api, eventToken, onMinted } = {}) 
     if (roster.people.length === 0) {
       showEnd(
         'Nobody to claim yet',
-        'No one from this event has a Seduh ID waiting yet. Ask the organiser.',
+        'No names are listed yet. Results are checked first, usually within a day: open this same link again later. It works for 30 days.',
       );
       return;
     }
