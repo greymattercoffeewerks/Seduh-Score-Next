@@ -132,7 +132,7 @@ describe('the page', () => {
     for (const [answer, text] of [
       [{ ok: false, hint: 'link_invalid' }, /not valid/],
       [{ ok: false, hint: 'link_expired' }, /expired/],
-      [roster([]), /No one/],
+      [roster([]), /No names are listed yet/],
     ]) {
       const { root } = mount({ eventRoster: async () => answer });
       await flush();

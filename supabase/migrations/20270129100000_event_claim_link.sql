@@ -215,11 +215,12 @@ begin
         join public.people p on p.id = en.person_id
         join app.seduh_identities i on i.id = p.global_person_id and i.status = 'active'
        where en.event_id = l.event_id and not en.withdrawn and nullif(btrim(en.display_name), '') is not null
-         -- only a name the organiser's published payload itself shows (a podium-only publish lists the podium only)
-         and exists (select 1 from public.public_results pr
-                      where pr.event_id = l.event_id
-                        and jsonb_path_exists(pr.payload, '$.** ? (@.type() == "string" && @ == $n)',
-                                              jsonb_build_object('n', to_jsonb(btrim(en.display_name)))))
+         -- only a name the organiser's published payload itself shows (a podium-only publish lists the podium only);
+         -- the payload's strings are read once, not once per entrant
+         and btrim(en.display_name) in (
+               select jsonb_path_query(pr.payload, '$.** ? (@.type() == "string")') #>> '{}'
+                 from public.public_results pr where pr.event_id = l.event_id)
+       order by btrim(en.display_name), p.id
        limit 300
     ) r;
   return jsonb_build_object('status', 'ok', 'event_name', left(v_ev.name, 120), 'event_date', v_ev.event_date,
