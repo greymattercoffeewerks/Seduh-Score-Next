@@ -530,3 +530,16 @@ describe('normaliseMyCafes', () => {
     });
   });
 });
+
+describe('placementWords', () => {
+  it('says the placing unless the result text already says that number', async () => {
+    const { placementWords } = await import('./meFlow.js');
+    expect(placementWords({ placement: 2, result_text: 'Finalist' })).toBe('place 2');
+    expect(placementWords({ placement: 2, result_text: null })).toBe('place 2');
+    expect(placementWords({ placement: 1, result_text: '1st place' })).toBeNull();
+    expect(placementWords({ placement: 3, result_text: '3rd' })).toBe('place 3');
+    expect(placementWords({ placement: 13, result_text: '13th place' })).toBeNull();
+    expect(placementWords({ placement: 2, result_text: '1st place' })).toBe('place 2');
+    expect(placementWords({ placement: null, result_text: '2nd' })).toBeNull();
+  });
+});

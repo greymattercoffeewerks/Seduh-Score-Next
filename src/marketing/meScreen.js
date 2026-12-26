@@ -18,6 +18,7 @@ import { buildBandHead } from './pageBand.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
   claimTokenFromHash,
+  placementWords,
   COUNTRY_LISTING,
   SEARCH_LISTING,
   ENTRY_LIMIT,
@@ -596,11 +597,7 @@ export function mountMeScreen(
     function entryRow(entry) {
       const row = el('li', { className: 'me-entry' });
       const showView = () => {
-        const detail = [
-          entry.role,
-          entry.result_text,
-          entry.placement ? `place ${entry.placement}` : null,
-        ]
+        const detail = [entry.role, entry.result_text, placementWords(entry)]
           .filter(Boolean)
           .join(' · ');
         const meta = [

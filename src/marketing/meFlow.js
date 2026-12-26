@@ -415,6 +415,16 @@ function normaliseEntry(raw) {
   };
 }
 
+/**
+ * Pure. "place 3" for an entry's placing, or null when its own result text already says that number ("3rd place"),
+ * so a claimed result does not read "1st place · place 1".
+ */
+export function placementWords(entry) {
+  if (!entry?.placement) return null;
+  const said = /^(\d{1,3})(?:st|nd|rd|th) place\b/i.exec(entry.result_text ?? '');
+  return said && Number(said[1]) === entry.placement ? null : `place ${entry.placement}`;
+}
+
 /** Pure. The claim token in a link `#claim-result=<64 hex>`, or null for any other fragment. */
 export function claimTokenFromHash(hash) {
   const m = /^#claim-result=([0-9a-f]{64})$/.exec(typeof hash === 'string' ? hash : '');
