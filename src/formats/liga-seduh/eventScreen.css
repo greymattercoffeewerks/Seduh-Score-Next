@@ -100,6 +100,51 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* "What did they bring?": one row per brewer, the two boxes stacked on a phone and side by side from 480px */
+.liga-brought {
+  border: var(--border-hairline) solid var(--color-border);
+  padding: var(--space-2) var(--space-3);
+}
+.liga-brought-summary {
+  min-height: var(--tap-target-min);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+}
+.liga-brought-row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+.liga-brought-name {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.liga-brought-fields {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
+}
+.liga-brought-input {
+  min-height: var(--tap-target-min);
+  width: 100%;
+  box-sizing: border-box;
+}
+.liga-brought-table th[scope='col']:first-child,
+.liga-brought-table th[scope='row'] {
+  text-align: left;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 480px) {
+  .liga-brought-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* these labels are sentences ("Dewi H. didn't come"): let them wrap, never clip */
 .liga-absent-row .liga-pick {
   min-height: var(--tap-target-min);
