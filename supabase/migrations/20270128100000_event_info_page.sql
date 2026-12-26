@@ -431,8 +431,9 @@ begin
     'is_test', e.is_test,
     'closed_reason', app.registration_open_problem(p_event_id),
     'closes_at', s.closes_at,
-    'places_left', case when s.place_limit is null then null else greatest(s.place_limit - v_taken, 0) end,
-    'place_limit', s.place_limit,
+    -- the organiser's "show places" tick hides every number, not only the bar (closed_reason still says when full)
+    'places_left', case when coalesce(p.show_places, true) and s.place_limit is not null then greatest(s.place_limit - v_taken, 0) end,
+    'place_limit', case when coalesce(p.show_places, true) then s.place_limit end,
     'taken', case when v_show then v_taken end,
     'info_page', coalesce(p.is_published, false) and not app.event_window_locked(p_event_id),
     'fee', jsonb_build_object('mode', s.fee_mode, 'deadline_hours', s.fee_deadline_hours, 'note', s.fee_note,

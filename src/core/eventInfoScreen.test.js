@@ -81,6 +81,7 @@ describe('the public info page', () => {
   it('an unpublished or unknown page shows nothing about the event', async () => {
     const { root } = await mount(null);
     expect(root.textContent).toContain('This page could not be found.');
+    expect(root.querySelector('.places, form, .info-briefing')).toBeNull();
   });
 });
 

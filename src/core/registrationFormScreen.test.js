@@ -123,6 +123,16 @@ describe('registration form screen', () => {
     expect(root.querySelector('a[href="#/info/bba/e1"]')).not.toBeNull();
   });
 
+  it('has no info link without a published page, and no bar when places are hidden', async () => {
+    const { root, p } = setup({
+      form: FORM({ info_page: false, places_left: null, place_limit: null, taken: null }),
+    });
+    await p;
+    expect(root.querySelector('.reg-info-link')).toBeNull();
+    expect(root.querySelector('.places')).toBeNull();
+    expect(root.querySelector('form')).not.toBeNull();
+  });
+
   it('when full, keeps the bar filled and offers no form', async () => {
     const { root, p } = setup({ form: FORM({ closed_reason: 'full', taken: 16 }) });
     await p;

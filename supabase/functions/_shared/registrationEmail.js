@@ -32,7 +32,9 @@ export function formatWhen(iso) {
 // The event's info page, when the database names one. Only our own address, and only the exact shape, ever goes in.
 const INFO_BASE = 'https://www.seduhscore.com/app/#/info/';
 export function infoPageUrl(path) {
-  return /^[a-z0-9-]+\/[0-9a-f-]{36}$/.test(path ?? '') ? INFO_BASE + path : null;
+  return /^[a-z0-9-]+\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(path ?? '')
+    ? INFO_BASE + path
+    : null;
 }
 
 // The email itself, from the database's payload. Plain text first; the HTML says the same.

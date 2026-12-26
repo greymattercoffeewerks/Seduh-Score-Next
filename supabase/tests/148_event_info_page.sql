@@ -1,7 +1,7 @@
 -- The competition info page (20270128100000): the two anonymous doors, the organiser's functions, the publish plan gate
 -- and the rules PDF's Storage rules. The cross-organisation matrices (040, 041) and window lock (056) cover the rest.
 begin;
-select plan(52);
+select plan(60);
 
 create schema t148;
 grant usage on schema t148 to anon, authenticated, service_role;
@@ -111,12 +111,30 @@ reset role;
 set local role anon;
 select is(public.public_registration_form('info-org-a', '00000000-0000-0000-0148-000000000e01') ->> 'taken', null,
   'places hidden: the form gets no count either');
+select is(public.public_registration_form('info-org-a', '00000000-0000-0000-0148-000000000e01') ->> 'place_limit', null,
+  '...no limit');
+select is(public.public_registration_form('info-org-a', '00000000-0000-0000-0148-000000000e01') ->> 'places_left', null,
+  '...and no places left');
 reset role;
 update event_info_pages set show_places = true, is_published = false where event_id = '00000000-0000-0000-0148-000000000e01';
 update registration_settings set place_limit = null where event_id = '00000000-0000-0000-0148-000000000e01';
 set local role anon;
 select is(public.public_registration_form('info-org-a', '00000000-0000-0000-0148-000000000e01') ->> 'taken', null,
   'no limit and no published page: no count');
+reset role;
+update event_info_pages set is_published = true where event_id = '00000000-0000-0000-0148-000000000e01';
+set local role anon;
+select is((public.public_registration_form('info-org-a', '00000000-0000-0000-0148-000000000e01') ->> 'taken')::int, 1,
+  'no limit but a published page: the count shows');
+reset role;
+
+-- at most 30 updates on a page (one is already there)
+insert into event_info_updates (event_id, body)
+  select '00000000-0000-0000-0148-000000000e01', 'u' || i from generate_series(1, 29) i;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000148a1';
+select is(t148.hint($$ select public.post_event_info_update('00000000-0000-0000-0148-00000000000a', '00000000-0000-0000-0148-000000000e01', 'one too many') $$),
+  'info_update_limit', 'a 31st update is refused');
 reset role;
 
 -- ============ the plan gate ============
@@ -190,6 +208,19 @@ select is((public.public_registration_form('info-org-a', '00000000-0000-0000-014
   '...and the form does not link to it');
 reset role;
 select is(app.registration_email_payload('00000000-0000-0000-0148-000000000d01') ->> 'info_path', null, '...nor does the email');
+
+-- ...and takes no writes
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000148a1';
+select is(t148.hint($$ select public.save_event_info_page('00000000-0000-0000-0148-00000000000a', '00000000-0000-0000-0148-000000000e01', '{}') $$),
+  'event_window_locked', 'locked: the page cannot be saved');
+select is(t148.hint($$ select public.post_event_info_update('00000000-0000-0000-0148-00000000000a', '00000000-0000-0000-0148-000000000e01', 'late') $$),
+  'event_window_locked', 'locked: no new update');
+select is(t148.hint($$ select public.set_event_info_rules('00000000-0000-0000-0148-00000000000a', '00000000-0000-0000-0148-000000000e01', null, null) $$),
+  'event_window_locked', 'locked: the rules cannot change');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('event-rules',
+  '00000000-0000-0000-0148-00000000000a/00000000-0000-0000-0148-000000000e01/00000000-0000-0000-0148-0000000000b1.pdf') $$,
+  '42501', null, 'locked: no upload');
 reset role;
 
 select * from finish();

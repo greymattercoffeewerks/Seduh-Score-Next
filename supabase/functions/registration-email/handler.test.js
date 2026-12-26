@@ -239,7 +239,14 @@ it('links to the info page in both bodies, only for a path of the exact shape', 
   const e = buildEmail({ ...PAYLOAD, info_path: path });
   expect(e.text).toContain(url);
   expect(e.html).toContain(`href="${url}"`);
-  for (const bad of [null, undefined, 'x/../y', 'a"onmouseover=1/x', 'https://evil.example']) {
+  for (const bad of [
+    null,
+    undefined,
+    'x/../y',
+    'a"onmouseover=1/x',
+    'https://evil.example',
+    `a/${'-'.repeat(36)}`,
+  ]) {
     const none = buildEmail({ ...PAYLOAD, info_path: bad });
     expect(none.text).not.toContain('#/info/');
     expect(none.html).not.toContain('#/info/');
