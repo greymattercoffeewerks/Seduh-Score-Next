@@ -45,6 +45,15 @@ export function cleanBrought(text) {
   return t === '' ? null : t;
 }
 
+// The line shown under a note box as it fills up, so the 40-character limit is never a silent cut: nothing until the end is
+// near, then "36 of 40", then a plain "40 of 40: that is the limit" (what is typed or pasted past that is not kept).
+export const HINT_FROM = 30;
+export function limitHint(length) {
+  if (length >= BROUGHT_MAX) return `${BROUGHT_MAX} of ${BROUGHT_MAX}: that is the limit`;
+  if (length >= HINT_FROM) return `${length} of ${BROUGHT_MAX}`;
+  return '';
+}
+
 // Two notes are the same when they differ only by case and spacing ("V60" and " v60 ").
 export const broughtKey = (text) => (cleanBrought(text) ?? '').toLowerCase();
 

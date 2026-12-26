@@ -9,6 +9,7 @@ import {
   broughtOf,
   cleanBrought,
   FILTER_SUGGESTIONS,
+  limitHint,
 } from './brought.js';
 import {
   asPresent,
@@ -151,11 +152,20 @@ function broughtBlock(match, { nameOf, open, drafts, handlers }) {
         },
       });
       box.value = drafts.has(key(kind)) ? drafts.get(key(kind)) : (stored[kind] ?? '');
-      box.addEventListener('input', () => drafts.set(key(kind), box.value));
-      return box;
+      // the limit is shown, never a silent cut: "36 of 40" near the end, "40 of 40: that is the limit" at it
+      const hint = el('span', {
+        className: 'liga-brought-hint',
+        attrs: { 'aria-live': 'polite' },
+        text: limitHint(box.value.length),
+      });
+      box.addEventListener('input', () => {
+        drafts.set(key(kind), box.value);
+        hint.textContent = limitHint(box.value.length);
+      });
+      return { box, hint };
     };
-    const brewer = input('brewer', 'brewer', brewerList);
-    const filter = input('filter', 'filter', filterList);
+    const { box: brewer, hint: brewerHint } = input('brewer', 'brewer', brewerList);
+    const { box: filter, hint: filterHint } = input('filter', 'filter', filterList);
     const save = () => {
       const next = { brewer: cleanBrought(brewer.value), filter: cleanBrought(filter.value) };
       if (next.brewer === stored.brewer && next.filter === stored.filter) {
@@ -174,8 +184,8 @@ function broughtBlock(match, { nameOf, open, drafts, handlers }) {
           text: broughtLine(notes[id]) ? `${nameOf(id)}: ${broughtLine(notes[id])}` : nameOf(id),
         }),
         el('div', { className: 'liga-brought-fields' }, [
-          labeledField('Brewer', brewer),
-          labeledField('Filter', filter),
+          labeledField('Brewer', brewer, [brewerHint]),
+          labeledField('Filter', filter, [filterHint]),
         ]),
       ]),
     );

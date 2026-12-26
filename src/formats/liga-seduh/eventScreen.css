@@ -133,6 +133,12 @@
   width: 100%;
   box-sizing: border-box;
 }
+.liga-brought-hint {
+  display: block;
+  min-height: 1.25em;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
 .liga-brought-table th[scope='col']:first-child,
 .liga-brought-table th[scope='row'] {
   text-align: left;

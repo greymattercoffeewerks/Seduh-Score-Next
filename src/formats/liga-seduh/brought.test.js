@@ -5,6 +5,7 @@ import {
   broughtLine,
   broughtOf,
   cleanBrought,
+  limitHint,
   summariseBrought,
 } from './brought.js';
 
@@ -36,6 +37,16 @@ describe('cleanBrought', () => {
   });
   it('accepts anything: it is not checked against the suggestions', () => {
     expect(cleanBrought('Grandma’s tin kettle')).toBe('Grandma’s tin kettle');
+  });
+});
+
+describe('limitHint', () => {
+  it('says nothing until the end is near, then counts, then names the limit', () => {
+    expect(limitHint(0)).toBe('');
+    expect(limitHint(29)).toBe('');
+    expect(limitHint(30)).toBe('30 of 40');
+    expect(limitHint(39)).toBe('39 of 40');
+    expect(limitHint(40)).toBe('40 of 40: that is the limit');
   });
 });
 

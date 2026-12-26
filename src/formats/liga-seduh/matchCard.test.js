@@ -268,5 +268,18 @@ describe('renderMatchCard', () => {
         'What did they bring? 2 of 3 noted',
       );
     });
+    it('shows the 40-character limit as the box fills, so a cut is never silent', () => {
+      const { root } = mount(triad({ b: 2 }));
+      const box = boxes(root)[0];
+      const hint = () => box.closest('.form-field').querySelector('.liga-brought-hint');
+      expect(hint().textContent).toBe('');
+      box.value = 'x'.repeat(36);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(hint().textContent).toBe('36 of 40');
+      box.value = 'x'.repeat(40);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(hint().textContent).toBe('40 of 40: that is the limit');
+      expect(hint().getAttribute('aria-live')).toBe('polite');
+    });
   });
 });
