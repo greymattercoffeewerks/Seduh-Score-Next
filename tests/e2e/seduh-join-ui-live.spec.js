@@ -101,6 +101,12 @@ async function toEmailStep(page) {
 
 test.afterAll(() => {
   sqlAsOwner('update app.seduh_join_config set enabled = false, daily_cap = 40;');
+  // Open sign-ups take numbers from #0026 up without touching the shared sequence (on purpose, so no
+  // Pioneer number is wasted). Other specs insert accounts with the sequence's default, so move it
+  // past what this file used or their next insert lands on a number a sign-up holds.
+  sqlAsOwner(
+    "select setval('app.seduh_founding_number_seq', greatest((select last_value from app.seduh_founding_number_seq), (select coalesce(max(founding_number), 0) from app.seduh_accounts)));",
+  );
 });
 
 test('a shut door and a full day are said in words, with no form', async ({ page }) => {
