@@ -186,6 +186,27 @@ test('a password session is refused even with a ticket (the emailed-code rule, r
   expect(refused.body.hint).toBe('signed_out');
 });
 
+test('an address someone pre-registered with a password is refused even with an emailed code', async () => {
+  sqlAsOwner('update app.seduh_join_config set enabled = true, daily_cap = 40;');
+  const email = `pre-${tag}@local.test`;
+  // an attacker signs the victim's address up with a password of their own (Auth sign-up open) ...
+  const created = await send('/auth/v1/admin/users', {
+    method: 'POST',
+    token: serviceRoleKey(),
+    body: { email, password: `Pw-${tag}-1234!`, email_confirm: true },
+  });
+  expect(created.status, JSON.stringify(created.body)).toBe(200);
+  // ... then the real owner goes through the page: ticket, emailed code, a real otp session
+  const token = await openedWithCode(email);
+  const refused = await rpc(
+    'join_seduh_id',
+    { p_handle: `pre-${tag}`, p_display_name: 'Victim', p_country_code: 'BN', p_adult: true },
+    { token },
+  );
+  expect(refused.status).toBe(400);
+  expect(refused.body.hint).toBe('login_has_password');
+});
+
 test('a person with no roster entry makes a Seduh ID through the screens', async ({ page }) => {
   sqlAsOwner('update app.seduh_join_config set enabled = true, daily_cap = 40;');
   const email = `ali-${tag}@local.test`;

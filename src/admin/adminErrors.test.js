@@ -47,6 +47,7 @@ const NOT_FOR_THE_CONSOLE = {
   join_not_started: 'join_seduh_id, the public sign-up page',
   bad_country: 'join_seduh_id, the public sign-up page',
   signed_out: 'join_seduh_id, the public sign-up page',
+  login_has_password: 'join_seduh_id, the public sign-up page',
   consent_required: 'submit_results_only, organiser surface',
   name_required: 'submit_results_only, organiser surface',
   placings_invalid: 'submit_results_only, organiser surface',

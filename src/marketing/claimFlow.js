@@ -91,6 +91,7 @@ export const EMAIL_HINTS = new Set([
   'organiser_cannot_claim',
   'email_mismatch',
   'signed_out',
+  'login_has_password',
 ]);
 
 const TEXT = {
@@ -128,6 +129,8 @@ const TEXT = {
     'This link was made by an organisation you belong to, so it cannot be claimed with that sign-in. The person it is for must open it with their own email address.',
   email_mismatch:
     'That email address is not the one the organiser has for this person. Go back and use the email address the organiser has on file, or ask the organiser to correct it. This same link keeps working until it expires, so you do not need a new one.',
+  login_has_password:
+    'This email address already has a password sign-in, so it cannot start a Seduh ID here. Use a different email address.',
   signed_out: 'Your sign-in ended. Enter your email address and confirm the code again.',
   // open sign-up
   join_closed: 'Sign-up for new Seduh IDs is not open yet. Please check back soon.',
