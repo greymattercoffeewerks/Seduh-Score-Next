@@ -95,3 +95,10 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* A link on its own line is a tap target. */
+.reg-setup p > a:only-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

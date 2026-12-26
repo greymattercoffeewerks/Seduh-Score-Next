@@ -263,8 +263,13 @@ export async function mountEventInfoSetupScreen(
     busy(post, updateMsg, async () => {
       await postInfoUpdate(event.org_id, eventId, text.value, client);
       text.value = '';
-      await reload();
-      updateMsg.say('Posted.', 'success');
+      try {
+        await reload();
+        updateMsg.say('Posted.', 'success');
+      } catch {
+        // It is posted: saying it failed would invite a second copy.
+        updateMsg.say('Posted. Refresh to see it in the list.', 'success');
+      }
     });
   });
 

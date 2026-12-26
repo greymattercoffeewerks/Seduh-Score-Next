@@ -106,7 +106,7 @@ function setRules(orgId, eventId, path, name, client) {
 async function discard(path, client) {
   if (!path) return;
   try {
-    await client.storage.from(RULES_BUCKET).remove([path]);
+    await raceTimeout(client.storage.from(RULES_BUCKET).remove([path]), DEFAULT_LOAD_TIMEOUT_MS);
   } catch {
     /* a stray file, nothing the organiser needs to hear about */
   }
@@ -126,7 +126,14 @@ export async function uploadRules(orgId, eventId, file, previousPath, client = g
     60000,
   );
   if (error) throw new EventInfoError('The PDF could not be uploaded. Try again.');
-  await setRules(orgId, eventId, path, file.name, client);
+  try {
+    await setRules(orgId, eventId, path, file.name, client);
+  } catch (err) {
+    // Refused, so nothing points at the new file: remove it, or strays fill the event's five places. After a timeout
+    // the page may well point at it, so it stays.
+    if (!err?.timedOut) await discard(path, client);
+    throw err;
+  }
   await discard(previousPath, client);
   return path;
 }

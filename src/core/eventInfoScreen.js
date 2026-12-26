@@ -99,7 +99,10 @@ export async function mountEventInfo(
   const map = safeHttpsUrl(info.map_url);
   if (info.venue || map) {
     facts.push(
-      factRow('Where', [...lines(info.venue), ...(map ? [link('Open in maps', map)] : [])]),
+      factRow('Where', [
+        ...lines(info.venue),
+        ...(map ? [link('Open in maps (new tab)', map)] : []),
+      ]),
     );
   }
   if (info.fee && info.fee.mode !== 'none') {
@@ -139,7 +142,8 @@ export async function mountEventInfo(
     );
     side.push(a);
   }
-  if (info.has_briefing_link) side.push(briefingCard());
+  // Only a registration has a reference number to ask with.
+  if (info.has_briefing_link && info.has_registration) side.push(briefingCard());
 
   if (info.has_registration) {
     const actions = el('div', { className: 'info-register' });
@@ -207,7 +211,7 @@ export async function mountEventInfo(
       answer.textContent = 'Checking…';
       try {
         const url = safeHttpsUrl(await loadBriefingLink(client, orgSlug, eventId, reference));
-        if (url) answer.replaceChildren(link('Open the briefing call', url));
+        if (url) answer.replaceChildren(link('Open the briefing call (new tab)', url));
         else answer.textContent = 'No registration found with that reference number.';
       } catch {
         answer.textContent = 'We could not check that. Try again.';

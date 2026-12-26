@@ -1,7 +1,7 @@
 -- The competition info page (20270128100000): the two anonymous doors, the organiser's functions, the publish plan gate
 -- and the rules PDF's Storage rules. The cross-organisation matrices (040, 041) and window lock (056) cover the rest.
 begin;
-select plan(40);
+select plan(47);
 
 create schema t148;
 grant usage on schema t148 to anon, authenticated, service_role;
@@ -107,6 +107,18 @@ select is(public.public_event_info('info-org-a', '00000000-0000-0000-0148-000000
 select is(public.public_event_info('info-org-a', '00000000-0000-0000-0148-000000000e01') ->> 'place_limit', null, '...and no limit');
 reset role;
 
+-- the form obeys the same tick
+set local role anon;
+select is(public.public_registration_form('info-org-a', '00000000-0000-0000-0148-000000000e01') ->> 'taken', null,
+  'places hidden: the form gets no count either');
+reset role;
+update event_info_pages set show_places = true, is_published = false where event_id = '00000000-0000-0000-0148-000000000e01';
+update registration_settings set place_limit = null where event_id = '00000000-0000-0000-0148-000000000e01';
+set local role anon;
+select is(public.public_registration_form('info-org-a', '00000000-0000-0000-0148-000000000e01') ->> 'taken', null,
+  'no limit and no published page: no count');
+reset role;
+
 -- ============ the plan gate ============
 update app.entitlement_keys set enforced = true where key = 'registration_page';
 set local role authenticated;
@@ -141,6 +153,30 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000148a1';
 select lives_ok($$ select public.set_event_info_rules('00000000-0000-0000-0148-00000000000a', '00000000-0000-0000-0148-000000000e01',
   '00000000-0000-0000-0148-00000000000a/00000000-0000-0000-0148-000000000e01/00000000-0000-0000-0148-0000000000f1.pdf', 'rules.pdf') $$,
   'the organiser attaches the uploaded file');
+reset role;
+
+-- the file cap, and nobody signed out writes
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000148a1';
+select lives_ok($$ insert into storage.objects (bucket_id, name)
+  select 'event-rules', '00000000-0000-0000-0148-00000000000a/00000000-0000-0000-0148-000000000e01/00000000-0000-0000-0148-0000000000a' || i || '.pdf'
+    from generate_series(1, 4) i $$, 'five files fit');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('event-rules',
+  '00000000-0000-0000-0148-00000000000a/00000000-0000-0000-0148-000000000e01/00000000-0000-0000-0148-0000000000a9.pdf') $$,
+  '42501', null, 'a sixth does not');
+reset role;
+set local role anon;
+select is((select count(*)::int from storage.objects where bucket_id = 'event-rules'), 0, 'anon lists nothing');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('event-rules',
+  '00000000-0000-0000-0148-00000000000a/00000000-0000-0000-0148-000000000e01/00000000-0000-0000-0148-0000000000a8.pdf') $$,
+  '42501', null, 'and uploads nothing');
+reset role;
+
+-- a closed workspace serves nothing
+update event_info_pages set is_published = true where event_id = '00000000-0000-0000-0148-000000000e01';
+create or replace function app.event_window_locked(p_event uuid, p_at timestamptz default now()) returns boolean language sql stable security definer set search_path = '' as 'select true';
+set local role anon;
+select is(public.public_event_info('info-org-a', '00000000-0000-0000-0148-000000000e01'), null, 'a locked event: no page');
 reset role;
 
 select * from finish();

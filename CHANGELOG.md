@@ -7,6 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Competition info page and places bar · 2026-12-26 (after 6.0.0, not released)
+
+Owner approved the mockup on 26 Dec. An organiser who takes registrations gets one public page to share (`#/info/<org slug>/<event id>`): date and time, venue and map link, fee, closing time, a rules PDF, updates, and a briefing link shown only to someone with a registration reference. A places bar (`core/placesBar.js`) is drawn on it and on the registration form.
+
+- Migration `20270128100000_event_info_page`: two tables, four organiser functions, two anonymous doors (`public_event_info`, `public_event_briefing_link`), the Storage bucket `event-rules` (public by exact path, PDF, 5 MB); `public_registration_form` also returns the place limit and the number taken. Publishing follows the `registration_page` plan key. Not in the cloud.
+- Untick "Show the places bar" and neither page gets the count. A window-locked event's page and briefing link stop being served.
+- Known limits: the rules PDF stays readable by its exact address after unpublishing, and a deleted event leaves its file behind.
+- Reviews: security-reviewer PASS (4 nits), code-reviewer (2 important), ui-accessibility-reviewer (2 important, one shared). All important findings fixed (rollback restored the old form door; the bar tick now applies to the form; 44px links); nits fixed except the stronger test-event frame on public pages (kept as the registration form has it). Night mode was checked by contrast figures, not by screenshot.
+
 ## Release 6.0.0 (Muara), major · prepared 2026-12-25, for 1 January 2027
 
 The new look on every screen of the site, and Liga Seduh as the fourth live format. A major under `docs/versioning.md` (a whole new format); the place moves from Menglait to Muara. Carries PR 825 (the redesign, with PR 789's Liga launch pages inside it) and PRs 826, 829 and 830 from `dev`. The entries below say what changed. Emails and the Android widget keep the old look until January.

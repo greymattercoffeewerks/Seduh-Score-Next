@@ -11,7 +11,8 @@
 --   * public.public_event_info(org slug, event)                anon: the published page, or null. NEVER the briefing link.
 --   * public.public_event_briefing_link(org slug, event, ref)  anon: the link, only for the reference of a registration
 --                                                               that still holds a place.
---   * public.public_registration_form                           also returns place_limit, taken and info_page.
+--   * public.public_registration_form                           also returns place_limit, taken (only when the bar is
+--                                                               to be shown) and info_page.
 --   * organiser (members, app.registration_guard first): save_event_info_page, set_event_info_rules,
 --     post_event_info_update, delete_event_info_update.
 --
@@ -38,7 +39,39 @@
 --   drop function if exists public.save_event_info_page(uuid, uuid, jsonb);
 --   drop function if exists public.public_event_briefing_link(text, uuid, text);
 --   drop function if exists public.public_event_info(text, uuid);
---   -- public_registration_form: re-run its definition from 20261213100000.
+--   -- public_registration_form as it was (20261213100000), BEFORE the tables below go:
+--   create or replace function public.public_registration_form(p_org_slug text, p_event_id uuid)
+--   returns jsonb
+--   language plpgsql
+--   stable
+--   security definer
+--   set search_path = ''
+--   as $$
+--   declare
+--     e public.events;
+--     o public.orgs;
+--     s public.registration_settings;
+--     v_taken int;
+--   begin
+--     select * into e from public.events where id = p_event_id;
+--     if not found then return null; end if;
+--     select * into o from public.orgs where id = e.org_id;
+--     if o.slug is distinct from p_org_slug then return null; end if;
+--     select * into s from public.registration_settings where event_id = p_event_id;
+--     if not found then return null; end if;
+--     select count(*) into v_taken from public.event_registrations r where r.event_id = p_event_id and app.registration_holds_place(r.id);
+--     return jsonb_build_object(
+--       'org_name', o.name,
+--       'event_name', e.name,
+--       'format', e.format,
+--       'is_test', e.is_test,
+--       'closed_reason', app.registration_open_problem(p_event_id),
+--       'closes_at', s.closes_at,
+--       'places_left', case when s.place_limit is null then null else greatest(s.place_limit - v_taken, 0) end,
+--       'fee', jsonb_build_object('mode', s.fee_mode, 'deadline_hours', s.fee_deadline_hours, 'note', s.fee_note,
+--                                  'auto_release', s.auto_release));
+--   end;
+--   $$;
 --   drop table if exists event_info_updates;
 --   drop table if exists event_info_pages;
 --   drop function if exists app.check_event_info_page();
@@ -283,7 +316,8 @@ begin
   select * into o from public.orgs where id = e.org_id;
   if o.slug is distinct from p_org_slug then return null; end if;
   select * into p from public.event_info_pages where event_id = p_event_id;
-  if not found or not p.is_published then return null; end if;
+  -- a closed (window-locked) workspace serves nothing, as live_sessions does, so a page can never be stuck public
+  if not found or not p.is_published or app.event_window_locked(p_event_id) then return null; end if;
   select * into s from public.registration_settings where event_id = p_event_id;
   select count(*) into v_taken from public.event_registrations r
    where r.event_id = p_event_id and app.registration_holds_place(r.id);
@@ -332,6 +366,7 @@ as $$
    where p.event_id = p_event_id and p.is_published and o.slug = p_org_slug
      and r.reference = upper(app.registration_trim(left(p_reference, 40)))
      and app.registration_holds_place(r.id)
+     and not app.event_window_locked(p.event_id)
 $$;
 revoke all on function public.public_event_briefing_link(text, uuid, text) from public, service_role;
 grant execute on function public.public_event_briefing_link(text, uuid, text) to anon, authenticated;
@@ -348,7 +383,9 @@ declare
   e public.events;
   o public.orgs;
   s public.registration_settings;
+  p public.event_info_pages;
   v_taken int;
+  v_show boolean;
 begin
   select * into e from public.events where id = p_event_id;
   if not found then return null; end if;
@@ -356,7 +393,10 @@ begin
   if o.slug is distinct from p_org_slug then return null; end if;
   select * into s from public.registration_settings where event_id = p_event_id;
   if not found then return null; end if;
+  select * into p from public.event_info_pages where event_id = p_event_id;
   select count(*) into v_taken from public.event_registrations r where r.event_id = p_event_id and app.registration_holds_place(r.id);
+  -- the bar: off when the organiser unticked it; a count with no limit only when they published a page that shows it
+  v_show := coalesce(p.show_places, true) and (s.place_limit is not null or coalesce(p.is_published, false));
   return jsonb_build_object(
     'org_name', o.name,
     'event_name', e.name,
@@ -366,8 +406,8 @@ begin
     'closes_at', s.closes_at,
     'places_left', case when s.place_limit is null then null else greatest(s.place_limit - v_taken, 0) end,
     'place_limit', s.place_limit,
-    'taken', v_taken,
-    'info_page', exists (select 1 from public.event_info_pages p where p.event_id = p_event_id and p.is_published),
+    'taken', case when v_show then v_taken end,
+    'info_page', coalesce(p.is_published, false) and not app.event_window_locked(p_event_id),
     'fee', jsonb_build_object('mode', s.fee_mode, 'deadline_hours', s.fee_deadline_hours, 'note', s.fee_note,
                                'auto_release', s.auto_release));
 end;
