@@ -140,7 +140,7 @@ select is(
   (select string_agg(attname || ':' || format_type(atttypid, atttypmod) || (case when attnotnull then ':nn' else '' end),
                      ', ' order by attnum)
      from pg_attribute where attrelid = 'app.seduh_identities'::regclass and attnum > 0 and not attisdropped),
-  'id:uuid:nn, phone_e164:text:nn, display_name:text, country:text, source:text:nn, status:text:nn, '
+  'id:uuid:nn, phone_e164:text, display_name:text, country:text, source:text:nn, status:text:nn, '
   'merged_into:uuid, created_at:timestamp with time zone:nn, updated_at:timestamp with time zone:nn, country_code:text',
   'app.seduh_identities has exactly the spec''s columns (no email, no auth.users reference, no number, no do_not_link; plus the nullable ISO country_code of T-ID2.A2)');
 select is(
@@ -189,7 +189,7 @@ select is(t061.state($$insert into app.seduh_identities (phone_e164, display_nam
 select is(t061.state(format($$insert into app.seduh_identities (phone_e164, display_name, source) values (%L, 'x', 'archive')$$, E'+6738000621\n')),
   '23514', 'phone with a trailing newline is refused');
 select is(t061.state($$insert into app.seduh_identities (phone_e164, display_name, source) values (null, 'x', 'archive')$$),
-  '23502', 'a null phone is refused (it stays as the suppression record, so it is never null)');
+  '23514', 'a null phone is refused unless the source is self_signup (an archive or roster phone stays as the suppression record)');
 select is(t061.state($$insert into app.seduh_identities (phone_e164, display_name, source) values ('+6738000611', 'Dup', 'archive')$$),
   '23505', 'a second identity for the same phone is refused (unique)');
 select is(t061.state($$update app.seduh_identities set phone_e164 = '6738000612x' where id = '00000000-0000-0000-0000-000000006101'$$),

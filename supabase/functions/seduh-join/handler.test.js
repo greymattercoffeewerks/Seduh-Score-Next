@@ -62,6 +62,19 @@ describe('seduh-join', () => {
     expect(calls.createUser).toEqual([{ email: 'ali@example.com', email_confirm: true }]);
     expect(calls.otp).toEqual([{ email: 'ali@example.com', options: { shouldCreateUser: false } }]);
   });
+  it('writes the ticket join_seduh_id needs only after the budgets pass, and just before the code is sent', async () => {
+    const { deps, calls } = makeDeps();
+    await handleRequest(req(GOOD), deps);
+    expect(calls.rpc.find(([n]) => n === 'seduh_join_ticket')[1]).toEqual({
+      p_email: 'ali@example.com',
+    });
+    const order = calls.order;
+    expect(order.indexOf('seduh_join_ticket')).toBeGreaterThan(order.lastIndexOf('signup_allow'));
+    expect(order.indexOf('seduh_join_ticket')).toBeLessThan(order.indexOf('otp'));
+    const denied = makeDeps({ denyAllowAt: 3 });
+    await handleRequest(req(GOOD), denied.deps);
+    expect(denied.calls.order).not.toContain('seduh_join_ticket');
+  });
   it('checks the switch BEFORE any login or email exists', async () => {
     const { deps, calls } = makeDeps({ gate: { status: 'closed' } });
     const res = await handleRequest(req(GOOD), deps);

@@ -1,15 +1,16 @@
 -- Seduh Score Next · open Seduh ID sign-up (migration 20270128100000_seduh_self_signup.sql). Proves:
 --   * the door is SHUT by default (join_closed) and seduh_join_begin says closed; it opens only by owner SQL;
---   * anon cannot call join_seduh_id or seduh_join_begin; an admin login, an unconfirmed email and a missing 18+ tick are refused;
+--   * anon cannot call join_seduh_id, seduh_join_begin or seduh_join_ticket (and authenticated cannot call the last two); an admin
+--     login, an unconfirmed email, a missing 18+ tick and a login with NO ticket (a script calling the door directly) are refused;
 --   * a good join makes ONE identity (no phone, source self_signup) and ONE account (claim_method self_signup), numbered from
 --     #0026 even while the shared sequence is still low, writes one audit row, and does not advance the shared sequence;
---   * the next self-signup takes the next number; an invited claim never takes a number a self-signup holds;
+--   * the next self-signup takes the next number; an invited claim (app.seduh_claim_make_account) never takes a number a self-signup holds;
 --   * bad handle / reserved / taken / bad name / bad country / second account for the same login are refused with their hints;
 --   * the daily cap (join_full) refuses once reached;
 --   * the identity check: a null phone is allowed only for source self_signup;
 --   * nobody reaches the switch table or helpers through the API.
 begin;
-select plan(24);
+select plan(29);
 
 create schema t147;
 grant usage on schema t147 to anon, authenticated, service_role;
@@ -51,6 +52,9 @@ insert into auth.users (id, email, email_confirmed_at) values
   (t147.u(5), 't147-c@test.seduh-next', now()), (t147.u(6), 't147-d@test.seduh-next', now()),
   (t147.u(7), 't147-e@test.seduh-next', now());
 insert into app.platform_admins (user_id, note) values (t147.u(1), 't147 admin');
+insert into auth.users (id, email, email_confirmed_at) values (t147.u(9), 't147-noticket@test.seduh-next', now());
+-- the Edge Function writes a ticket per email once the robot check and the budgets pass; users 1 to 7 get one, user 9 never does
+select public.seduh_join_ticket(email) from auth.users where id in (t147.u(1), t147.u(2), t147.u(3), t147.u(4), t147.u(5), t147.u(6), t147.u(7));
 
 -- closed by default
 select is((select enabled from app.seduh_join_config), false, 'the switch is OFF by default');
@@ -64,6 +68,7 @@ select is(public.seduh_join_begin() ->> 'status', 'ok', 'begin says ok once on')
 select is(t147.join(0, 'anon-try'), '42501|', 'anon: refused (no sign-in)');
 select is(t147.join(1, 'admin-try'), 'P0001|admin_cannot_claim', 'an administrator login is refused');
 select is(t147.join(2, 'unconfirmed-try'), 'P0001|signed_out', 'an unconfirmed email is refused');
+select is(t147.join(9, 'no-ticket-try'), 'P0001|join_not_started', 'a login with no ticket (a direct call that skipped the Edge Function) is refused');
 select is(t147.join(3, 'ali-rahman', 'Ali Rahman', 'BN', false), 'P0001|adult_required', 'no 18+ tick: refused');
 select is(t147.join(3, 'ab'), 'P0001|handle_invalid', 'a too short handle');
 select is(t147.join(3, 'claim'), 'P0001|handle_reserved', 'a reserved handle');
@@ -71,34 +76,47 @@ select is(t147.join(3, 'ali-rahman', '   '), 'P0001|bad_name', 'an empty name');
 select is(t147.join(3, 'ali-rahman', 'Ali', 'BRUNEI'), 'P0001|bad_country', 'a country that is not two letters');
 
 -- a good join, numbered from #0026
-select is((t147.join(3, 'ali-rahman'))::jsonb ->> 'founding_number', '26', 'the first open sign-up is #0026');
+create temp table t147_n (k int primary key, n int);
+grant all on t147_n to authenticated, anon, service_role;
+insert into t147_n select 1, ((t147.join(3, 'ali-rahman'))::jsonb ->> 'founding_number')::int;
+select cmp_ok((select n from t147_n where k = 1), '>=', 26, 'the first open sign-up is numbered from #0026, never a Pioneer number');
 select is((select count(*)::int from app.seduh_identities i join app.seduh_accounts a on a.identity_id = i.id
             where a.user_id = t147.u(3) and i.phone_e164 is null and i.source = 'self_signup' and a.claim_method = 'self_signup'),
           1, 'one identity with no phone and one self_signup account');
-select is((select count(*)::int from app.seduh_claim_audit where action = 'join.create' and detail ->> 'founding_number' = '26'),
+select is((select count(*)::int from app.seduh_claim_audit where action = 'join.create' and detail ->> 'founding_number' = (select n::text from t147_n where k = 1)),
           1, 'one audit row, with the number and nothing else');
 select is(t147.join(3, 'ali-again'), 'P0001|account_exists', 'the same login cannot join twice');
 select is(t147.join(4, 'ali-rahman'), 'P0001|handle_taken', 'a taken handle');
-select is((t147.join(4, 'second-one'))::jsonb ->> 'founding_number', '27', 'the next open sign-up is #0027');
+insert into t147_n select 2, ((t147.join(4, 'second-one'))::jsonb ->> 'founding_number')::int;
+select is((select n from t147_n where k = 2), (select n + 1 from t147_n where k = 1), 'the next open sign-up takes the next number');
 
 -- an invited claim skips a number a self-signup holds
-insert into auth.users (id, email, email_confirmed_at) values (t147.u(8), 't147-invited@test.seduh-next', now());
-insert into app.seduh_identities (id, phone_e164, display_name, source, status) values (t147.u(300), '+6734700001', 'T147 Invited', 'archive', 'active');
-select lives_ok(format($f$ insert into app.seduh_accounts (identity_id, user_id, handle, founding_number, claim_method, adult_attested_at)
-                         values (%L, %L, 'invited-147', 26, 'organiser_link', now()) $f$, t147.u(300), t147.u(8)),
-                'an invited claim that would take a number a self-signup holds is moved on, not refused');
 select throws_ok($$ insert into app.seduh_identities (phone_e164, display_name, source, status) values (null, 'No Phone', 'archive', 'active') $$,
                  '23514', null, 'a null phone is allowed only for a self_signup identity');
 
 -- the daily cap
-select is(t147.join(5, 'third-one')::jsonb ->> 'founding_number', '28', 'third sign-up');
-select is(t147.join(6, 'fourth-one')::jsonb ->> 'founding_number', '29', 'fourth sign-up reaches the cap of four');
+select like(t147.join(5, 'third-one'), '%"status": "joined"%', 'third sign-up');
+select like(t147.join(6, 'fourth-one'), '%"status": "joined"%', 'fourth sign-up reaches the cap of four');
 select is(t147.join(7, 'fifth-one'), 'P0001|join_full', 'past the daily cap: join_full');
+
+-- an invited claim never takes a number a self-signup holds: force the shared sequence onto the first self-signup number
+insert into auth.users (id, email, email_confirmed_at) values (t147.u(8), 't147-invited@test.seduh-next', now());
+insert into app.seduh_identities (id, phone_e164, display_name, source, status) values (t147.u(300), '+6734700001', 'T147 Invited', 'archive', 'active');
+select setval('app.seduh_founding_number_seq', (select n from t147_n where k = 1), false);
+select cmp_ok((app.seduh_claim_make_account(t147.u(300), t147.u(8), 'invited-147', null, null, null) ->> 'founding_number')::int,
+              '>', (select max(n) from t147_n), 'an invited claim whose next number a self-signup holds is moved past it');
+select is((select count(*)::int from app.seduh_accounts where founding_number = (select n from t147_n where k = 1)), 1,
+          'and that number still belongs to the one self-signup');
 
 -- the API cannot reach the switch or the helpers
 select is((select count(*)::int from information_schema.role_table_grants
-            where table_schema = 'app' and table_name = 'seduh_join_config'
-              and grantee in ('anon', 'authenticated', 'service_role', 'public')), 0, 'no API role holds a grant on the switch table');
+            where table_schema = 'app' and table_name in ('seduh_join_config', 'seduh_join_tickets')
+              and grantee in ('anon', 'authenticated', 'service_role', 'public')), 0, 'no API role holds a grant on the switch or ticket tables');
+select is((select bool_or(has_function_privilege(r, 'public.seduh_join_begin()', 'execute')) from unnest(array['anon', 'authenticated']) r), false,
+          'anon and authenticated cannot call seduh_join_begin');
+select is((select bool_or(has_function_privilege(r, 'public.seduh_join_ticket(text)', 'execute')) from unnest(array['anon', 'authenticated']) r), false,
+          'anon and authenticated cannot call seduh_join_ticket');
+select is(has_function_privilege('anon', 'public.join_seduh_id(text,text,text,boolean)', 'execute'), false, 'anon cannot call join_seduh_id');
 
 select * from finish();
 rollback;

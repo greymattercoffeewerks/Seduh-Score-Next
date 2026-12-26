@@ -134,6 +134,7 @@ const TEXT = {
   join_full: 'Sign-up is full for today. Please try again tomorrow.',
   rate_limited: 'Too many tries just now. Wait a few minutes and try again.',
   turnstile_failed: 'The robot check did not pass. Tick it again, then send the code.',
+  join_not_started: 'Start again from the beginning: ask for a new code first.',
   bad_name: 'Enter your name, up to 120 characters, with no special control characters.',
   bad_country: 'Choose your country from the list.',
   // no answer

@@ -6,13 +6,13 @@
 -- Pioneer #0002 to #0025 stay for invited people).
 --
 -- What this adds (sign-up ONLY; "Link my results" and merging two IDs are a later migration):
---   * app.seduh_identities.phone_e164 may be NULL, but only for source 'self_signup' (new source). Phones are still unique and
+--   * CONTRACT CHANGE: app.seduh_identities.phone_e164 may be NULL, but only for source 'self_signup' (new source). Phones are still unique and
 --     still the only key organisers' rosters match on; a self-signup identity matches NO roster person and receives no results
 --     until a later, admin-reviewed link. Opt-out for such a person is closing the account (there is no phone to suppress).
 --   * app.seduh_accounts.claim_method 'self_signup'; audit action 'join.create'.
 --   * Numbers: a self-signup takes max(25, highest number so far) + 1, under an advisory lock, and the number is passed
---     EXPLICITLY (so the shared sequence is not advanced and no Pioneer number is wasted). The before-insert trigger now also
---     makes an invited claim SKIP any number already taken, so the sequence can walk past the self-signup range.
+--     EXPLICITLY (so the shared sequence is not advanced and no Pioneer number is wasted). app.seduh_claim_make_account now
+--     also makes an invited claim SKIP any number already taken, so the sequence can walk past the self-signup range.
 --   * app.seduh_join_config: ONE row, owner SQL only. enabled (DEFAULT FALSE: the door is shut until the owner opens it),
 --     daily_cap (new self-signups per Brunei day), codes_per_10_min (emailed codes for the whole door; the project's email
 --     limit is shared with claims).
@@ -20,7 +20,7 @@
 --     {status: ok | closed | full, codes_per_10_min}.
 --   * public.join_seduh_id(handle, display_name, country_code, adult) (authenticated): the signed-in person with a CONFIRMED
 --     email and no account makes their identity and account in one transaction, audited. Hints: join_closed, join_full,
---     adult_required, handle_invalid, handle_reserved, handle_taken, bad_name, bad_country, account_exists, signed_out,
+--     join_not_started (no ticket from the Edge Function), adult_required, handle_invalid, handle_reserved, handle_taken, bad_name, bad_country, account_exists, signed_out,
 --     admin_cannot_claim.
 --   * the handle `join` is not reserved here: nothing routes to /id/join (the page lives at /id/claim/#join).
 --
@@ -30,6 +30,8 @@
 -- rollback (fails, on purpose, if a self_signup row exists: close those accounts and delete them as owner first):
 --   drop function if exists public.join_seduh_id(text, text, text, boolean);
 --   drop function if exists public.seduh_join_begin();
+--   drop function if exists public.seduh_join_ticket(text);
+--   drop table if exists app.seduh_join_tickets;
 --   drop function if exists app.seduh_next_self_number();
 --   drop table if exists app.seduh_join_config;
 --   alter table app.seduh_claim_audit drop constraint seduh_claim_audit_action_vocab;
@@ -44,7 +46,7 @@
 --   alter table app.seduh_identities drop constraint seduh_identities_source_vocab;
 --   alter table app.seduh_identities add constraint seduh_identities_source_vocab check (source in ('organiser_roster', 'archive'));
 --   alter table app.seduh_identities alter column phone_e164 set not null;
---   (and restore app.seduh_accounts_before_insert() from 20261115120000_seduh_accounts.sql)
+--   (and restore app.seduh_claim_make_account() from 20270103100000_seduh_claim_operator_approval.sql)
 
 -- ============ identities, accounts, audit ============
 
@@ -68,31 +70,79 @@ alter table app.seduh_claim_audit add constraint seduh_claim_audit_action_vocab
 
 -- ============ numbers ============
 
--- The body of 20261115120000 plus: an invited claim never takes a number a self-signup already holds.
-create or replace function app.seduh_accounts_before_insert()
-returns trigger
+-- An invited claim never takes a number a self-signup already holds: the helper that makes the account (the body of
+-- 20270103100000, only the number step changed) walks the sequence past taken numbers. An explicit duplicate number is still
+-- refused by the unique constraint (pgTAP 079).
+create or replace function app.seduh_claim_make_account(
+  p_identity uuid, p_user uuid, p_handle text, p_link uuid, p_org uuid, p_request bigint)
+returns jsonb
 language plpgsql
+security definer
 set search_path = ''
 as $$
+declare
+  v_acct       uuid;
+  v_number     integer;
+  v_reserved   boolean := false;
+  v_constraint text;
+  v_expires    timestamptz;
 begin
-  if app.seduh_handle_reserved(new.handle) then
-    raise exception 'seduh_accounts: the handle % is reserved', new.handle using errcode = '23514';
+  -- the owner's #0001: a reservation for THIS identity, and nothing else, may pass the number explicitly
+  select r.founding_number into v_number
+    from app.seduh_reserved_numbers r
+   where r.identity_id = p_identity and r.consumed_at is null
+   for update;
+  v_reserved := found;
+
+  begin
+    if v_reserved then
+      perform set_config('app.seduh_owner_assignment', 'on', true);
+      insert into app.seduh_accounts (identity_id, user_id, handle, founding_number, claim_method, adult_attested_at)
+      values (p_identity, p_user, p_handle, v_number, 'organiser_link', now())
+      returning id, founding_number into v_acct, v_number;
+      perform set_config('app.seduh_owner_assignment', '', true);
+    else
+      -- the next number the sequence gives that no account holds (a self-signup may hold one: open sign-ups start at 26)
+      v_number := nextval('app.seduh_founding_number_seq');
+      while exists (select 1 from app.seduh_accounts a where a.founding_number = v_number) loop
+        v_number := nextval('app.seduh_founding_number_seq');
+      end loop;
+      insert into app.seduh_accounts (identity_id, user_id, handle, founding_number, claim_method, adult_attested_at)
+      values (p_identity, p_user, p_handle, v_number, 'organiser_link', now())
+      returning id, founding_number into v_acct, v_number;
+    end if;
+  exception when unique_violation then
+    get stacked diagnostics v_constraint = constraint_name;
+    perform set_config('app.seduh_owner_assignment', '', true);
+    if v_constraint = 'seduh_accounts_user_id_key' then
+      raise exception 'This login already has a Seduh ID.' using errcode = 'P0001', hint = 'account_exists';
+    elsif v_constraint = 'seduh_accounts_handle_key' then
+      raise exception 'That handle is taken.' using errcode = 'P0001', hint = 'handle_taken';
+    elsif v_constraint = 'seduh_accounts_identity_open_key' then
+      raise exception 'This Seduh ID has already been claimed.' using errcode = 'P0001', hint = 'identity_claimed';
+    end if;
+    raise;
+  end;
+
+  if v_reserved then
+    update app.seduh_reserved_numbers set account_id = v_acct, consumed_at = now()
+     where identity_id = p_identity and consumed_at is null;
   end if;
-  -- #0001 is the owner's. The sequence starts at 2, so only an explicit value can be 1, and only on purpose.
-  if new.founding_number = 1
-     and coalesce(current_setting('app.seduh_owner_assignment', true), '') <> 'on' then
-    raise exception 'seduh_accounts: founding number 1 is reserved for the owner (see CONVENTIONS.md, Seduh ID #0001)'
-      using errcode = '42501';
+  -- a link used after its window (an approval that came late) is revoked instead: the table forbids a late used_at
+  select l.expires_at into v_expires from app.seduh_claim_links l where l.id = p_link;
+  if now() <= v_expires then
+    update app.seduh_claim_links set used_at = now(), account_id = v_acct where id = p_link;
+  else
+    update app.seduh_claim_links set revoked_at = now() where id = p_link and used_at is null and revoked_at is null;
   end if;
-  -- open sign-ups are numbered from #0026 (app.seduh_next_self_number); the shared sequence walks past those numbers
-  if new.claim_method <> 'self_signup' and new.founding_number <> 1 then
-    while exists (select 1 from app.seduh_accounts a where a.founding_number = new.founding_number) loop
-      new.founding_number := nextval('app.seduh_founding_number_seq');
-    end loop;
-  end if;
-  return new;
+
+  perform app.seduh_claim_audit_write('claim.complete', p_org, p_identity, p_link, v_acct,
+    jsonb_build_object('claim_method', 'organiser_link', 'founding_number', v_number, 'reserved_number', v_reserved,
+                       'approved_request', p_request is not null));
+  return jsonb_build_object('account_id', v_acct, 'founding_number', v_number);
 end;
 $$;
+revoke all on function app.seduh_claim_make_account(uuid, uuid, text, uuid, uuid, bigint) from public, anon, authenticated, service_role;
 
 create function app.seduh_next_self_number()
 returns integer
@@ -125,6 +175,36 @@ create table app.seduh_join_config (
 insert into app.seduh_join_config default values;
 alter table app.seduh_join_config enable row level security;
 revoke all on app.seduh_join_config from public, anon, authenticated, service_role;
+
+-- ============ the ticket: a join must come through the Edge Function ============
+
+-- A direct API caller can make a login and confirm an email with no limit (Auth sign-up may be on), so a confirmed email proves
+-- nothing here. The Edge Function writes a ticket for an email only AFTER the robot check and every budget passed;
+-- join_seduh_id consumes it. No ticket, no join.
+create table app.seduh_join_tickets (
+  email      text primary key,
+  expires_at timestamptz not null,
+  constraint seduh_join_tickets_email_lower check (email = lower(email)),
+  constraint seduh_join_tickets_email_len check (char_length(email) between 3 and 254)
+);
+alter table app.seduh_join_tickets enable row level security;
+revoke all on app.seduh_join_tickets from public, anon, authenticated, service_role;
+
+create function public.seduh_join_ticket(p_email text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from app.seduh_join_tickets where expires_at <= now();
+  insert into app.seduh_join_tickets (email, expires_at)
+  values (lower(btrim(p_email)), now() + interval '30 minutes')
+  on conflict (email) do update set expires_at = excluded.expires_at;
+end;
+$$;
+revoke all on function public.seduh_join_ticket(text) from public, anon, authenticated, service_role;
+grant execute on function public.seduh_join_ticket(text) to service_role;
 
 -- ============ the Edge Function's gate ============
 
@@ -166,6 +246,7 @@ declare
   v_handle   text := lower(btrim(coalesce(p_handle, '')));
   v_name     text;
   v_country  text := nullif(upper(btrim(coalesce(p_country_code, ''))), '');
+  v_email    text;
   v_confirmed timestamptz;
   v_gate     jsonb;
   v_identity uuid;
@@ -183,8 +264,8 @@ begin
   -- one attempt per login at a time (a double tap)
   perform pg_advisory_xact_lock(hashtextextended('seduh_join:' || v_uid::text, 0));
 
-  select u.email_confirmed_at into v_confirmed from auth.users u where u.id = v_uid;
-  if v_confirmed is null then
+  select lower(btrim(u.email)), u.email_confirmed_at into v_email, v_confirmed from auth.users u where u.id = v_uid;
+  if v_confirmed is null or v_email is null then
     raise exception 'Confirm your email first.' using errcode = 'P0001', hint = 'signed_out';
   end if;
   v_gate := public.seduh_join_begin();
@@ -195,6 +276,9 @@ begin
   end if;
   if p_adult is distinct from true then
     raise exception 'You must confirm you are 18 or over.' using errcode = 'P0001', hint = 'adult_required';
+  end if;
+  if not exists (select 1 from app.seduh_join_tickets t where t.email = v_email and t.expires_at > now()) then
+    raise exception 'Start from the sign-up page.' using errcode = 'P0001', hint = 'join_not_started';
   end if;
   if not (v_handle ~ '^[a-z0-9](-?[a-z0-9])*$' and char_length(v_handle) between 3 and 30) then
     raise exception 'That handle is not allowed.' using errcode = 'P0001', hint = 'handle_invalid';
@@ -231,6 +315,7 @@ begin
     raise;
   end;
 
+  delete from app.seduh_join_tickets where email = v_email;
   perform app.seduh_claim_audit_write('join.create', null, v_identity, null, v_acct,
     jsonb_build_object('claim_method', 'self_signup', 'founding_number', v_number));
   return jsonb_build_object('status', 'joined', 'handle', v_handle, 'founding_number', v_number,

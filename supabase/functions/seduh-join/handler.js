@@ -5,7 +5,7 @@
 //   (1) per-address-of-caller budget (public.signup_allow, the org-signup table), then Turnstile;
 //   (2) public.seduh_join_begin: the owner's switch (closed) and the daily cap (full), BEFORE any login or email exists;
 //   (3) per-email budget, then the whole-door budget (codes_per_10_min from the switch row: the project's email limit is shared);
-//   (4) find or create the login without a password; (5) Auth emails the code (signInWithOtp, shouldCreateUser: false).
+//   (4) find or create the login without a password; (4b) write the ticket join_seduh_id needs; (5) Auth emails the code (signInWithOtp, shouldCreateUser: false).
 // The answer is the same whether or not the email already had a login. Logging: codes only, never the email or an Auth message.
 //
 // Contract (POST JSON, project key as the bearer): { email, token } -> 200 { ok: true }
@@ -159,6 +159,18 @@ export async function handleRequest(request, deps) {
     }
   } catch {
     log('error', 'seduh_join_create_user_failed', { code: 'threw' });
+    return json(500, SERVER_ERROR);
+  }
+
+  // (4b) the ticket join_seduh_id requires: written only now that the robot check and every budget passed
+  try {
+    const { error } = await admin.rpc('seduh_join_ticket', { p_email: email });
+    if (error) {
+      log('error', 'seduh_join_ticket_failed', { code: codeOf(error) });
+      return json(500, SERVER_ERROR);
+    }
+  } catch {
+    log('error', 'seduh_join_ticket_failed', { code: 'threw' });
     return json(500, SERVER_ERROR);
   }
 

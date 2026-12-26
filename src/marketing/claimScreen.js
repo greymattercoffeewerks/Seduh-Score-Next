@@ -613,7 +613,9 @@ export function mountClaimScreen(
       busy([submit], false);
       let words = describeClaimHint(result.hint);
       if (result.hint === 'timeout' || result.hint === 'offline') {
-        words += ' Your claim may already have gone through. If it says the link was used, it did.';
+        words += joining
+          ? ' Your Seduh ID may already have been created. Open this page again and sign in with the same email to check.'
+          : ' Your claim may already have gone through. If it says the link was used, it did.';
       }
       setStatus(formStatus, words, 'error');
       if (result.hint?.startsWith('handle_')) {
