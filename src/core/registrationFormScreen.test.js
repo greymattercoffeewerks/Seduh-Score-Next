@@ -264,6 +264,14 @@ describe('registration form screen', () => {
       window.matchMedia = orig;
     }
   });
+  it('offers the Seduh ID email tick box for a person format but never for BTC', async () => {
+    const person = setup({ form: FORM({ format: 'cup_taster' }) });
+    await person.p;
+    expect(person.root.querySelector('#reg-claim-invite')).not.toBeNull();
+    const team = setup();
+    await team.p;
+    expect(team.root.querySelector('#reg-claim-invite')).toBeNull();
+  });
   it('a format without a field list is "not found"', async () => {
     const { root, p } = setup({ form: FORM({ format: 'liga' }) });
     await p;

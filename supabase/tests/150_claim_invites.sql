@@ -5,7 +5,7 @@
 --     and a second call returns nothing; release clears the stamp so a failed send can be retried;
 --   * the status door counts the waiting invites; anon cannot call any of it.
 begin;
-select plan(16);
+select plan(18);
 
 create schema t150;
 grant usage on schema t150 to anon, authenticated, service_role;
@@ -80,5 +80,17 @@ set local role anon;
 select is(t150.attempt($$ select public.claim_invites_begin(t150.u(15021), repeat('A', 43)) $$), '42501/', 'anon cannot begin');
 reset role;
 select is((select claim_invite_sent_at is not null from event_registrations where id = t150.u(15101)), true, 'the first registration stays stamped');
+-- a BTC event: its teams are never in the Seduh ID record, so the link would lead nowhere: no invites, and the tick is not stored
+insert into events (id, org_id, format, name, is_test) values (t150.u(15022), t150.u(15010), 'btc', 'T150 BTC', false);
+insert into public_results (org_id, event_id, payload) values (t150.u(15010), t150.u(15022), '{"podium":[]}'::jsonb);
+insert into event_registrations (id, event_id, reference, contact, members, email, claim_invite_at, on_roster_at, roster_ref)
+values (t150.u(15151), t150.u(15022), 'T150-BBBB-AAAA', '{"name":"T"}', '[]', 'team@t150.test', now(), now(), gen_random_uuid());
+select t150.as_user(15001);
+set local role authenticated;
+insert into t150_tok select 3, public.issue_event_claim_link(t150.u(15022));
+select is(jsonb_array_length(public.claim_invites_begin(t150.u(15022), (select tok from t150_tok where n = 3)) -> 'items'), 0, 'a BTC event gets no invites');
+select is((public.event_claim_link_status(t150.u(15022)) ->> 'invites')::int, 0, 'and its status counts none');
+reset role;
+
 select * from finish();
 rollback;

@@ -130,7 +130,7 @@ begin
   -- the tick box "Email me my Seduh ID link when results are published" (2026-12-26): a timestamp, never a contact field
   insert into public.event_registrations (event_id, reference, contact, members, email, claim_invite_at)
   values (p_event_id, v_ref, v_contact, v_members, v_email,
-          case when p_contact ->> 'claimInvite' = 'true' then now() end)
+          case when p_contact ->> 'claimInvite' = 'true' and e.format <> 'btc' then now() end)
   returning id, registered_at into v_id, v_at;
 
   return jsonb_build_object(
@@ -181,6 +181,7 @@ begin
                 where en.event_id = p_event_id and not en.withdrawn and v_published),
     'invites', (select count(*) from public.event_registrations r
                  where r.event_id = p_event_id and v_published and r.claim_invite_at is not null
+                   and not exists (select 1 from public.events ev where ev.id = p_event_id and ev.format = 'btc')
                    and r.claim_invite_sent_at is null and r.withdrawn_at is null and r.on_roster_at is not null));
 end;
 $$;
@@ -219,8 +220,10 @@ begin
     select r.id, r.email from public.event_registrations r
      where r.event_id = p_event_id and r.claim_invite_at is not null and r.claim_invite_sent_at is null
        and r.withdrawn_at is null and r.on_roster_at is not null
+       -- BTC results are not in the Seduh ID record feed, so a BTC team member can never be listed: no invites for BTC
+       and not exists (select 1 from public.events ev where ev.id = p_event_id and ev.format = 'btc')
        -- a competitor who has no Seduh ID yet is not on the claim page's list, so this email would lead nowhere: they are
-       -- emailed by the sweep (claim_invites_sweep_begin) once their ID exists. A BTC team (not an event entry) stays here.
+       -- emailed by the sweep (claim_invites_sweep_begin) once their ID exists.
        and not (exists (select 1 from public.event_entries x where x.id = r.roster_ref)
                 and not exists (select 1 from public.event_entries x
                                   join public.people pp on pp.id = x.person_id

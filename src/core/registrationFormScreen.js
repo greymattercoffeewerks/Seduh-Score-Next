@@ -340,12 +340,14 @@ export async function mountRegistrationForm(
   invite.addEventListener('change', () => {
     draft.claimInvite = invite.checked;
   });
-  body.push(
-    el('label', { className: 'reg-consent', attrs: { for: 'reg-claim-invite' } }, [
-      invite,
-      el('span', { text: CLAIM_INVITE_LABEL }),
-    ]),
-  );
+  // Not offered for BTC: its results are not in the Seduh ID record yet, so a team member could never find their name.
+  if (info.format !== 'btc')
+    body.push(
+      el('label', { className: 'reg-consent', attrs: { for: 'reg-claim-invite' } }, [
+        invite,
+        el('span', { text: CLAIM_INVITE_LABEL }),
+      ]),
+    );
 
   // The honeypot: a box people never see. A bot that fills it is refused by the database.
   const honeypot = el('input', {
