@@ -81,7 +81,8 @@ export function placeTip({ target, view, size, gap = GAP, gutter = GUTTER }) {
   if (below + size.height + gutter <= view.height) return { side: 'below', top: below, left };
   const above = target.top - gap - size.height;
   if (above >= gutter) return { side: 'above', top: above, left };
-  const inLowerHalf = target.top + target.height / 2 > view.height / 2;
+  // A tall target is read from its top, so the tip goes under it; a short one low on the screen puts the tip above it.
+  const inLowerHalf = target.top > view.height / 3;
   return {
     side: 'dock',
     top: inLowerHalf ? gutter : Math.max(gutter, view.height - size.height - gutter),
@@ -96,6 +97,39 @@ export function spotBox(rect, view, pad = PAD) {
   const bottom = Math.min(view.height, rect.top + rect.height + pad);
   const right = Math.min(view.width, rect.left + rect.width + pad);
   return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
+// The part of a spotlight box that the tip does not cover (the tip is `{ top, height }`, with `gap` px of air kept clear).
+// If the tip sits over the upper part the box starts below it; otherwise it ends above it.
+export function clipOutside(box, tip, gap = GAP) {
+  const tipBottom = tip.top + tip.height;
+  const boxBottom = box.top + box.height;
+  if (tipBottom <= box.top || tip.top >= boxBottom) return box;
+  if (tip.top + tip.height / 2 < box.top + box.height / 2) {
+    const top = Math.min(boxBottom, tipBottom + gap);
+    return { ...box, top, height: Math.max(0, boxBottom - top) };
+  }
+  return { ...box, height: Math.max(0, tip.top - gap - box.top) };
+}
+
+// How far down a scrolled-to target must sit to clear the sticky header: the app shell publishes the header's measured
+// height as --app-shell-header-height (0 when the nav is a side rail), so read that instead of guessing; a few px of air
+// go on top. Where nothing publishes it (a page without the shell, or a test) fall back to 5rem.
+export function headerClearance(node, fallback = 80, air = 8) {
+  // A browser inherits the property down to `node`; walking up as well covers an engine that does not.
+  let raw = '';
+  try {
+    for (let n = node; n && !raw; n = n.parentElement)
+      raw = (
+        getComputedStyle(n).getPropertyValue('--app-shell-header-height') ||
+        n.style?.getPropertyValue('--app-shell-header-height') ||
+        ''
+      ).trim();
+  } catch {
+    raw = '';
+  }
+  const px = /^(\d+(?:\.\d+)?)px$/.exec(raw);
+  return px ? Number(px[1]) + air : fallback;
 }
 
 // A full-screen shape with a hole where the spotlight is (even-odd fill), used as the dim layer's clip-path. A
@@ -219,7 +253,13 @@ export function startTour({
     };
     const node = findTarget(current);
     const rect = node?.getBoundingClientRect();
-    const box = rect && (rect.width || rect.height) ? spotBox(rect, view) : null;
+    let box = rect && (rect.width || rect.height) ? spotBox(rect, view) : null;
+    const size = { width: tip.offsetWidth, height: tip.offsetHeight };
+    const spot = placeTip({ target: box, view, size });
+    // A docked tip sits over part of a very tall target: end the spotlight where the tip begins, so the lit part is
+    // always the part you can see.
+    if (box && spot.side === 'dock')
+      box = clipOutside(box, { top: spot.top, height: size.height }, GAP);
     if (box) {
       ring.hidden = false;
       Object.assign(ring.style, {
@@ -233,8 +273,6 @@ export function startTour({
       ring.hidden = true;
       dim.style.clipPath = '';
     }
-    const size = { width: tip.offsetWidth, height: tip.offsetHeight };
-    const spot = placeTip({ target: box, view, size });
     tip.dataset.side = spot.side;
     tip.style.top = `${spot.top}px`;
     tip.style.left = `${spot.left}px`;
@@ -269,11 +307,16 @@ export function startTour({
 
   function bringIntoView(node) {
     const rect = node.getBoundingClientRect();
+    // Put the target at the top (under a sticky header) whenever the tip can then fit below it; otherwise centre a short
+    // one, and for a target taller than the screen show its top, with the tip docked over the part below.
+    const header = headerClearance(node);
+    const fitsWithTip =
+      header + rect.height + GAP + tip.offsetHeight + GUTTER <= window.innerHeight;
     const tall = rect.height > window.innerHeight * 0.6;
     const prior = node.style.scrollMarginTop;
-    node.style.scrollMarginTop = '5rem'; // clear a sticky header
+    node.style.scrollMarginTop = `${header}px`; // clear the sticky header
     try {
-      node.scrollIntoView({ block: tall ? 'start' : 'center', inline: 'nearest' });
+      node.scrollIntoView({ block: tall || fitsWithTip ? 'start' : 'center', inline: 'nearest' });
     } catch {
       // an engine without scrollIntoView options: the target is already roughly in place
     }
@@ -390,11 +433,25 @@ export function tourHelpButton({ onClick, label = 'Take the tour' } = {}) {
 // Offers a tour on its own, once per device, a moment after a screen has drawn (so the layout has settled). Does
 // nothing for a person who has seen it, in an automated browser (a Playwright run's page would be locked behind the
 // tour) or in a unit test, unless `force` is set. Cancelled by the screen's `signal` or the returned function.
-export function scheduleTour({ id, steps, signal, storage, delayMs = 500, force = false } = {}) {
+//
+// `when` says whether the screen is in a state where the tour's real steps can show (a draw page with nothing to draw
+// yet would show only the welcome card). While it answers false nothing starts and the tour is NOT marked as seen, so a
+// first-time visitor gets the whole tour on the visit where it can show. It is read when this is called and again when
+// the timer fires; a screen that becomes ready later calls scheduleTour again.
+export function scheduleTour({
+  id,
+  steps,
+  signal,
+  storage,
+  delayMs = 500,
+  force = false,
+  when = () => true,
+} = {}) {
   const automated = globalThis.navigator?.webdriver === true || import.meta.env?.MODE === 'test';
   if (!force && (automated || !shouldAutoStart(id, storage))) return () => {};
+  if (!when()) return () => {};
   const timer = setTimeout(() => {
-    if (signal?.aborted || isTourRunning()) return;
+    if (signal?.aborted || isTourRunning() || !when()) return;
     startTour({ id, steps, storage, signal });
   }, delayMs);
   const cancel = () => clearTimeout(timer);

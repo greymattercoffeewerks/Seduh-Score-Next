@@ -210,7 +210,9 @@ describe('mountHeatGenerationScreen', () => {
     });
     await mountHeatGenerationScreen(root, { eventId: 'ev1', stageId: 's1', client });
     expect(root.textContent).toContain('No cuppers are entered into this stage yet');
-    expect(root.querySelector('button').textContent).toBe('Seed roster into this stage');
+    expect(root.querySelector('button:not([data-tour-help])').textContent).toBe(
+      'Seed roster into this stage',
+    );
     expect(root.querySelector('.is-test-banner')).toBeNull();
   });
 
@@ -243,7 +245,7 @@ describe('mountHeatGenerationScreen', () => {
       },
     });
     await mountHeatGenerationScreen(root, { eventId: 'ev1', stageId: 's1', client });
-    const seedButton = root.querySelector('button');
+    const seedButton = root.querySelector('button:not([data-tour-help])');
 
     seedButton.click();
 
@@ -277,7 +279,7 @@ describe('mountHeatGenerationScreen', () => {
       },
     });
     await mountHeatGenerationScreen(root, { eventId: 'ev1', stageId: 's1', client });
-    const seedButton = root.querySelector('button');
+    const seedButton = root.querySelector('button:not([data-tour-help])');
 
     seedButton.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -307,7 +309,7 @@ describe('mountHeatGenerationScreen', () => {
     });
     await mountHeatGenerationScreen(root, { eventId: 'ev1', stageId: 's1', client });
 
-    root.querySelector('button').click();
+    root.querySelector('button:not([data-tour-help])').click();
     await new Promise((resolve) => setTimeout(resolve, 0)); // let the click handler's awaits settle
 
     expect(root.textContent).toContain('Cupper One');

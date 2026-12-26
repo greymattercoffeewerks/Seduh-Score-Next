@@ -53,6 +53,9 @@ import { DEFAULT_COUNTRY } from '../../core/phone.js';
 import { describeDemoDataError, DEMO_CLEARED, renderDemoDataCard } from '../../core/demoData.js';
 import { loadDemo, clearDemo, describeLoaded, DEMO_INTRO, DEMO_WARNING } from './demo.js';
 import { confirmDialog } from '../../core/feedback.js';
+import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
+import { buildGuideNav } from './setupGuideCard.js';
+import { ROSTER_TOUR_ID, rosterTourSteps } from './tours.js';
 import { phoneCountrySelect, phoneRow } from '../../core/phoneField.js';
 import { appendPlansLink } from '../../core/plansLink.js';
 import {
@@ -546,6 +549,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
   let focusAfterRender = null;
   let loadFailedMessage = null;
   let loading = false;
+  let cancelTour = null;
 
   async function loadPersisted() {
     const [ev, evEntries] = await Promise.all([
@@ -611,6 +615,15 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
     });
     container.appendChild(feedback);
     root.appendChild(container);
+    // Offer the tour only when its real steps can show; until then it is not marked as seen (core/tour.js `when`).
+    const tourReady = true;
+    cancelTour?.();
+    cancelTour = scheduleTour({
+      id: ROSTER_TOUR_ID,
+      steps: rosterTourSteps,
+      signal,
+      when: () => tourReady,
+    });
     // Found in review (ui-accessibility-reviewer): a Retry click destroys
     // the focused Retry button (root.innerHTML = '' above) with nothing
     // taking its place — without this, a keyboard/screen-reader user gets
@@ -701,6 +714,13 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
       }),
     );
 
+    container.appendChild(buildGuideNav({ eventId, key: 'competitors' }));
+    container.appendChild(
+      tourHelpButton({
+        onClick: () => startTour({ id: ROSTER_TOUR_ID, steps: rosterTourSteps, signal }),
+      }),
+    );
+
     const feedback = el('div', {
       id: 'roster-feedback',
       className: 'screen-feedback',
@@ -717,37 +737,38 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
 
     const form = renderRegistrationForm(draft, { disabled: busy });
     form.addEventListener('submit', handleRegister);
+    form.dataset.tour = 'ct-roster-form';
     container.appendChild(form);
 
     // Test events only (the database refuses a real event regardless): a scored demo event, no typing.
     if (event?.is_test) {
-      container.appendChild(
-        renderDemoDataCard({
-          idPrefix: 'roster',
-          intro: DEMO_INTRO,
-          busy,
-          busyWith: demoAction,
-          // Stages can exist with no entries (setup makes them first), so Clear is always offered.
-          hasData: true,
-          onLoad: handleLoadDemo,
-          onClear: handleClearDemo,
-        }),
-      );
+      const demoCard = renderDemoDataCard({
+        idPrefix: 'roster',
+        intro: DEMO_INTRO,
+        busy,
+        busyWith: demoAction,
+        // Stages can exist with no entries (setup makes them first), so Clear is always offered.
+        hasData: true,
+        onLoad: handleLoadDemo,
+        onClear: handleClearDemo,
+      });
+      demoCard.dataset.tour = 'ct-roster-demo';
+      container.appendChild(demoCard);
     }
 
-    container.appendChild(
-      renderRosterEntries(entries, {
-        onToggleWithdrawn: handleToggleWithdrawn,
-        disabled: busy,
-        peopleById: people,
-        editing,
-        savedNote,
-        onEdit: handleEdit,
-        onEditInput: handleEditInput,
-        onSaveEdit: handleSaveEdit,
-        onCancelEdit: handleCancelEdit,
-      }),
-    );
+    const rosterList = renderRosterEntries(entries, {
+      onToggleWithdrawn: handleToggleWithdrawn,
+      disabled: busy,
+      peopleById: people,
+      editing,
+      savedNote,
+      onEdit: handleEdit,
+      onEditInput: handleEditInput,
+      onSaveEdit: handleSaveEdit,
+      onCancelEdit: handleCancelEdit,
+    });
+    rosterList.dataset.tour = 'ct-roster-list';
+    container.appendChild(rosterList);
 
     container.appendChild(feedback);
     root.appendChild(container);

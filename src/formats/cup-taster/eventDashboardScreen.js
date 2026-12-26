@@ -17,6 +17,10 @@ import { findActiveLiveEventId } from '../../core/publish.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
 import { listStagesForEvent, stageHasHeats, stageKindLabel } from './setup.js';
 import { ordinalLabel } from '../../core/ordinal.js';
+import { listEntries } from '../../core/registry.js';
+import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
+import { buildSetupGuideCard } from './setupGuideCard.js';
+import { DASHBOARD_TOUR_ID, dashboardTourSteps } from './tours.js';
 
 // live_sessions enforces at most one active row per org (a partial unique
 // index — see supabase/migrations/20260821220000_live_sessions_table.sql),
@@ -89,6 +93,7 @@ export async function mountEventDashboardScreen(
   let loadFailedMessage = null;
   let loading = false;
   let focusAfterRender = null;
+  let cancelTour = null;
 
   function renderLoading() {
     root.innerHTML = '';
@@ -133,6 +138,13 @@ export async function mountEventDashboardScreen(
     const event = await findEvent(eventId, client);
     const stages = await listStagesForEvent(eventId, client);
     const hasHeatsFlags = await Promise.all(stages.map((stage) => stageHasHeats(stage.id, client)));
+    // Only the setup guide reads the roster, and only for a count: a failed read must never block the dashboard.
+    let entryCount = 0;
+    try {
+      entryCount = (await listEntries(eventId, client)).filter((e) => !e.withdrawn).length;
+    } catch {
+      entryCount = null; // unknown, never shown as "none yet"
+    }
     // The EVENT's own organisation, not the one the console is working in: a link into another of the
     // person's organisations' events must show that organisation's live status, never the active one's.
     const activeLiveEventId = await findActiveLiveEventId(event.org_id, client);
@@ -142,7 +154,7 @@ export async function mountEventDashboardScreen(
     // the org) need no extra read at all.
     const liveElsewhereEventName =
       !isLive && activeLiveEventId ? (await findEvent(activeLiveEventId, client)).name : null;
-    return { event, stages, hasHeatsFlags, isLive, liveElsewhereEventName };
+    return { event, stages, hasHeatsFlags, entryCount, isLive, liveElsewhereEventName };
   }
 
   async function attemptLoad() {
@@ -200,7 +212,10 @@ export async function mountEventDashboardScreen(
 
     const actions = el(
       'nav',
-      { className: 'event-dashboard-actions', attrs: { 'aria-label': 'Event screens' } },
+      {
+        className: 'event-dashboard-actions',
+        attrs: { 'aria-label': 'Event screens', 'data-tour': 'ct-actions' },
+      },
       [
         el('a', {
           className: 'btn btn-outline tap-target',
@@ -227,6 +242,20 @@ export async function mountEventDashboardScreen(
       }),
     );
 
+    container.appendChild(
+      tourHelpButton({
+        onClick: () => startTour({ id: DASHBOARD_TOUR_ID, steps: dashboardTourSteps, signal }),
+      }),
+    );
+    container.appendChild(
+      buildSetupGuideCard({
+        eventId,
+        stages: data.stages,
+        hasHeatsFlags: data.hasHeatsFlags,
+        entryCount: data.entryCount,
+      }),
+    );
+
     if (data.stages.length === 0) {
       container.appendChild(
         el('div', { className: 'card' }, [
@@ -239,10 +268,15 @@ export async function mountEventDashboardScreen(
         ]),
       );
     } else {
-      container.appendChild(el('h2', { text: 'Stages' }));
+      const stageList = el(
+        'div',
+        { className: 'stage-list', attrs: { 'data-tour': 'ct-stages' } },
+        [el('h2', { text: 'Stages' })],
+      );
       data.stages.forEach((stage, index) => {
-        container.appendChild(renderStageCard(eventId, stage, data.hasHeatsFlags[index]));
+        stageList.appendChild(renderStageCard(eventId, stage, data.hasHeatsFlags[index]));
       });
+      container.appendChild(stageList);
     }
     container.appendChild(buildHomepageListingCard(data.event, { client }));
 
@@ -253,6 +287,15 @@ export async function mountEventDashboardScreen(
       target?.focus();
       focusAfterRender = null;
     }
+    // Offer the tour only when its real steps can show; until then it is not marked as seen (core/tour.js `when`).
+    const tourReady = data.stages.length > 0;
+    cancelTour?.();
+    cancelTour = scheduleTour({
+      id: DASHBOARD_TOUR_ID,
+      steps: dashboardTourSteps,
+      signal,
+      when: () => tourReady,
+    });
   }
 
   await attemptLoad();

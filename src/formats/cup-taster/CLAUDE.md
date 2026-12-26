@@ -14,6 +14,8 @@ built on `core/`.
 
 ## Module history
 
+`setupGuide`, `setupGuideCard`, `tours` (2026-12-25, unreleased, on the Cruise look): the organiser's setup path. `setupGuide.js` is pure (`deriveSetupSteps`: stages, competitors, first-stage heats, start; derived from the event's data, never stored); the dashboard shows it as a "Get ready to run" card (one line once done), and the setup and roster screens carry a Step n of 4 Back/Next strip. `tours.js` holds the first-visit tours for the dashboard, stage plan and roster (engine `core/tour.js`, ids `ct-*.v1`). Not yet: a tour for the heats page. Browser and 360px checks owed on the PC.
+
 `setup`, `setupScreen` (T4.1) — `validateStagePlan` generalized to an arbitrary
 stage-kind chain rather than two fixed sequences; `saveStagePlan` reconciles
 add/remove/reorder/edit against what's persisted, refusing the whole save if it would
