@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(236);
+select plan(242);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -243,9 +243,12 @@ insert into e1.rpc (name, sql, org_only) values
   ('my_results_only_submissions', 'select * from public.my_results_only_submissions(e1.u(''@'',100))', true),
   ('cup_taster_require_report', 'select public.cup_taster_require_report(e1.u(''%'',1))', false),
   ('cup_taster_analytics_rows', 'select public.cup_taster_analytics_rows(e1.u(''%'',3))', false),
+  ('issue_event_claim_link', 'select public.issue_event_claim_link(e1.u(''%'',1))', false),
+  ('revoke_event_claim_link', 'select public.revoke_event_claim_link(e1.u(''%'',1))', false),
+  ('event_claim_link_status', 'select public.event_claim_link_status(e1.u(''%'',1))', false),
   ('judge_unit_mark_confirmed', 'select public.judge_unit_mark_confirmed(e1.u(''@'',100), gen_random_uuid(), e1.u(''%'',91))', false);
 
-update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link', 'event_set_banner', 'event_clear_banner', 'event_set_sponsors', 'event_clear_sponsors', 'cup_taster_require_report', 'cup_taster_analytics_rows');
+update e1.rpc set org_arg = false where name in ('create_btc_match', 'issue_seduh_claim_link', 'revoke_seduh_claim_link', 'event_set_banner', 'event_clear_banner', 'event_set_sponsors', 'event_clear_sponsors', 'cup_taster_require_report', 'cup_taster_analytics_rows', 'issue_event_claim_link', 'revoke_event_claim_link', 'event_claim_link_status');
 -- Where the organisation's own call is stopped by a LATER rule of the function (the fixture is a pending heat, an
 -- unscored cupper, a bracket that exists, ...), the rule is named here, so the own call is shown to pass the
 -- organisation check and stop at exactly that rule, not for some unrelated reason.
@@ -289,8 +292,10 @@ update e1.rpc set own_expect = case name
   when 'judge_unit_open'             then '22023: judge_unit_open: the unit is not valid'
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
+  when 'issue_event_claim_link'      then 'P0001: A test event has no claim link'
+  when 'revoke_event_claim_link'     then 'P0001: There is no open claim link for this event'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 109, 'the matrix covers 109 RPCs');
+select is((select count(*)::int from e1.rpc), 112, 'the matrix covers 112 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),
@@ -356,6 +361,7 @@ reset role;
 create function e1.is_guard(code text, rpc text) returns boolean language sql immutable as $$
   select code ~ '^(42501|P0001): ' and code ~* ('(not found|does not belong|only an owner'
     || case when rpc in ('link_person_identity', 'remove_unused_people', 'list_unused_people', 'issue_seduh_claim_link', 'revoke_seduh_claim_link', 'seduh_claim_statuses') then '|row-level security policy for table "people"'
+                           when rpc in ('issue_event_claim_link', 'revoke_event_claim_link', 'event_claim_link_status') then '|row-level security policy for table "events"'
                            when rpc = 'archive_event_status' then '|row-level security policy for table "archive_events"' else '' end || ')')
 $$;
 

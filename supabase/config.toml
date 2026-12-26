@@ -420,7 +420,7 @@ deno_version = 2
 
 # EVERY function has verify_jwt = false (legacy-key exit, 22 Dec 2026). Supabase's built-in check only understands the
 # legacy JWT keys, so it cannot be the gate once publishable/secret keys are used. Each function proves its caller itself:
-#  - public doors (judge-door, registration-submit, registration-email, org-signup, seduh-claim): the caller must send one
+#  - public doors (judge-door, registration-submit, registration-email, org-signup, seduh-claim, seduh-event-claim): the caller must send one
 #    of the project's public keys (_shared/keys.js requireProjectKey, constant-time), then the function's own checks
 #    (token, device secret, Turnstile, rate limit, the database) decide the rest. Preflight (OPTIONS) passes.
 #  - signed-in callers (team-accounts, admin-accounts, branding-promote, billing-checkout, billing-refund): the caller's
@@ -440,6 +440,10 @@ verify_jwt = false
 # Seduh ID claiming (T-ID2.B3a): step one for a person with no login yet. Public door; checks the claim token with the
 # database BEFORE any email is sent (see its handler.js).
 [functions.seduh-claim]
+verify_jwt = false
+
+# Seduh ID claiming from an EVENT link: turns a tapped name into a 2-hour personal claim link (see its handler.js).
+[functions.seduh-event-claim]
 verify_jwt = false
 
 # Multi-device judging (J3a): the one public door a judge's phone talks to. Checks the shape and rate, then the database

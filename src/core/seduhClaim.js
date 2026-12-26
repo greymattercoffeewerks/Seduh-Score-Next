@@ -152,3 +152,66 @@ export function claimSummaryText(summary) {
 }
 
 export const NUDGE_FILTER_LABEL = 'Show only people who have not claimed';
+
+// ---- the EVENT claim link (spec: EVENT-CLAIM-LINK-SPEC.md): one reusable link per published event ----
+
+const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
+
+/** Reads the state of an event's claim link: { canIssue, state: 'none'|'open'|'expired', expiresAt, listed }. Throws on failure. */
+export async function fetchEventClaimLinkStatus(eventId, client = getSupabase()) {
+  const { data, error } = await client.rpc('event_claim_link_status', { p_event_id: eventId });
+  if (error) throw error;
+  const expires = typeof data?.expires_at === 'string' ? Date.parse(data.expires_at) : NaN;
+  return {
+    canIssue: data?.can_issue === true,
+    state: ['open', 'expired'].includes(data?.state) ? data.state : 'none',
+    expiresAt: Number.isFinite(expires) ? new Date(expires) : null,
+    listed: Number.isInteger(data?.listed) && data.listed >= 0 ? data.listed : 0,
+  };
+}
+
+/** Makes the event's link and returns the raw token ONCE (it replaces the old one, which stops working). */
+export async function issueEventClaimLink(eventId, client = getSupabase()) {
+  const { data, error } = await client.rpc('issue_event_claim_link', { p_event_id: eventId });
+  if (error) throw error;
+  if (typeof data !== 'string' || !TOKEN_SHAPE.test(data)) {
+    throw new Error('The claim link was not in the expected form.');
+  }
+  return data;
+}
+
+export async function revokeEventClaimLink(eventId, client = getSupabase()) {
+  const { error } = await client.rpc('revoke_event_claim_link', { p_event_id: eventId });
+  if (error) throw error;
+}
+
+/** Where people open it. The token follows "#event/", so it never reaches a server log. */
+export function eventClaimLinkUrl(token, origin) {
+  return `${origin}/id/claim/#event/${token}`;
+}
+
+export function eventWhatsappShareUrl(url, eventName) {
+  const what = eventName ? ` for ${eventName}` : '';
+  return `https://wa.me/?text=${encodeURIComponent(`Claim your Seduh ID${what}. Find your name here: ${url}`)}`;
+}
+
+export const EVENT_CLAIM_WARNING =
+  'Anyone with this link can ask to claim a name from this event, so share it only with the people who competed. ' +
+  'Every claim is checked before it is approved. It stops working after 30 days and cannot be shown again; make a new link if you lose it.';
+
+const EVENT_CLAIM_ERROR_TEXT = {
+  results_not_published:
+    'Publish the results first. The link lists the people in the published results.',
+  event_is_test: 'A test event has no claim link.',
+  no_open_link: 'There is no open claim link for this event.',
+};
+
+export function describeEventClaimError(error) {
+  if (error?.code === '42501')
+    return 'You cannot do that for this event. Reload the page, or ask the organisation’s owner.';
+  const hint = typeof error?.hint === 'string' ? error.hint : null;
+  return (
+    (hint && EVENT_CLAIM_ERROR_TEXT[hint]) ||
+    'Something went wrong. Check your connection and try again.'
+  );
+}

@@ -51,6 +51,49 @@ export function createClaimApi({ client } = {}) {
       return { ok: true, displayName: text(data?.display_name, 120), badgeCount: count };
     },
 
+    // The event link's list of names: { ok, eventName, eventDate, organiserName, people: [{ key, name, state }] } or { ok: false, hint }
+    async eventRoster(eventToken) {
+      const answer = await callDoor(
+        getClient(),
+        'public_event_claim_roster',
+        { p_token: eventToken },
+        { timeoutMs: CALL_TIMEOUT_MS },
+      );
+      if (answer.status !== 'ok') return { ok: false, hint: 'offline' };
+      const data = answer.data;
+      if (data?.status === 'expired') return { ok: false, hint: 'link_expired' };
+      if (data?.status !== 'ok') return { ok: false, hint: 'link_invalid' };
+      const people = (Array.isArray(data.people) ? data.people : [])
+        .map((p) => ({
+          key: typeof p?.key === 'string' && /^[0-9a-f]{64}$/.test(p.key) ? p.key : null,
+          name: text(p?.name, 120),
+          state: ['open', 'claimed', 'waiting'].includes(p?.state) ? p.state : 'claimed',
+        }))
+        .filter((p) => p.key && p.name);
+      return {
+        ok: true,
+        eventName: text(data.event_name, 120),
+        eventDate: text(data.event_date, 10),
+        organiserName: text(data.organiser_name, 120),
+        people,
+      };
+    },
+
+    // The tapped name becomes a personal claim link: { ok: true, token } or { ok: false, hint }
+    async mintFromEvent(eventToken, key) {
+      const { data, error } = await invokeEdgeFunction(
+        getClient(),
+        'seduh-event-claim',
+        { token: eventToken, key },
+        { timeoutMs: CALL_TIMEOUT_MS },
+      );
+      if (error) return { ok: false, hint: hintFromFailure(error) };
+      const token = typeof data?.token === 'string' ? data.token : '';
+      return /^[A-Za-z0-9_-]{43}$/.test(token)
+        ? { ok: true, token }
+        : { ok: false, hint: 'server_error' };
+    },
+
     async verifyCode(email, code) {
       try {
         const { error } = await raceTimeout(

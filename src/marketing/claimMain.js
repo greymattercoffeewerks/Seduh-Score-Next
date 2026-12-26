@@ -6,8 +6,9 @@
 // A second link opened in the SAME tab (a new link pasted in after an old one failed) changes only the fragment, so the page
 // does not reload: it hears `hashchange` and starts again with the new token.
 import { createClaimApi } from './claimApi.js';
-import { readClaimToken } from './claimFlow.js';
+import { readClaimToken, readEventClaimToken } from './claimFlow.js';
 import { mountClaimScreen } from './claimScreen.js';
+import { mountClaimEventScreen } from './claimEventScreen.js';
 
 const root = document.querySelector('#app');
 const api = createClaimApi();
@@ -15,6 +16,7 @@ let screen = null;
 
 function start() {
   const token = readClaimToken(window.location.hash);
+  const eventToken = readEventClaimToken(window.location.hash);
   const hadHash = window.location.hash !== '';
   if (hadHash) {
     try {
@@ -26,6 +28,18 @@ function start() {
   // Nothing in the fragment (our own replaceState above does not fire hashchange): keep the screen the person is on.
   if (!hadHash && screen) return;
   screen?.unmount();
+  // An EVENT link (#event/<token>): pick a name first; the tapped name becomes a personal token and the usual steps follow.
+  if (eventToken) {
+    screen = mountClaimEventScreen(root, {
+      api,
+      eventToken,
+      onMinted: (minted) => {
+        screen?.unmount();
+        screen = mountClaimScreen(root, { api, token: minted });
+      },
+    });
+    return;
+  }
   screen = mountClaimScreen(root, { api, token });
 }
 
