@@ -72,3 +72,11 @@ Fix: the gate also accepts every key listed in the Edge Function secret `PUBLIC_
 public keys only, never a secret or service key). Before redeploying the five doors on this code, the owner sets it
 (Supabase, Edge Functions, Secrets) to the legacy anon key that the site and the Android widget send, plus the publishable
 key if they like. When the legacy keys are switched off, take the old anon key out of it. Never log or paste it.
+
+### Proving the five doors before visitors depend on them
+
+1. Owner sets `PUBLIC_KEYS_EXTRA` (Supabase, Edge Functions, Secrets) to the legacy anon key clients send. Never paste it in chat.
+2. Redeploy ONE door first: `registration-submit`, from the commit of this fix, with the JWT check off. Check its version.
+3. Register on a test event (own email) from the live site with the OLD key still in the build: expect a 200 in the function log and the email. Then send a request with the new publishable key (the site after Step 5, or `curl -H "apikey: <publishable>"` run by the owner): also 200. A request with no key or a wrong key: 401.
+4. Only then redeploy `registration-email`, `org-signup`, `seduh-claim`, `judge-door`, and repeat the app checks.
+5. Back-out for any door: redeploy 2d4a0a4 for it (JWT check on again).
