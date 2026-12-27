@@ -583,18 +583,24 @@ export function mountClaimScreen(
       }, checkDelayMs);
     });
 
-    // an error from the last press goes as soon as the person changes anything
-    form.addEventListener('input', () => {
+    // An error about ONE field goes when that field changes. Nothing else is cleared: the "may already have gone
+    // through" warning and the in-progress line must stay.
+    let errorField = null;
+    form.addEventListener('input', (event) => {
+      if (event.target !== errorField) return;
+      errorField = null;
+      event.target.removeAttribute('aria-invalid');
       setStatus(formStatus, '');
-      handleInput.removeAttribute('aria-invalid');
     });
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      errorField = null;
       const handle = normaliseHandle(handleInput.value);
       // checked in the order the fields are on the screen
       if (joining && nameInput.value.trim() === '') {
         setStatus(formStatus, describeClaimHint('bad_name'), 'error');
+        errorField = nameInput;
         nameInput.focus();
         return;
       }
@@ -604,12 +610,14 @@ export function mountClaimScreen(
           handle === '' ? 'Choose a handle.' : describeClaimHint('handle_invalid'),
           'error',
         );
+        errorField = handleInput;
         handleInput.setAttribute('aria-invalid', 'true');
         handleInput.focus();
         return;
       }
       if (!adult.checked) {
         setStatus(formStatus, describeClaimHint('adult_required'), 'error');
+        errorField = adult;
         adult.focus();
         return;
       }
@@ -643,7 +651,9 @@ export function mountClaimScreen(
           : ' Your claim may already have gone through. If it says the link was used, it did.';
       }
       setStatus(formStatus, words, 'error');
+      if (result.hint === 'bad_name' && joining) errorField = nameInput;
       if (result.hint?.startsWith('handle_')) {
+        errorField = handleInput;
         handleInput.setAttribute('aria-invalid', 'true');
         handleInput.focus();
       } else {

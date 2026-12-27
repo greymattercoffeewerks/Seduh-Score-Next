@@ -9,7 +9,9 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## Release 5.23.1 (Menglait), patch · 2026-12-27
 
-Two messages on the open sign-up page (`/id/claim/#join`), found on the first look at the live page. Pressing Create with empty fields now asks for them in screen order (name, then "Choose a handle.", then 18+) instead of saying the handle is not allowed, and the message goes as soon as anything changes. If Cloudflare's robot check errors, the page now says so in words, and takes it back if the check then passes. No database or Edge Function change.
+Two messages on the open sign-up page (`/id/claim/#join`), found on the first look at the live page. Pressing Create with empty fields now asks for them in screen order (name, then "Choose a handle.", then 18+) instead of saying the handle is not allowed, and a field's message goes as soon as that field changes. If Cloudflare's robot check errors, the page now says so in words, and takes it back if the check then passes. No database or Edge Function change.
+
+**Reviews:** code-reviewer, ui-accessibility-reviewer, test-auditor. Fixed: the first version cleared the status on any input, which also wiped the timeout warning and the in-progress line; `aria-invalid` was not asserted. Pre-existing, left: the name field takes no `aria-invalid`.
 
 ## Release 5.23.0 (Menglait), minor · 2026-12-26
 
