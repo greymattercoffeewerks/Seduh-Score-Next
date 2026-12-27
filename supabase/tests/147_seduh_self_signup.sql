@@ -10,7 +10,7 @@
 --   * the identity check: a null phone is allowed only for source self_signup;
 --   * nobody reaches the switch table or helpers through the API.
 begin;
-select plan(30);
+select plan(32);
 
 create schema t147;
 grant usage on schema t147 to anon, authenticated, service_role;
@@ -120,6 +120,21 @@ select is((select bool_or(has_function_privilege(r, 'public.seduh_join_begin()',
 select is((select bool_or(has_function_privilege(r, 'public.seduh_join_ticket(text)', 'execute')) from unnest(array['anon', 'authenticated']) r), false,
           'anon and authenticated cannot call seduh_join_ticket');
 select is(has_function_privilege('anon', 'public.join_seduh_id(text,text,text,boolean)', 'execute'), false, 'anon cannot call join_seduh_id');
+
+-- Class of 2026 goes by claimed_at, never by results: a phone-less self-signup with NO results earns it just before the
+-- Brunei cutoff (2027-01-01 00:00 +08) and does not earn it at the cutoff. claimed_at is frozen after insert, so set it here;
+-- the explicit numbers are far above any real one. (A real join stamps now(), which depends on the day the test runs.)
+insert into auth.users (id, email, email_confirmed_at) values
+  (t147.u(11), 't147-before@test.seduh-next', now()), (t147.u(12), 't147-at@test.seduh-next', now());
+insert into app.seduh_identities (id, phone_e164, display_name, source, country_code)
+  values (t147.u(211), null, 'T147 Before', 'self_signup', 'BN'), (t147.u(212), null, 'T147 At', 'self_signup', 'BN');
+insert into app.seduh_accounts (id, identity_id, user_id, handle, claim_method, adult_attested_at, founding_number, claimed_at)
+  values (t147.u(311), t147.u(211), t147.u(11), 'before-cutoff-147', 'self_signup', now(), 900001, timestamptz '2026-12-31 23:59:59+08'),
+         (t147.u(312), t147.u(212), t147.u(12), 'at-cutoff-147', 'self_signup', now(), 900002, timestamptz '2027-01-01 00:00:00+08');
+select is((app.seduh_badge_state(t147.u(311), t147.u(211), false) -> 'earned') @> '[{"key": "class_of_2026"}]'::jsonb, true,
+          'a self-signup with no results, claimed at 23:59:59 Brunei on 31 Dec 2026, earns Class of 2026');
+select is((app.seduh_badge_state(t147.u(312), t147.u(212), false) -> 'earned') @> '[{"key": "class_of_2026"}]'::jsonb, false,
+          'a self-signup claimed at 00:00:00 Brunei on 1 Jan 2027 does not');
 
 select * from finish();
 rollback;
