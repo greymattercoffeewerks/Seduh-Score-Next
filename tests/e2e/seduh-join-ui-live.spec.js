@@ -7,7 +7,7 @@ import { rpc, send } from './support/api.js';
 // real local Supabase stack (real Auth, real emailed code in Mailpit, the real join_seduh_id door). The Edge Function
 // `seduh-join` needs the Cloudflare secret, which the local stack does not have, so the browser's call to it is answered here
 // by a stand-in that does exactly what the function does AFTER its checks (service-role ticket, login, emailed code). The
-// function's own branches are covered by supabase/functions/seduh-join/handler.test.js and pgTAP 147 covers the door.
+// function's own branches are covered by supabase/functions/seduh-join/handler.test.js and pgTAP 150 covers the door.
 // Proves: the closed-door and full-for-today messages; the whole happy path (email, robot check, emailed code, name, country,
 // handle, 18+, a Seduh ID numbered from #0026, a phone-less self_signup identity, a public page); and that the door refuses a
 // real session with no ticket, and a password session even WITH a ticket (the amr rule, against real Auth tokens).
