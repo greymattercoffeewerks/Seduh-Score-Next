@@ -34,7 +34,8 @@ export const publicKey = (env) =>
   });
 
 // Every public key this project accepts from a browser or phone: the publishable keys plus, until they are switched off,
-// the legacy anon key. Used by hasProjectKey below; never returns a secret key.
+// the legacy anon key, plus whatever the owner lists in PUBLIC_KEYS_EXTRA (public keys only). Used by hasProjectKey below;
+// it never reads SUPABASE_SECRET_KEYS or the service-role variable.
 function publicKeys(env) {
   const list = [];
   const raw = env('SUPABASE_PUBLISHABLE_KEYS');
