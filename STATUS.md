@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-12-25, live 5.22.1 Menglait; this branch 6.0.0 Muara. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-27, live 5.23.0 Menglait; this branch 6.0.0 Muara. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
@@ -23,7 +23,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Organiser home** (`#/events` rebuild): live as 4.17.0; its migration is in the cloud. Owner's real-device check owed.
 - **Country pages** (4.10.2): live, data in the cloud. Board only: `noindex`, unlinked, `COUNTRY_PAGES_PUBLIC` false.
 - **Registration** live as 5.2.0 (#644, #647, #648; in the cloud); night mode app-wide 5.3.0 (#650, #651). Owed: 360px look.
-- **Cloud database:** through the badge migrations, `seduh_liga_profile` and `seduh_claim_refusals` (23 Dec). Liga's five too (23 Dec). Not in it yet: `20270124100000`, `20270125100000` (approved, just before 6.0.0). Not in it on purpose: the judging migrations, `billing_mail_receipt_fields`. **Seduh ID badges** live (5.18.0 to 5.18.2); claim teaser waits for a `seduh-claim` redeploy after 28 Dec.
+- **Cloud database:** through the badge migrations, `seduh_liga_profile`, `seduh_claim_refusals`, Liga's five (23 Dec), `seduh_self_signup` (27 Dec). Not in it yet: `20270124100000`, `20270125100000` (approved, just before 6.0.0). Not in it on purpose: the judging migrations, `billing_mail_receipt_fields`. **Seduh ID badges** live (5.18.0 to 5.18.2); claim teaser waits for a `seduh-claim` redeploy after 28 Dec.
 - **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event.
 - **Throwdown joins Seduh ID** (**4.24.0**, #527 to #529). Owed: the owner to confirm that "This isn't
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.
