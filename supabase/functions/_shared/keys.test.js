@@ -55,6 +55,27 @@ describe('the public-door key gate', () => {
     expect(await hasProjectKey(req({ apikey: 'sb_secret_x' }), env)).toBe(false);
     expect(await hasProjectKey(req({ apikey: 'legacy.service.jwt' }), env)).toBe(false);
   });
+  it('accepts the anon key clients send when the injected one differs, via PUBLIC_KEYS_EXTRA', async () => {
+    // The live switch (27 Dec 2026): the runtime's SUPABASE_ANON_KEY was not the string the site sends.
+    const differs = from({
+      SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: 'sb_publishable_ok' }),
+      SUPABASE_ANON_KEY: 'injected.other.value',
+    });
+    expect(await hasProjectKey(req({ apikey: 'client.anon.jwt' }), differs)).toBe(false);
+    const withExtra = from({
+      SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: 'sb_publishable_ok' }),
+      SUPABASE_ANON_KEY: 'injected.other.value',
+      PUBLIC_KEYS_EXTRA: 'client.anon.jwt, other.anon.jwt',
+    });
+    expect(await hasProjectKey(req({ apikey: 'client.anon.jwt' }), withExtra)).toBe(true);
+    expect(await hasProjectKey(req({ authorization: 'Bearer other.anon.jwt' }), withExtra)).toBe(
+      true,
+    );
+    expect(await hasProjectKey(req({ apikey: 'client.anon.jwt.x' }), withExtra)).toBe(false);
+    expect(await hasProjectKey(req({ apikey: '' }), from({ PUBLIC_KEYS_EXTRA: ' , ' }))).toBe(
+      false,
+    );
+  });
   it('refuses everything when the project has no public key configured', async () => {
     expect(await hasProjectKey(req({ apikey: '' }), from({}))).toBe(false);
     expect(await hasProjectKey(req({ apikey: 'undefined' }), from({}))).toBe(false);

@@ -442,6 +442,11 @@ verify_jwt = false
 [functions.seduh-claim]
 verify_jwt = false
 
+# Open Seduh ID sign-up: a public door like seduh-claim (requireProjectKey proves the caller). Checks Turnstile, the owner's switch
+# and the budgets BEFORE any login or email (see its handler.js).
+[functions.seduh-join]
+verify_jwt = false
+
 # Multi-device judging (J3a): the one public door a judge's phone talks to. Checks the shape and rate, then the database
 # proves the pass (see its handler.js).
 [functions.judge-door]
