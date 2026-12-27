@@ -13,10 +13,14 @@
 --     a published non-test event. Returns {event_name, org_name, items: [{id, email}]} (at most 300), stamping them.
 --   * public.claim_invites_release(event, ids): a member; clears the stamp on those ids (a failed send can be tried again).
 --
--- rollback:
+-- rollback (run in this order, BEFORE rolling back 20270129100000; the two restore steps name the exact file and lines to run):
 --   drop function if exists public.claim_invites_release(uuid, uuid[]);
 --   drop function if exists public.claim_invites_begin(uuid, text);
---   (restore public.event_claim_link_status from 20270129100000 and public.submit_registration from 20270108100000)
+--   -- restore event_claim_link_status without `invites`: run lines 149-178 of 20270129100000_event_claim_link.sql
+--   --   (the `create function public.event_claim_link_status`), preceded by this and followed by its revoke/grant lines 315 and 320:
+--   drop function if exists public.event_claim_link_status(uuid);
+--   -- restore submit_registration without the tick box: run lines 207-329 of 20270108100000_registration_same_email_other_team.sql
+--   --   (its `create or replace function public.submit_registration`, through the revoke and grant on lines 328-329).
 --   alter table public.event_registrations drop constraint if exists event_registrations_claim_invite_order;
 --   alter table public.event_registrations drop column if exists claim_invite_sent_at, drop column if exists claim_invite_at;
 

@@ -22,15 +22,22 @@
 -- Abuse limits: a personal link minted this way lasts 2 hours; at most 5 mints per person per hour and 300 per event link per
 -- hour; a person whose identity already has an organiser-issued open link, an open account or a waiting claim is refused.
 --
--- rollback:
+-- rollback (run as written, in this order, AFTER rolling back 20270129120000 and 20270129110000):
 --   drop function if exists public.seduh_event_claim_mint(text, text);
 --   drop function if exists public.public_event_claim_roster(text);
 --   drop function if exists public.event_claim_link_status(uuid);
 --   drop function if exists public.revoke_event_claim_link(uuid);
 --   drop function if exists public.issue_event_claim_link(uuid);
+--   drop function if exists app.seduh_event_claim_key(text, uuid);
 --   alter table app.seduh_claim_links drop column if exists event_link_id;
 --   drop table if exists app.seduh_event_claim_links;
---   (and restore seduh_claim_audit_action_vocab without 'event_claim_link.issue', 'event_claim_link.revoke', 'claim_link.event_mint', 'claim_link.invite_mint')
+--   alter table app.seduh_claim_audit drop constraint if exists seduh_claim_audit_action_vocab;
+--   alter table app.seduh_claim_audit add constraint seduh_claim_audit_action_vocab
+--     check (action in ('claim_link.issue', 'claim_link.revoke', 'claim.complete', 'claim.undo',
+--                       'membership.confirm', 'membership.unconfirm', 'membership.remove', 'photo.remove',
+--                       'result_dispute.open', 'result_dispute.withdraw', 'result_dispute.resolve',
+--                       'claim.request', 'claim.reject')) not valid;
+--   (`not valid`: the audit log is append-only, so any rows already written with the new actions stay; only new rows are checked.)
 
 create table app.seduh_event_claim_links (
   id          uuid primary key default gen_random_uuid(),
