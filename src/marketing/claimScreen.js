@@ -269,11 +269,25 @@ export function mountClaimScreen(
     (turnstile ? Promise.resolve(turnstile) : loadTurnstileScript())
       .then((t) => {
         if (destroyed || step !== 'email') return;
+        let failed = false;
         t.render(box, {
           sitekey: siteKey,
           size: 'compact',
           callback: (value) => {
             challenge = value;
+            // Cloudflare retries by itself: a later success takes our message back
+            if (failed) setStatus(statusNode, '');
+            failed = false;
+            onChange();
+          },
+          'error-callback': () => {
+            challenge = null;
+            failed = true;
+            setStatus(
+              statusNode,
+              'The robot check did not work. Wait a moment, or refresh the page to try again.',
+              'error',
+            );
             onChange();
           },
           'expired-callback': () => {
@@ -569,11 +583,27 @@ export function mountClaimScreen(
       }, checkDelayMs);
     });
 
+    // an error from the last press goes as soon as the person changes anything
+    form.addEventListener('input', () => {
+      setStatus(formStatus, '');
+      handleInput.removeAttribute('aria-invalid');
+    });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const handle = normaliseHandle(handleInput.value);
+      // checked in the order the fields are on the screen
+      if (joining && nameInput.value.trim() === '') {
+        setStatus(formStatus, describeClaimHint('bad_name'), 'error');
+        nameInput.focus();
+        return;
+      }
       if (!isHandleShape(handle)) {
-        setStatus(formStatus, describeClaimHint('handle_invalid'), 'error');
+        setStatus(
+          formStatus,
+          handle === '' ? 'Choose a handle.' : describeClaimHint('handle_invalid'),
+          'error',
+        );
         handleInput.setAttribute('aria-invalid', 'true');
         handleInput.focus();
         return;
@@ -581,11 +611,6 @@ export function mountClaimScreen(
       if (!adult.checked) {
         setStatus(formStatus, describeClaimHint('adult_required'), 'error');
         adult.focus();
-        return;
-      }
-      if (joining && nameInput.value.trim() === '') {
-        setStatus(formStatus, describeClaimHint('bad_name'), 'error');
-        nameInput.focus();
         return;
       }
       handleInput.removeAttribute('aria-invalid');

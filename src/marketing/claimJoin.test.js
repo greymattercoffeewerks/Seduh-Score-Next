@@ -162,4 +162,37 @@ describe('open sign-up', () => {
       describeClaimHint('bad_name'),
     );
   });
+
+  it('asks for the first empty field, not the handle, and drops the error once something changes', async () => {
+    const m = mount(fakeApi());
+    await toEmail(m);
+    type(m.root, '#claim-email', 'ali@example.com');
+    await submit(m.root);
+    type(m.root, '#claim-code', '123456');
+    await submit(m.root);
+    const status = () => m.root.querySelector('#claim-form-status').textContent;
+    await submit(m.root);
+    expect(status()).toBe(describeClaimHint('bad_name'));
+    type(m.root, '#claim-name', 'Ali');
+    expect(status()).toBe('');
+    await submit(m.root);
+    expect(status()).toBe('Choose a handle.');
+    type(m.root, '#claim-handle', 'ali');
+    expect(status()).toBe('');
+    expect(m.api.join).not.toHaveBeenCalled();
+  });
+
+  it('says so in words when the robot check errors, and takes it back when it then passes', async () => {
+    let options;
+    const m = mount(fakeApi(), { render: vi.fn((box, o) => (options = o)) });
+    await toEmail(m);
+    const status = () => m.root.querySelector('#claim-email-status').textContent;
+    const send = () => m.root.querySelector('#claim-send').disabled;
+    options['error-callback']();
+    expect(status()).toMatch(/robot check did not work/);
+    expect(send()).toBe(true);
+    options.callback('t');
+    expect(status()).toBe('');
+    expect(send()).toBe(false);
+  });
 });
