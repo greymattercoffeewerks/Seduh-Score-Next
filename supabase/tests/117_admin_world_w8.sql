@@ -132,8 +132,8 @@ select is((select count(*)::int from att where a::text ~* '(Hanif|Claimed Holder
 -- ============ the number lookup ============
 select is(t117.fetch('select identity_id::text as i from public.admin_identity_find_number(' || (select open_n from t117.num) || ')') ->> 'i',
   t117.u(104)::text, 'a person with an open item is found by number');
-select is(t117.fetch('select identity_id::text as i from public.admin_identity_find_number(' || (select quiet_n from t117.num) || ')'), null,
-  'a person with no open item gives nothing');
+select is(t117.fetch('select identity_id::text as i from public.admin_identity_find_number(' || (select quiet_n from t117.num) || ')') ->> 'i',
+  t117.u(105)::text, 'a person with an account but no open item is found by number too (28 Dec 2026)');
 select is(t117.fetch('select identity_id::text as i from public.admin_identity_find_number(2147483000)'), null,
   'an unknown number gives the same nothing');
 select is((select count(*)::int from app.admin_audit_log where id > (select mid from t117.base)), 0, 'the reads wrote no audit row');

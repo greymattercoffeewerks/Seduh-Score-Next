@@ -119,7 +119,7 @@ describe('the search box', () => {
     await flush();
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(search.node.querySelector('[role=status]').textContent).toBe(
-      'No open item for that Seduh number.',
+      'No Seduh ID has that number.',
     );
   });
 

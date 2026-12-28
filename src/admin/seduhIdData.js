@@ -186,5 +186,28 @@ export function readPersonPage(data) {
       formats: Object.entries(link.formats ?? {}).map(([id, n]) => [formatName(id), Number(n)]),
     });
   }
-  return { ...person, links };
+  return { ...person, links, openItem: data.open_item === true };
+}
+
+// The sign-up figures (`admin_seduh_signups`): one row of seven whole non-negative numbers, or null when it is anything else.
+export const SIGNUP_KEYS = Object.freeze([
+  'identities_active',
+  'accounts_open',
+  'accounts_organiser_link',
+  'accounts_self_signup',
+  'joined_today',
+  'joined_7_days',
+  'identities_self_signup',
+]);
+
+export function readSignups(data) {
+  const row = Array.isArray(data) && data.length === 1 ? data[0] : null;
+  if (row === null || typeof row !== 'object') return null;
+  const out = {};
+  for (const key of SIGNUP_KEYS) {
+    const value = row[key];
+    if (!Number.isSafeInteger(value) || value < 0) return null;
+    out[key] = value;
+  }
+  return out;
 }

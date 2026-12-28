@@ -6,7 +6,10 @@ import {
   READ_FAILED,
   EXPLANATION,
   NO_IDENTITIES,
+  sourceLine,
+  summaryCards,
 } from './seduhIdPanel.js';
+import { readSignups, SIGNUP_KEYS } from './seduhIdData.js';
 import { PANELS } from './panels.js';
 import { ADMIN_ERROR_COPY, GENERIC_ERROR } from './adminErrors.js';
 import { SLOW_MESSAGE } from './gate.js';
@@ -93,6 +96,104 @@ describe('readCounts', () => {
 
   it('knows exactly the fourteen documented figures', () => {
     expect(COUNT_KEYS.slice().sort()).toEqual(Object.keys(COUNTS).sort());
+  });
+});
+
+const SIGNUPS = Object.freeze({
+  identities_active: 37,
+  accounts_open: 13,
+  accounts_organiser_link: 12,
+  accounts_self_signup: 1,
+  joined_today: 1,
+  joined_7_days: 4,
+  identities_self_signup: 1,
+});
+
+describe('where the Seduh IDs came from', () => {
+  it('names open sign-ups, and never says all came from rosters or results when some did not', () => {
+    const counts = {
+      ...COUNTS,
+      identities_total: 37,
+      identities_from_roster: 0,
+      identities_from_archive: 36,
+    };
+    expect(sourceLine(counts, 1)).toBe('36 from published results, 1 signed up themselves.');
+    expect(sourceLine(counts, 1)).not.toMatch(/^All /);
+    // without the sign-up read, what the two sources leave over is the sign-ups
+    expect(sourceLine(counts)).toBe('36 from published results, 1 signed up themselves.');
+    expect(
+      sourceLine(
+        { ...COUNTS, identities_total: 5, identities_from_roster: 5, identities_from_archive: 0 },
+        0,
+      ),
+    ).toBe('5 from organiser rosters.');
+  });
+
+  it('does not count a sign-up as an identity with no linked person', () => {
+    const counts = {
+      ...COUNTS,
+      identities_total: 37,
+      identities_active: 37,
+      identities_orphan: 1,
+      multi_org: 0,
+    };
+    const withSignup = summaryCards(counts, 0, SIGNUPS).textContent;
+    expect(withSignup).not.toContain('no linked person');
+    const without = summaryCards(counts, 0, null).textContent;
+    expect(without).toContain('1 with no linked person');
+  });
+});
+
+describe('the sign-up figures', () => {
+  it('are seven whole non-negative numbers or nothing', () => {
+    expect(readSignups([SIGNUPS])).toEqual(SIGNUPS);
+    expect(readSignups([])).toBeNull();
+    expect(readSignups([{ ...SIGNUPS, accounts_open: -1 }])).toBeNull();
+    expect(readSignups([{ ...SIGNUPS, joined_today: 1.5 }])).toBeNull();
+    for (const key of SIGNUP_KEYS) {
+      const rest = { ...SIGNUPS };
+      delete rest[key];
+      expect(readSignups([rest])).toBeNull();
+    }
+  });
+
+  it('draw a card: how many have a page of all active Seduh IDs, by how they started', async () => {
+    const callAdmin = vi.fn(async (name) =>
+      name === 'admin_seduh_signups'
+        ? ok([SIGNUPS])
+        : name === 'admin_seduh_id_counts'
+          ? ok([COUNTS])
+          : name === 'admin_identity_queue_counts'
+            ? ok([NO_ITEMS])
+            : ok([]),
+    );
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    handle = mountSeduhIdPanel(host, { callAdmin, onGateRefused: vi.fn() });
+    await flush();
+    expect(callAdmin).toHaveBeenCalledWith('admin_seduh_signups', {});
+    expect(text()).toContain('Have a Seduh ID page');
+    expect(text()).toContain('13of 37 active Seduh IDs');
+    expect(text()).toContain('12 through an organiser’s claim link, 1 signed up themselves.');
+    expect(text()).toContain('1 joined today, 4 in the last 7 days.');
+  });
+
+  it('leave the card out, and keep the rest, when they cannot be read', async () => {
+    const callAdmin = vi.fn(async (name) =>
+      name === 'admin_seduh_signups'
+        ? { data: null, error: { hint: 'nope' } }
+        : name === 'admin_seduh_id_counts'
+          ? ok([COUNTS])
+          : name === 'admin_identity_queue_counts'
+            ? ok([NO_ITEMS])
+            : ok([]),
+    );
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    handle = mountSeduhIdPanel(host, { callAdmin, onGateRefused: vi.fn() });
+    await flush();
+    expect(text()).not.toContain('Have a Seduh ID page');
+    expect(text()).toContain('Organisers’ people');
   });
 });
 
