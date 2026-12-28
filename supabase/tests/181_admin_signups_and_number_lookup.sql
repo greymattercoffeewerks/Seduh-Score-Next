@@ -1,4 +1,4 @@
--- Admin World, 28 Dec 2026 (migration 20270129100000): an exact Seduh number opens a person at any time, and the sign-up figures.
+-- Admin World, 28 Dec 2026 (migration 20270211100000): an exact Seduh number opens a person at any time, and the sign-up figures.
 -- Proves: the gate on admin_seduh_signups(); its figures move by exactly the accounts added (open, by how they started, in 7 days;
 -- a closed account counts for nothing); the number lookup finds any OPEN account, not a closed one or an unknown number, and
 -- writes no audit row; admin_identity_person reads a person with an open account but nothing waiting (open_item false) and still
