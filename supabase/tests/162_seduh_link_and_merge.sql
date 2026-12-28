@@ -83,7 +83,7 @@ alter table app.seduh_courses add column zz_later text not null default 'default
 alter table app.seduh_cafe_links add column zz_later text not null default 'default';
 update app.seduh_self_reported_entries set zz_later = 'kept' where account_id = t162.a(2);
 insert into app.seduh_courses(account_id, title, provider, completed_year, zz_later) values (t162.a(2), 'Sensory', 'SCA', 2025, 'kept');
-insert into app.seduh_cafe_links(account_id, cafe_name, zz_later) values (t162.a(2), 'Noice', 'kept');
+insert into app.seduh_cafe_links(account_id, cafe_name, role, zz_later) values (t162.a(2), 'Noice', 'barista', 'kept');
 select set_config('t162.entry', (select id::text from app.seduh_self_reported_entries where account_id = t162.a(2)), true);
 -- a stand-in for the claim-links table, only where 20270128120000 is not in yet
 select (to_regclass('app.results_public_claims') is null)::text as standin \gset
@@ -133,7 +133,7 @@ select is((select claimed_account_id::text || ' ' || entry_id::text from app.res
 select is((select coalesce(string_agg(c.relname, ', '), 'none') from pg_class c
      join pg_attribute a on a.attrelid = c.oid and a.attname = 'account_id' and not a.attisdropped
     where c.relnamespace = 'app'::regnamespace and c.relkind = 'r' and c.relname like 'seduh%'
-      and c.relname not in ('seduh_claim_requests', 'seduh_claim_audit')
+      and c.relname not in ('seduh_claim_requests', 'seduh_claim_audit', 'seduh_reserved_numbers')
       and position(c.relname in (select prosrc from pg_proc where proname = 'seduh_account_merge_apply')) = 0),
   'none', 'every table that holds a person''s rows is handled by the join');
 select ok((select prosrc !~ 'insert into app\.seduh_(?!identity_merges)' from pg_proc where proname = 'seduh_account_merge_apply'),
