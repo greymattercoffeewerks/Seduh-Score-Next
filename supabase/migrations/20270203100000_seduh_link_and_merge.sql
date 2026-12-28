@@ -17,6 +17,7 @@
 --   drop function public.seduh_ask_link_results(text);
 --   drop function app.seduh_link_request_room(uuid);
 --   drop function app.seduh_stricter(text, text);
+--   drop function app.seduh_move_rows(regclass, text, uuid, uuid);
 --   drop function app.seduh_account_merge_apply(uuid, uuid, uuid);
 --   drop table app.seduh_merge_codes, app.seduh_link_requests;
 --   (a merge already approved is data: it is not undone by dropping these)
@@ -163,6 +164,25 @@ language sql immutable set search_path = '' as $$
 $$;
 revoke all on function app.seduh_stricter(text, text) from public, anon, authenticated, service_role;
 
+-- Moves a holder's rows to another, every column with them. The key column is frozen on these tables, so a row is deleted and
+-- written again under its own id. A row the new holder already has (a unique clash) is dropped.
+create function app.seduh_move_rows(p_table regclass, p_key text, p_from uuid, p_to uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_cols text;
+  v_rows jsonb;
+begin
+  select string_agg(quote_ident(a.attname), ', ' order by a.attnum) into v_cols
+    from pg_catalog.pg_attribute a
+   where a.attrelid = p_table and a.attnum > 0 and not a.attisdropped and a.attgenerated = '';
+  execute format('with gone as (delete from %s where %I = $1 returning *)
+                  select coalesce(jsonb_agg(to_jsonb(gone) || jsonb_build_object(%L, $2)), ''[]''::jsonb) from gone',
+                 p_table, p_key, p_key) into v_rows using p_from, p_to;
+  execute format('insert into %s (%s) overriding system value select %s from jsonb_populate_recordset(null::%s, $1)
+                  on conflict do nothing', p_table, v_cols, v_cols, p_table) using v_rows;
+end $$;
+revoke all on function app.seduh_move_rows(regclass, text, uuid, uuid) from public, anon, authenticated, service_role;
+
 create function app.seduh_account_merge_apply(p_kept uuid, p_merged uuid, p_by uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -192,57 +212,37 @@ begin
     raise exception 'decide the open dispute first' using errcode = 'P0001', hint = 'identity_open_dispute';
   end if;
 
-  insert into app.seduh_self_reported_entries
-    (account_id, year, competition_name, location, kind, role, result_text, placement, note, created_at, updated_at)
-  select p_kept, year, competition_name, location, kind, role, result_text, placement, note, created_at, updated_at
-    from app.seduh_self_reported_entries where account_id = p_merged;
-  delete from app.seduh_self_reported_entries where account_id = p_merged;
+  -- Rows move WHOLE (app.seduh_move_rows), so a column added by a later or earlier migration is never dropped here.
+  perform app.seduh_move_rows('app.seduh_self_reported_entries', 'account_id', p_merged, p_kept);
 
-  insert into app.seduh_courses
-    (account_id, title, provider, completed_year, valid_until_year, level, note, status, confirmed_by, confirmed_at, on_card,
-     created_at, updated_at)
-  select p_kept, c.title, c.provider, c.completed_year, c.valid_until_year, c.level, c.note, c.status, c.confirmed_by,
-         c.confirmed_at,
-         c.on_card and not exists (select 1 from app.seduh_courses k where k.account_id = p_kept and k.on_card),
-         c.created_at, c.updated_at
-    from app.seduh_courses c where c.account_id = p_merged;
-  delete from app.seduh_courses where account_id = p_merged;
+  update app.seduh_courses set on_card = false
+   where account_id = p_merged and on_card
+     and exists (select 1 from app.seduh_courses k where k.account_id = p_kept and k.on_card);
+  perform app.seduh_move_rows('app.seduh_courses', 'account_id', p_merged, p_kept);
 
   -- one row per team: the kept account's own row wins. A confirmation by the kept account itself cannot confirm its holder.
-  insert into app.seduh_team_memberships
-    (account_id, result_id, role, status, confirmed_via, confirmed_by_account, confirmed_at, created_at, updated_at)
-  select p_kept, m.result_id, m.role,
-         case when m.confirmed_by_account = p_kept then 'self_reported' else m.status end,
-         case when m.confirmed_by_account = p_kept then null else m.confirmed_via end,
-         case when m.confirmed_by_account = p_kept then null else m.confirmed_by_account end,
-         case when m.confirmed_by_account = p_kept then null else m.confirmed_at end,
-         m.created_at, m.updated_at
-    from app.seduh_team_memberships m where m.account_id = p_merged
-  on conflict (account_id, result_id) do nothing;
+  update app.seduh_team_memberships set status = 'self_reported', confirmed_via = null, confirmed_by_account = null, confirmed_at = null
+   where account_id = p_merged and confirmed_by_account = p_kept;
   update app.seduh_team_memberships k
      set status = m.status, confirmed_via = m.confirmed_via, confirmed_by_account = m.confirmed_by_account, confirmed_at = m.confirmed_at
     from app.seduh_team_memberships m
    where k.account_id = p_kept and m.account_id = p_merged and m.result_id = k.result_id
-     and k.status = 'self_reported' and m.status = 'confirmed' and m.confirmed_by_account is distinct from p_kept;
-  delete from app.seduh_team_memberships where account_id = p_merged;
+     and k.status = 'self_reported' and m.status = 'confirmed';
+  perform app.seduh_move_rows('app.seduh_team_memberships', 'account_id', p_merged, p_kept);
 
-  insert into app.seduh_cafe_links (account_id, cafe_name, role, status, confirmed_by, confirmed_at, created_at)
-  select p_kept, cafe_name, role, status, confirmed_by, confirmed_at, created_at
-    from app.seduh_cafe_links where account_id = p_merged
-  on conflict do nothing;
-  delete from app.seduh_cafe_links where account_id = p_merged;
+  perform app.seduh_move_rows('app.seduh_cafe_links', 'account_id', p_merged, p_kept);
+  perform app.seduh_move_rows('app.seduh_result_disputes', 'account_id', p_merged, p_kept);
+  perform app.seduh_move_rows('app.seduh_badge_grants', 'identity_id', v_merged, v_kept);
 
-  insert into app.seduh_result_disputes
-    (account_id, event_id, result_key, status, reason, resolution_note, created_at, updated_at, resolved_at)
-  select p_kept, event_id, result_key, status, reason, resolution_note, created_at, updated_at, resolved_at
-    from app.seduh_result_disputes where account_id = p_merged
-  on conflict (account_id, event_id, result_key) do nothing;
-  delete from app.seduh_result_disputes where account_id = p_merged;
-
-  insert into app.seduh_badge_grants (identity_id, badge_key, granted_at, granted_by, note)
-  select v_kept, badge_key, granted_at, granted_by, note from app.seduh_badge_grants where identity_id = v_merged
-  on conflict (identity_id, badge_key) do nothing;
-  delete from app.seduh_badge_grants where identity_id = v_merged;
+  -- claim links for sent-in results (20270128120000), present only once that migration is in: the placing follows its holder.
+  -- Deleting the old entry row cleared `entry_id`; a second placing of one result stays recorded on the closed account.
+  if to_regclass('app.results_public_claims') is not null then
+    execute 'update app.results_public_claims c set entry_id = e.id from app.seduh_self_reported_entries e
+              where e.claim_id = c.id and e.account_id = $1' using p_kept;
+    execute 'update app.results_public_claims c set claimed_account_id = $1
+              where c.claimed_account_id = $2 and not exists (select 1 from app.results_public_claims k
+                    where k.submission_id = c.submission_id and k.claimed_account_id = $1)' using p_kept, p_merged;
+  end if;
 
   -- the closed account's picture is a public object: remove the files, not only the row
   perform app.seduh_photo_purge_folder((select a.handle from app.seduh_accounts a where a.id = p_merged), null);
@@ -262,8 +262,7 @@ begin
     listed_in_search = k.listed_in_search and m.listed_in_search
     from app.seduh_profile_settings m
    where k.account_id = p_kept and m.account_id = p_merged;
-  insert into app.seduh_cafe_pilot (account_id)
-  select p_kept from app.seduh_cafe_pilot where account_id = p_merged on conflict (account_id) do nothing;
+  perform app.seduh_move_rows('app.seduh_cafe_pilot', 'account_id', p_merged, p_kept);
   update app.seduh_link_requests set status = 'withdrawn', decided_at = now() where account_id = p_merged and status = 'pending';
   update app.seduh_accounts set closed_at = now() where id = p_merged;
 

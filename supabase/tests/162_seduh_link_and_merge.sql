@@ -77,6 +77,24 @@ reset role;
 select is((select status from app.seduh_identities where id = t162.i(3)), 'merged', 'the phone identity is merged');
 select is((select merged_into from app.seduh_identities where id = t162.i(3)), t162.i(1), 'into the person who asked');
 
+-- Columns added after this migration (20270128120000 adds `source` and `claim_id` to entries) must survive a join.
+alter table app.seduh_self_reported_entries add column zz_later text not null default 'default';
+alter table app.seduh_courses add column zz_later text not null default 'default';
+alter table app.seduh_cafe_links add column zz_later text not null default 'default';
+update app.seduh_self_reported_entries set zz_later = 'kept' where account_id = t162.a(2);
+insert into app.seduh_courses(account_id, title, provider, completed_year, zz_later) values (t162.a(2), 'Sensory', 'SCA', 2025, 'kept');
+insert into app.seduh_cafe_links(account_id, cafe_name, zz_later) values (t162.a(2), 'Noice', 'kept');
+select set_config('t162.entry', (select id::text from app.seduh_self_reported_entries where account_id = t162.a(2)), true);
+-- a stand-in for the claim-links table, only where 20270128120000 is not in yet
+select (to_regclass('app.results_public_claims') is null)::text as standin \gset
+\if :standin
+alter table app.seduh_self_reported_entries add column claim_id bigint;
+create table app.results_public_claims (id bigint primary key, submission_id int not null, claimed_account_id uuid,
+  entry_id bigint references app.seduh_self_reported_entries (id) on delete set null);
+update app.seduh_self_reported_entries set claim_id = 1 where account_id = t162.a(2);
+insert into app.results_public_claims values (1, 1, t162.a(2), current_setting('t162.entry')::bigint);
+\endif
+
 -- two claimed accounts; the second one hides its own entries
 update app.seduh_profile_settings set vis_self_reported_results = 'hidden' where account_id = t162.a(2);
 update app.seduh_profile_settings set listed_on_country_pages = true where account_id = t162.a(1);
@@ -103,6 +121,23 @@ reset role;
 select is((select count(*)::int from app.seduh_self_reported_entries where account_id = t162.a(1)), 2,
   'both sets of entries are on the kept account');
 select ok((select closed_at is not null from app.seduh_accounts where id = t162.a(2)), 'the other account is closed');
+select is((select string_agg(zz_later, ',') from (
+    select zz_later from app.seduh_self_reported_entries where account_id = t162.a(1) and competition_name = 'Second'
+    union all select zz_later from app.seduh_courses where account_id = t162.a(1)
+    union all select zz_later from app.seduh_cafe_links where account_id = t162.a(1)) x),
+  'kept,kept,kept', 'every column moves with the row, including one added later');
+\if :standin
+select is((select claimed_account_id::text || ' ' || entry_id::text from app.results_public_claims where id = 1),
+  t162.a(1)::text || ' ' || current_setting('t162.entry'), 'a claimed placing follows its holder, entry and all');
+\endif
+select is((select coalesce(string_agg(c.relname, ', '), 'none') from pg_class c
+     join pg_attribute a on a.attrelid = c.oid and a.attname = 'account_id' and not a.attisdropped
+    where c.relnamespace = 'app'::regnamespace and c.relkind = 'r' and c.relname like 'seduh%'
+      and c.relname not in ('seduh_claim_requests', 'seduh_claim_audit')
+      and position(c.relname in (select prosrc from pg_proc where proname = 'seduh_account_merge_apply')) = 0),
+  'none', 'every table that holds a person''s rows is handled by the join');
+select ok((select prosrc !~ 'insert into app\.seduh_(?!identity_merges)' from pg_proc where proname = 'seduh_account_merge_apply'),
+  'no table is copied by a hand-written column list');
 select is((select merged_into from app.seduh_identities where id = t162.i(2)), t162.i(1), 'and its identity points at the kept one');
 select is((select status from app.seduh_link_requests where id = current_setting('t162.r2')::bigint), 'approved',
   'the request is recorded as approved, not withdrawn');

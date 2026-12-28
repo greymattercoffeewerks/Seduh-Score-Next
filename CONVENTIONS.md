@@ -1112,4 +1112,4 @@ once, never stores it and answers the same either way. `seduh_merge_code()` then
 One waiting request per account, five in 30 days. Approval of `results` is `app.seduh_identity_merge_apply` (the phone
 identity must be unclaimed); of `account`, `app.seduh_account_merge_apply`, which copies the account's rows to the kept
 account, closes the other (handle and number stay retired) and tombstones its identity. Not undoable without owner SQL.
-A new table with an `account_id` must be added to `app.seduh_account_merge_apply`.
+A new table with an `account_id` must be added to `app.seduh_account_merge_apply`, moved with `app.seduh_move_rows` (never a column list).
