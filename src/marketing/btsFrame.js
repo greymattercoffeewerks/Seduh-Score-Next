@@ -8,9 +8,9 @@ import { addFindLink, buildPublicHeader } from './publicHeader.js';
 export function mountBtsFrame(root, { askDiscovery = askDiscoveryOpen } = {}) {
   const band = root.querySelector('[data-bts-band]');
   const header = buildPublicHeader({ onField: true, active: 'bts', surfaceSwitch: nightPill() });
-  band.prepend(buildArches(), header);
-  // The header's own logo goes home, so the static page's way back is no longer needed.
-  band.querySelector('.bts-crumb').remove();
+  // The header takes the exact place of the static way back (its logo goes home), so nothing below it moves.
+  band.querySelector('[data-bts-topbar]').replaceWith(header);
+  band.prepend(buildArches());
   void askDiscovery().then((open) => {
     if (open) addFindLink(header);
   });

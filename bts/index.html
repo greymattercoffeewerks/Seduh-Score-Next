@@ -11,6 +11,21 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
+    <!-- This page's words are here before the fonts are, so ask for the two it opens with first: fewer lines re-wrap. -->
+    <link
+      rel="preload"
+      href="/src/ui/tokens/fonts/chakra-petch-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/ui/tokens/fonts/hanken-grotesk-variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/src/ui/tokens/index.css" />
     <link rel="stylesheet" href="/src/marketing/publicHeader.css" />
     <script src="/theme-init.js"></script>
@@ -40,9 +55,12 @@
     <a class="bts-skip" href="#bts-build-h">Skip to the build log</a>
     <!-- The green opening band. btsMain.js puts the site header and the logo's arches in it. -->
     <div class="field-band site-band" data-surface="field" data-bts-band>
+      <!-- As tall as the site header that replaces it, so the page does not move when the script arrives. -->
+      <div class="site-wrap bts-topbar" data-bts-topbar>
+        <a class="bts-crumb" href="/">&larr; Seduh Score Next</a>
+      </div>
       <div class="site-wrap bts-hero">
         <div class="bts-hero-text">
-          <a class="bts-crumb" href="/">&larr; Seduh Score Next</a>
           <p class="bts-eyebrow">Behind the Seduh</p>
           <h1 class="page-title bts-title">
             Same brand. A different build — told one phase at a time.
