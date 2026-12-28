@@ -1,8 +1,9 @@
 // The top bar's search (spec 6.2). It finds an organisation by name or link name from the list the console loads
 // (once, on first use), and looks an account up by its EXACT email on Enter only, never as you type, so the box cannot
 // be used to guess who has an account. `/` focuses it (not while typing in a field). Nothing typed goes in the URL.
-// A Seduh number (digits only) is looked up exactly, on Enter only, and opens that person only while they have an open item
-// (the database's rule, D-A4 as amended 2026-12-16; any other number gets the same answer as one that does not exist). A combobox: the field owns focus, options are chosen with the
+// A Seduh number (digits only) is looked up exactly, on Enter only, and opens that person whenever the number belongs to an open
+// account (D-A4 as amended 2026-12-28: an exact number only; there is still no list and no search by name). A number nobody
+// holds, a closed account and a number with no account get the same answer. A combobox: the field owns focus, options are chosen with the
 // arrow keys and Enter, or pressed.
 import { el, svgEl } from '../core/dom.js';
 import { isEmailShaped } from '../core/email.js';
@@ -12,7 +13,8 @@ import { describeAdminError } from './adminErrors.js';
 import { UUID } from './ids.js';
 import { plural } from './format.js';
 
-export const PLACEHOLDER = 'Find an organisation, link name, Seduh number or exact email';
+export const PLACEHOLDER = 'Organisation, Seduh number or email';
+export const NUMBER_NOT_FOUND = 'No Seduh ID has that number.';
 const MAX_RESULTS = 6;
 
 // Organisations whose name or link name contains the query (case-insensitive), name matches first.
@@ -242,7 +244,7 @@ export function mountSearch({ ctx, navigate = (hash) => (window.location.hash = 
       return;
     }
     const id = Array.isArray(answer.data) ? answer.data[0]?.identity_id : null;
-    if (!UUID.test(String(id ?? ''))) return say('No open item for that Seduh number.');
+    if (!UUID.test(String(id ?? ''))) return say(NUMBER_NOT_FOUND);
     navigate(`#/seduh-id/person/${id}`);
     input.value = '';
     close();

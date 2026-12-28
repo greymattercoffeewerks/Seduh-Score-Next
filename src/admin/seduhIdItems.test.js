@@ -100,6 +100,7 @@ const ANSWERS = {
   admin_claim_reveal_email: 'nur@example.test',
   admin_identity_person: {
     ...KEPT,
+    open_item: true,
     links: [{ person_id: 'p1', org_id: 'o1', org_name: 'Alpha', formats: { cup_taster: 2 } }],
   },
 };
@@ -389,6 +390,20 @@ describe('the person page', () => {
       p_person: 'p1',
       p_reason: 'other',
     });
+  });
+
+  it('shows a person with nothing waiting on them read-only: no reason box, no unlink button', async () => {
+    window.location.hash = `#/seduh-id/person/${KEPT.id}`;
+    const callAdmin = mount({
+      admin_identity_person: { ...ANSWERS.admin_identity_person, open_item: false },
+    });
+    await flush();
+    expect(host.querySelector('h1').textContent).toBe('Ana Tan');
+    expect(host.textContent).toContain('Cup Taster 2 entries');
+    expect(host.querySelector('#adm-unlink-p1')).toBeNull();
+    expect(host.textContent).not.toContain('Unlink from this organisation');
+    expect(host.textContent).toContain('Nothing is waiting on this person');
+    expect(calls(callAdmin, 'admin_identity_unlink')).toHaveLength(0);
   });
 
   it('readers refuse what the functions do not document', () => {

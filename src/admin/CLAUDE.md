@@ -172,7 +172,7 @@ The top bar is one row (2026-12-06, matching the prototype): the search (with it
   once, on first focus, through `ctx.callAdmin`, so a gate refusal is the console's). An account by its EXACT email, on
   Enter only, never as you type (`admin_find_user`); the result is a status line (name, count of organisations), not a
   link, because there is no account screen yet. Nothing typed goes in the URL; only an organisation's id does
-  (`#/orgs/<id>`). `/` focuses it unless a field has focus. A Seduh number (digits only) is looked up on Enter only (`admin_identity_find_number`, W8) and opens `#/seduh-id/person/<id>` only for a person with an open item; any other number is "No open item for that Seduh number."
+  (`#/orgs/<id>`). `/` focuses it unless a field has focus. A Seduh number (digits only) is looked up on Enter only (`admin_identity_find_number`, W8) and opens `#/seduh-id/person/<id>` for ANY open account (owner, 2026-12-28: an exact number opens the person even with nothing waiting; migration `20270211100000`, pgTAP `181`; still no list, no name search, no export). A number nobody holds, or a closed account, is "No Seduh ID has that number." The person page then shows `open_item` false read-only (no unlink); the WRITES still need an open item.
 - **The ring is information only.** `mfaClock.js` reads the newest `totp` entry of the token's `amr` claim (the token is
   already in the browser; nothing is verified here) and counts the 60-minute window down; the database still decides. It
   warns at five minutes and calls `onExpired` once at zero, which runs the console's ordinary access check
@@ -255,7 +255,7 @@ organisation's plan (`#/plan/<organisation id>`: tier now, grants, events, the k
 
 ## The Seduh ID screens (T-ID.C3, Admin World W7; `seduhIdPanel.js`, routes `#/seduh-id` and `#/seduh-id/person/<id>`)
 
-**D-A4 as amended 2026-12-16 (owner, "names on open items only").** The console names, and may change, only a person
+**D-A4 as amended 2026-12-16 (owner, "names on open items only"; plus, 2026-12-28, an EXACT Seduh number opens that person's page read-only).** The console names, and may change, only a person
 with an **open item**: a merge candidate, an open privacy request or a pending dispute. The database is the one rule
 (`app.seduh_open_identities()`, migration `20261225100000`, pgTAP `114`): every read lists only them, every write
 refuses anyone else, and the person page answers an unknown id and a person without an open item alike. Never a phone
