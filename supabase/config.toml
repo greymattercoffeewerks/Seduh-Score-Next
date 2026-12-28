@@ -447,6 +447,10 @@ verify_jwt = false
 [functions.seduh-join]
 verify_jwt = false
 
+# New Guess the Bean hosts while public sign-up is off: Turnstile and budgets, then a login with no password.
+[functions.gtb-host-signin]
+verify_jwt = false
+
 # Multi-device judging (J3a): the one public door a judge's phone talks to. Checks the shape and rate, then the database
 # proves the pass (see its handler.js).
 [functions.judge-door]
