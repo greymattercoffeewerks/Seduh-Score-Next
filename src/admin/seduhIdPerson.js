@@ -37,6 +37,14 @@ export function mountSeduhIdPerson(host, ctx, id) {
   const say = (message, tone) => setFeedback(feedback, message, tone);
   const write = createWriter(ctx, say);
 
+  function readOnlyRow(link) {
+    const formats = link.formats.map(([name, n]) => `${name} ${plural(n, 'entry', 'entries')}`);
+    return el('li', { className: 'adm-item' }, [
+      el('strong', { text: link.orgName }),
+      el('span', { className: 'adm-muted', text: formats.join(' · ') || 'No entries yet' }),
+    ]);
+  }
+
   function unlinkRow(person, link) {
     const reason = select(REASONS, 'Choose a reason');
     const formats = link.formats.map(([name, n]) => `${name} ${plural(n, 'entry', 'entries')}`);
@@ -107,8 +115,18 @@ export function mountSeduhIdPerson(host, ctx, id) {
             : el(
                 'ul',
                 { className: 'adm-items', attrs: { 'aria-label': 'Linked organisations' } },
-                person.links.map((link) => unlinkRow(person, link)),
+                person.links.map((link) =>
+                  person.openItem ? unlinkRow(person, link) : readOnlyRow(link),
+                ),
               ),
+          ...(person.openItem
+            ? []
+            : [
+                el('p', {
+                  className: 'adm-muted',
+                  text: 'Nothing is waiting on this person, so there is nothing to change here.',
+                }),
+              ]),
         ],
         { id: 'adm-person-links' },
       ),

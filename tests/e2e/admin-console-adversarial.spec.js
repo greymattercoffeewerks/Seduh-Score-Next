@@ -93,6 +93,8 @@ const ADMIN_FUNCTIONS = {
   admin_seduh_id_counts: () => ({}),
   // the claim rate per organisation (counts only)
   admin_seduh_claim_rates: () => ({}),
+  // sign-up figures (counts only)
+  admin_seduh_signups: () => ({}),
   // Admin World W7: the open-item reads (names only for people in an open item) and the audited writes
   admin_identity_queue_counts: () => ({}),
   admin_identity_candidates: () => ({}),

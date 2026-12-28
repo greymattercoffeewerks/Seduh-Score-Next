@@ -281,7 +281,8 @@ functions"); the locked spec is `Handoffs and Specs/ADMIN-CONSOLE-SPEC.md` (loca
   the Seduh ID screens the admin sees, and may act on, ONLY a person with an open item (a merge candidate, an open privacy
   request or a pending dispute): name, Seduh number, organisations, entry counts; never a phone, score, placing or event
   name (`app.seduh_open_identities()` is the one rule; pgTAP `114`). A dispute's reason is the person's own words and is
-  shown as written, whatever they typed. Any other participant data is still a D-A4 amendment,
+  shown as written, whatever they typed. A third, owner-approved 2026-12-28: an EXACT Seduh number typed into the console's search opens that person's page read-only even with nothing waiting
+  (`admin_identity_find_number`, migration `20270129100000`); there is still no list, name search or export, and every write still needs an open item. Any other participant data is still a D-A4 amendment,
   the owner's call. There
   is no "sign in as": attaching a person to an organisation gives THAT person its data, which is why the operator
   cannot target themselves (`admin_self_target`), why attaching an account whose one-time password someone else may

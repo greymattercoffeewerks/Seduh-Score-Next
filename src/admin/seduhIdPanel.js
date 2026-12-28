@@ -17,10 +17,11 @@ import { mountOpenItems } from './seduhIdItems.js';
 import { mountSeduhIdPerson } from './seduhIdPerson.js';
 import { pageHead } from './pageHead.js';
 import { UUID } from './ids.js';
+import { readSignups } from './seduhIdData.js';
 
 export const READ_FAILED = 'The Seduh ID numbers could not be read. Try again.';
 export const EXPLANATION =
-  'One record per person, across every organisation. Names show only for people with an open item, never a phone number, and every change here is logged.';
+  'One record per person, across every organisation. Names show only for people with an open item, or when you type their exact Seduh number in the search bar. Never a phone number, and every change here is logged.';
 export const NO_IDENTITIES = 'There are no Seduh ID identities yet.';
 
 // The fourteen figures, in the order the function documents them.
@@ -138,15 +139,52 @@ function card(title, big, small, ...rest) {
 }
 const line = (text) => el('p', { className: 'adm-muted', text });
 
-// The two things worth a glance: how many Seduh IDs there are, and how much of the organisers' people is linked.
-export function summaryCards(counts, multiOrg = 0) {
+// Where the Seduh IDs came from, said only for the sources that have any: organiser rosters, published results, and people who
+// signed up on their own (no roster, no phone). `selfSignup` comes from admin_seduh_signups when it was read; otherwise it is
+// what the other two sources leave over.
+export function sourceLine(counts, selfSignup = null) {
   const total = counts.identities_total;
-  const from =
-    counts.identities_from_roster === 0
-      ? `All ${total} came from published results.`
-      : counts.identities_from_archive === 0
-        ? `All ${total} came from organiser rosters.`
-        : `${counts.identities_from_roster} from organiser rosters, ${counts.identities_from_archive} from published results.`;
+  const roster = counts.identities_from_roster;
+  const archive = counts.identities_from_archive;
+  const self = selfSignup ?? Math.max(0, total - roster - archive);
+  const parts = [];
+  if (roster > 0) parts.push(`${roster} from organiser rosters`);
+  if (archive > 0) parts.push(`${archive} from published results`);
+  if (self > 0) parts.push(`${self} signed up themselves`);
+  return parts.length === 0 ? '' : `${parts.join(', ')}.`;
+}
+
+// Who has a page: Seduh IDs with an open account, split by how the account started, and how many joined lately.
+export function signupCard(signups) {
+  const { accounts_open: open, identities_active: active } = signups;
+  return card(
+    'Have a Seduh ID page',
+    open,
+    `of ${active} active Seduh IDs`,
+    el('progress', {
+      className: 'adm-progress',
+      attrs: {
+        max: String(Math.max(active, 1)),
+        value: String(Math.min(open, Math.max(active, 1))),
+        'aria-label': 'Seduh IDs with an account',
+        'aria-valuetext': `${open} of ${active}`,
+      },
+    }),
+    line(
+      `${signups.accounts_organiser_link} through an organiser’s claim link, ${signups.accounts_self_signup} signed up themselves.`,
+    ),
+    line(`${signups.joined_today} joined today, ${signups.joined_7_days} in the last 7 days.`),
+  );
+}
+
+// The things worth a glance: how many Seduh IDs there are, how many have a page, and how much of the organisers' people is linked.
+export function summaryCards(counts, multiOrg = 0, signups = null) {
+  const total = counts.identities_total;
+  const from = sourceLine(counts, signups?.identities_self_signup ?? null);
+  const withoutPerson = Math.max(
+    0,
+    counts.identities_orphan - (signups?.identities_self_signup ?? 0),
+  );
   const ids =
     total === 0
       ? card('Seduh IDs', 0, 'yet', line(NO_IDENTITIES))
@@ -154,11 +192,9 @@ export function summaryCards(counts, multiOrg = 0) {
           'Seduh IDs',
           counts.identities_active,
           'active',
-          line(from),
+          ...(from ? [line(from)] : []),
           ...(multiOrg > 0 ? [line(`${multiOrg} in two or more organisations.`)] : []),
-          ...(counts.identities_orphan > 0
-            ? [line(`${counts.identities_orphan} with no linked person.`)]
-            : []),
+          ...(withoutPerson > 0 ? [line(`${withoutPerson} with no linked person.`)] : []),
         );
   const rest = counts.people_total - counts.people_linked;
   const people = card(
@@ -178,7 +214,11 @@ export function summaryCards(counts, multiOrg = 0) {
       `${rest} not linked. ${counts.people_blocked > 0 ? `${counts.people_blocked} blocked from linking.` : 'None are blocked.'}`,
     ),
   );
-  return el('div', { className: 'adm-stats' }, [ids, people]);
+  return el('div', { className: 'adm-stats' }, [
+    ids,
+    ...(signups ? [signupCard(signups)] : []),
+    people,
+  ]);
 }
 
 const podiumLine = (counts) =>
@@ -332,17 +372,20 @@ function mountMain(host, ctx) {
     setBusyDisabled(refresh, true);
     // Numbers already on screen stay until the new ones arrive.
     footer.replaceChildren(el('p', { className: 'adm-muted', text: 'Loading…' }));
-    const [answer, queueOutcome, claimsOutcome] = await Promise.all([
+    const [answer, queueOutcome, claimsOutcome, signupsAnswer] = await Promise.all([
       askAdmin(ctx, 'admin_seduh_id_counts', {}),
       queue.load(),
       claims.load(),
+      askAdmin(ctx, 'admin_seduh_signups', {}),
     ]);
     if (disposed) return 'gone';
-    if (queueOutcome === 'gate' || claimsOutcome === 'gate') {
+    if (queueOutcome === 'gate' || claimsOutcome === 'gate' || isGateRefusal(signupsAnswer.error)) {
       stepAside();
       return 'gate';
     }
     const counts = answer.error ? null : readCounts(answer.data);
+    // the sign-up card is extra: if it cannot be read it is left out, and the rest still draws
+    const signups = signupsAnswer.error ? null : readSignups(signupsAnswer.data);
     // the open items are read only once the counts are good: nothing is left beside a failure
     const itemsOutcome = counts === null ? items.clear() : await items.load(counts);
     if (disposed) return 'gone';
@@ -367,7 +410,7 @@ function mountMain(host, ctx) {
       showFailure(READ_FAILED);
       return 'failed';
     }
-    summaries.replaceChildren(summaryCards(counts, items.multiOrg()));
+    summaries.replaceChildren(summaryCards(counts, items.multiOrg(), signups));
     allCounts.replaceChildren(...countGroups(counts));
     podiumSummary.textContent = podiumLine(counts);
     // opened once for work waiting; after that the fold is the person's
