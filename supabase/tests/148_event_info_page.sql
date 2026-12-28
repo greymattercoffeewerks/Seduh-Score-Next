@@ -1,4 +1,4 @@
--- The competition info page (20270128100000): the two anonymous doors, the organiser's functions, the publish plan gate
+-- The competition info page (20270128110000): the two anonymous doors, the organiser's functions, the publish plan gate
 -- and the rules PDF's Storage rules. The cross-organisation matrices (040, 041) and window lock (056) cover the rest.
 begin;
 select plan(60);

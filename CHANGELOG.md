@@ -11,7 +11,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 Owner approved the mockup on 26 Dec. An organiser who takes registrations gets one public page to share (`#/info/<org slug>/<event id>`): date and time, venue and map link, fee, closing time, a rules PDF, updates, and a briefing link shown only to someone with a registration reference. A places bar (`core/placesBar.js`) is drawn on it and on the registration form.
 
-- Migration `20270128100000_event_info_page`: two tables, four organiser functions, two anonymous doors (`public_event_info`, `public_event_briefing_link`), the Storage bucket `event-rules` (public by exact path, PDF, 5 MB); `public_registration_form` also returns the place limit and the number taken. Publishing follows the `registration_page` plan key. Not in the cloud.
+- Migration `20270128110000_event_info_page`: two tables, four organiser functions, two anonymous doors (`public_event_info`, `public_event_briefing_link`), the Storage bucket `event-rules` (public by exact path, PDF, 5 MB); `public_registration_form` also returns the place limit and the number taken. Publishing follows the `registration_page` plan key. Not in the cloud.
 - Untick "Show the places bar" and neither page draws it (the form's older "places left" number stays in its data, as before). A window-locked event's page and briefing link stop being served.
 - The confirmation email links to the page when it is published. **At release, redeploy `registration-submit` and `registration-email`, after the migration.**
 - Known limits: the rules PDF stays readable by its exact address after unpublishing, and a deleted event leaves its file behind.
