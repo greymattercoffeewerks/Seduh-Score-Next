@@ -22,7 +22,11 @@ function fakeRpcClient({ error = null } = {}) {
 describe('btcOutboxHandlers', () => {
   it('registers exactly the BTC operation types, each a real callable handler', () => {
     const handlers = btcOutboxHandlers(fakeRpcClient());
-    expect(Object.keys(handlers).sort()).toEqual(['confirm_btc_match', 'publish_btc_live_session']);
+    expect(Object.keys(handlers).sort()).toEqual([
+      'confirm_btc_match',
+      'publish_btc_live_session',
+      'stage_archive_payload',
+    ]);
     for (const handler of Object.values(handlers)) expect(typeof handler).toBe('function');
   });
 

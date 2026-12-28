@@ -10,12 +10,13 @@ import {
   footerText,
 } from '../_shared/emailLayout.js';
 
-function build({ subject, preheader, title, paras, mutedParas = [], code, link, why }) {
+function build({ subject, preheader, title, paras, mutedParas = [], code, link, link2, why }) {
   const bodyHtml =
     heading(title) +
     paras.map(para).join('') +
     (code ? codeBox(code) : '') +
     (link ? button(link.label, link.href) : '') +
+    (link2 ? button(link2.label, link2.href) : '') +
     mutedParas.map(muted).join('');
   const text =
     title +
@@ -24,6 +25,7 @@ function build({ subject, preheader, title, paras, mutedParas = [], code, link, 
     '\n\n' +
     (code ? code + '\n\n' : '') +
     (link ? link.label + ': ' + link.href + '\n\n' : '') +
+    (link2 ? link2.label + ': ' + link2.href + '\n\n' : '') +
     mutedParas.join('\n\n') +
     '\n' +
     footerText(why);
@@ -60,16 +62,24 @@ export const receivedEmail = (eventName) =>
     why: WHY,
   });
 
-export const approvedEmail = (eventName, href) =>
+export const approvedEmail = (eventName, href, linksHref = null) =>
   build({
     subject: 'Your results are on Seduh Score',
     preheader: 'They are now public, labelled Organiser-reported.',
     title: 'Your results are published',
     paras: [
       eventName + ' is now in the Seduh Score archive, labelled Organiser-reported.',
-      'Competitors can claim their placing with their Seduh ID. If a name or place is wrong, reply to this email and we will look at it.',
+      linksHref
+        ? 'Each person on the list can add their placing to their own Seduh ID. Open the links page below and send each person their own link. A link works once, for one person, and only if they already have a Seduh ID.'
+        : 'Competitors can claim their placing with their Seduh ID. If a name or place is wrong, reply to this email and we will look at it.',
     ],
     link: { label: 'View the results', href },
+    link2: linksHref ? { label: 'Open the links page', href: linksHref } : undefined,
+    mutedParas: linksHref
+      ? [
+          'Keep this email private: the links page address lets anyone who has it claim a placing. If a name or place is wrong, reply to this email and we will look at it.',
+        ]
+      : [],
     why: WHY,
   });
 

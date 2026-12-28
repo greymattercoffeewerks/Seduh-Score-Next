@@ -27,6 +27,7 @@ import { buildDashboardStandings } from './dashboardStandings.js';
 import { btcLinks, currentPhaseLabel, deriveBtcPhases, deriveBtcWarnings } from './runSheet.js';
 import { publishBtcLive } from './liveSession.js';
 import { buildPublishCard } from './publishCard.js';
+import { stageArchiveSnapshotFor } from '../../core/archiveStaging.js';
 import { loadScoresTables } from './scoresExportData.js';
 import { scoresFilename } from './scoresExport.js';
 
@@ -186,6 +187,11 @@ export async function mountBtcEventDashboardScreen(
         .then((activeId) => activeId === eventId)
         .catch(() => null);
       data = loaded;
+      // A finished event prepares the podium the archive publishes 24 hours after it ended (best-effort and silent; the builder
+      // stages nothing for a test event or a podium that is not decided).
+      if (loaded.event.ended_at && !loaded.event.is_test && handlers) {
+        void stageArchiveSnapshotFor(loaded.event, handlers);
+      }
       updatedAt = Date.now();
       loadFailedMessage = null;
       // Same Retry-only focus gap Cup Taster's own eventDashboardScreen.js closed: the very first successful

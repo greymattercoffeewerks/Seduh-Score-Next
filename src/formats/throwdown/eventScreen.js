@@ -17,6 +17,8 @@ import { findEvent } from '../../core/events.js';
 import { DEMO_CLEARED, renderDemoDataCard } from '../../core/demoData.js';
 import { loadDemo, clearDemo, describeLoaded, DEMO_INTRO, DEMO_WARNING } from './demo.js';
 import { confirmDialog } from '../../core/feedback.js';
+import { stageArchiveSnapshotFor } from '../../core/archiveStaging.js';
+import { publishBlocker } from './resultsPublishing.js';
 import {
   setEntryWithdrawn,
   listPeopleByIds,
@@ -148,6 +150,7 @@ export async function mountThrowdownEventScreen(
 
   // The server's rows and the outbox's waiting changes are two reads that can straddle a landing operation (counted
   // in both, or in neither). The queue is read before and after the server; if it changed in between, read again.
+  let archiveStaged = false; // staged for the current decided state; reset when the result is undone
   async function refresh() {
     try {
       let pending = await pendingSnapshot();
@@ -167,6 +170,11 @@ export async function mountThrowdownEventScreen(
       state.event = event;
       state.data = data;
       state.loadError = null;
+      // A decided Final ends the event by itself: prepare the podium for the archive now, not when someone next opens the
+      // dashboard (best-effort and silent; never for a test event).
+      const decided = handlers && !event.is_test && !publishBlocker(data.bracket);
+      if (decided && !archiveStaged) void stageArchiveSnapshotFor(event, handlers);
+      archiveStaged = Boolean(decided);
       state.form ??= {
         judgeCount: data.settings.judge_count,
         thirdPlace: data.settings.third_place,

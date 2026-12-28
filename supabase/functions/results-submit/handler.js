@@ -18,6 +18,8 @@ const fail = (hint, status = 400) => reply({ hint }, status);
 const encoder = new TextEncoder();
 const MAX_BODY = 30000;
 const RESULTS_URL = 'https://www.seduhscore.com/results/';
+// the sender's links page: the per-result secret rides in the URL fragment, which a browser never sends to any server
+const LINKS_URL = 'https://www.seduhscore.com/results-claims/#';
 
 async function fingerprint(secret, value) {
   const key = await crypto.subtle.importKey(
@@ -153,7 +155,24 @@ async function decide(d, f) {
   });
   if (error) return fail(error.hint || 'server_error', 403);
   const event = data.event_name;
+  let linksHref = null;
+  if (f.action === 'approve') {
+    // Claim links for the people in the result (Seduh ID phase A). A failure here must not undo or hide the approval: the
+    // results are public already, so the email goes out without links and the reply says so.
+    const made = await d.service.rpc('results_public_make_claims', {
+      p_submission_id: data.submission_id,
+    });
+    if (!made.error && typeof made.data === 'string' && /^[0-9a-f]{64}$/.test(made.data))
+      linksHref = LINKS_URL + made.data;
+  }
   const message =
-    f.action === 'approve' ? approvedEmail(event, RESULTS_URL) : declinedEmail(event, data.note);
-  return reply({ ok: true, status: data.status, sent: await mail(d, data.sender_email, message) });
+    f.action === 'approve'
+      ? approvedEmail(event, RESULTS_URL, linksHref)
+      : declinedEmail(event, data.note);
+  return reply({
+    ok: true,
+    status: data.status,
+    sent: await mail(d, data.sender_email, message),
+    ...(f.action === 'approve' ? { claim_links: linksHref !== null } : {}),
+  });
 }

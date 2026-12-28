@@ -471,6 +471,9 @@ export async function mountEventsScreen(
     // Where "+ New event" goes.
     newEventHref = '#/events/new',
     client = getSupabase(),
+    // (event) => void, called once after an event is finished. The composition root prepares the public archive's podium
+    // snapshot there, so this file never names a format. Best-effort: it never blocks or fails the finish.
+    onEventFinished = null,
     // [{ value, label }] for every configured format: the format tag on a row, and the filter (drawn only when
     // more than one). Supplied by the composition root; this file never names one.
     formatOptions,
@@ -744,6 +747,13 @@ export async function mountEventsScreen(
         event.id === eventId ? { ...event, ended_at: new Date().toISOString() } : event,
       );
       const finished = events.find((event) => event.id === eventId);
+      if (finished && !finished.is_test && onEventFinished) {
+        try {
+          void Promise.resolve(onEventFinished({ ...finished, org_id: orgId })).catch(() => {});
+        } catch {
+          // fail-open: a hook that throws must never undo a finish
+        }
+      }
       const archiveNote = finished && !finished.is_test ? archive.finishedNote(finished) : null;
       pendingSuccess = archiveNote ? `Event finished. ${archiveNote}` : 'Event finished.';
       focusAfterRender = '#events-heading';

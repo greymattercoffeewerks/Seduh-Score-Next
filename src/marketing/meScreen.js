@@ -16,6 +16,7 @@ import { buildPublicFooter } from './publicFooter.js';
 import { themedPage } from './idSurface.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
+  claimTokenFromHash,
   COUNTRY_LISTING,
   SEARCH_LISTING,
   ENTRY_LIMIT,
@@ -69,6 +70,21 @@ export function mountMeScreen(
 ) {
   let destroyed = false;
   let email = '';
+  // A person's own link for a result an organiser sent in: `/id/me/#claim-result=<token>`. Kept (even through the in-page sign-in)
+  // until it is used or refused, then removed from the address bar.
+  let pendingClaim = claimTokenFromHash(globalThis.location?.hash);
+  const dropClaim = () => {
+    pendingClaim = null;
+    try {
+      globalThis.history?.replaceState(
+        null,
+        '',
+        globalThis.location.pathname + globalThis.location.search,
+      );
+    } catch {
+      // the address bar is cosmetic
+    }
+  };
 
   const main = el('main', { attrs: { id: 'me-main' } });
   root.replaceChildren(
@@ -595,8 +611,17 @@ export function mountMeScreen(
         ]
           .filter(Boolean)
           .join(' · ');
-        const meta = [KIND_WORD[entry.kind], entry.location].filter(Boolean).join(' · ');
-        const edit = button('Edit', { label: `Edit ${entry.competition_name}`, onClick: showEdit });
+        const meta = [
+          KIND_WORD[entry.kind],
+          entry.location,
+          entry.organiser_reported ? 'Organiser-reported' : null,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        // an organiser-reported entry is not the person's to rewrite (the database refuses it too); they can still delete it
+        const edit = entry.organiser_reported
+          ? null
+          : button('Edit', { label: `Edit ${entry.competition_name}`, onClick: showEdit });
         const del = button('Delete', {
           label: `Delete ${entry.competition_name}`,
           onClick: showDelete,
@@ -612,7 +637,7 @@ export function mountMeScreen(
               entry.note ? el('span', { className: 'me-entry-note', text: entry.note }) : null,
             ].filter(Boolean),
           ),
-          el('div', { className: 'me-entry-actions' }, [edit, del]),
+          el('div', { className: 'me-entry-actions' }, [edit, del].filter(Boolean)),
         );
         return { edit, del };
       };
@@ -667,6 +692,57 @@ export function mountMeScreen(
       return row;
     }
 
+    // The person's own claim link, waiting for their yes. Nothing is added until they press the button.
+    function claimCard() {
+      if (!pendingClaim) return null;
+      const add = button('Add it to my record', { primary: true, id: 'me-claim-result' });
+      const later = button('Not now', {
+        onClick: () => {
+          dropClaim();
+          draw();
+        },
+      });
+      add.addEventListener('click', async () => {
+        busy([add, later], true);
+        const done = await api.claimResult(pendingClaim);
+        if (destroyed) return;
+        if (!done.ok) {
+          busy([add, later], false);
+          if (isSignedOutHint(done.hint)) {
+            failed(done);
+            return;
+          }
+          say(describeMeHint(done.hint), 'error');
+          // a link that cannot work again is dropped; a network problem keeps it so the person can try once more
+          if (!['offline', 'timeout', 'server_error'].includes(done.hint)) {
+            dropClaim();
+            draw();
+          }
+          return;
+        }
+        dropClaim();
+        say(
+          'Added. It shows on your page, labelled Organiser-reported, while your results setting is public.',
+        );
+        if (await refresh()) document.getElementById('me-record-title')?.focus();
+      });
+      return el(
+        'div',
+        {
+          className: 'me-claim-card',
+          attrs: { role: 'group', 'aria-label': 'A result sent to you' },
+        },
+        [
+          el('h2', { className: 'claim-h2', text: 'An organiser sent you a result' }),
+          el('p', {
+            className: 'claim-hint',
+            text: 'Add it to your own Seduh ID record? It shows on your page labelled “Organiser-reported”: the organiser said so, and Seduh Score did not record it. You can delete it later.',
+          }),
+          el('div', { className: 'claim-actions' }, [add, later]),
+        ],
+      );
+    }
+
     function recordPanel() {
       const count = record.entries.length;
       const formHost = el('div', { className: 'me-form-host' });
@@ -691,6 +767,7 @@ export function mountMeScreen(
         'section',
         { className: 'me-section', attrs: { 'aria-labelledby': 'me-record-title' } },
         [
+          claimCard(),
           el('h2', {
             id: 'me-record-title',
             className: 'claim-h2',

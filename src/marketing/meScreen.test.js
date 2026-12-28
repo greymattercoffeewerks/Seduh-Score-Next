@@ -1528,3 +1528,79 @@ describe('Recorded results: "This isn’t mine"', () => {
     expect(root.querySelector('input[type="email"]')).not.toBeNull();
   });
 });
+
+describe('a result an organiser sent in (claim link)', () => {
+  const TOKEN = 'ab'.repeat(32);
+  const withHash = async (hash, fn) => {
+    const before = window.location.hash;
+    window.history.replaceState(null, '', '/id/me/' + hash);
+    try {
+      await fn();
+    } finally {
+      window.history.replaceState(null, '', '/id/me/' + before);
+    }
+  };
+
+  it('asks first, adds nothing until the person says yes, then adds it and drops the token from the address', async () => {
+    await withHash('#claim-result=' + TOKEN, async () => {
+      const claimResult = vi.fn(async () => ok({ entry: { id: 7 } }));
+      const { root } = await mount({ claimResult });
+      expect(text(root)).toContain('An organiser sent you a result');
+      expect(claimResult).not.toHaveBeenCalled();
+      click(root.querySelector('#me-claim-result'));
+      await settle();
+      expect(claimResult).toHaveBeenCalledWith(TOKEN);
+      expect(root.querySelector('#me-claim-result')).toBeNull();
+      expect(window.location.hash).toBe('');
+      expect(text(root)).toContain('labelled Organiser-reported');
+    });
+  });
+
+  it('a link that cannot work again is explained in words and dropped; a network failure keeps it', async () => {
+    await withHash('#claim-result=' + TOKEN, async () => {
+      const claimResult = vi.fn(async () => ({ ok: false, hint: 'link_used' }));
+      const { root } = await mount({ claimResult });
+      click(root.querySelector('#me-claim-result'));
+      await settle();
+      expect(text(root)).toContain('already been used');
+      expect(root.querySelector('#me-claim-result')).toBeNull();
+    });
+    await withHash('#claim-result=' + TOKEN, async () => {
+      const claimResult = vi.fn(async () => ({ ok: false, hint: 'offline' }));
+      const { root } = await mount({ claimResult });
+      click(root.querySelector('#me-claim-result'));
+      await settle();
+      expect(root.querySelector('#me-claim-result')).not.toBeNull();
+    });
+  });
+
+  it('shows nothing for any other fragment, and an organiser-reported entry is labelled with no Edit button', async () => {
+    await withHash('#claim-result=nothex', async () => {
+      const { root } = await mount();
+      expect(root.querySelector('#me-claim-result')).toBeNull();
+    });
+    const raw = rawRecord();
+    raw.entries.unshift({
+      id: 50,
+      year: 2026,
+      competition_name: 'Sent-in Cup',
+      kind: 'competed',
+      result_text: '1st place',
+      placement: 1,
+      provenance: 'organiser_reported',
+    });
+    const { root } = await mount({
+      loadRecord: vi.fn(async () => ({ ok: true, record: normaliseMyRecord(raw) })),
+    });
+    const row = [...root.querySelectorAll('.me-entry')].find((r) =>
+      r.textContent.includes('Sent-in Cup'),
+    );
+    expect(row.textContent).toContain('Organiser-reported');
+    expect(row.querySelector('[aria-label="Edit Sent-in Cup"]')).toBeNull();
+    expect(row.querySelector('[aria-label="Delete Sent-in Cup"]')).not.toBeNull();
+    const own = [...root.querySelectorAll('.me-entry')].find((r) =>
+      r.textContent.includes('Judges Cup'),
+    );
+    expect(own.querySelector('[aria-label="Edit Judges Cup"]')).not.toBeNull();
+  });
+});

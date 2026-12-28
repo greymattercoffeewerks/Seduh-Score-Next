@@ -134,13 +134,15 @@ it('decides as the caller, emails the sender, and never returns the sender addre
     rpc: vi.fn().mockResolvedValue({
       data: {
         status: 'approved',
+        submission_id: 'id-1',
         sender_email: 'sender@example.test',
         event_name: 'Sample Cup',
         note: null,
       },
     }),
   };
-  const deps = okDeps(vi.fn());
+  const secret = 'ab'.repeat(32);
+  const deps = okDeps(vi.fn().mockResolvedValue({ data: secret }));
   const res = await post(
     {
       action: 'approve',
@@ -151,8 +153,17 @@ it('decides as the caller, emails the sender, and never returns the sender addre
     { ...deps, caller },
   );
   const body = await res.json();
-  expect(body).toEqual({ ok: true, status: 'approved', sent: true });
+  expect(body).toEqual({ ok: true, status: 'approved', sent: true, claim_links: true });
   expect(JSON.stringify(body)).not.toContain('example.test');
+  expect(JSON.stringify(body)).not.toContain(secret);
+  expect(deps.service.rpc).toHaveBeenCalledWith('results_public_make_claims', {
+    p_submission_id: 'id-1',
+  });
+  // the secret reaches only the sender's email, in the URL fragment
+  const sent = JSON.parse(
+    deps.fetch.mock.calls.find((c) => String(c[0]).includes('resend'))[1].body,
+  );
+  expect(sent.text).toContain('https://www.seduhscore.com/results-claims/#' + secret);
   expect(caller.rpc).toHaveBeenCalledWith('admin_review_results_public', {
     p_id: 'id-1',
     p_decision: 'approve',
@@ -188,4 +199,64 @@ it('agrees with the form and the database on the link: up to 300 characters pass
   expect(validForm({ ...form, proof_url: link(301) })).toBeFalsy();
   expect(validForm({ ...form, proof_url: 'https://example.com/results-post' })).toBe(true);
   expect(validForm({ ...form, proof_url: null })).toBe(true);
+});
+
+it('still approves and emails when the claim links cannot be made, and says so', async () => {
+  const caller = {
+    rpc: vi.fn().mockResolvedValue({
+      data: {
+        status: 'approved',
+        submission_id: 'id-1',
+        sender_email: 's@example.test',
+        event_name: 'Sample Cup',
+        note: null,
+      },
+    }),
+  };
+  for (const made of [{ error: { message: 'boom' } }, { data: null }, { data: 'not-a-secret' }]) {
+    const deps = okDeps(vi.fn().mockResolvedValue(made));
+    const res = await post(
+      { action: 'approve', id: 'id-1', created_at_exact: 'x', check_method: 'known_to_me' },
+      { ...deps, caller },
+    );
+    expect(await res.json()).toEqual({
+      ok: true,
+      status: 'approved',
+      sent: true,
+      claim_links: false,
+    });
+  }
+});
+
+it('a reject never makes claim links', async () => {
+  const caller = {
+    rpc: vi.fn().mockResolvedValue({
+      data: {
+        status: 'rejected',
+        submission_id: 'id-1',
+        sender_email: 's@example.test',
+        event_name: 'Sample Cup',
+        note: null,
+      },
+    }),
+  };
+  const deps = okDeps(vi.fn());
+  const res = await post(
+    { action: 'reject', id: 'id-1', created_at_exact: 'x' },
+    { ...deps, caller },
+  );
+  expect(await res.json()).toEqual({ ok: true, status: 'rejected', sent: true });
+  expect(deps.service.rpc).not.toHaveBeenCalled();
+});
+
+it('the approved email names the links page only when there are links, and escapes the event name', () => {
+  const plain = approvedEmail('Sample Cup', 'https://e.test/');
+  expect(plain.text).not.toContain('links page');
+  const withLinks = approvedEmail(
+    '<b>x</b>',
+    'https://e.test/',
+    'https://e.test/c/#' + 'cd'.repeat(32),
+  );
+  expect(withLinks.text).toContain('Open the links page');
+  expect(withLinks.html).not.toContain('<b>x</b>');
 });
