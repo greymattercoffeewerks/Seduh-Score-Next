@@ -138,7 +138,7 @@ export function meLinkSection({ api }) {
       el('h3', { className: 'me-h3', text: 'I have two Seduh IDs' }),
       el('p', {
         className: 'claim-hint',
-        text: 'First make a code while signed in to one of them. Then enter it while signed in to the other.',
+        text: 'First make a code while signed in to one of them. Then enter it while signed in to the one you would rather keep. Anything you hide on either stays hidden.',
       }),
       makeCode,
       codeOut,

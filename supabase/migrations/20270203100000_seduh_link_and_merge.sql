@@ -16,6 +16,7 @@
 --   drop function public.seduh_merge_code();
 --   drop function public.seduh_ask_link_results(text);
 --   drop function app.seduh_link_request_room(uuid);
+--   drop function app.seduh_stricter(text, text);
 --   drop function app.seduh_account_merge_apply(uuid, uuid, uuid);
 --   drop table app.seduh_merge_codes, app.seduh_link_requests;
 --   (a merge already approved is data: it is not undone by dropping these)
@@ -25,6 +26,8 @@ create table app.seduh_link_requests (
   account_id        uuid not null references app.seduh_accounts (id) on delete restrict,
   kind              text not null,
   other_identity_id uuid references app.seduh_identities (id) on delete restrict,
+  -- `account` requests: the exact account the code proved (an identity can change hands through undo and re-claim)
+  other_account_id  uuid references app.seduh_accounts (id) on delete restrict,
   status            text not null default 'pending',
   created_at        timestamptz not null default now(),
   decided_at        timestamptz,
@@ -32,13 +35,14 @@ create table app.seduh_link_requests (
   constraint seduh_link_requests_kind_vocab check (kind in ('results', 'account')),
   constraint seduh_link_requests_status_vocab check (status in ('pending', 'approved', 'rejected', 'withdrawn')),
   constraint seduh_link_requests_decided_shape check ((status = 'pending') = (decided_at is null)),
-  constraint seduh_link_requests_account_has_other check (kind <> 'account' or other_identity_id is not null)
+  constraint seduh_link_requests_account_has_other
+    check ((kind = 'account') = (other_account_id is not null) and (kind <> 'account' or other_identity_id is not null))
 );
 create unique index seduh_link_requests_one_pending_idx on app.seduh_link_requests (account_id) where status = 'pending';
 create index seduh_link_requests_account_idx on app.seduh_link_requests (account_id, created_at desc);
 create index seduh_link_requests_other_idx on app.seduh_link_requests (other_identity_id);
-create trigger trg_seduh_link_requests_freeze before update of id, account_id, other_identity_id on app.seduh_link_requests
-  for each row execute function app.forbid_parent_change('id', 'account_id', 'other_identity_id');
+create trigger trg_seduh_link_requests_freeze before update of id, account_id, other_identity_id, other_account_id on app.seduh_link_requests
+  for each row execute function app.forbid_parent_change('id', 'account_id', 'other_identity_id', 'other_account_id');
 alter table app.seduh_link_requests enable row level security;
 revoke all on app.seduh_link_requests from public, anon, authenticated, service_role;
 revoke all on sequence app.seduh_link_requests_id_seq from public, anon, authenticated, service_role;
@@ -77,8 +81,10 @@ begin
     raise exception 'Enter the number with its country code, like +673 812 3456.' using errcode = 'P0001', hint = 'phone_invalid';
   end if;
   perform app.seduh_link_request_room(v_account);
-  select i.id into v_other from app.seduh_identities i
-   where i.phone_e164 = v_phone and i.status = 'active'
+  -- a number on an identity already merged away leads to the one that survived it
+  select i.id into v_other from app.seduh_identities n
+    join app.seduh_identities i on i.id = coalesce(n.merged_into, n.id)
+   where n.phone_e164 = v_phone and i.status = 'active'
      and i.id <> (select a.identity_id from app.seduh_accounts a where a.id = v_account)
      and not exists (select 1 from app.seduh_accounts a where a.identity_id = i.id);
   insert into app.seduh_link_requests (account_id, kind, other_identity_id) values (v_account, 'results', v_other);
@@ -117,7 +123,8 @@ begin
     raise exception 'That code is not valid or has expired.' using errcode = 'P0001', hint = 'merge_code_invalid';
   end if;
   delete from app.seduh_merge_codes where account_id = v_other;
-  insert into app.seduh_link_requests (account_id, kind, other_identity_id) values (v_account, 'account', v_identity);
+  insert into app.seduh_link_requests (account_id, kind, other_identity_id, other_account_id)
+  values (v_account, 'account', v_identity, v_other);
   return jsonb_build_object('status', 'sent');
 end $$;
 
@@ -132,7 +139,7 @@ begin
       'other_handle', case when r.kind = 'account' then o.handle end
     ) order by r.created_at desc), '[]'::jsonb)
     from app.seduh_link_requests r
-    left join app.seduh_accounts o on o.identity_id = r.other_identity_id
+    left join app.seduh_accounts o on o.id = r.other_account_id
    where r.account_id = v_account);
 end $$;
 
@@ -150,6 +157,12 @@ end $$;
 
 -- Two claimed Seduh IDs into one. The account tables freeze account_id, so rows are copied to the kept account and the
 -- originals deleted. The kept account's handle, number, settings and photo win.
+create function app.seduh_stricter(p_a text, p_b text) returns text
+language sql immutable set search_path = '' as $$
+  select case when 'hidden' in (p_a, p_b) then 'hidden' when p_a <> 'public' then p_a else p_b end
+$$;
+revoke all on function app.seduh_stricter(text, text) from public, anon, authenticated, service_role;
+
 create function app.seduh_account_merge_apply(p_kept uuid, p_merged uuid, p_by uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -206,6 +219,11 @@ begin
          m.created_at, m.updated_at
     from app.seduh_team_memberships m where m.account_id = p_merged
   on conflict (account_id, result_id) do nothing;
+  update app.seduh_team_memberships k
+     set status = m.status, confirmed_via = m.confirmed_via, confirmed_by_account = m.confirmed_by_account, confirmed_at = m.confirmed_at
+    from app.seduh_team_memberships m
+   where k.account_id = p_kept and m.account_id = p_merged and m.result_id = k.result_id
+     and k.status = 'self_reported' and m.status = 'confirmed' and m.confirmed_by_account is distinct from p_kept;
   delete from app.seduh_team_memberships where account_id = p_merged;
 
   insert into app.seduh_cafe_links (account_id, cafe_name, role, status, confirmed_by, confirmed_at, created_at)
@@ -226,8 +244,26 @@ begin
   on conflict (identity_id, badge_key) do nothing;
   delete from app.seduh_badge_grants where identity_id = v_merged;
 
+  -- the closed account's picture is a public object: remove the files, not only the row
+  perform app.seduh_photo_purge_folder((select a.handle from app.seduh_accounts a where a.id = p_merged), null);
   delete from app.seduh_account_photos where account_id = p_merged;
   delete from app.seduh_merge_codes where account_id = p_merged;
+  -- joining never shows more than either account showed: each setting takes the stricter value
+  update app.seduh_profile_settings k set
+    vis_identity = app.seduh_stricter(k.vis_identity, m.vis_identity),
+    vis_recorded_results = app.seduh_stricter(k.vis_recorded_results, m.vis_recorded_results),
+    vis_organiser_results = app.seduh_stricter(k.vis_organiser_results, m.vis_organiser_results),
+    vis_self_reported_results = app.seduh_stricter(k.vis_self_reported_results, m.vis_self_reported_results),
+    vis_judging_roles = app.seduh_stricter(k.vis_judging_roles, m.vis_judging_roles),
+    vis_cafe_affiliations = app.seduh_stricter(k.vis_cafe_affiliations, m.vis_cafe_affiliations),
+    vis_knockout_record = app.seduh_stricter(k.vis_knockout_record, m.vis_knockout_record),
+    vis_courses = app.seduh_stricter(k.vis_courses, m.vis_courses),
+    listed_on_country_pages = k.listed_on_country_pages and m.listed_on_country_pages,
+    listed_in_search = k.listed_in_search and m.listed_in_search
+    from app.seduh_profile_settings m
+   where k.account_id = p_kept and m.account_id = p_merged;
+  insert into app.seduh_cafe_pilot (account_id)
+  select p_kept from app.seduh_cafe_pilot where account_id = p_merged on conflict (account_id) do nothing;
   update app.seduh_link_requests set status = 'withdrawn', decided_at = now() where account_id = p_merged and status = 'pending';
   update app.seduh_accounts set closed_at = now() where id = p_merged;
 
@@ -262,13 +298,14 @@ language plpgsql security definer set search_path = '' as $$
 declare
   r          app.seduh_link_requests;
   v_identity uuid;
-  v_account  uuid;
-  v_other    uuid;
 begin
   perform app.require_platform_admin();
   if p_decision is null or p_decision not in ('approve', 'reject') then
     raise exception 'approve or reject' using errcode = '22023', hint = 'bad_request';
   end if;
+  -- the account before the request, the order the person's own doors take them
+  perform 1 from app.seduh_accounts a
+   where a.id = (select l.account_id from app.seduh_link_requests l where l.id = p_id) for update;
   select * into r from app.seduh_link_requests l where l.id = p_id for update;
   if not found or r.status <> 'pending' then
     raise exception 'That request is no longer waiting.' using errcode = 'P0001', hint = 'link_request_closed';
@@ -284,16 +321,18 @@ begin
       raise exception 'You cannot decide your own request.' using errcode = 'P0001', hint = 'admin_self_target';
     end if;
     if r.kind = 'results' then
+      if exists (select 1 from app.seduh_claim_requests c
+                  where c.identity_id = r.other_identity_id and c.status = 'pending') then
+        raise exception 'Somebody else is waiting to claim these results.' using errcode = 'P0001', hint = 'identity_claim_waiting';
+      end if;
       perform app.seduh_identity_merge_apply(v_identity, r.other_identity_id, auth.uid(), 'duplicate_person');
     else
       if p_keep is null or p_keep not in ('requester', 'other') then
         raise exception 'say which Seduh ID to keep' using errcode = '22023', hint = 'bad_request';
       end if;
-      select a.id into v_other from app.seduh_accounts a where a.identity_id = r.other_identity_id;
-      v_account := r.account_id;
       perform app.seduh_account_merge_apply(
-        case when p_keep = 'requester' then v_account else v_other end,
-        case when p_keep = 'requester' then v_other else v_account end,
+        case when p_keep = 'requester' then r.account_id else r.other_account_id end,
+        case when p_keep = 'requester' then r.other_account_id else r.account_id end,
         auth.uid());
     end if;
   end if;

@@ -77,7 +77,9 @@ reset role;
 select is((select status from app.seduh_identities where id = t162.i(3)), 'merged', 'the phone identity is merged');
 select is((select merged_into from app.seduh_identities where id = t162.i(3)), t162.i(1), 'into the person who asked');
 
--- two claimed accounts
+-- two claimed accounts; the second one hides its own entries
+update app.seduh_profile_settings set vis_self_reported_results = 'hidden' where account_id = t162.a(2);
+update app.seduh_profile_settings set listed_on_country_pages = true where account_id = t162.a(1);
 set local role authenticated;
 select t162.as(1);
 select is(t162.hint($$select public.seduh_ask_merge('000000000000')$$), 'merge_code_invalid', 'a made-up code is refused');
@@ -106,6 +108,11 @@ select is((select status from app.seduh_link_requests where id = current_setting
   'the request is recorded as approved, not withdrawn');
 select is((select count(*)::int from app.admin_audit_log where action = 'identity.merge' and actor_id = t162.u(4)), 2,
   'both joins are audited');
+
+select is((select vis_self_reported_results from app.seduh_profile_settings where account_id = t162.a(1)), 'hidden',
+  'what either account hid stays hidden');
+select ok((select not listed_on_country_pages from app.seduh_profile_settings where account_id = t162.a(1)),
+  'and a country listing needs both to have asked for it');
 
 set local role authenticated;
 select t162.as(2);

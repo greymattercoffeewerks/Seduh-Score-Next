@@ -94,6 +94,13 @@ export function mountLinkRequests(ctx, changed) {
       el('p', {
         text: other ? `Other: ${describe(other)}` : 'No results found for the number they gave.',
       }),
+      el('p', {
+        className: 'adm-notice',
+        text:
+          kind === 'results'
+            ? 'A phone number is not proof. Before you link, check with the person or their organiser.'
+            : 'They asked while signed in to the first one, so keep that unless you have a reason not to.',
+      }),
       el('div', { className: 'adm-actions-row' }, actions),
     ]);
   }

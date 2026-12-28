@@ -9,6 +9,7 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   override_required: 'Outside the refund policy. Enter an override reason.',
   signup_owner_required: 'Only the designated owner can decide requests.',
   link_request_closed: 'That request is no longer waiting. Refresh the list.',
+  identity_claim_waiting: 'Somebody is waiting to claim these results. Decide that claim first.',
   link_request_empty: 'There is nothing to join. Reject this request.',
   identity_open_dispute: 'Decide the open dispute on these Seduh IDs first.',
   signup_closed: 'This request was decided or expired. Refresh the list.',
