@@ -1,4 +1,4 @@
-// The competition info page: every call its two screens make (migration 20270128100000). Format-agnostic.
+// The competition info page: every call its two screens make (migration 20270128110000). Format-agnostic.
 import { getSupabase } from './supabaseClient.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';
 import { describeRegistrationError } from './registrationApi.js';

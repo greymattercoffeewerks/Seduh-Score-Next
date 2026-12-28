@@ -243,7 +243,7 @@ begin
     insert into registration_settings (event_id, is_open) values (e1.u(t, 1), true);
     insert into event_registrations (id, event_id, reference, contact, email) values
       (e1.u(t, 80), e1.u(t, 1), 'SS-2345-6789', '{"name": "Reg"}'::jsonb, 'reg-' || t || '@test.seduh-next');
-    -- the competition info page (20270128100000): the page and one posted update
+    -- the competition info page (20270128110000): the page and one posted update
     insert into event_info_pages (event_id, about) values (e1.u(t, 1), 'About');
     insert into event_info_updates (id, event_id, body) values (e1.u(t, 82), e1.u(t, 1), 'Update');
     -- the per-event audit counters (kept by the definer functions; no member can touch them)
