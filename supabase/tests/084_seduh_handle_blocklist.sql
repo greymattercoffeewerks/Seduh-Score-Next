@@ -33,7 +33,7 @@ create function t084.u(n int) returns uuid language sql immutable as $$
 $$;
 create function t084.as_user(n int) returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claim.sub', t084.u(n)::text, true);
+  perform set_config('request.jwt.claim.sub', t084.u(n)::text, true); perform set_config('request.jwt.claims', '{"role":"authenticated","amr":[{"method":"otp"}]}', true);
 end $$;
 grant execute on all functions in schema t084 to anon, authenticated, service_role;
 

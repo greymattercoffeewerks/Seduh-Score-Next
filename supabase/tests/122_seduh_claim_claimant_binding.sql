@@ -15,7 +15,7 @@ select plan(18);
 create schema t122;
 grant usage on schema t122 to authenticated;
 create function t122.u(n int) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
-create function t122.as_user(n int) returns void language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', t122.u(n)::text, true); end $$;
+create function t122.as_user(n int) returns void language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', t122.u(n)::text, true); perform set_config('request.jwt.claims', '{"role":"authenticated","amr":[{"method":"otp"}]}', true); end $$;
 create function t122.attempt(stmt text) returns text language plpgsql as $$
 declare v_hint text;
 begin

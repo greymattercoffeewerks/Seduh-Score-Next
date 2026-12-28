@@ -56,7 +56,7 @@ create function t082.fake(n int) returns text language sql immutable as $$
 $$;
 create function t082.as_user(n int) returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claim.sub', t082.u(n)::text, true);
+  perform set_config('request.jwt.claim.sub', t082.u(n)::text, true); perform set_config('request.jwt.claims', '{"role":"authenticated","amr":[{"method":"otp"}]}', true);
 end $$;
 -- the status of one person of organisation A, as 'state' or 'state:handle'
 create function t082.st(person int) returns text language sql as $$
