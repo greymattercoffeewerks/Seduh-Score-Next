@@ -1,6 +1,203 @@
-<h2>Your sign-in code</h2>
-<p>Type this code to sign in to Seduh Score:</p>
-<p style="font-size: 28px; letter-spacing: 6px; font-weight: bold">{{ .Token }}</p>
-<p>It works once and expires soon. If you did not ask for it, ignore this email.</p>
-<p>Or follow this link to sign in:</p>
-<p><a href="{{ .ConfirmationURL }}">Sign in</a></p>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>Your Seduh Score sign-in code</title>
+    <style>
+      @media (prefers-color-scheme: dark) {
+        .canvas {
+          background: #0b0e10 !important;
+        }
+        .card {
+          background: #0b0e10 !important;
+          color: #f4f6f5 !important;
+        }
+        .band {
+          background: #0b3732 !important;
+        }
+        .muted {
+          color: #93a19e !important;
+        }
+        .btn {
+          background: #2dd4c0 !important;
+          color: #0b0e10 !important;
+        }
+        .eyebrow {
+          color: #2dd4c0 !important;
+        }
+        .code {
+          color: #2dd4c0 !important;
+          border-color: #4a5a57 !important;
+        }
+        .foot {
+          background: #0b0e10 !important;
+          color: #93a19e !important;
+          border-color: #4a5a57 !important;
+        }
+      }
+      @media (max-width: 480px) {
+        .pad {
+          padding: 24px 18px 18px !important;
+        }
+        .foot {
+          padding: 18px !important;
+        }
+      }
+    </style>
+  </head>
+  <body style="margin: 0; padding: 0; background: #f4f6f5">
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0">
+      Your sign-in code for Seduh Score. It works once.
+    </div>
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      class="canvas"
+      style="background: #f4f6f5"
+    >
+      <tr>
+        <td align="center" style="padding: 0">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            class="card"
+            style="
+              max-width: 560px;
+              background: #f4f6f5;
+              color: #0b0e10;
+              font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            "
+          >
+            <tr>
+              <td class="band" style="background: #065a51; padding: 22px 28px">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="vertical-align: middle; padding-right: 10px">
+                      <img
+                        src="https://www.seduhscore.com/email/seduh-mark.png"
+                        width="28"
+                        height="24"
+                        alt=""
+                        style="display: block; border: 0; outline: none"
+                      />
+                    </td>
+                    <td
+                      style="
+                        vertical-align: middle;
+                        color: #ffffff;
+                        font-weight: 600;
+                        font-size: 20px;
+                        letter-spacing: 0.02em;
+                        line-height: 1;
+                      "
+                    >
+                      Seduh Score
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="pad" style="padding: 32px 28px 24px">
+                <p
+                  class="eyebrow"
+                  style="margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #065a51"
+                >
+                  Sign-in code
+                </p>
+                <h1
+                  style="
+                    margin: 0 0 14px;
+                    font-size: 28px;
+                    line-height: 1.15;
+                    font-weight: 600;
+                    letter-spacing: -0.02em;
+                  "
+                >
+                  Sign in to Seduh Score
+                </h1>
+                <p style="margin: 0 0 16px; line-height: 1.6; font-size: 16px">
+                  Type this code where you asked to sign in:
+                </p>
+                <div
+                  class="code"
+                  style="
+                    margin: 20px 0;
+                    padding: 18px 0;
+                    text-align: center;
+                    border-top: 1px solid #93a19e;
+                    border-bottom: 1px solid #93a19e;
+                    color: #065a51;
+                    font:
+                      600 38px/1 ui-monospace,
+                      Consolas,
+                      monospace;
+                    letter-spacing: 0.3em;
+                  "
+                >
+                  {{ .Token }}
+                </div>
+                <p
+                  class="muted"
+                  style="margin: 0 0 14px; line-height: 1.55; font-size: 13px; color: #3a4448"
+                >
+                  The code works once and expires soon. Or press the button to sign in with a link.
+                </p>
+                <p style="margin: 0 0 14px">
+                  <a
+                    class="btn"
+                    href="{{ .ConfirmationURL }}"
+                    style="
+                      display: inline-block;
+                      padding: 14px 24px;
+                      border-radius: 6px;
+                      background: #065a51;
+                      color: #ffffff;
+                      text-decoration: none;
+                      font-weight: 600;
+                      font-size: 16px;
+                      line-height: 1.2;
+                    "
+                    >Sign in</a
+                  >
+                </p>
+                <p
+                  class="muted"
+                  style="margin: 0 0 14px; line-height: 1.55; font-size: 13px; color: #3a4448"
+                >
+                  <strong>Did not ask for this?</strong> Ignore this email. Nobody can sign in
+                  without the code or the link.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td
+                class="foot"
+                style="
+                  padding: 18px 28px;
+                  font-size: 12px;
+                  line-height: 1.6;
+                  background: #f4f6f5;
+                  color: #3a4448;
+                  border-top: 1px solid #93a19e;
+                "
+              >
+                Seduh Score &middot; scoring for specialty coffee competitions<br />Operated by Grey
+                Matter Coffee Werks, Brunei Darussalam<br />You received this because a sign-in was
+                requested for this address. We never share your address. Questions? Reply to this
+                email.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
