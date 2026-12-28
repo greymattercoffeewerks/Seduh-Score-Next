@@ -201,7 +201,7 @@ function mount(client) {
           code_invalid: 'Check the code or ask for another.',
           slug_taken: 'Choose another address.',
           slug_reserved: 'This address is reserved.',
-          email_taken: 'This email already has a login.',
+          email_taken: 'This email can’t take a new organisation. Sign in, or use another email.',
           request_exists: 'You already have a pending request.',
           rate_limited: 'Too many attempts. Please wait 10 minutes.',
           turnstile_failed: 'Complete the verification again.',
