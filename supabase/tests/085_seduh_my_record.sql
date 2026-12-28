@@ -450,6 +450,14 @@ drop function if exists app.seduh_my_account(boolean);
 drop function if exists app.seduh_team_key(uuid);
 drop function if exists app.seduh_entry_clean(integer, text, text, text, text, text, integer, text);
 drop function if exists app.seduh_clean_text(text, integer, boolean, text);
+-- link and join requests (20270203100000): its tables hold foreign keys to the account
+drop function if exists public.seduh_ask_link_results(text); -- 20270203100000
+drop function if exists public.seduh_merge_code(); -- 20270203100000
+drop function if exists public.seduh_ask_merge(text); -- 20270203100000
+drop function if exists public.seduh_my_link_requests(); -- 20270203100000
+drop function if exists public.seduh_withdraw_link_request(bigint); -- 20270203100000
+drop table if exists app.seduh_link_requests; -- 20270203100000
+drop table if exists app.seduh_merge_codes; -- 20270203100000
 drop function if exists public.seduh_remove_cafe(bigint); -- 20270123100000
 drop function if exists public.seduh_add_cafe(text, text); -- 20270123100000
 drop function if exists public.seduh_my_cafes(); -- 20270123100000
