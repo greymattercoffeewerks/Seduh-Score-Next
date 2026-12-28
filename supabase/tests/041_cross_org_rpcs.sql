@@ -184,7 +184,7 @@ insert into e1.rpc (name, sql, org_only) values
   ('liga_set_votes', 'select public.liga_set_votes(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125), ''first'', e1.u(''%'',121), 1)', false),
   ('liga_mark_absent', 'select public.liga_mark_absent(e1.u(''@'',100), e1.u(''%'',125), e1.u(''%'',121), true, gen_random_uuid())', false),
   ('liga_set_judge_vote', 'select public.liga_set_judge_vote(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125), e1.u(''%'',121))', false),
-  ('liga_set_device', 'select public.liga_set_device(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125), e1.u(''%'',121), ''D1'')', false),
+  ('liga_set_brought', 'select public.liga_set_brought(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125), e1.u(''%'',121), ''UFO'', ''Abaca'')', false),
   ('liga_confirm_match', 'select public.liga_confirm_match(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125))', false),
   ('liga_reopen_match', 'select public.liga_reopen_match(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',125))', false),
   ('liga_withdraw_brewer', 'select public.liga_withdraw_brewer(gen_random_uuid(), e1.u(''@'',100), e1.u(''%'',122), e1.u(''%'',123))', false),
@@ -258,7 +258,6 @@ update e1.rpc set own_expect = case name
   when 'liga_start_event'            then 'P0001: liga_start_event: the draw does not have the rounds set up'
   when 'liga_mark_absent'            then 'P0001: liga_mark_absent: only a regular group of three can have a brewer absent'
   when 'liga_set_judge_vote'         then 'P0001: liga_set_judge_vote: this match needs no tiebreaker'
-  when 'liga_set_device'             then 'P0001: liga_set_device: this event does not track devices'
   when 'liga_confirm_match'          then 'P0001: liga_confirm: the match is not ready \(votes\)'
   when 'liga_withdraw_brewer'        then 'ok'
   when 'liga_add_late_brewer'        then 'P0001: liga_add_late_brewer: nothing is scored yet, redraw instead'

@@ -259,6 +259,60 @@ describe('the Liga Seduh organiser screen: play', () => {
       p_votes: 0,
     });
   });
+  describe('what they brought', () => {
+    const withNotes = (confirmed = true) => {
+      const t = playing(confirmed);
+      t.liga_seats = t.liga_seats.map((r) =>
+        r.entry_id === 'eBima'
+          ? { ...r, device: 'UFO', filter_name: 'Abaca' }
+          : r.entry_id === 'eAna'
+            ? { ...r, device: 'ufo' }
+            : r,
+      );
+      return t;
+    };
+    it('typing a note sends it through liga_set_brought with both boxes of that brewer', async () => {
+      const { root, client } = await mount(withNotes(false));
+      const box = root.querySelector('[data-match="m1"] [aria-label="Citra: brewer"]');
+      box.value = 'Moka pot';
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+      await waitUntil(() => client.calls.some(([n]) => n === 'liga_set_brought'));
+      expect(client.calls.find(([n]) => n === 'liga_set_brought')[1]).toMatchObject({
+        p_match_id: 'm1',
+        p_entry_id: 'eCitra',
+        p_brewer: 'Moka pot',
+        p_filter: null,
+      });
+    });
+    it('shows the notes already saved, and a card that sums them up once a match is confirmed', async () => {
+      const { root } = await mount(withNotes(true));
+      expect(root.querySelector('[aria-label="Bima: filter"]').value).toBe('Abaca');
+      const card = root.querySelector('[data-tour="liga-brought"]');
+      expect(card).not.toBeNull();
+      // "UFO" and "ufo" are one brewer type
+      expect(card.textContent).toContain('Noted for 2 of 3 seats');
+      expect(card.querySelectorAll('tbody tr').length).toBe(2); // one brewer row (UFO), one filter row (Abaca)
+    });
+    it('shows no summary card while nothing is noted', async () => {
+      const { root } = await mount(playing(true));
+      expect(root.querySelector('[data-tour="liga-brought"]')).toBeNull();
+    });
+    it('an open note box stays open, and typed text survives, across a redraw', async () => {
+      const { root, client } = await mount(withNotes(false));
+      const details = root.querySelector('[data-match="m1"] .liga-brought');
+      details.open = true;
+      details.dispatchEvent(new Event('toggle'));
+      const box = root.querySelector('[data-match="m1"] [aria-label="Citra: filter"]');
+      box.value = 'Cl';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      // a tap on a vote count redraws the screen
+      root.querySelector('[data-match="m1"] .liga-less[aria-label*="Ana"]').click();
+      await waitUntil(() => client.calls.some(([n]) => n === 'liga_set_votes'));
+      const after = root.querySelector('[data-match="m1"] .liga-brought');
+      expect(after.open).toBe(true);
+      expect(root.querySelector('[data-match="m1"] [aria-label="Citra: filter"]').value).toBe('Cl');
+    });
+  });
   describe('a refused save', () => {
     // Stands in for a phone screen: the feedback line is `top` pixels from the top of an 800px-high window, and every
     // scrollIntoView call is recorded with the element it was called on.

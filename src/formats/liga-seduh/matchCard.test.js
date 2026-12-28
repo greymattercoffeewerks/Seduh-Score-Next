@@ -21,6 +21,8 @@ const handlers = () => ({
   confirmResult: vi.fn(),
   reopen: vi.fn(),
   markAbsent: vi.fn(),
+  setBrought: vi.fn(),
+  toggleBrought: vi.fn(),
 });
 const mount = (match, extra = {}) => {
   const h = handlers();
@@ -182,5 +184,102 @@ describe('renderMatchCard', () => {
     const { h, root } = mount(triad({ a: 1 }));
     root.querySelector('[data-cup="b"]').click();
     expect(h.setVotes).toHaveBeenCalledWith('first', 'b', 1, { total: 2, need: 3, what: 'votes' });
+  });
+
+  describe('what they brought', () => {
+    const boxes = (root) => [...root.querySelectorAll('.liga-brought-input')];
+    const change = (box, value) => {
+      box.value = value;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    it('offers one brewer box and one filter box per brewer, labelled with their name', () => {
+      const { root } = mount(triad({ b: 2 }));
+      const labels = boxes(root).map((b) => b.getAttribute('aria-label'));
+      expect(labels).toEqual([
+        'Dewi: brewer',
+        'Dewi: filter',
+        'Eko: brewer',
+        'Eko: filter',
+        'Nur Aisyah Binti Mohd Zulkifli: brewer',
+        'Nur Aisyah Binti Mohd Zulkifli: filter',
+      ]);
+      expect(boxes(root).every((b) => b.maxLength === 40)).toBe(true);
+    });
+    it('saves the cleaned text when a box is left, and anything goes (not limited to suggestions)', () => {
+      const { root, h } = mount(triad({ b: 2 }));
+      change(boxes(root)[0], '  Grandma’s   tin kettle ');
+      expect(h.setBrought).toHaveBeenCalledWith('a', 'Grandma’s tin kettle', null);
+    });
+    it('sends both boxes of that brewer, so one change never wipes the other', () => {
+      const { root, h } = mount(
+        triad({ b: 2 }, { devices: { a: 'UFO' }, filters: { a: 'Abaca' } }),
+      );
+      change(boxes(root)[1], 'Paper');
+      expect(h.setBrought).toHaveBeenCalledWith('a', 'UFO', 'Paper');
+    });
+    it('does not save when nothing changed, and a blank clears the note', () => {
+      const { root, h } = mount(triad({ b: 2 }, { devices: { a: 'UFO' } }));
+      change(boxes(root)[0], ' UFO ');
+      expect(h.setBrought).not.toHaveBeenCalled();
+      change(boxes(root)[0], '   ');
+      expect(h.setBrought).toHaveBeenCalledWith('a', null, null);
+    });
+    it('typing alone saves nothing (a redraw would cost the caret); the draft is kept for the next redraw', () => {
+      const drafts = new Map();
+      const { root, h } = mount(triad({ b: 2 }), { broughtDrafts: drafts });
+      const box = boxes(root)[0];
+      box.value = 'UF';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(h.setBrought).not.toHaveBeenCalled();
+      const again = mount(triad({ b: 2 }), { broughtDrafts: drafts });
+      expect(boxes(again.root)[0].value).toBe('UF');
+    });
+    it('is allowed after the match is confirmed: a note never touches a vote or a point', () => {
+      const { root, h } = mount(triad({ b: 2, a: 1 }, { confirmed: true }));
+      change(boxes(root)[2], 'AeroPress');
+      expect(h.setBrought).toHaveBeenCalledWith('b', 'AeroPress', null);
+    });
+    it('skips a brewer who did not come, a rest, and a walkover', () => {
+      const away = mount(triad({ b: 1, a: 1 }, { absentId: 'c' }));
+      expect(boxes(away.root)).toHaveLength(4);
+      const rest = mount({ ...triad({}), type: 'rest', brewerIds: ['a'] });
+      expect(boxes(rest.root)).toHaveLength(0);
+      const walk = mount({ ...triad({}), type: 'walkover', brewerIds: ['a', 'b'] });
+      expect(boxes(walk.root)).toHaveLength(0);
+    });
+    it('is absent where the screen offers no way to save it (the plan does not include it)', () => {
+      const h = handlers();
+      delete h.setBrought;
+      const root = renderMatchCard(triad({ b: 2 }), { nameOf, handlers: h });
+      expect(root.querySelector('.liga-brought')).toBeNull();
+    });
+    it('keeps its open or closed state, and reports a toggle', () => {
+      const { root, h } = mount(triad({ b: 2 }), { broughtOpen: true });
+      const d = root.querySelector('.liga-brought');
+      expect(d.open).toBe(true);
+      d.open = false;
+      d.dispatchEvent(new Event('toggle'));
+      expect(h.toggleBrought).toHaveBeenCalledWith(false);
+    });
+    it('summary says how many are noted', () => {
+      const { root } = mount(triad({ b: 2 }, { devices: { a: 'UFO', b: 'V60' } }));
+      expect(root.querySelector('.liga-brought-summary').textContent).toBe(
+        'What did they bring? 2 of 3 noted',
+      );
+    });
+    it('shows the 40-character limit as the box fills, so a cut is never silent', () => {
+      const { root } = mount(triad({ b: 2 }));
+      const box = boxes(root)[0];
+      const hint = () => box.closest('.form-field').querySelector('.liga-brought-hint');
+      expect(hint().textContent).toBe('');
+      box.value = 'x'.repeat(36);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(hint().textContent).toBe('36 of 40');
+      box.value = 'x'.repeat(40);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(hint().textContent).toBe('40 of 40: that is the limit');
+      expect(hint().getAttribute('aria-live')).toBe('polite');
+    });
   });
 });

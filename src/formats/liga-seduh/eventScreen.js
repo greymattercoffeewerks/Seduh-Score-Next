@@ -38,6 +38,7 @@ import {
   confirmMatch,
   reopenMatch,
   markAbsent,
+  setBrought,
   withdrawBrewer,
   addLateBrewer,
   setFinalJudges,
@@ -73,6 +74,7 @@ import { pickFinalists, validateSettlement, SETTLEMENT_METHODS, finalField } fro
 import { resolveMatch } from './resolveMatch.js';
 import { renderMatchCard } from './matchCard.js';
 import { renderStandingsCard } from './standingsCard.js';
+import { renderBroughtCard } from './broughtCard.js';
 import { stageArchiveSnapshotFor } from '../../core/archiveStaging.js';
 
 const TAKE_OVER_WAIT_MS = 8000;
@@ -104,6 +106,8 @@ export async function mountLigaEventScreen(
     rounds: null, // the rounds the organiser chose (null = the default)
     reopenArmed: null,
     roundOpen: new Map(), // round -> the organiser's own open/closed choice (kept across renders)
+    broughtOpen: new Set(), // match ids whose "What did they bring?" is open (kept across renders)
+    broughtDrafts: new Map(), // typed but not yet saved notes, so a redraw in the middle of typing loses nothing
     finalPick: {
       through: new Set(),
       method: SETTLEMENT_METHODS[0],
@@ -694,6 +698,16 @@ export async function mountLigaEventScreen(
         }
         return out;
       }),
+    setBrought: (entryId, brewer, filter) => {
+      announce(`Noted what ${nameOf(entryId)} brought.`);
+      return tapAct(() =>
+        setBrought({ orgId: orgId(), matchId: m.id, entryId, brewer, filter }, handlers),
+      );
+    },
+    toggleBrought: (open) => {
+      if (open) state.broughtOpen.add(m.id);
+      else state.broughtOpen.delete(m.id);
+    },
     markAbsent: (entryId, absent) =>
       act(async () => {
         const out = await markAbsent({ orgId: orgId(), matchId: m.id, entryId, absent }, handlers);
@@ -746,6 +760,8 @@ export async function mountLigaEventScreen(
               busy: state.busy,
               locked: finalStarted,
               reopenArmed: state.reopenArmed === m.id,
+              broughtOpen: state.broughtOpen.has(m.id),
+              broughtDrafts: state.broughtDrafts,
               handlers: matchHandlers(m),
             }),
           ),
@@ -844,6 +860,8 @@ export async function mountLigaEventScreen(
         busy: state.busy,
         reopenArmed: false,
         label: 'Final',
+        broughtOpen: state.broughtOpen.has(finalMatch.id),
+        broughtDrafts: state.broughtDrafts,
         handlers: matchHandlers(finalMatch),
       });
       const wrap = el(
@@ -1111,6 +1129,8 @@ export async function mountLigaEventScreen(
             ],
           ),
         );
+        const brought = renderBroughtCard(matches);
+        if (brought) container.append(brought);
         const fin = finalSection(matches, rows);
         if (fin) container.append(fin);
         // Public results: offered once the Final is decided. One card instance is kept across renders (it owns its own state).

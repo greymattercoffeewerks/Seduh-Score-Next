@@ -140,3 +140,83 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
     await expect(projector.locator('.is-test-banner')).toBeVisible();
   });
 });
+
+// What each brewer brought to a match: free-text brewer and filter notes on a match card. A note is only a note: it is
+// saved through the real door, survives a reload, and never changes the votes of the match it is on.
+test.describe('Liga Seduh, noting what a brewer brought (real app, real local Supabase)', () => {
+  test.describe.configure({ mode: 'serial' });
+  let tenant;
+
+  test.afterAll(async () => {
+    await tenant?.cleanUp();
+  });
+
+  test('type a brewer and a filter, reload, and they are still there with the votes unchanged', async ({
+    page,
+  }) => {
+    test.setTimeout(180000);
+    tenant = await createTenant({ label: 'liga2', live: false });
+    const event = await tenant.createEvent({
+      format: 'liga_seduh',
+      name: `Liga notes ${Date.now()}`,
+    });
+    await signInAs(page, tenant);
+    await page.evaluate(async (id) => {
+      const mod = await import('/src/core/supabaseClient.js');
+      const { error } = await mod
+        .getSupabase()
+        .from('events')
+        .update({ is_test: true })
+        .eq('id', id);
+      if (error) throw new Error(error.message);
+    }, event.id);
+    await page.goto('about:blank');
+    await page.goto(`/app/#/events/${event.id}/liga/matches`);
+    await page.getByRole('button', { name: 'Load demo' }).click();
+    await expect(page.getByText(/Demo loaded: 8 brewers/)).toBeVisible();
+
+    const openFirstMatchNotes = async () => {
+      // every demo match is decided, so the rounds start collapsed; round 1's first match is a duo
+      const round = page.locator('details', { has: page.getByText('Round 1 (done)') }).first();
+      if (!(await round.evaluate((d) => d.open))) await round.locator('summary').first().click();
+      const match = page.locator('article.liga-match').first();
+      await expect(match).toBeVisible();
+      const notes = match.locator('details.liga-brought');
+      if (!(await notes.evaluate((d) => d.open))) await notes.locator('summary').click();
+      return match;
+    };
+
+    let match = await openFirstMatchNotes();
+    const votesBefore = await match.locator('.liga-result').innerText();
+    const boxes = match.locator('.liga-brought-input');
+    await boxes.nth(0).fill('  UFO  ');
+    await boxes.nth(1).fill('Abaca');
+    await boxes.nth(1).press('Tab'); // leaving the box saves it
+    await expect(match.locator('.liga-brought-summary')).toContainText('1 of');
+    // a long, free-form note is accepted too: nothing is limited to the suggestions
+    await boxes.nth(2).fill("Grandma's tin kettle");
+    await boxes.nth(2).press('Tab');
+    await expect(match.locator('.liga-brought-summary')).toContainText('2 of');
+
+    // the summary card sums up what was noted over the confirmed matches
+    await expect(page.getByRole('heading', { name: 'What they brought' })).toBeVisible();
+
+    await page.reload();
+    match = await openFirstMatchNotes();
+    const after = match.locator('.liga-brought-input');
+    await expect(after.nth(0)).toHaveValue('UFO');
+    await expect(after.nth(1)).toHaveValue('Abaca');
+    await expect(after.nth(2)).toHaveValue("Grandma's tin kettle");
+    // the votes and the result are exactly as they were
+    expect(await match.locator('.liga-result').innerText()).toBe(votesBefore);
+
+    // clearing one box empties it for good and leaves the other box of that brewer alone
+    await after.nth(0).fill('');
+    await after.nth(0).press('Tab');
+    await expect(after.nth(0)).toHaveValue('');
+    await page.reload();
+    match = await openFirstMatchNotes();
+    await expect(match.locator('.liga-brought-input').nth(0)).toHaveValue('');
+    await expect(match.locator('.liga-brought-input').nth(1)).toHaveValue('Abaca');
+  });
+});
