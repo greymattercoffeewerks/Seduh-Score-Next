@@ -123,6 +123,38 @@
 .results-state:focus {
   outline: none;
 }
+
+/* ---- While the results load: the podium's rows with nothing in them (resultsScreen.js podiumOutline) ---- */
+.results-state:has(+ .results-outline) {
+  /* the latest result's title and the line under it */
+  min-height: 3.5rem;
+  padding-block: 0;
+}
+.results-outline {
+  padding-bottom: clamp(1.75rem, 4vw, 3rem);
+}
+.results-outline-bar {
+  display: block;
+  border: var(--border-hairline) dashed var(--color-border);
+  border-radius: var(--radius-field);
+}
+.results-outline .results-podium-name {
+  width: 100%;
+  animation: none;
+}
+.results-outline-name {
+  width: min(60%, 24ch);
+  height: 1lh;
+}
+.results-outline-action {
+  width: 12rem;
+  height: 3.25rem;
+  margin-top: clamp(1.25rem, 3vw, 2rem);
+}
+/* The rest of the page is still to come, so the footer waits below the fold instead of jumping down later. */
+.site-band:has(.results-outline) + * {
+  margin-top: 60vh;
+}
 @media (max-width: 599px) {
   .results-podium-row,
   .results-podium-row:nth-child(2) {

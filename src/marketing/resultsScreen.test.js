@@ -433,6 +433,11 @@ describe('mountResultsScreen', () => {
       expect(headings).toHaveLength(1);
       expect(headings[0].textContent).toBe('Results');
       expect(root.textContent).toContain('Loading results');
+      // The outline holds the page's shape and says nothing.
+      const outline = root.querySelector('.results-outline');
+      expect(outline.getAttribute('aria-hidden')).toBe('true');
+      expect(outline.textContent).toBe('');
+      expect(outline.querySelectorAll('.results-podium-row')).toHaveLength(3);
     } finally {
       vi.clearAllTimers();
       vi.useRealTimers();
@@ -501,6 +506,7 @@ describe('mountResultsScreen', () => {
       await vi.advanceTimersByTimeAsync(1);
       await mountPromise;
       expect(root.textContent).toContain('taking longer than expected');
+      expect(root.querySelector('.results-outline')).toBeNull();
     });
   });
   it('gives an archived event with no winner neither a table row nor a disclosure', async () => {

@@ -471,8 +471,29 @@ function buildArchive(events, client, totals) {
   return section;
 }
 
+// The podium's own rows, empty, while the results load: the page keeps its shape and the names land where the bars were.
+// Hollow, still and hidden from assistive tech, so it can never read as a result (the rules of core/skeletonBoard.js).
+function podiumOutline() {
+  const bar = (part) => el('span', { className: `results-outline-bar results-outline-${part}` });
+  return el('div', { className: 'site-wrap results-outline', attrs: { 'aria-hidden': 'true' } }, [
+    el(
+      'div',
+      { className: 'results-podium' },
+      ['results-podium-won', '', ''].map((won) =>
+        el('div', { className: `results-podium-row ${won}`.trim() }, [
+          el('span', { className: 'results-podium-rank' }),
+          el('span', { className: 'results-podium-who' }, [
+            el('span', { className: 'results-podium-name' }, [bar('name')]),
+          ]),
+        ]),
+      ),
+    ),
+    bar('action'),
+  ]);
+}
+
 // Loading and errors keep a plain page title, so a screen reader landing here hears where it is; `message` is the state.
-function stateBand(message, attrs = {}) {
+function stateBand(message, { attrs = {}, below = [] } = {}) {
   return buildPageBand({
     active: 'results',
     title: 'Results',
@@ -483,6 +504,7 @@ function stateBand(message, attrs = {}) {
         text: message,
         attrs: { role: 'status', 'aria-live': 'polite', ...attrs },
       }),
+      ...below,
     ],
   });
 }
@@ -503,7 +525,7 @@ export async function mountResultsScreen(root, { client, countryChip = buildCoun
     );
   }
 
-  renderMain(stateBand('Loading results…'));
+  renderMain(stateBand('Loading results…', { below: [podiumOutline()] }));
 
   let rows;
   try {
@@ -514,7 +536,7 @@ export async function mountResultsScreen(root, { client, countryChip = buildCoun
         err.timedOut
           ? 'This is taking longer than expected. Check your connection and try again.'
           : 'Something went wrong loading results. Please try again.',
-        { tabindex: '-1' },
+        { attrs: { tabindex: '-1' } },
       ),
     );
     return;
