@@ -19,7 +19,8 @@ function setup(over = {}) {
     input.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await tick();
   };
-  const status = () => root.querySelector('[role="status"]').textContent;
+  const status = () =>
+    [...root.querySelectorAll('[role="status"]')].map((n) => n.textContent).join('');
   return { api, root, submit, status };
 }
 
@@ -39,6 +40,11 @@ describe('meLinkSection', () => {
     await t.submit('me-link-code', 'NOPE');
     expect(t.root.querySelector('#me-link-code').value).toBe('NOPE');
     expect(t.status()).toBe(LINK_MESSAGES.merge_code_invalid);
+    // beside the button that was pressed, not at the top of the section
+    const form = t.root.querySelector('#me-link-code').form;
+    expect(form.querySelector('[role="status"]').textContent).toBe(
+      LINK_MESSAGES.merge_code_invalid,
+    );
   });
 
   it('shows the code to carry to the other Seduh ID', async () => {

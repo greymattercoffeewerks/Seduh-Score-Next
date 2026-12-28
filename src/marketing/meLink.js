@@ -25,13 +25,21 @@ const what = (r) =>
     ? `Join with ${r.other_handle ? `@${r.other_handle}` : 'your other Seduh ID'}`
     : 'Link results by phone number';
 
-export function meLinkSection({ api }) {
-  const status = el('p', { className: 'me-live', attrs: { role: 'status' } });
+// A message shows beside the control that was pressed: on a phone the top of the section is off screen.
+function liveLine() {
+  const node = el('p', { className: 'me-live', attrs: { role: 'status' } });
   const say = (text, tone) => {
-    status.textContent = text ?? '';
-    if (tone) status.dataset.tone = tone;
-    else delete status.dataset.tone;
+    node.textContent = text ?? '';
+    if (tone) node.dataset.tone = tone;
+    else delete node.dataset.tone;
   };
+  return { node, say };
+}
+
+export function meLinkSection({ api }) {
+  const atList = liveLine();
+  const atCode = liveLine();
+  const lines = [atList, atCode];
   const list = el('ul', { className: 'me-entry-list', attrs: { role: 'list' } });
   const codeOut = el('p', { className: 'claim-hint', attrs: { 'data-code': '' } });
   let busy = false;
@@ -39,7 +47,7 @@ export function meLinkSection({ api }) {
   async function run(work) {
     if (busy) return;
     busy = true;
-    say('');
+    for (const line of lines) line.say('');
     try {
       await work();
     } finally {
@@ -49,7 +57,7 @@ export function meLinkSection({ api }) {
 
   async function reload() {
     const result = await api.loadLinkRequests();
-    if (!result.ok) return say(messageFor(result.hint), 'error');
+    if (!result.ok) return atList.say(messageFor(result.hint), 'error');
     list.replaceChildren(
       ...(Array.isArray(result.data) ? result.data : []).map((r) => {
         const row = el('li', {}, [
@@ -59,8 +67,8 @@ export function meLinkSection({ api }) {
           const cancel = action('Cancel request', () =>
             run(async () => {
               const done = await api.withdrawLinkRequest(r.id);
-              if (!done.ok) say(messageFor(done.hint), 'error');
-              else say('Request cancelled.', 'success');
+              if (!done.ok) atList.say(messageFor(done.hint), 'error');
+              else atList.say('Request cancelled.', 'success');
               await reload();
             }),
           );
@@ -91,13 +99,16 @@ export function meLinkSection({ api }) {
       ]),
       action(submit, null, 'submit'),
     ]);
+    const line = liveLine();
+    lines.push(line);
+    form.appendChild(line.node);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       run(async () => {
         const result = await send(input.value.trim());
-        if (!result.ok) return say(messageFor(result.hint), 'error');
+        if (!result.ok) return line.say(messageFor(result.hint), 'error');
         input.value = '';
-        say(done, 'success');
+        line.say(done, 'success');
         await reload();
       });
     });
@@ -108,7 +119,7 @@ export function meLinkSection({ api }) {
     run(async () => {
       const result = await api.mergeCode();
       if (!result.ok || typeof result.data !== 'string') {
-        return say(messageFor(result.hint), 'error');
+        return atCode.say(messageFor(result.hint), 'error');
       }
       codeOut.textContent = `Your code: ${result.data}. It works for 30 minutes. Sign out, sign in to the Seduh ID you want to keep using, and enter it there.`;
     }),
@@ -123,8 +134,8 @@ export function meLinkSection({ api }) {
         className: 'claim-hint',
         text: 'Ask us to add results from Seduh events, or to join a second Seduh ID of yours. We check each request before anything changes.',
       }),
-      status,
       list,
+      atList.node,
       el('h3', { className: 'me-h3', text: 'Link my results' }),
       askForm({
         id: 'me-link-phone',
@@ -140,8 +151,7 @@ export function meLinkSection({ api }) {
         className: 'claim-hint',
         text: 'First make a code while signed in to one of them. Then enter it while signed in to the one you would rather keep. Anything you hide on either stays hidden.',
       }),
-      makeCode,
-      codeOut,
+      el('div', { className: 'claim-form' }, [makeCode, atCode.node, codeOut]),
       askForm({
         id: 'me-link-code',
         label: 'Code from your other Seduh ID',
