@@ -22,6 +22,19 @@ The new look on every screen of the site, and Liga Seduh as the fourth live form
 
 **Tested:** the full PC run passed on 31d8c4d (8,677 database tests, 9,896 unit tests, all 14 browser projects). 5.23.0 and 5.23.1 were merged in after it (27 and 28 December); their sign-up screens (`/id/claim/#join`) took the V6 look without a change, checked in Chromium at 360px and 1280px, day and night, with a stand-in for the robot check. **Owed:** a full PC run on the merged branch, and a look on a real phone and a real projector.
 
+## V6 clean-up: seven small fixes before launch · 2026-12-28
+
+Owner request, after a review of the V6 look against twenty common signs of a careless interface. One commit per fix, so any can be dropped. Look and wording only; no migration, rule or permission changed.
+
+- **Loading:** Behind the Seduh no longer moves when its header arrives (layout shift at 1280px 0.265, now 0); Results shows an outline of the podium, so the footer no longer jumps.
+- **Audience screens:** drawn icons (`core/holdingIcons.js`) replace emoji on the five holding cards; Cup Taster places are numerals without medals, which also leaves room for the name on a phone.
+- **Events:** the whole row opens the event; Manage and its panel stay above that link.
+- **Buttons:** "Send my scores" (judge's phone), "Submit results", "Yes, make owner", "Record the refund", "Yes, cancel the payment", "The result stands".
+- **Messages:** long dashes out of the messages and Cup Taster headings ("Scoring, heat 3"). Left as they are: the test banner, page titles, report and printed sheet titles, and the owner's own copy on the trust pages and Behind the Seduh.
+- **Stripes and sizes:** five decorative side stripes removed; the main page uses three text sizes fewer.
+- **Not done:** fewer words on Formats and Pricing (owner-approved copy). The Guess the Bean emoji stay.
+- **Reviews:** `code-reviewer` and `test-auditor`: one Important between them, fixed (three `main.test.js` checks still held an old message); `test-auditor`: a second Important, fixed (the row test now holds the row's `position` too); four nits, fixed. `ui-accessibility-reviewer`: one nit, intentional (role in lower case, as on the button before it). `module-boundary-checker`: one nit, intentional (the podium outline is this page's own shape). **Owed:** the full PC run.
+
 ## Every Community podium publishes itself · 2026-12-25
 
 PR 830 (owner decision, 2026-12-25). The archive publishes a Community podium about 24 hours after an event ends, but only from a snapshot the organiser's browser prepares, and only Cup Taster prepared one; the other formats were listed by name only.

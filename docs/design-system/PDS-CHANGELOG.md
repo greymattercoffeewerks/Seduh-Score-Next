@@ -280,6 +280,8 @@ the foundation first.
 - **Not moved yet:** emails and the Android widget (January).
 - **Checks:** the full PC run passed on 31d8c4d. A look on a real phone and a real projector is owed.
 - **Codename: Cruise** (owner, 2026-12-25): same power, less noise.
+- **Finishing rules** (2026-12-28): nothing moves while loading, drawn icons instead of emoji, whole-row links, buttons that
+  say what happens, no long dashes in messages, side stripes only for something to act on, fewer text sizes. No token changed.
 
 Rules: `DESIGN.md` "Petrol RON 98".
 

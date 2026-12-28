@@ -611,6 +611,17 @@ stage surface: a hall screen needs dark, not green. What it takes from RON 98:
 - **Look only.** Moving to it changes no control, label or reading order. Files: `core/screenBand.css`, `core/openScreens.css`,
   `core/openBody.css`; `admin.css` for the console; how a screen joins is in `CONVENTIONS.md`.
 
+**Finishing rules** (added 2026-12-28, after a review against twenty common signs of a careless interface):
+
+- **Nothing moves while a page loads.** Hold the space of what is still to come (`/bts/` holds the header's height) or draw its
+  outline: hollow, still, `aria-hidden` (`podiumOutline` on Results, `core/skeletonBoard.js` on the audience screens).
+- **No emoji as icons.** Draw one line weight in the text's own colour (`core/holdingIcons.js`). Guess the Bean keeps its own.
+- **A row that opens something opens from anywhere on it**, with its own controls above that link (Events).
+- **A button says what happens**: "Send my scores", "Yes, make owner". Never a bare Submit or Confirm.
+- **Messages are sentences.** No long dash to join two; a full stop does it. The test banner keeps its fixed words.
+- **A coloured stripe at the side means something to act on.** Never decoration.
+- **Reuse a text size** before adding one between two others.
+
 **A band that holds paper or stage objects** (the landing page's tablet and phone) puts `data-surface="field"` on each piece
 of the band, not on the band itself, so those objects keep the page's own day or night surface.
 
