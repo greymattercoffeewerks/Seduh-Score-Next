@@ -43,6 +43,7 @@ import {
   validateCourseForm,
   validateEntryForm,
 } from './meFlow.js';
+import { meLinkSection } from './meLink.js';
 import { formatFoundingNumber } from './claimFlow.js';
 import { photoSrc } from '../core/seduhProfile.js';
 import { PHOTO, prepareAvatar } from './photoPipeline.js';
@@ -380,7 +381,7 @@ export function mountMeScreen(
           : tab === 'courses'
             ? coursesPanel()
             : tab === 'recorded'
-              ? recordedPanel()
+              ? recordedTab()
               : tab === 'teams'
                 ? teamsPanel()
                 : tab === 'cafe'
@@ -879,6 +880,12 @@ export function mountMeScreen(
               ),
         ],
       );
+    }
+
+    // Recorded results, and under them the way to ask for ones that are missing.
+    function recordedTab() {
+      if (typeof api.loadLinkRequests !== 'function') return recordedPanel();
+      return el('div', {}, [recordedPanel(), meLinkSection({ api })]);
     }
 
     // ---- My teams ----
