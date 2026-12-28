@@ -10,6 +10,9 @@
 // Accessibility: one h1 per step that takes focus when the step appears; errors and the handle check go to PERSISTENT live
 // regions (never display:none), so a screen reader hears them without the form being rebuilt; every control is 44px or more.
 import { el } from '../core/dom.js';
+import { countryOptions, HOME_COUNTRY } from '../core/country.js';
+import { getTurnstileSiteKey } from '../core/config.js';
+import { loadTurnstileScript } from '../core/turnstile.js';
 import { buildPublicFooter } from './publicFooter.js';
 import { setBandHead, themedPage } from './idSurface.js';
 import { buildBandHead } from './pageBand.js';
@@ -36,7 +39,14 @@ export function badgeIntro(count) {
   return ` You have unlocked ${count} ${count === 1 ? 'badge' : 'badges'}. They show on your page once you claim it.`;
 }
 
-export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK_DELAY_MS } = {}) {
+export function mountClaimScreen(
+  root,
+  { api, token, mode = 'claim', checkDelayMs = HANDLE_CHECK_DELAY_MS, turnstile = null } = {},
+) {
+  // mode 'join' (/id/claim/#join): a person with no roster entry makes their own Seduh ID. Same steps; the email step also
+  // runs the robot check, the handle step also asks for a name and a country, and the end calls join_seduh_id.
+  const joining = mode === 'join';
+  let challenge = null;
   let step = 'welcome';
   let email = '';
   let displayName = null;
@@ -157,13 +167,20 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
   }
 
   function showTerminal(hint) {
-    showEnd({ title: 'This link cannot be used', message: describeClaimHint(hint) });
+    showEnd({
+      title: joining ? 'Sign-up is not available' : 'This link cannot be used',
+      message: describeClaimHint(hint),
+    });
   }
 
   // ---- 1. welcome ----
 
   function showWelcome() {
     step = 'welcome';
+    if (joining) {
+      showJoinWelcome();
+      return;
+    }
     show([
       hero({
         title: 'Claim your Seduh ID',
@@ -202,6 +219,89 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
     ]);
   }
 
+  function showJoinWelcome() {
+    show([
+      hero({
+        title: 'Start your Seduh ID',
+        intro:
+          'Keep your coffee competition record in one place, even if you have never competed on Seduh Score.',
+      }),
+      body([
+        el('h2', { className: 'claim-h2', text: 'What it does' }),
+        el('ul', { className: 'claim-list' }, [
+          el('li', {
+            text: `It gives you a public page at ${SITE}/id/your-handle with your name and country. Your email address is never shown.`,
+          }),
+          el('li', {
+            text: 'Competitions you add yourself are labelled "Self-reported". Results from events run on Seduh Score are verified and can join your page later.',
+          }),
+          el('li', { text: 'You need to be 18 or over, and to be able to read an email.' }),
+          el('li', {
+            text: 'You choose the handle in your address. It can never be changed, by you or by us.',
+          }),
+        ]),
+        el('p', { className: 'claim-hint' }, [
+          el('a', {
+            className: 'claim-link',
+            text: 'How we handle your data',
+            attrs: { href: '/privacy/' },
+          }),
+          el('span', { text: '.' }),
+        ]),
+        el('div', { className: 'claim-actions' }, [
+          button('Start', { primary: true, id: 'claim-start', onClick: () => showEmail() }),
+        ]),
+      ]),
+    ]);
+  }
+
+  // The robot check (Cloudflare Turnstile), only in join mode. A token works once, so every send needs a fresh one.
+  function mountChallenge(box, statusNode, onChange) {
+    const siteKey = getTurnstileSiteKey();
+    challenge = null;
+    if (!siteKey) {
+      setStatus(statusNode, 'Sign-up is unavailable right now. Please try again later.', 'error');
+      return;
+    }
+    (turnstile ? Promise.resolve(turnstile) : loadTurnstileScript())
+      .then((t) => {
+        if (destroyed || step !== 'email') return;
+        let failed = false;
+        t.render(box, {
+          sitekey: siteKey,
+          size: 'compact',
+          callback: (value) => {
+            challenge = value;
+            // Cloudflare retries by itself: a later success takes our message back
+            if (failed) setStatus(statusNode, '');
+            failed = false;
+            onChange();
+          },
+          'error-callback': () => {
+            challenge = null;
+            failed = true;
+            setStatus(
+              statusNode,
+              'The robot check did not work. Wait a moment, or refresh the page to try again.',
+              'error',
+            );
+            onChange();
+          },
+          'expired-callback': () => {
+            challenge = null;
+            onChange();
+          },
+        });
+      })
+      .catch(() => {
+        setStatus(
+          statusNode,
+          'The robot check failed to load. Refresh the page to try again.',
+          'error',
+        );
+      });
+  }
+
   // ---- 2. email ----
 
   function showEmail(message) {
@@ -222,16 +322,31 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
     input.value = email;
     const status = statusLine('claim-email-status');
     const submit = button('Send me a code', { primary: true, type: 'submit', id: 'claim-send' });
-    const form = el('form', { className: 'claim-form', attrs: { novalidate: '' } }, [
-      field({
-        id: 'claim-email',
-        label: 'Your email address',
-        hint: 'We send a 6-digit code to this address, so you can sign in. We use it only for that, and it is never shown on your page.',
-        input,
-        status,
-      }),
-      el('div', { className: 'claim-actions' }, [submit]),
-    ]);
+    const challengeBox = joining
+      ? el('div', { className: 'claim-field', attrs: { id: 'claim-challenge' } })
+      : null;
+    const form = el(
+      'form',
+      { className: 'claim-form', attrs: { novalidate: '' } },
+      [
+        field({
+          id: 'claim-email',
+          label: 'Your email address',
+          hint: 'We send a 6-digit code to this address, so you can sign in. We use it only for that, and it is never shown on your page.',
+          input,
+          status,
+        }),
+        challengeBox,
+        el('div', { className: 'claim-actions' }, [submit]),
+      ].filter(Boolean),
+    );
+    if (joining) {
+      submit.disabled = true;
+      step = 'email';
+      mountChallenge(challengeBox, status, () => {
+        submit.disabled = !challenge;
+      });
+    }
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const typed = normaliseEmail(input.value);
@@ -244,7 +359,9 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
       input.removeAttribute('aria-invalid');
       setStatus(status, 'Sending the code…');
       busy([submit], true);
-      const result = await api.sendCode(token, typed);
+      const result = joining
+        ? await api.sendJoinCode(typed, challenge)
+        : await api.sendCode(token, typed);
       if (destroyed) return;
       if (result.ok) {
         email = typed;
@@ -259,7 +376,9 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
       }
       busy([submit], false);
       setStatus(status, describeClaimHint(result.hint), 'error');
-      input.focus();
+      // a robot-check token is spent by every try: the person ticks a fresh one
+      if (joining) showEmail(describeClaimHint(result.hint));
+      else input.focus();
     });
     show([hero({ title: 'Your email address' }), body([form])], '#claim-title');
     if (message) setStatus(main.querySelector('#claim-email-status'), message, 'error');
@@ -322,6 +441,11 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
       input.focus();
     });
     again.addEventListener('click', async () => {
+      if (joining) {
+        // a new code needs a new robot check
+        showEmail();
+        return;
+      }
       setStatus(status, 'Sending a new code…');
       busy([confirm, again, change], true);
       const result = await api.sendCode(token, email);
@@ -375,24 +499,59 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
       el('span', { text: 'I am 18 or over.' }),
     ]);
     const formStatus = statusLine('claim-form-status');
-    const submit = button('Claim my Seduh ID', {
+    const nameInput = joining
+      ? el('input', {
+          className: 'claim-input',
+          attrs: {
+            type: 'text',
+            name: 'name',
+            autocomplete: 'name',
+            maxlength: '120',
+            required: '',
+          },
+        })
+      : null;
+    const countrySelect = joining
+      ? el(
+          'select',
+          { className: 'claim-input', attrs: { name: 'country' } },
+          countryOptions().map((c) => el('option', { text: c.name, attrs: { value: c.iso } })),
+        )
+      : null;
+    if (countrySelect) countrySelect.value = HOME_COUNTRY;
+    const submit = button(joining ? 'Create my Seduh ID' : 'Claim my Seduh ID', {
       primary: true,
       type: 'submit',
       id: 'claim-submit',
     });
-    const form = el('form', { className: 'claim-form', attrs: { novalidate: '' } }, [
-      field({
-        id: 'claim-handle',
-        label: 'Your handle',
-        hint: 'The name in your page address. It can never be changed, so choose one you will be happy with for good. 3 to 30 lowercase letters, numbers or single hyphens.',
-        input: handleInput,
-        status: checkStatus,
-      }),
-      address,
-      el('div', { className: 'claim-field' }, [adultLabel]),
-      formStatus,
-      el('div', { className: 'claim-actions' }, [submit]),
-    ]);
+    const form = el(
+      'form',
+      { className: 'claim-form', attrs: { novalidate: '' } },
+      [
+        nameInput
+          ? field({
+              id: 'claim-name',
+              label: 'Your name',
+              hint: 'Shown on your public page.',
+              input: nameInput,
+            })
+          : null,
+        countrySelect
+          ? field({ id: 'claim-country', label: 'Your country', input: countrySelect })
+          : null,
+        field({
+          id: 'claim-handle',
+          label: 'Your handle',
+          hint: 'The name in your page address. It can never be changed, so choose one you will be happy with for good. 3 to 30 lowercase letters, numbers or single hyphens.',
+          input: handleInput,
+          status: checkStatus,
+        }),
+        address,
+        el('div', { className: 'claim-field' }, [adultLabel]),
+        formStatus,
+        el('div', { className: 'claim-actions' }, [submit]),
+      ].filter(Boolean),
+    );
 
     handleInput.addEventListener('input', () => {
       const handle = normaliseHandle(handleInput.value);
@@ -421,25 +580,51 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
       }, checkDelayMs);
     });
 
+    // An error about ONE field goes when that field changes. Nothing else is cleared: the "may already have gone
+    // through" warning and the in-progress line must stay.
+    let errorField = null;
+    form.addEventListener('input', (event) => {
+      if (event.target !== errorField) return;
+      errorField = null;
+      event.target.removeAttribute('aria-invalid');
+      setStatus(formStatus, '');
+    });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      errorField = null;
       const handle = normaliseHandle(handleInput.value);
+      // checked in the order the fields are on the screen
+      if (joining && nameInput.value.trim() === '') {
+        setStatus(formStatus, describeClaimHint('bad_name'), 'error');
+        errorField = nameInput;
+        nameInput.focus();
+        return;
+      }
       if (!isHandleShape(handle)) {
-        setStatus(formStatus, describeClaimHint('handle_invalid'), 'error');
+        setStatus(
+          formStatus,
+          handle === '' ? 'Choose a handle.' : describeClaimHint('handle_invalid'),
+          'error',
+        );
+        errorField = handleInput;
         handleInput.setAttribute('aria-invalid', 'true');
         handleInput.focus();
         return;
       }
       if (!adult.checked) {
         setStatus(formStatus, describeClaimHint('adult_required'), 'error');
+        errorField = adult;
         adult.focus();
         return;
       }
       handleInput.removeAttribute('aria-invalid');
       cancelCheck();
-      setStatus(formStatus, 'Claiming your Seduh ID…');
+      setStatus(formStatus, joining ? 'Creating your Seduh ID…' : 'Claiming your Seduh ID…');
       busy([submit], true);
-      const result = await api.claim(token, handle, true);
+      const result = joining
+        ? await api.join(handle, nameInput.value.trim(), countrySelect.value, true)
+        : await api.claim(token, handle, true);
       if (destroyed) return;
       if (result.ok) {
         await api.leave();
@@ -458,10 +643,14 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
       busy([submit], false);
       let words = describeClaimHint(result.hint);
       if (result.hint === 'timeout' || result.hint === 'offline') {
-        words += ' Your claim may already have gone through. If it says the link was used, it did.';
+        words += joining
+          ? ' Your Seduh ID may already have been created. Open this page again and sign in with the same email to check.'
+          : ' Your claim may already have gone through. If it says the link was used, it did.';
       }
       setStatus(formStatus, words, 'error');
+      if (result.hint === 'bad_name' && joining) errorField = nameInput;
       if (result.hint?.startsWith('handle_')) {
+        errorField = handleInput;
         handleInput.setAttribute('aria-invalid', 'true');
         handleInput.focus();
       } else {
@@ -471,10 +660,12 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
 
     show([
       hero({
-        title: 'Choose your handle',
-        intro: displayName
-          ? `You are claiming the Seduh ID of ${displayName}.${badgeIntro(badgeCount)}`
-          : undefined,
+        title: joining ? 'About you' : 'Choose your handle',
+        intro: joining
+          ? undefined
+          : displayName
+            ? `You are claiming the Seduh ID of ${displayName}.${badgeIntro(badgeCount)}`
+            : undefined,
       }),
       body([form]),
     ]);
@@ -529,13 +720,24 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
           el('strong', { text: `${SITE}${path}` }),
           el('span', { text: '. Your handle can never be changed.' }),
         ]),
-        el('div', { className: 'claim-actions' }, [
-          el('a', {
-            className: 'action action-primary claim-button',
-            text: 'See your page',
-            attrs: { href: path, id: 'claim-see-page' },
-          }),
-        ]),
+        el(
+          'div',
+          { className: 'claim-actions' },
+          [
+            el('a', {
+              className: 'action action-primary claim-button',
+              text: joining ? 'Add a past competition' : 'See your page',
+              attrs: { href: joining ? '/id/me/' : path, id: 'claim-see-page' },
+            }),
+            joining
+              ? el('a', {
+                  className: 'action action-outline claim-button',
+                  text: 'See your page',
+                  attrs: { href: path, id: 'claim-view-page' },
+                })
+              : null,
+          ].filter(Boolean),
+        ),
         el('p', { className: 'claim-hint' }, [
           el('span', {
             text: 'Your page shows your name, your country and the results already shown on public results pages. Settings to hide parts of it arrive soon. Until then, to hide a part or close your Seduh ID, write to ',
@@ -553,7 +755,7 @@ export function mountClaimScreen(root, { api, token, checkDelayMs = HANDLE_CHECK
 
   // ---- start ----
 
-  if (!token) {
+  if (!token && !joining) {
     showEnd({
       title: 'This link is incomplete',
       message:

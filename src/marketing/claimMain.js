@@ -6,7 +6,7 @@
 // A second link opened in the SAME tab (a new link pasted in after an old one failed) changes only the fragment, so the page
 // does not reload: it hears `hashchange` and starts again with the new token.
 import { createClaimApi } from './claimApi.js';
-import { readClaimToken, readEventClaimToken } from './claimFlow.js';
+import { isJoinFragment, readClaimToken, readEventClaimToken } from './claimFlow.js';
 import { mountClaimScreen } from './claimScreen.js';
 import { mountClaimEventScreen } from './claimEventScreen.js';
 
@@ -15,10 +15,12 @@ const api = createClaimApi();
 let screen = null;
 
 function start() {
-  const token = readClaimToken(window.location.hash);
-  const eventToken = readEventClaimToken(window.location.hash);
+  const join = isJoinFragment(window.location.hash);
+  const token = join ? null : readClaimToken(window.location.hash);
+  const eventToken = join ? null : readEventClaimToken(window.location.hash);
   const hadHash = window.location.hash !== '';
-  if (hadHash) {
+  // the word `join` is not a secret, so it stays in the address bar (a reload keeps the sign-up page)
+  if (hadHash && !join) {
     try {
       window.history.replaceState(null, '', window.location.pathname);
     } catch {
@@ -40,7 +42,7 @@ function start() {
     });
     return;
   }
-  screen = mountClaimScreen(root, { api, token });
+  screen = mountClaimScreen(root, { api, token, mode: join ? 'join' : 'claim' });
 }
 
 window.addEventListener('hashchange', start);

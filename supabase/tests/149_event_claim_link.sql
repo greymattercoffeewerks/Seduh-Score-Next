@@ -9,7 +9,7 @@
 --   * the minted link works with the ordinary claim (claim_seduh_id) and does not weaken it.
 begin;
 update app.seduh_claim_settings set review_mode = 'off';
-select plan(37);
+select plan(38);
 
 create schema t149;
 grant usage on schema t149 to anon, authenticated, service_role;
@@ -164,5 +164,9 @@ select is(has_function_privilege('anon', 'public.seduh_event_claim_mint(text,tex
           or has_function_privilege('authenticated', 'public.seduh_event_claim_mint(text,text)', 'execute'), false, 'the mint is service-role only');
 select is(has_table_privilege('anon', 'app.seduh_event_claim_links', 'select') or has_table_privilege('authenticated', 'app.seduh_event_claim_links', 'select'), false,
           'the table has no API grant');
+select is((select pg_get_constraintdef(oid) ~ 'join\.create' and pg_get_constraintdef(oid) ~ 'claim_link\.event_mint'
+             from pg_constraint where conname = 'seduh_claim_audit_action_vocab'), true,
+          'the audit vocabulary keeps the open sign-up''s join.create beside the event link actions');
+
 select * from finish();
 rollback;

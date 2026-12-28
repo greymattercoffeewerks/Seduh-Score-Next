@@ -36,7 +36,7 @@
 --     check (action in ('claim_link.issue', 'claim_link.revoke', 'claim.complete', 'claim.undo',
 --                       'membership.confirm', 'membership.unconfirm', 'membership.remove', 'photo.remove',
 --                       'result_dispute.open', 'result_dispute.withdraw', 'result_dispute.resolve',
---                       'claim.request', 'claim.reject')) not valid;
+--                       'claim.request', 'claim.reject', 'join.create')) not valid;
 --   (`not valid`: the audit log is append-only, so any rows already written with the new actions stay; only new rows are checked.)
 
 create table app.seduh_event_claim_links (
@@ -70,7 +70,7 @@ alter table app.seduh_claim_audit add constraint seduh_claim_audit_action_vocab
   check (action in ('claim_link.issue', 'claim_link.revoke', 'claim.complete', 'claim.undo',
                     'membership.confirm', 'membership.unconfirm', 'membership.remove', 'photo.remove',
                     'result_dispute.open', 'result_dispute.withdraw', 'result_dispute.resolve',
-                    'claim.request', 'claim.reject',
+                    'claim.request', 'claim.reject', 'join.create',
                     'event_claim_link.issue', 'event_claim_link.revoke', 'claim_link.event_mint', 'claim_link.invite_mint'));
 
 -- the opaque key of one person on one link: useless without the link's own hash, so a key cannot be carried to another event

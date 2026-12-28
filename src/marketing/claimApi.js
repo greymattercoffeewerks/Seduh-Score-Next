@@ -1,6 +1,7 @@
 // The claim page's calls (T-ID2.B3b), behind one small object so the screen can be driven by a fake in tests. Each call
 // reduces every way it can fail to a HINT (claimFlow.js turns it into words) and never throws:
 //   sendCode(token, email)      the Edge Function `seduh-claim`: checks the token FIRST, then emails a 6-digit code
+//   sendJoinCode(email, challenge) / join(handle, name, country, adult)   open sign-up (seduh-join, join_seduh_id)
 //   verifyCode(email, code)     supabase-js verifyOtp (type 'email'): signs the person in, in THIS browser's own session
 //   handleAvailability(handle)  the anonymous door seduh_handle_available
 //   claim(token, handle, adult) claim_seduh_id, as the signed-in person (the database uses auth.uid(), never an id we send)
@@ -92,6 +93,40 @@ export function createClaimApi({ client } = {}) {
       return /^[A-Za-z0-9_-]{43}$/.test(token)
         ? { ok: true, token }
         : { ok: false, hint: 'server_error' };
+    },
+
+    // open sign-up: the Edge Function `seduh-join` checks the robot test and the owner's switch, then emails the code
+    async sendJoinCode(email, challenge) {
+      const { error } = await invokeEdgeFunction(
+        getClient(),
+        'seduh-join',
+        { email, token: challenge },
+        { timeoutMs: CALL_TIMEOUT_MS },
+      );
+      if (error) return { ok: false, hint: hintFromFailure(error) };
+      return { ok: true, displayName: null, badgeCount: 0 };
+    },
+
+    // open sign-up, as the signed-in person: join_seduh_id makes the identity and the account
+    async join(handle, name, country, adult) {
+      try {
+        const { data, error } = await raceTimeout(
+          getClient().rpc('join_seduh_id', {
+            p_handle: handle,
+            p_display_name: name,
+            p_country_code: country || null,
+            p_adult: adult,
+          }),
+          CALL_TIMEOUT_MS,
+        );
+        if (error) return { ok: false, hint: hintFromRpcError(error) };
+        const joinedHandle = text(data?.handle, 30);
+        const number = Number.isInteger(data?.founding_number) ? data.founding_number : null;
+        if (!joinedHandle || number === null) return { ok: false, hint: 'server_error' };
+        return { ok: true, handle: joinedHandle, foundingNumber: number };
+      } catch (thrown) {
+        return { ok: false, hint: thrown?.timedOut ? 'timeout' : 'offline' };
+      }
     },
 
     async verifyCode(email, code) {
