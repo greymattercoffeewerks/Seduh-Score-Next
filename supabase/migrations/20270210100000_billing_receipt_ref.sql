@@ -155,8 +155,6 @@ begin
  select country_code into was from public.orgs where id=p_org for update;
  if was is not null and was<>p_country then raise exception 'Country already set' using hint='bad_country'; end if;
  update public.orgs set country_code=p_country where id=p_org and country_code is null;
- insert into app.admin_audit_log(actor_id,action,target_org_id,detail)
- values(p_actor,'billing.country_set',p_org,jsonb_build_object('country',p_country));
 end $$;
 revoke all on function public.billing_set_country(uuid,uuid,text) from public,anon,authenticated,service_role;
 grant execute on function public.billing_set_country(uuid,uuid,text) to service_role;

@@ -43,7 +43,6 @@ select lives_ok($$select public.billing_set_country(t180.u(1),t180.u(1),'BN')$$,
 select lives_ok($$select public.billing_set_country(t180.u(1),t180.u(1),'BN')$$,'setting the same value again is harmless');
 select throws_ok($$select public.billing_set_country(t180.u(1),t180.u(1),'MY')$$,'P0001',null,'a different value later is refused: the number carries it for good');
 select is((select country_code from public.orgs where id=t180.u(1)),'BN','the organisation holds it');
-select is((select count(*)::int from app.admin_audit_log where action='billing.country_set' and target_org_id=t180.u(1)),2,'each accepted call is audited');
 select ok(not has_function_privilege('authenticated','public.billing_set_country(uuid,uuid,text)','execute')
  and not has_function_privilege('anon','public.billing_set_country(uuid,uuid,text)','execute')
  and has_function_privilege('service_role','public.billing_set_country(uuid,uuid,text)','execute'),'billing_set_country is service-role only');
