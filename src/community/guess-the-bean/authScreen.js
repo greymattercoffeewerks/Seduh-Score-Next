@@ -187,8 +187,11 @@ export async function mountAuthScreen(
     }
     if (sending) return;
     if (newHost && !challenge) {
-      pendingError = 'Complete the robot check first.';
-      render();
+      // said in place: rebuilding the page would move the widget and restart the check
+      const feedback = root.querySelector('.gtb-feedback');
+      feedback.textContent = 'Complete the robot check first.';
+      feedback.dataset.tone = 'error';
+      feedback.focus();
       return;
     }
     sending = true;
