@@ -13,7 +13,7 @@ import { describeAdminError } from './adminErrors.js';
 import { UUID } from './ids.js';
 import { plural } from './format.js';
 
-export const PLACEHOLDER = 'Organisation, link name, exact Seduh number or exact email';
+export const PLACEHOLDER = 'Organisation, Seduh number or email';
 export const NUMBER_NOT_FOUND = 'No Seduh ID has that number.';
 const MAX_RESULTS = 6;
 

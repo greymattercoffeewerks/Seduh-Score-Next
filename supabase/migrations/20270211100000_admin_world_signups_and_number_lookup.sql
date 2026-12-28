@@ -21,10 +21,64 @@
 -- All three open with app.require_platform_admin(), are STABLE, SECURITY DEFINER with search_path pinned, revoked from every API
 -- role and granted to authenticated only.
 --
--- rollback:
+-- rollback (run as one block; the two functions go back to their earlier bodies, the new one is dropped):
 --   drop function if exists public.admin_seduh_signups();
---   -- then restore public.admin_identity_find_number(integer) and public.admin_identity_person(uuid) from
---   -- 20261228100000_admin_world_w8.sql and 20261225100000_admin_seduh_id_operator.sql (create or replace with those bodies).
+--   create or replace function public.admin_identity_find_number(p_number integer)
+--   returns table (identity_id uuid)
+--   language plpgsql
+--   stable
+--   security definer
+--   set search_path = ''
+--   as $$
+--   #variable_conflict use_column
+--   begin
+--     perform app.require_platform_admin();
+--     return query
+--     select a.identity_id
+--       from app.seduh_accounts a
+--      where p_number is not null
+--        and a.founding_number = p_number
+--        and a.closed_at is null
+--        and a.identity_id in (select o from app.seduh_open_identities() o);
+--   end;
+--   $$;
+--   create or replace function public.admin_identity_person(p_id uuid)
+--   returns jsonb
+--   language plpgsql
+--   stable
+--   security definer
+--   set search_path = ''
+--   as $$
+--   declare
+--     v_doc jsonb;
+--   begin
+--     perform app.require_platform_admin();
+--     -- an id outside the open items is the same answer as one that does not exist
+--     if p_id is null or p_id not in (select o from app.seduh_open_identities() o) then
+--       raise exception 'admin_identity_person: no open item for that person'
+--         using errcode = '22023', hint = 'identity_not_found';
+--     end if;
+--     v_doc := app.seduh_identity_summary(p_id);
+--     return v_doc || jsonb_build_object('links', coalesce((
+--       select jsonb_agg(jsonb_build_object(
+--                'person_id', l.person_id, 'org_id', l.org_id, 'org_name', l.org_name, 'formats', l.formats)
+--                order by l.org_name, l.person_id)
+--         from (
+--           select p.id as person_id, o.id as org_id, left(o.name, 120) as org_name,
+--                  coalesce((select jsonb_object_agg(f.format, f.n)
+--                              from (select e.format, count(*)::integer as n
+--                                      from public.event_entries en join public.events e on e.id = en.event_id
+--                                     where en.person_id = p.id and e.is_test is not true
+--                                     group by e.format) f), '{}'::jsonb) as formats
+--             from public.people p join public.orgs o on o.id = p.org_id
+--            where p.global_person_id = p_id
+--         ) l), '[]'::jsonb));
+--   end;
+--   $$;
+--   revoke all on function public.admin_identity_find_number(integer) from public, anon, authenticated, service_role;
+--   revoke all on function public.admin_identity_person(uuid) from public, anon, authenticated, service_role;
+--   grant execute on function public.admin_identity_find_number(integer) to authenticated;
+--   grant execute on function public.admin_identity_person(uuid) to authenticated;
 
 create function public.admin_seduh_signups()
 returns table (
