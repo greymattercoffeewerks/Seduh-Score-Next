@@ -712,6 +712,9 @@
   }
   .results-sheet-page {
     background: var(--clr-white);
+    /* .site-page asks for a full screen (100vh). On paper that is a full page PLUS the printer margins, so a sheet that
+       nearly fills one page pushed its last line (the footer, the sponsors) alone onto a blank second page. */
+    min-height: 0;
   }
   .results-sheet-paper {
     width: auto;
@@ -729,6 +732,32 @@
   }
   .results-sheet-table tr {
     break-inside: avoid;
+  }
+  /* A 20-team sheet with its footer used to run a few lines over one page and put the footer alone on a second one.
+     Slightly tighter rows keep 20 to 24 teams, the note and a row or two of sponsors on one page; a longer sheet
+     simply continues on the next page with its header row repeated. */
+  .results-sheet-table th,
+  .results-sheet-table td {
+    padding-block: 0.125rem;
+  }
+  .results-sheet-table {
+    font-size: 0.8125rem;
+  }
+  .results-sheet-org-logo {
+    max-height: 3rem;
+    margin-bottom: var(--space-2);
+  }
+  .results-sheet-sponsors {
+    margin-top: var(--space-3);
+  }
+  .results-sheet-sponsor-list {
+    gap: var(--space-2);
+  }
+  .results-sheet-sponsor {
+    padding-block: 0;
+  }
+  .results-sheet-sponsor-logo {
+    height: 1.75rem;
   }
 }
 
