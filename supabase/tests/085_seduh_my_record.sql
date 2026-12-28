@@ -461,7 +461,7 @@ drop function if exists app.seduh_course_json(app.seduh_courses); -- 20261126110
 drop table if exists app.seduh_result_disputes; -- 20261126120000 (its text rules use seduh_text_ok)
 drop table if exists app.seduh_courses; -- 20261126110000 (it holds a check that uses seduh_text_ok)
 drop table if exists app.seduh_team_memberships;
-drop table if exists app.results_public_claims cascade; -- 20270128100000 (its FK pair with the entries)
+drop table if exists app.results_public_claims cascade; -- 20270128120000 (its FK pair with the entries)
 drop table if exists app.seduh_self_reported_entries;
 drop function if exists app.seduh_text_ok(text);
 select is((select count(*)::int from pg_proc p where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace)
