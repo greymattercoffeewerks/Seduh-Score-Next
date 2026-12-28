@@ -149,8 +149,8 @@ export async function mountCountryHub(root, { client, fetchIndex = fetchCountryI
 
 function failureCard(err, retry) {
   const text = err?.timedOut
-    ? 'This is taking longer than expected — check your connection and try again.'
-    : 'Something went wrong loading the record — please try again.';
+    ? 'This is taking longer than expected. Check your connection and try again.'
+    : 'Something went wrong loading the record. Please try again.';
   return stateCard({
     title: 'Could not load the record',
     message: text,

@@ -1725,7 +1725,7 @@ describe('mountAppShell — sync panel', () => {
     await setNav({ eventId: 'ev1', links: [] });
     const syncEl = root.querySelector('.app-shell-sync');
     await flush(() => {
-      expect(syncEl.textContent).toBe('Not synced — retrying failed (1 pending)');
+      expect(syncEl.textContent).toBe('Not synced: retrying failed (1 pending)');
     });
     expect(syncEl.classList.contains('app-shell-sync-stuck')).toBe(true);
     expect(syncEl.classList.contains('app-shell-sync-pending')).toBe(false);
@@ -1751,7 +1751,7 @@ describe('mountAppShell — sync panel', () => {
     await setNav({ eventId: 'ev1', links: [] });
     const syncEl = root.querySelector('.app-shell-sync');
     await flush(() => {
-      expect(syncEl.textContent).toBe('Not synced — doing a thing failed (1 pending)');
+      expect(syncEl.textContent).toBe('Not synced: doing a thing failed (1 pending)');
     });
     expect(syncEl.classList.contains('app-shell-sync-stuck')).toBe(true);
   });
@@ -1767,7 +1767,7 @@ describe('mountAppShell — sync panel', () => {
     await setNav({ eventId: 'ev1', links: [] });
     const syncEl = root.querySelector('.app-shell-sync');
     await flush(() => {
-      expect(syncEl.textContent).toBe('Not synced — retrying failed (1 pending)');
+      expect(syncEl.textContent).toBe('Not synced: retrying failed (1 pending)');
     });
   });
 
@@ -1878,7 +1878,7 @@ describe('mountAppShell — sync panel', () => {
     const result = await dropOperations(1);
     expect(result.permanentFailure).toBe(true); // the drop really happened
     await flush(() => {
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     });
     expect(syncEl.classList.contains('app-shell-sync-stuck')).toBe(true);
   });
@@ -1894,7 +1894,7 @@ describe('mountAppShell — sync panel', () => {
 
     await dropOperations(3);
     await flush(() => {
-      expect(syncEl.textContent).toBe('3 writes lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('3 writes lost, not saved and not retried');
     });
   });
 
@@ -1915,12 +1915,12 @@ describe('mountAppShell — sync panel', () => {
 
     await dropOperations(3);
     await flush(() => {
-      expect(syncEl.textContent).toBe('3 writes lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('3 writes lost, not saved and not retried');
     });
     observer.disconnect();
 
     const lostTexts = [...new Set(seen.filter((text) => text.includes('lost')))];
-    expect(lostTexts).toEqual(['3 writes lost — not saved and not retried']);
+    expect(lostTexts).toEqual(['3 writes lost, not saved and not retried']);
   });
 
   // 2026-09-26 (ui-accessibility-reviewer / offline-sync-auditor): the
@@ -1933,7 +1933,7 @@ describe('mountAppShell — sync panel', () => {
     const syncEl = root.querySelector('.app-shell-sync');
     await dropOperations(1);
     await flush(() => {
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     });
     const seen = [];
     const observer = new MutationObserver(() => seen.push(syncEl.textContent));
@@ -1941,7 +1941,7 @@ describe('mountAppShell — sync panel', () => {
 
     await dropOperations(1);
     await flush(() => {
-      expect(syncEl.textContent).toBe('2 writes lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('2 writes lost, not saved and not retried');
     });
     observer.disconnect();
     // test-auditor, 2026-09-27 (A6): an unconditional holding render
@@ -1958,14 +1958,14 @@ describe('mountAppShell — sync panel', () => {
     const syncEl = root.querySelector('.app-shell-sync');
     await dropOperations(1);
     await flush(() => {
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     });
 
     await enqueueOperation('fine_op', {});
     const clean = await flushOutbox({ fine_op: async () => {} });
     expect(clean).toEqual({ processed: 1, stopped: false, permanentFailure: false });
     await tick(60); // several poll cycles over the now-empty queue
-    expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+    expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
   });
 
   it.each([
@@ -2009,7 +2009,7 @@ describe('mountAppShell — sync panel', () => {
     await dropOperations(1);
     await flush(() => {
       expect(root.querySelector('.app-shell-sync').textContent).toBe(
-        '1 write lost — not saved and not retried',
+        '1 write lost, not saved and not retried',
       );
     });
   });
@@ -2027,14 +2027,14 @@ describe('mountAppShell — sync panel', () => {
     });
     await dropOperations(1);
     await flush(() => {
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     });
     // Enqueued directly, same as the "picks up a change on its own poll
     // cycle" test above — nothing calls refreshSync() directly here, only
     // the poll itself observes it.
     await enqueueOperation('confirm_heat', { heatId: 'h1' });
     await tick(60);
-    expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+    expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     expect(syncEl.classList.contains('app-shell-sync-stuck')).toBe(true);
   });
 
@@ -2064,7 +2064,7 @@ describe('mountAppShell — sync panel', () => {
       },
     });
     await flush(() => {
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     });
     observer.disconnect();
 
@@ -2118,7 +2118,7 @@ describe('mountAppShell — sync panel', () => {
       await running;
     }
     await flush(() => {
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     });
     observer.disconnect();
 
@@ -2171,7 +2171,7 @@ describe('mountAppShell — sync panel', () => {
           // Each poll moves the monotonic clock past dropMaxWaitMs (100). Not once up front: the
           // drop can land after this point, and the hold is timed from the drop.
           elapsed += 200;
-          expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+          expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
         },
         { timeout: 3000 },
       );
@@ -2205,7 +2205,7 @@ describe('mountAppShell — sync panel', () => {
       await enqueueOperation('doomed_op', { notCloneable: () => {} }).catch(() => {});
       await nav;
       await flush(() => {
-        expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+        expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
       });
     } finally {
       observer.disconnect();
@@ -2229,7 +2229,7 @@ describe('mountAppShell — sync panel', () => {
     const syncEl = root.querySelector('.app-shell-sync');
     await dropOperations(1);
     await flush(() => {
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     });
     await tick(1600); // past the cap, measured from the FIRST pass's drop
 
@@ -2247,13 +2247,13 @@ describe('mountAppShell — sync panel', () => {
     });
     try {
       await tick(150); // several drop checks, well inside this pass's own cap
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     } finally {
       release();
       await running;
     }
     await flush(() => {
-      expect(syncEl.textContent).toBe('2 writes lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('2 writes lost, not saved and not retried');
     });
   });
 
@@ -2295,7 +2295,7 @@ describe('mountAppShell — sync panel', () => {
     try {
       expect(thrown).toBeNull(); // the case under test: rejected with null
       await flush(() => {
-        expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+        expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
       });
     } finally {
       consoleWarn.mockRestore();
@@ -2328,7 +2328,7 @@ describe('mountAppShell — sync panel', () => {
     try {
       await enqueueOperation('doomed_op', { notCloneable: () => {} }).catch(() => {});
       await flush(() => {
-        expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+        expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
       });
     } finally {
       IDBIndex.prototype.getAll = realGetAll;
@@ -2350,7 +2350,7 @@ describe('mountAppShell — sync panel', () => {
     const syncEl = root.querySelector('.app-shell-sync');
     await dropOperations(1);
     await flush(() => {
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     });
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -2361,7 +2361,7 @@ describe('mountAppShell — sync panel', () => {
     try {
       await enqueueOperation('doomed_op', { notCloneable: () => {} }).catch(() => {});
       await flush(() => {
-        expect(syncEl.textContent).toBe('2 writes lost — not saved and not retried');
+        expect(syncEl.textContent).toBe('2 writes lost, not saved and not retried');
       });
     } finally {
       IDBIndex.prototype.getAll = realGetAll;
@@ -2404,7 +2404,7 @@ describe('mountAppShell — sync panel', () => {
       await running;
     }
     await flush(() => {
-      expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
     });
     observer.disconnect();
     expect(seen).not.toContain('Synced');
@@ -2420,7 +2420,7 @@ describe('mountAppShell — sync panel', () => {
     await dropOperations(2);
     await flush(() => {
       expect(root.querySelector('.app-shell-sync').textContent).toBe(
-        '2 writes lost — not saved and not retried',
+        '2 writes lost, not saved and not retried',
       );
     });
     first.unmount(); // the page going away
@@ -2432,13 +2432,13 @@ describe('mountAppShell — sync panel', () => {
     await second.setNav({ eventId: 'ev1', links: [] });
     const syncEl = reloaded.querySelector('.app-shell-sync');
     await flush(() => {
-      expect(syncEl.textContent).toBe('2 writes lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('2 writes lost, not saved and not retried');
     });
 
     // A later loss adds to the restored count rather than starting over.
     await dropOperations(1);
     await flush(() => {
-      expect(syncEl.textContent).toBe('3 writes lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('3 writes lost, not saved and not retried');
     });
 
     // And with storage cleared, a fresh mount starts clean.
@@ -2530,7 +2530,7 @@ describe('mountAppShell — sync panel', () => {
       await dropOperations(1);
       await flush(() => {
         expect(root.querySelector('.app-shell-sync').textContent).toBe(
-          '1 write lost — not saved and not retried',
+          '1 write lost, not saved and not retried',
         );
       });
       expect(setItem).toHaveBeenCalled();
@@ -2600,9 +2600,7 @@ describe('mountAppShell — sync panel', () => {
           throw permanentError('stale conflict');
         },
       });
-      await flush(() =>
-        expect(syncEl.textContent).toBe('1 write lost — not saved and not retried'),
-      );
+      await flush(() => expect(syncEl.textContent).toBe('1 write lost, not saved and not retried'));
       record();
 
       expect(seen).toEqual([
@@ -2617,7 +2615,7 @@ describe('mountAppShell — sync panel', () => {
           chip: '1 write lost',
           buttonShown: true,
           staticShown: false,
-          full: '1 write lost — not saved and not retried',
+          full: '1 write lost, not saved and not retried',
         },
       ]);
       expect(button(root).classList.contains('app-shell-sync-chip-stuck')).toBe(true);
@@ -2890,7 +2888,7 @@ describe('mountAppShell — sync panel', () => {
         });
         await flush(() =>
           expect(root.querySelector('.app-shell-sync').textContent).toBe(
-            '1 write lost — not saved and not retried',
+            '1 write lost, not saved and not retried',
           ),
         );
         expect(context(root).classList.contains('app-shell-context-idle')).toBe(false);
@@ -2933,7 +2931,7 @@ describe('mountAppShell — sync panel', () => {
       // the events list would vanish.
       await flush(() =>
         expect(root.querySelector('.app-shell-sync').textContent).toBe(
-          '1 write lost — not saved and not retried',
+          '1 write lost, not saved and not retried',
         ),
       );
       expect(context(root).classList.contains('app-shell-context-idle')).toBe(false);
@@ -3132,12 +3130,12 @@ describe('mountAppShell — sync panel', () => {
       },
     });
     await flush(() => {
-      expect(syncEl.textContent).toBe('3 writes lost — not saved and not retried');
+      expect(syncEl.textContent).toBe('3 writes lost, not saved and not retried');
     });
     observer.disconnect();
 
     const lostTexts = [...new Set(seen.filter((text) => text.includes('lost')))];
-    expect(lostTexts).toEqual(['3 writes lost — not saved and not retried']);
+    expect(lostTexts).toEqual(['3 writes lost, not saved and not retried']);
   });
 
   // A pass that keeps running (or stalls on a slow request) must not hold a
@@ -3168,7 +3166,7 @@ describe('mountAppShell — sync panel', () => {
     try {
       await flush(
         () => {
-          expect(syncEl.textContent).toBe('1 write lost — not saved and not retried');
+          expect(syncEl.textContent).toBe('1 write lost, not saved and not retried');
         },
         { timeout: 3000 },
       );

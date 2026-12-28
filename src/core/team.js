@@ -18,7 +18,7 @@ export class TeamError extends Error {
 }
 
 const GENERIC_MESSAGE = 'Something went wrong. Try again.';
-const OFFLINE_MESSAGE = 'Could not reach the server — check your connection and try again.';
+const OFFLINE_MESSAGE = 'Could not reach the server. Check your connection and try again.';
 const NOT_OWNER_MESSAGE = 'Only the owner can manage the team.';
 
 // Postgres 42501 (insufficient_privilege) is how the RPCs refuse a non-owner.

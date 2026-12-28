@@ -185,6 +185,6 @@ describe('roundRefusal and describeRoundError', () => {
   });
 
   it('falls back to the generic message for anything else', () => {
-    expect(describeRoundError({ code: '08006', message: 'connection' })).toMatch(/try again/);
+    expect(describeRoundError({ code: '08006', message: 'connection' })).toMatch(/try again/i);
   });
 });

@@ -221,7 +221,7 @@ export async function mountLigaEventScreen(
         state.feedback = { tone: 'error', text: describeLigaError(err), error: err };
       } else {
         state.loadError = err.timedOut
-          ? 'This is taking longer than expected — check your connection and try Retry.'
+          ? 'This is taking longer than expected. Check your connection and try Retry.'
           : describeLigaError(err);
       }
     }

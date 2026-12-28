@@ -259,7 +259,7 @@ function renderActiveHeat(activeHeat) {
     cleanup = countdown.cleanup;
   }
   if (noClock) {
-    children.push(el('p', { className: 'stage-meta', text: 'Manual heat — not yet started.' }));
+    children.push(el('p', { className: 'stage-meta', text: 'Manual heat, not started yet.' }));
   }
   children.push(el('ul', { className: 'viewer-heat-chips' }, activeHeat.cuppers.map(cupperChip)));
 

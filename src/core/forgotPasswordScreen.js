@@ -19,7 +19,7 @@ import { PASSWORD_BUSY_MESSAGE } from './passwordForm.js';
 
 export const FORGOT_ADDRESS_MESSAGE = 'Enter the email address you sign in with.';
 export const FORGOT_UNREACHABLE_MESSAGE =
-  'Could not reach the server — check your connection and try again.';
+  'Could not reach the server. Check your connection and try again.';
 export const FORGOT_BUSY_MESSAGE = PASSWORD_BUSY_MESSAGE;
 
 export async function mountForgotPasswordScreen(

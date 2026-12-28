@@ -535,7 +535,7 @@ export async function mountViewerShell(
     if (!showChrome && brand) paintHoldingBand();
 
     // A lost connection does not blank a room that already has results on screen: they stay, labelled by the
-    // freshness bar ("Connection lost — showing results from HH:MM"), and the body is only redrawn once a read
+    // freshness bar ("Connection lost. Showing results from HH:MM"), and the body is only redrawn once a read
     // succeeds again. Before the first successful read there is nothing to keep, so the holding card shows.
     if (isLost() && bodyIsLive) {
       paintFreshness();

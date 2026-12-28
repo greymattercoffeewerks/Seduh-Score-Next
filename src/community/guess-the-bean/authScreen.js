@@ -111,8 +111,8 @@ export async function mountAuthScreen(root, { client = getSupabase(), onSignedIn
       // Same "unreliable venue wifi" design target as loginScreen.js — a
       // stalled request must never leave the form disabled forever.
       pendingError = err.timedOut
-        ? 'This is taking longer than expected — check your connection and try again.'
-        : 'Could not send the link — check your connection and try again.';
+        ? 'This is taking longer than expected. Check your connection and try again.'
+        : 'Could not send the link. Check your connection and try again.';
       sending = false;
       render();
       return;
@@ -141,7 +141,7 @@ export async function mountAuthScreen(root, { client = getSupabase(), onSignedIn
       container.appendChild(
         el('p', {
           className: 'gtb-auth-copy',
-          text: 'No password — we’ll email you a link to sign in.',
+          text: 'No password. We’ll email you a link to sign in.',
         }),
       );
 

@@ -695,8 +695,8 @@ export async function mountResultsSheet(
         return;
       }
       const message = err.timedOut
-        ? 'This is taking longer than expected — check your connection and try again.'
-        : 'Something went wrong loading the results sheet — please try again.';
+        ? 'This is taking longer than expected. Check your connection and try again.'
+        : 'Something went wrong loading the results sheet. Please try again.';
       show(statusSection(message, { onRetry: () => load(true) }), message);
       return;
     }

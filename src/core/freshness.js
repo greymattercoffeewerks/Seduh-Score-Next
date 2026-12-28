@@ -5,7 +5,7 @@
 // a room full of people something that is no longer true. So there are only two honest states while results are on
 // screen:
 //   fresh  quiet "Updated HH:MM": the last time this screen heard from the server;
-//   lost   a clear "Connection lost — showing results from HH:MM" bar (a mark and words, never colour alone), shown
+//   lost   a clear "Connection lost. Showing results from HH:MM" bar (a mark and words, never colour alone), shown
 //          when the realtime channel drops OR the screen has not heard from the server for STALE_AFTER_MS.
 // The shell hides the display's own Live marker while it is lost (viewer-shell.css), so "Live" is never unqualified
 // during a known interruption.
@@ -46,8 +46,8 @@ export function freshnessState({ now, active, channelLost, lastOkAt, publishedAt
 export function freshnessText({ kind, clock }) {
   if (kind === 'lost') {
     return clock
-      ? `Connection lost — showing results from ${clock}`
-      : 'Connection lost — showing the last results received';
+      ? `Connection lost. Showing results from ${clock}`
+      : 'Connection lost. Showing the last results received';
   }
   return clock ? `Updated ${clock}` : 'Updated';
 }

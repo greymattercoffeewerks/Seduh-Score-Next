@@ -53,7 +53,7 @@ describe('formatClock and freshnessText', () => {
   it('words', () => {
     expect(freshnessText({ kind: 'fresh', clock: '09:05' })).toBe('Updated 09:05');
     expect(freshnessText({ kind: 'lost', clock: '09:05' })).toBe(
-      'Connection lost — showing results from 09:05',
+      'Connection lost. Showing results from 09:05',
     );
     expect(freshnessText({ kind: 'lost', clock: null })).toContain('Connection lost');
   });
@@ -67,7 +67,7 @@ describe('renderFreshness', () => {
     const node = renderFreshness({ kind: 'lost', clock: '14:12' });
     expect(node.getAttribute('role')).toBe('alert');
     const mark = node.querySelector('.status[data-state="attention"]');
-    expect(mark.textContent).toBe('Connection lost — showing results from 14:12');
+    expect(mark.textContent).toBe('Connection lost. Showing results from 14:12');
   });
   it('a fresh bar is plain text, never a live region', () => {
     const node = renderFreshness({ kind: 'fresh', clock: '14:30' });

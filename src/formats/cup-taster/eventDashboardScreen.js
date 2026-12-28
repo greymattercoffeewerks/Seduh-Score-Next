@@ -56,7 +56,7 @@ function renderLiveStatusBadge(isLive, liveElsewhereEventName) {
 
 function stageStatusLine(stage) {
   const parts = [
-    stage.cutoff == null ? 'Terminal — champion stage' : `Cutoff: top ${stage.cutoff}`,
+    stage.cutoff == null ? 'Last stage: it names the champion' : `Cutoff: top ${stage.cutoff}`,
   ];
   if (stage.status) parts.push(stage.status);
   return parts.join(' · ');
@@ -65,7 +65,7 @@ function stageStatusLine(stage) {
 export function renderStageCard(eventId, stage, hasHeats) {
   const heatsLabel = hasHeats ? 'Heats' : 'Generate heats';
   return el('div', { className: 'card stage-card' }, [
-    el('h3', { text: `${ordinalLabel(stage.ordinal)} — ${stageKindLabel(stage.kind)}` }),
+    el('h3', { text: `${ordinalLabel(stage.ordinal)}: ${stageKindLabel(stage.kind)}` }),
     el('p', { className: 'stage-meta', text: stageStatusLine(stage) }),
     el('div', { className: 'stage-card-actions' }, [
       el('a', {
@@ -168,7 +168,7 @@ export async function mountEventDashboardScreen(
       focusAfterRender = '#event-dashboard-heading';
     } catch (err) {
       loadFailedMessage = err.timedOut
-        ? 'This is taking longer than expected — check your connection and try Retry.'
+        ? 'This is taking longer than expected. Check your connection and try Retry.'
         : describeError(err);
     }
     loading = false;

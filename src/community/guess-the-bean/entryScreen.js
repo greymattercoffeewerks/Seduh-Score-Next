@@ -39,7 +39,7 @@ export function validateEntry(draft) {
   if (!/^\d+$/.test(guessRaw) || guess <= 0) {
     errors.guess = 'Enter a positive whole number.';
   } else if (guess > GUESS_MAX) {
-    errors.guess = "That's too many beans — try something under 100 million.";
+    errors.guess = "That's too many beans. Try something under 100 million.";
   }
 
   const phone = draft.phone.trim();
@@ -187,7 +187,7 @@ export function renderEntryForm(draft, { errors, submitting, submitError }) {
       : []),
     el('p', {
       className: 'gtb-fineprint',
-      text: 'One of phone or Instagram is enough — we only use it to contact the winner.',
+      text: 'One of phone or Instagram is enough. We only use it to contact the winner.',
     }),
   ]);
 
@@ -453,7 +453,7 @@ export async function mountEntryScreen(
       } catch (err) {
         submitting = false;
         submitError = err.timedOut
-          ? 'This is taking longer than expected — check your connection and try again.'
+          ? 'This is taking longer than expected. Check your connection and try again.'
           : describeError(err);
         render();
         return;

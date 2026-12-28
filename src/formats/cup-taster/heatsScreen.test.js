@@ -838,7 +838,7 @@ describe('mountHeatGenerationScreen', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const feedback = root.querySelector('.screen-feedback');
-    expect(feedback.textContent).toBe('Something went wrong saving that — try again.');
+    expect(feedback.textContent).toBe('Something went wrong saving that. Try again.');
     expect(feedback.dataset.tone).toBe('error');
   });
 
@@ -1121,13 +1121,13 @@ describe('renderRosterFold', () => {
     const fold = renderRosterFold(entries);
     expect(fold.tagName).toBe('DETAILS');
     expect(fold.open).toBe(false);
-    expect(fold.querySelector('summary').textContent).toBe('Roster — 2 cuppers');
+    expect(fold.querySelector('summary').textContent).toBe('Roster, 2 cuppers');
     expect(fold.querySelectorAll('.roster-list li')).toHaveLength(2);
   });
 
   it('says 1 cupper, not 1 cuppers', () => {
     expect(renderRosterFold([entries[0]]).querySelector('summary').textContent).toBe(
-      'Roster — 1 cupper',
+      'Roster, 1 cupper',
     );
   });
 
@@ -1185,7 +1185,7 @@ describe('mountHeatGenerationScreen — where things sit on the page', () => {
     expect(heats).toBeGreaterThan(up);
     expect(fold).toBeGreaterThan(heats);
     expect(root.querySelector('details.roster-fold').open).toBe(false);
-    expect(root.querySelector('#roster-summary').textContent).toBe('Roster — 2 cuppers');
+    expect(root.querySelector('#roster-summary').textContent).toBe('Roster, 2 cuppers');
     expect(root.textContent).toContain('2 cuppers in this stage');
     expect(root.querySelector('#roster-heading')).toBeNull(); // the open Roster card is gone
     expect(root.querySelector('.up-next a').getAttribute('href')).toBe(

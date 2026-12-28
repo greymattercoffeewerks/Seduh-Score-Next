@@ -216,7 +216,7 @@ describe('mountMatchesScreen', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(root.textContent).toContain('Something went wrong saving that — try again.');
+    expect(root.textContent).toContain('Something went wrong saving that. Try again.');
     expect(root.textContent).toContain('No matches yet. Draw round 1 to create them.');
     expect(publishBtcLive).not.toHaveBeenCalled();
   });

@@ -358,7 +358,7 @@ describe('mountViewerBody — active heat', () => {
         cuppers: [baseCupper({ displayName: 'Alex', station: 'A' })],
       },
     });
-    expect(container.textContent).toContain('Manual heat — not yet started.');
+    expect(container.textContent).toContain('Manual heat, not started yet.');
     // Still shows the cupper roster (name/station/finished-or-not) — the
     // AC's own "not a blank" requirement — just with no timer anywhere.
     expect(container.querySelector('.viewer-heat-chip').textContent).toContain('Alex · A');

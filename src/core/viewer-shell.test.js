@@ -1756,7 +1756,7 @@ describe('mountViewerShell freshness (core/freshness.js)', () => {
     vi.setSystemTime(new Date('2026-11-24T14:40:00'));
     client._triggerStatus('CLOSED');
     expect(bar(root).dataset.kind).toBe('lost');
-    expect(bar(root).textContent).toBe('Connection lost — showing results from 14:25');
+    expect(bar(root).textContent).toBe('Connection lost. Showing results from 14:25');
     expect(root.querySelector('.viewer-shell').dataset.freshness).toBe('lost');
     expect(root.textContent).toContain('STANDINGS');
   });
