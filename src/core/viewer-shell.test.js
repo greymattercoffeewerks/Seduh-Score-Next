@@ -212,6 +212,9 @@ describe('renderHoldingState', () => {
     // a bug that swapped two phases' cards would otherwise still pass.
     expect(node.querySelector('.viewer-holding-title').textContent).toBe(expectedTitle);
     expect(node.querySelector('.viewer-holding-body').textContent.length).toBeGreaterThan(0);
+    const icon = node.querySelector('svg.holding-icon');
+    expect(icon.getAttribute('data-icon')).toBe(phase);
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('throws on an unknown phase', () => {

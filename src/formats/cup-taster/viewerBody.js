@@ -108,26 +108,9 @@ function renderTimeCell(secs) {
   );
 }
 
-// Decorative only — the numeral itself (already required reading for
-// anyone, medal or not) still always renders, so this is a bonus visual
-// cue on top of existing information, never a replacement for it (matches
-// this file's own "text-carried, not color/icon-alone" convention above,
-// just inverted: here the TEXT already carries the meaning, the emoji is
-// the purely-additive part, so aria-hidden is correct rather than a gap).
-const MEDAL_BY_POSITION = { 1: '🥇', 2: '🥈', 3: '🥉' };
-
-// Before anyone in the stage has tasted, every cupper is level on nothing: no places, no medals and no "tied".
+// Before anyone in the stage has tasted, every cupper is level on nothing: no places and no "tied".
 export function nobodyScoredYet(standings) {
   return standings.every((row) => !row.numCorrect && row.totalElapsedSecs == null);
-}
-
-function renderPositionCell(position) {
-  const medal = MEDAL_BY_POSITION[position];
-  if (!medal) return el('td', { text: String(position), attrs: { 'data-label': 'Pos' } });
-  return el('td', { attrs: { 'data-label': 'Pos' } }, [
-    el('span', { text: medal, attrs: { 'aria-hidden': 'true' } }),
-    document.createTextNode(` ${position}`),
-  ]);
 }
 
 function renderStandingsTable(stage, standings) {
@@ -148,7 +131,11 @@ function renderStandingsTable(stage, standings) {
       'tr',
       { className: 'standings-row', attrs: tieStatus ? { 'data-status': tieStatus } : {} },
       [
-        renderPositionCell(waiting ? '—' : row.position),
+        // The numeral alone, no medals: nobody has won until the champion is declared.
+        el('td', {
+          text: waiting ? '—' : String(row.position),
+          attrs: { 'data-label': 'Pos' },
+        }),
         // The name is cut with an ellipsis, the "(tied)" beside it never is (core/stageVocabulary.js's pattern).
         el(
           'td',
@@ -323,7 +310,7 @@ function renderRecentHeats(recentHeats) {
 // the single biggest thing this live surface ever shows anyone. Rendered
 // FIRST (mountViewerBody below), above the standings table, not instead of
 // it — a viewer who wasn't watching a moment ago still gets the full final
-// order underneath, medals and all (renderPositionCell above).
+// order underneath.
 //
 // Announced via viewer-shell.js's existing aria-live="polite" body region
 // (this hero is just another child of that same mutating node), NOT

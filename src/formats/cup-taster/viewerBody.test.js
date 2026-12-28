@@ -177,7 +177,7 @@ describe('mountViewerBody — standings', () => {
     expect(container.querySelector('tbody tr').textContent).toContain('0/4');
   });
 
-  it('shows a decorative medal for 1st/2nd/3rd place, on top of the numeral (never instead of it) — nothing for 4th and below', () => {
+  it('shows every place as its numeral, with no medal: nobody has won yet', () => {
     const container = document.createElement('div');
     mountViewerBody(container, {
       standings: [
@@ -188,16 +188,7 @@ describe('mountViewerBody — standings', () => {
       ],
     });
     const posCells = [...container.querySelectorAll('[data-label="Pos"]')];
-    expect(posCells[0].querySelector('span[aria-hidden="true"]').textContent).toBe('🥇');
-    expect(posCells[0].textContent).toBe('🥇 1');
-    expect(posCells[1].querySelector('span[aria-hidden="true"]').textContent).toBe('🥈');
-    expect(posCells[2].querySelector('span[aria-hidden="true"]').textContent).toBe('🥉');
-    // 4th place: the numeral alone, no medal span at all — not just an
-    // empty/hidden one, since a screen reader with no visual medal to
-    // reinforce shouldn't have an aria-hidden span left dangling for no
-    // reason either.
-    expect(posCells[3].querySelector('span[aria-hidden="true"]')).toBeNull();
-    expect(posCells[3].textContent).toBe('4');
+    expect(posCells.map((cell) => cell.textContent)).toEqual(['1', '2', '3', '4']);
   });
 });
 
@@ -258,7 +249,7 @@ describe('mountViewerBody — champion hero', () => {
     expect(hero).not.toBeNull();
     expect(hero.querySelector('h2').textContent).toBe('Champion Winner: Alex');
     expect(hero.querySelector('h2').dataset.won).toBe('true');
-    // The full final standings (with medals) are still there underneath —
+    // The full final standings are still there underneath —
     // this is an addition, not a replacement.
     expect(container.querySelector('.standings-table')).not.toBeNull();
     expect(container.querySelectorAll('tbody tr')).toHaveLength(2);

@@ -76,6 +76,7 @@ import { applyBrandColors, normaliseBrand, renderBrandIdentity } from './brandSl
 import { renderPoweredBy } from './poweredBy.js';
 import { renderStageBand } from './stageBand.js';
 import { captureRankState, playRankMotion } from './rankMotion.js';
+import { holdingIcon } from './holdingIcons.js';
 import { renderSkeletonBoard } from './skeletonBoard.js';
 import { freshnessState, renderFreshness, HEARTBEAT_MS } from './freshness.js';
 
@@ -102,9 +103,9 @@ function safely(fn) {
 // Distinguishes each mount's realtime channel topic — see mountViewerShell.
 let mountSeq = 0;
 
-function holdingCard(icon, title, body) {
+function holdingCard(phase, title, body) {
   return el('div', { className: 'viewer-holding-card' }, [
-    el('div', { className: 'viewer-holding-icon', text: icon, attrs: { 'aria-hidden': 'true' } }),
+    el('div', { className: 'viewer-holding-icon' }, [holdingIcon(phase)]),
     el('div', { className: 'viewer-holding-title', text: title }),
     el('div', { className: 'viewer-holding-body', text: body }),
   ]);
@@ -124,28 +125,28 @@ function holdingCard(icon, title, body) {
 export function renderHoldingState(phase) {
   switch (phase) {
     case 'connecting':
-      return holdingCard('🕐', 'Connecting…', 'Waiting for the live session.');
+      return holdingCard('connecting', 'Connecting…', 'Waiting for the live session.');
     case 'noEvent':
       return holdingCard(
-        '📅',
+        'noEvent',
         'No event scheduled',
         'There’s nothing set up here yet. Check back once an event has been created.',
       );
     case 'notStarted':
       return holdingCard(
-        '📭',
+        'notStarted',
         'Waiting for the organiser',
         'This event will appear here as soon as it goes live.',
       );
     case 'pending':
       return holdingCard(
-        '⏳',
+        'pending',
         'Event not published yet',
         'The organiser has started the display but hasn’t published anything yet.',
       );
     case 'lost':
       return holdingCard(
-        '📡',
+        'lost',
         'Connection lost',
         'Trying to reconnect. This will reappear automatically.',
       );

@@ -139,6 +139,23 @@
 
 .viewer-holding-icon {
   font-size: var(--text-4xl);
+  line-height: 1;
+}
+
+/* core/holdingIcons.js: sized by the text around it, so the projector's larger size carries over. */
+.holding-icon {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.holding-icon-dot {
+  fill: var(--color-text-secondary);
 }
 
 .viewer-holding-title {
