@@ -101,6 +101,55 @@ describe('mountEventDashboardScreen', () => {
     expect(hrefs).toContain('#/events/ev1/report');
   });
 
+  it('the setup guide counts only competitors who have not withdrawn', async () => {
+    const mount = async (entries) => {
+      const root = document.createElement('div');
+      await mountEventDashboardScreen(root, {
+        eventId: 'ev1',
+        client: fakeClient({
+          tables: {
+            events: { data: nonTestEvent, error: null },
+            ct_stages: {
+              data: [{ id: 's1', ordinal: 1, kind: 'prelims', cutoff: 8 }],
+              error: null,
+            },
+            ct_heats: { data: [], error: null },
+            event_entries: { data: entries, error: null },
+          },
+        }),
+      });
+      return root;
+    };
+    const step2 = (root) => root.querySelectorAll('.setup-guide-step')[1];
+    const onlyWithdrawn = await mount([{ id: 'a', withdrawn: true }]);
+    expect(onlyWithdrawn.querySelector('[data-tour="ct-guide"]')).not.toBeNull();
+    expect(step2(onlyWithdrawn).dataset.state).toBe('todo');
+    const mixed = await mount([
+      { id: 'a', withdrawn: true },
+      { id: 'b', withdrawn: false },
+    ]);
+    expect(step2(mixed).dataset.state).toBe('done');
+    expect(step2(mixed).textContent).toContain('1 competitor added');
+  });
+
+  it('a failed roster read says so instead of "none yet"', async () => {
+    const root = document.createElement('div');
+    await mountEventDashboardScreen(root, {
+      eventId: 'ev1',
+      client: fakeClient({
+        tables: {
+          events: { data: nonTestEvent, error: null },
+          ct_stages: { data: [{ id: 's1', ordinal: 1, kind: 'prelims', cutoff: 8 }], error: null },
+          ct_heats: { data: [], error: null },
+          event_entries: { data: null, error: new Error('network unreachable') },
+        },
+      }),
+    });
+    const text = root.querySelectorAll('.setup-guide-step')[1].textContent;
+    expect(text).toContain('could not check the roster');
+    expect(text).not.toContain('none yet');
+  });
+
   it('shows the is_test banner only for a test event', async () => {
     const rootTest = document.createElement('div');
     await mountEventDashboardScreen(rootTest, {

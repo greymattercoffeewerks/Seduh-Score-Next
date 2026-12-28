@@ -6,6 +6,8 @@ import {
   hasSeenTour,
   isTourRunning,
   placeTip,
+  clipOutside,
+  headerClearance,
   scheduleTour,
   shouldAutoStart,
   spotBox,
@@ -41,7 +43,55 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('headerClearance (scroll a target below the real sticky header)', () => {
+  const nodeUnder = (value) => {
+    const shell = document.createElement('div');
+    if (value !== undefined) shell.style.setProperty('--app-shell-header-height', value);
+    const node = document.createElement('div');
+    shell.append(node);
+    document.body.append(shell);
+    return node;
+  };
+  it('uses the measured header height plus a little air', () => {
+    expect(headerClearance(nodeUnder('108px'))).toBe(116);
+  });
+  it('clears only the air when the nav is a side rail (height 0)', () => {
+    expect(headerClearance(nodeUnder('0px'))).toBe(8);
+  });
+  it('falls back to 5rem where nothing publishes the height', () => {
+    expect(headerClearance(nodeUnder(undefined))).toBe(80);
+    expect(headerClearance(nodeUnder('garbage'))).toBe(80);
+  });
+});
+
+describe('clipOutside (a docked tip never covers the lit part of a tall target)', () => {
+  const box = { top: 74, left: 10, width: 340, height: 600 };
+  it('ends the spotlight above a tip docked at the bottom', () => {
+    const c = clipOutside(box, { top: 500, height: 224 }, 12);
+    expect(c.top).toBe(74);
+    expect(c.top + c.height).toBe(488);
+  });
+  it('starts the spotlight below a tip docked at the top', () => {
+    const c = clipOutside(box, { top: 16, height: 220 }, 12);
+    expect(c.top).toBe(248);
+    expect(c.top + c.height).toBe(674);
+  });
+  it('leaves a box the tip does not touch alone', () => {
+    expect(clipOutside(box, { top: 700, height: 100 }, 12)).toEqual(box);
+  });
+});
+
 describe('placeTip (the tip never leaves the screen)', () => {
+  it('docks under a tall target that starts near the top, so its start stays readable', () => {
+    const p = placeTip({
+      target: { top: 74, left: 10, width: 340, height: 600 },
+      view: { width: 360, height: 740 },
+      size: { width: 328, height: 224 },
+    });
+    expect(p.side).toBe('dock');
+    expect(p.top).toBe(740 - 224 - 16);
+  });
+
   const view = { width: 360, height: 640 };
   const size = { width: 328, height: 160 };
   it('centres a step with no target', () => {
@@ -255,5 +305,31 @@ describe('first run', () => {
     scheduleTour({ id: 't', steps: STEPS, storage, delayMs: 10, force: true });
     vi.advanceTimersByTime(20);
     expect(isTourRunning()).toBe(true);
+  });
+
+  it('scheduleTour waits for `when` and does not mark the tour seen until its steps can show', () => {
+    vi.useFakeTimers();
+    page();
+    const storage = memory();
+    let ready = false;
+    // not ready when asked: nothing is scheduled and nothing is marked
+    scheduleTour({ id: 'w', steps: STEPS, storage, delayMs: 10, force: true, when: () => ready });
+    vi.advanceTimersByTime(20);
+    expect(isTourRunning()).toBe(false);
+    expect(hasSeenTour('w', storage)).toBe(false);
+    // ready when asked but not when the timer fires (the screen changed meanwhile): still not started or marked
+    scheduleTour({ id: 'w', steps: STEPS, storage, delayMs: 10, force: true, when: () => ready });
+    ready = true;
+    scheduleTour({ id: 'w', steps: STEPS, storage, delayMs: 10, force: true, when: () => ready });
+    ready = false;
+    vi.advanceTimersByTime(20);
+    expect(isTourRunning()).toBe(false);
+    expect(hasSeenTour('w', storage)).toBe(false);
+    // ready both times: it starts, and only now counts as seen
+    ready = true;
+    scheduleTour({ id: 'w', steps: STEPS, storage, delayMs: 10, force: true, when: () => ready });
+    vi.advanceTimersByTime(20);
+    expect(isTourRunning()).toBe(true);
+    expect(hasSeenTour('w', storage)).toBe(true);
   });
 });
