@@ -22,6 +22,23 @@ const DENIED = [401, 403];
 const w = {};
 let seq = 0;
 
+// A claim needs a session opened by an emailed code, so these users sign in that way (the code is taken from the admin API).
+async function signInByCode({ email }) {
+  const link = await send('/auth/v1/admin/generate_link', {
+    method: 'POST',
+    token: serviceRoleKey(),
+    headers: { apikey: serviceRoleKey() },
+    body: { type: 'magiclink', email },
+  });
+  expect(link.status, JSON.stringify(link.body)).toBe(200);
+  const session = await send('/auth/v1/verify', {
+    method: 'POST',
+    body: { type: 'email', email, token: link.body.email_otp },
+  });
+  expect(session.status, JSON.stringify(session.body)).toBe(200);
+  return { token: session.body.access_token };
+}
+
 async function addPerson(token, orgId, name, email = undefined) {
   const phone = `+673962${digits(seq++)}`;
   const { status, body } = await rest('people?select=id', {
@@ -222,7 +239,7 @@ test('a token that cannot be redeemed sends NO email and creates NO login', asyn
   expect((users.body.users ?? []).some((u) => u.email === email)).toBe(false);
   // the revoked token cannot be claimed either, by a valid session
   const lone = await createLoneUser('claim-revoked');
-  const session = (await signInPassword(lone)).token;
+  const session = (await signInByCode(lone)).token;
   const r = await claim(session, revokedToken, `revoked-${tag}`);
   expect(r.body.hint).toBe('link_revoked');
 });
@@ -307,8 +324,8 @@ test('two parallel claims of one link make exactly one waiting claim (no roster 
   const token = await issue(w.tokenA, person);
   const one = await createLoneUser('claim-par1');
   const two = await createLoneUser('claim-par2');
-  const s1 = (await signInPassword(one)).token;
-  const s2 = (await signInPassword(two)).token;
+  const s1 = (await signInByCode(one)).token;
+  const s2 = (await signInByCode(two)).token;
   const users = [s1, s2, s1, s2, s1, s2, s1, s2];
   const results = await Promise.all(
     users.map((session, i) => claim(session, token, `parallel-${i}-${tag}`)),
@@ -329,7 +346,7 @@ test('a login that already holds a Seduh ID is refused a second one, and the lin
   const lone = await createLoneUser('claim-acct');
   const first = await addPerson(w.tokenA, w.a.orgId, `First ${tag}`, lone.email);
   const firstToken = await issue(w.tokenA, first);
-  const session = (await signInPassword(lone)).token;
+  const session = (await signInByCode(lone)).token;
   const won = await claim(session, firstToken, `first-${tag}`);
   expect(won.status, JSON.stringify(won.body)).toBe(200);
   expect(won.body.status).toBe('claimed');
@@ -347,7 +364,7 @@ test('adult, handle and admin rules over HTTP', async () => {
   const person = await addPerson(w.tokenA, w.a.orgId, `Rules ${tag}`);
   const token = await issue(w.tokenA, person);
   const lone = await createLoneUser('claim-rules');
-  const session = (await signInPassword(lone)).token;
+  const session = (await signInByCode(lone)).token;
   const expectHint = async (r, hint) => {
     expect(r.status, JSON.stringify(r.body)).toBe(400);
     expect(r.body.hint).toBe(hint);
