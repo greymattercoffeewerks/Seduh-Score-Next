@@ -9,7 +9,7 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ## Release 6.0.0 (Muara), major · prepared 2026-12-25, for 1 January 2027
 
-The new look on every screen of the site, and Liga Seduh as the fourth live format. A major under `docs/versioning.md` (a whole new format); the place moves from Menglait to Muara. Carries PR 825 (the redesign, with PR 789's Liga launch pages inside it) and PRs 826, 829 and 830 from `dev`, on top of the live 5.23.0 (open Seduh ID sign-up, PR 836). The entries below say what changed. Emails and the Android widget keep the old look until January.
+The new look on every screen of the site, and Liga Seduh as the fourth live format. A major under `docs/versioning.md` (a whole new format); the place moves from Menglait to Muara. Carries PR 825 (the redesign, with PR 789's Liga launch pages inside it) and PRs 826, 829 and 830 from `dev`, on top of the live 5.23.1 (open Seduh ID sign-up, PRs 836 and 838). The entries below say what changed. Emails and the Android widget keep the old look until January.
 
 **Launch order.** Nothing here is done by merging.
 
@@ -20,7 +20,7 @@ The new look on every screen of the site, and Liga Seduh as the fourth live form
 
 `20270128100000_seduh_self_signup` (5.23.0) reached the cloud before the two in step 1, although its number is higher. That is safe: they replace different functions. `org-signup` must be deployed from the 6.0.0 commit, which also accepts `PUBLIC_KEYS_EXTRA` (`docs/runbooks/legacy-key-exit.md`).
 
-**Tested:** the full PC run passed on 31d8c4d (8,677 database tests, 9,896 unit tests, all 14 browser projects). 5.23.0 was merged in on 2026-12-27; its sign-up screens (`/id/claim/#join`) took the V6 look without a change, checked in Chromium at 360px and 1280px, day and night, with a stand-in for the robot check. **Owed:** a full PC run on the merged branch, and a look on a real phone and a real projector.
+**Tested:** the full PC run passed on 31d8c4d (8,677 database tests, 9,896 unit tests, all 14 browser projects). 5.23.0 and 5.23.1 were merged in after it (27 and 28 December); their sign-up screens (`/id/claim/#join`) took the V6 look without a change, checked in Chromium at 360px and 1280px, day and night, with a stand-in for the robot check. **Owed:** a full PC run on the merged branch, and a look on a real phone and a real projector.
 
 ## Every Community podium publishes itself · 2026-12-25
 
@@ -168,9 +168,15 @@ First step of the V6 look (owner-approved prototypes; goes live with Liga Seduh 
 - **Rules** in `DESIGN.md` "Petrol RON 98"; history in `docs/design-system/PDS-CHANGELOG.md`; live in `tokens/preview.html`.
 - **Reviews:** `code-reviewer`: no Important, two nits (stale file list in `DESIGN.md`, fixed; the sweep's light is briefly under 4.5:1, written down as a rule). `ui-accessibility-reviewer`, in the browser at 360px, day, night, reduced motion and forced colours: clean, one nit on a weak parity assertion (the contrast tests carry the invariant, left). Full unit suite passes; Playwright passed in the full PC run on 31d8c4d.
 
+## Release 5.23.1 (Menglait), patch · 2026-12-27
+
+Two messages on the open sign-up page (`/id/claim/#join`), found on the first look at the live page. Pressing Create with empty fields now asks for them in screen order (name, then "Choose a handle.", then 18+) instead of saying the handle is not allowed, and a field's message goes as soon as that field changes. If Cloudflare's robot check errors, the page now says so in words, and takes it back if the check then passes. No database or Edge Function change.
+
+**Reviews:** code-reviewer, ui-accessibility-reviewer, test-auditor. Fixed: the first version cleared the status on any input, which also wiped the timeout warning and the in-progress line; `aria-invalid` was not asserted. Pre-existing, left: the name field takes no `aria-invalid`.
+
 ## Release 5.23.0 (Menglait), minor · 2026-12-26
 
-Open Seduh ID sign-up (DRAFT, PR 836, cut from main 378ae68 so it can ship alone): a person with no roster entry, for example a past ABTC competitor, makes their own Seduh ID at `/id/claim/#join`. Email code, Cloudflare robot check, name, country, handle, 18+ tick; numbers start at #0026 (Pioneer #0002 to #0025 stay for invited people). What they add themselves is labelled Self-reported. Migration `20270128100000_seduh_self_signup.sql` (phone-less identity, `join_seduh_id`, `seduh_join_begin`, `seduh_join_ticket`, an owner switch that is OFF by default with a daily cap), Edge Function `seduh-join`, pgTAP 150. "Link my results" and merging two Seduh IDs are not in this release (plan: open-seduh-id/OPEN-SEDUH-ID-PLAN.md). Cloud steps after merge, each needing the owner's OK: apply the migration, deploy `seduh-join` after the key switch, then `update app.seduh_join_config set enabled = true`.
+Open Seduh ID sign-up (PR 836, cut from main 378ae68 so it could ship alone; released and opened on 2026-12-27): a person with no roster entry, for example a past ABTC competitor, makes their own Seduh ID at `/id/claim/#join`. Email code, Cloudflare robot check, name, country, handle, 18+ tick; numbers start at #0026 (Pioneer #0002 to #0025 stay for invited people). What they add themselves is labelled Self-reported. Migration `20270128100000_seduh_self_signup.sql` (phone-less identity, `join_seduh_id`, `seduh_join_begin`, `seduh_join_ticket`, an owner switch that is OFF by default with a daily cap), Edge Function `seduh-join`, pgTAP 150. "Link my results" and merging two Seduh IDs are not in this release (plan: open-seduh-id/OPEN-SEDUH-ID-PLAN.md). Cloud steps after merge, each needing the owner's OK: apply the migration, deploy `seduh-join` after the key switch, then `update app.seduh_join_config set enabled = true`.
 
 **Reviews:** security-reviewer (twice): the first pass found the direct-call bypass of the Edge Function's robot check (fixed with the ticket) and three stale pinned lists in 050, 061 and 062; the re-check found one test written against the old check order (fixed). code-reviewer: same pin findings plus the `config.toml` entry and an order-dependent test (all fixed). Wrong: none.
 

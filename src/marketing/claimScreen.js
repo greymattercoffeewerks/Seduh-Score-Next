@@ -266,11 +266,25 @@ export function mountClaimScreen(
     (turnstile ? Promise.resolve(turnstile) : loadTurnstileScript())
       .then((t) => {
         if (destroyed || step !== 'email') return;
+        let failed = false;
         t.render(box, {
           sitekey: siteKey,
           size: 'compact',
           callback: (value) => {
             challenge = value;
+            // Cloudflare retries by itself: a later success takes our message back
+            if (failed) setStatus(statusNode, '');
+            failed = false;
+            onChange();
+          },
+          'error-callback': () => {
+            challenge = null;
+            failed = true;
+            setStatus(
+              statusNode,
+              'The robot check did not work. Wait a moment, or refresh the page to try again.',
+              'error',
+            );
             onChange();
           },
           'expired-callback': () => {
@@ -566,23 +580,42 @@ export function mountClaimScreen(
       }, checkDelayMs);
     });
 
+    // An error about ONE field goes when that field changes. Nothing else is cleared: the "may already have gone
+    // through" warning and the in-progress line must stay.
+    let errorField = null;
+    form.addEventListener('input', (event) => {
+      if (event.target !== errorField) return;
+      errorField = null;
+      event.target.removeAttribute('aria-invalid');
+      setStatus(formStatus, '');
+    });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      errorField = null;
       const handle = normaliseHandle(handleInput.value);
+      // checked in the order the fields are on the screen
+      if (joining && nameInput.value.trim() === '') {
+        setStatus(formStatus, describeClaimHint('bad_name'), 'error');
+        errorField = nameInput;
+        nameInput.focus();
+        return;
+      }
       if (!isHandleShape(handle)) {
-        setStatus(formStatus, describeClaimHint('handle_invalid'), 'error');
+        setStatus(
+          formStatus,
+          handle === '' ? 'Choose a handle.' : describeClaimHint('handle_invalid'),
+          'error',
+        );
+        errorField = handleInput;
         handleInput.setAttribute('aria-invalid', 'true');
         handleInput.focus();
         return;
       }
       if (!adult.checked) {
         setStatus(formStatus, describeClaimHint('adult_required'), 'error');
+        errorField = adult;
         adult.focus();
-        return;
-      }
-      if (joining && nameInput.value.trim() === '') {
-        setStatus(formStatus, describeClaimHint('bad_name'), 'error');
-        nameInput.focus();
         return;
       }
       handleInput.removeAttribute('aria-invalid');
@@ -615,7 +648,9 @@ export function mountClaimScreen(
           : ' Your claim may already have gone through. If it says the link was used, it did.';
       }
       setStatus(formStatus, words, 'error');
+      if (result.hint === 'bad_name' && joining) errorField = nameInput;
       if (result.hint?.startsWith('handle_')) {
+        errorField = handleInput;
         handleInput.setAttribute('aria-invalid', 'true');
         handleInput.focus();
       } else {

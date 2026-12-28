@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2026-12-27, live 5.23.0 Menglait; this branch 6.0.0 Muara. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-28, live 5.23.1 Menglait; this branch 6.0.0 Muara. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are

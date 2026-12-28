@@ -162,4 +162,62 @@ describe('open sign-up', () => {
       describeClaimHint('bad_name'),
     );
   });
+
+  it('asks for the first empty field, not the handle, and drops the error once something changes', async () => {
+    const m = mount(fakeApi());
+    await toEmail(m);
+    type(m.root, '#claim-email', 'ali@example.com');
+    await submit(m.root);
+    type(m.root, '#claim-code', '123456');
+    await submit(m.root);
+    const status = () => m.root.querySelector('#claim-form-status').textContent;
+    await submit(m.root);
+    expect(status()).toBe(describeClaimHint('bad_name'));
+    type(m.root, '#claim-name', 'Ali');
+    expect(status()).toBe('');
+    await submit(m.root);
+    expect(status()).toBe('Choose a handle.');
+    const handle = m.root.querySelector('#claim-handle');
+    expect(handle.getAttribute('aria-invalid')).toBe('true');
+    // another field changing does not take the handle's error away
+    type(m.root, '#claim-name', 'Ali R');
+    expect(status()).toBe('Choose a handle.');
+    expect(handle.getAttribute('aria-invalid')).toBe('true');
+    type(m.root, '#claim-handle', 'ali');
+    expect(status()).toBe('');
+    expect(handle.hasAttribute('aria-invalid')).toBe(false);
+    expect(m.api.join).not.toHaveBeenCalled();
+  });
+
+  it('keeps the may-already-exist warning when the person then edits a field', async () => {
+    const api = fakeApi();
+    api.join = vi.fn(async () => ({ ok: false, hint: 'timeout' }));
+    const m = mount(api);
+    await toEmail(m);
+    type(m.root, '#claim-email', 'ali@example.com');
+    await submit(m.root);
+    type(m.root, '#claim-code', '123456');
+    await submit(m.root);
+    type(m.root, '#claim-name', 'Ali');
+    type(m.root, '#claim-handle', 'ali');
+    m.root.querySelector('#claim-adult').checked = true;
+    await submit(m.root);
+    type(m.root, '#claim-name', 'Ali R');
+    type(m.root, '#claim-handle', 'ali-r');
+    expect(m.root.querySelector('#claim-form-status').textContent).toMatch(/may already have been/);
+  });
+
+  it('says so in words when the robot check errors, and takes it back when it then passes', async () => {
+    let options;
+    const m = mount(fakeApi(), { render: vi.fn((box, o) => (options = o)) });
+    await toEmail(m);
+    const status = () => m.root.querySelector('#claim-email-status').textContent;
+    const send = () => m.root.querySelector('#claim-send').disabled;
+    options['error-callback']();
+    expect(status()).toMatch(/robot check did not work/);
+    expect(send()).toBe(true);
+    options.callback('t');
+    expect(status()).toBe('');
+    expect(send()).toBe(false);
+  });
 });
