@@ -17,7 +17,7 @@ create function t145.u(n int) returns uuid language sql immutable as $$
   select ('00000000-0000-0000-0000-00000145' || lpad(n::text, 4, '0'))::uuid
 $$;
 create function t145.claims(uid uuid, aal text, totp_age int default null) returns void language plpgsql as $$
-declare c jsonb := jsonb_build_object('role', 'authenticated');
+declare c jsonb := jsonb_build_object('role', 'authenticated', 'amr', jsonb_build_array(jsonb_build_object('method', 'otp')));
 begin
   if uid is not null then c := c || jsonb_build_object('sub', uid, 'session_id', uid); end if;
   if aal is not null then c := c || jsonb_build_object('aal', aal); end if;
