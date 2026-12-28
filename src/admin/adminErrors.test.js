@@ -42,7 +42,6 @@ const NOT_FOR_THE_CONSOLE = {
   results_only_door_required:
     'public_results guard, raised to an organiser writing a results-only row',
   // Open Seduh ID sign-up (20270128100000): raised by join_seduh_id to the signed-in person on the public claim page.
-  phone_invalid: 'seduh_ask_link_results, My Seduh ID',
   merge_code_invalid: 'seduh_ask_merge, My Seduh ID',
   merge_same_account: 'seduh_ask_merge, My Seduh ID',
   link_request_waiting: 'seduh_ask_link_results and seduh_ask_merge, My Seduh ID',
