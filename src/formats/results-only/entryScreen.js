@@ -130,7 +130,7 @@ export function renderResultsOnlyEntry(root, { orgName, submit, now, initial, on
   const preview = el('div');
   const send = el('button', {
     className: 'btn btn-primary tap-target',
-    text: 'Submit',
+    text: 'Submit results',
     attrs: { type: 'submit' },
   });
   const controls = el('fieldset', { className: 'ro-stack' }, [

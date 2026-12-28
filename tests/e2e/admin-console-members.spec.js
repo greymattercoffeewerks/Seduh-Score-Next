@@ -163,7 +163,7 @@ test.describe('Members and the Audit log (real page, real local Supabase)', () =
     await expect(row).not.toContainText('from Organiser to Owner?');
     await expect(row.getByRole('button', { name: /^Make owner:/ })).toBeVisible();
     await row.getByRole('button', { name: /^Make owner:/ }).click();
-    await row.getByRole('button', { name: /^Confirm/ }).click();
+    await row.getByRole('button', { name: /^Yes, make/ }).click();
 
     await expect(page.locator('#admin-main > .screen-feedback')).toContainText('is now Owner.');
     await expect(page.locator('.adm-member').filter({ hasText: 'members-added' })).toContainText(
@@ -189,7 +189,7 @@ test.describe('Members and the Audit log (real page, real local Supabase)', () =
     // first test of this serial group, so it is not run alone)
     const owner = page.locator('.adm-member').filter({ hasText: other.email });
     await owner.getByRole('button', { name: /^Make organiser:/ }).click();
-    await owner.getByRole('button', { name: /^Confirm/ }).click();
+    await owner.getByRole('button', { name: /^Yes, make/ }).click();
     await expect(owner).toContainText(
       'An organisation must keep at least one owner. Promote another member first.',
     );
@@ -237,7 +237,7 @@ test.describe('Members and the Audit log at 360px', () => {
       .filter({ hasText: person.email })
       .getByRole('button', { name: /^Make owner:/ })
       .click();
-    await expect(page.getByRole('button', { name: /^Confirm/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Yes, make/ })).toBeVisible();
     await expectFitsAndTappable(page);
 
     await openRail(page);

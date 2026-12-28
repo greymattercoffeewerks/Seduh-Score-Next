@@ -191,8 +191,8 @@ export function roleControl({
     });
     const confirm = el('button', {
       className: 'btn btn-primary tap-target',
-      text: 'Confirm',
-      attrs: { type: 'button', 'aria-label': `Confirm: change ${email} to ${roleLabel(to)}` },
+      text: `Yes, make ${to}`,
+      attrs: { type: 'button', 'aria-label': `Yes, make ${to}: ${email}` },
     });
     const cancel = el('button', {
       className: 'btn btn-outline tap-target',
@@ -225,7 +225,7 @@ export function roleControl({
         busy = false;
         writes.end();
         for (const control of [confirm, cancel]) setBusyDisabled(control, false);
-        confirm.textContent = 'Confirm';
+        confirm.textContent = `Yes, make ${to}`;
         message.textContent = failureMessage(answer.error, ROLE_STATE_UNKNOWN);
         if (mayTakeFocus()) message.focus();
         return;
