@@ -11,6 +11,7 @@ import { applyConsoleSurface, resolvePublicSurface, buildSurfaceSwitch } from '.
 import { getSupabase } from './supabaseClient.js';
 import { getTurnstileSiteKey } from './config.js';
 import { loadTurnstileScript } from './turnstile.js';
+import { buildPlacesBar } from './placesBar.js';
 import { countryOptions, HOME_COUNTRY } from './country.js';
 import { parsePhone } from './phone.js';
 import { validateRegistration, MIN_AGE } from './registrationEngine.js';
@@ -181,10 +182,26 @@ export async function mountRegistrationForm(
     });
     return { unmount() {} };
   }
+  // The organiser's info page, when there is one.
+  const infoLink = () =>
+    info.info_page
+      ? el('p', {}, [
+          el('a', {
+            className: 'reg-info-link',
+            text: 'Venue, times and rules',
+            attrs: { href: `#/info/${orgSlug}/${eventId}` },
+          }),
+        ])
+      : null;
   if (info.closed_reason) {
     frame({
       isTest: info.is_test,
-      band: [kicker(info.org_name), heading(info.event_name)],
+      band: [
+        kicker(info.org_name),
+        heading(info.event_name),
+        info.closed_reason === 'full' ? buildPlacesBar(info.place_limit, info.taken) : null,
+        infoLink(),
+      ],
       body: [
         el('p', { text: CLOSED_WORDS[info.closed_reason] ?? 'Registration is not available.' }),
       ],
@@ -383,10 +400,6 @@ export async function mountRegistrationForm(
   paintEntry();
   form.addEventListener('input', paintEntry);
 
-  const places =
-    info.places_left != null
-      ? `${info.places_left} ${info.places_left === 1 ? 'place' : 'places'} left.`
-      : null;
   frame({
     isTest: info.is_test,
     band: [
@@ -396,10 +409,11 @@ export async function mountRegistrationForm(
         [
           kicker(info.org_name),
           heading(`Register for ${info.event_name}`),
-          places ? el('p', { className: 'reg-places', text: places }) : null,
+          buildPlacesBar(info.place_limit, info.taken),
           info.closes_at
             ? el('p', { className: 'reg-closes', text: `Closes ${formatWhen(info.closes_at)}.` })
             : null,
+          infoLink(),
         ].filter(Boolean),
       ),
       entry,

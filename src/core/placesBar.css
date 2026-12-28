@@ -1,0 +1,64 @@
+/* The places bar (core/placesBar.js). Draws in the text colour of whatever it sits on. */
+.places {
+  display: grid;
+  gap: var(--space-2);
+}
+.places-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.places-words {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+}
+.places-low .places-words {
+  font-weight: 700;
+}
+.places-count {
+  font-size: var(--text-sm, 0.875rem);
+}
+.places-marks {
+  display: flex;
+  gap: 3px;
+  height: 0.875rem;
+}
+.places-marks i {
+  flex: 1;
+  border-radius: var(--radius-selector);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.places-marks i.is-taken {
+  background: currentColor;
+}
+.places-solid {
+  height: 0.875rem;
+  overflow: hidden;
+  border-radius: var(--radius-selector);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.places-solid b {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+@media (forced-colors: active) {
+  .places-marks i,
+  .places-solid {
+    border: 1px solid CanvasText;
+  }
+  .places-marks i.is-taken,
+  .places-solid b {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+/* On the green band it needs air above and below. */
+.reg-band .places {
+  padding-block: var(--space-3);
+}
