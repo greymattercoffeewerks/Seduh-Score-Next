@@ -271,3 +271,10 @@ builds the frame once and mounts each screen into `.gtb-host`, never into `#app`
 down on each render. The participant page (`/play/`) and the live display (`/display/`) are separate entries with no
 frame, on purpose (the display is the projector view); `toolChrome.test.js` pins that they do not link its sheet and
 `mainWiring.test.js` pins the host wiring. The entry links `publicHeader.css`, `toolChrome.css`, then `shared.css`.
+
+## Host sign-in while public sign-up is off (Dec 2026)
+
+`authScreen.js` asks for a magic link with `shouldCreateUser: false`, so existing hosts are unchanged. Only when Auth says
+there is no login does it show Turnstile and call the `gtb-host-signin` Edge Function, which makes a login with no password
+(robot check, per-caller and whole-door budgets, `public.signup_allow`; no database change), then asks for the link again.
+Release: deploy the function (JWT check off; it needs `TURNSTILE_SECRET_KEY`, already set for `seduh-join`) BEFORE the site.

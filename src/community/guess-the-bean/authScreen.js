@@ -18,6 +18,18 @@
 import { getSupabase } from '../../core/supabaseClient.js';
 import { el, labeledField, setBusyDisabled, withFocusPreservation } from '../../core/dom.js';
 import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from '../../core/timeout.js';
+import { getTurnstileSiteKey } from '../../core/config.js';
+import { loadTurnstileScript } from '../../core/turnstile.js';
+import { invokeEdgeFunction } from '../../core/edgeFunction.js';
+
+// Public sign-up is off in Auth, so a link request never creates a login. Auth answers like this when there is none.
+function isNoLogin(error) {
+  return (
+    error?.code === 'otp_disabled' ||
+    error?.code === 'signup_disabled' ||
+    /signups? not allowed/i.test(error?.message ?? '')
+  );
+}
 
 export function validateEmail(draft) {
   if (!draft.email.trim()) return 'Email is required.';
@@ -54,12 +66,26 @@ export function renderAuthForm(draft, { disabled, linkSent }) {
   ]);
 }
 
-export async function mountAuthScreen(root, { client = getSupabase(), onSignedIn, signal } = {}) {
+export async function mountAuthScreen(
+  root,
+  {
+    client = getSupabase(),
+    onSignedIn,
+    signal,
+    siteKey = getTurnstileSiteKey(),
+    loadTurnstile = loadTurnstileScript,
+  } = {},
+) {
   let draft = { email: '' };
   let sending = false;
   let linkSent = false;
   let pendingError = null;
   let pendingNotice = null;
+  // Only a NEW host sees the robot check: set once Auth has said the email has no login.
+  let newHost = false;
+  let challenge = null;
+  // one box for the life of the screen: render() rebuilds the page, and the widget must survive that
+  let challengeBox = null;
 
   // A magic link's own redirect lands back on THIS page with the session
   // already established (Supabase's client parses the URL fragment itself)
@@ -79,6 +105,78 @@ export async function mountAuthScreen(root, { client = getSupabase(), onSignedIn
     else delete feedback.dataset.tone;
   }
 
+  function sendLink(email) {
+    return raceTimeout(
+      client.auth.signInWithOtp({
+        email,
+        // origin + pathname only, never the raw href — a query string or
+        // hash present when the form is submitted (a shared link with a
+        // tracking param, say) would otherwise round-trip into the email
+        // and back for no reason. Not yet a live bug (this page has no
+        // router of its own to add one), but Phase 3 plausibly adds
+        // client-side routing here, at which point a stray param would
+        // become a real one. Found in review (code-reviewer).
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: window.location.origin + window.location.pathname,
+        },
+      }),
+      DEFAULT_LOAD_TIMEOUT_MS,
+    );
+  }
+
+  // Shows the robot check and says what to do next; the answer is the message to put on screen.
+  function startNewHost() {
+    if (!siteKey) return 'New sign-ups are unavailable right now. Please try again later.';
+    newHost = true;
+    pendingNotice = 'First time here? Complete the robot check, then press Send again.';
+    challengeBox = el('div', { className: 'gtb-challenge' });
+    loadTurnstile()
+      .then((turnstile) => {
+        if (signal?.aborted) return;
+        turnstile.render(challengeBox, {
+          sitekey: siteKey,
+          size: 'compact',
+          callback: (value) => {
+            challenge = value;
+          },
+          'error-callback': () => {
+            challenge = null;
+          },
+          'expired-callback': () => {
+            challenge = null;
+          },
+        });
+      })
+      .catch(() => {
+        pendingError = 'The robot check failed to load. Refresh the page to try again.';
+        render();
+      });
+    return null;
+  }
+
+  // Returns a message when the login could not be made, else null. A token works once.
+  async function makeLogin(email) {
+    const { error } = await invokeEdgeFunction(
+      client,
+      'gtb-host-signin',
+      { email, token: challenge },
+      { timeoutMs: DEFAULT_LOAD_TIMEOUT_MS },
+    );
+    // made or not, this check is used up: a later Send starts again from the plain request
+    challenge = null;
+    challengeBox = null;
+    newHost = false;
+    if (!error) return null;
+    const { hint } = error;
+    if (hint === 'rate_limited')
+      return 'Too many tries just now. Wait a few minutes and try again.';
+    if (hint === 'turnstile_failed')
+      return 'The robot check did not pass. Press Send to try again.';
+    if (hint === 'bad_email') return 'Enter a valid email address.';
+    return 'Could not set up your sign-in. Please try again.';
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     const validationError = validateEmail(draft);
@@ -88,39 +186,44 @@ export async function mountAuthScreen(root, { client = getSupabase(), onSignedIn
       return;
     }
     if (sending) return;
-    sending = true;
-    render();
-
-    let error;
-    try {
-      ({ error } = await raceTimeout(
-        client.auth.signInWithOtp({
-          email: draft.email.trim(),
-          // origin + pathname only, never the raw href — a query string or
-          // hash present when the form is submitted (a shared link with a
-          // tracking param, say) would otherwise round-trip into the email
-          // and back for no reason. Not yet a live bug (this page has no
-          // router of its own to add one), but Phase 3 plausibly adds
-          // client-side routing here, at which point a stray param would
-          // become a real one. Found in review (code-reviewer).
-          options: { emailRedirectTo: window.location.origin + window.location.pathname },
-        }),
-        DEFAULT_LOAD_TIMEOUT_MS,
-      ));
-    } catch (err) {
-      // Same "unreliable venue wifi" design target as loginScreen.js — a
-      // stalled request must never leave the form disabled forever.
-      pendingError = err.timedOut
-        ? 'This is taking longer than expected — check your connection and try again.'
-        : 'Could not send the link — check your connection and try again.';
-      sending = false;
+    if (newHost && !challenge) {
+      pendingError = 'Complete the robot check first.';
       render();
       return;
     }
+    sending = true;
+    render();
+
+    const email = draft.email.trim();
+    let failure = null;
+    // true once this very submit has made the login, so a second "no login" answer is shown, not looped
+    const firstVisit = newHost;
+    try {
+      if (newHost) failure = await makeLogin(email);
+      if (!failure) {
+        const { error } = await sendLink(email);
+        if (error && !firstVisit && isNoLogin(error)) {
+          failure = startNewHost();
+          if (!failure) {
+            sending = false;
+            render();
+            return;
+          }
+        } else if (error) {
+          failure = error.message;
+        }
+      }
+    } catch (err) {
+      // Same "unreliable venue wifi" design target as loginScreen.js — a
+      // stalled request must never leave the form disabled forever.
+      failure = err.timedOut
+        ? 'This is taking longer than expected — check your connection and try again.'
+        : 'Could not send the link — check your connection and try again.';
+    }
 
     sending = false;
-    if (error) {
-      pendingError = error.message;
+    if (failure) {
+      pendingError = failure;
       render();
       return;
     }
@@ -160,6 +263,7 @@ export async function mountAuthScreen(root, { client = getSupabase(), onSignedIn
       const form = renderAuthForm(draft, { disabled: sending, linkSent });
       form.addEventListener('submit', handleSubmit);
 
+      if (challengeBox) form.insertBefore(challengeBox, form.lastChild);
       container.appendChild(el('div', { className: 'gtb-card' }, [form]));
       container.appendChild(feedback);
       root.appendChild(container);

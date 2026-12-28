@@ -138,7 +138,7 @@ describe('mountAuthScreen', () => {
   it('a failed send shows the auth error message, re-enables the form, and moves focus to it', async () => {
     const root = document.createElement('div');
     document.body.appendChild(root);
-    const client = fakeClient({ otpError: { message: 'Signups not allowed for this instance' } });
+    const client = fakeClient({ otpError: { message: 'Email rate limit exceeded' } });
     await mountAuthScreen(root, { client });
 
     root.querySelector('[data-field="email"]').value = 'participant@local.test';
@@ -149,7 +149,7 @@ describe('mountAuthScreen', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const feedback = root.querySelector('.gtb-feedback');
-    expect(feedback.textContent).toBe('Signups not allowed for this instance');
+    expect(feedback.textContent).toBe('Email rate limit exceeded');
     expect(feedback.dataset.tone).toBe('error');
     expect(document.activeElement).toBe(feedback);
     expect(root.querySelector('button[type="submit"]').getAttribute('aria-disabled')).toBeNull();
@@ -362,5 +362,98 @@ describe('no password-reset flow anywhere in this directory', () => {
     expect(source).not.toMatch(/resetPasswordForEmail\s*\(/);
     expect(source).not.toMatch(/updateUser\s*\(\s*\{\s*password/);
     expect(source).not.toMatch(/signInWithPassword\s*\(/);
+  });
+});
+
+// Public sign-up is off: a brand new host goes through the `gtb-host-signin` function once.
+describe('a new host while public sign-up is off', () => {
+  const NO_LOGIN = { code: 'otp_disabled', message: 'Signups not allowed for otp' };
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  async function setup({ fnError = null, siteKey = 'site' } = {}) {
+    let made = false;
+    const sends = [];
+    const invokes = [];
+    const widget = {};
+    const client = {
+      auth: {
+        signInWithOtp: async (args) => {
+          sends.push(args);
+          return { data: {}, error: made ? null : NO_LOGIN };
+        },
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      },
+      functions: {
+        invoke: async (name, { body }) => {
+          invokes.push([name, body]);
+          if (fnError) return { data: null, error: fnError };
+          made = true;
+          return { data: { ok: true }, error: null };
+        },
+      },
+    };
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    await mountAuthScreen(root, {
+      client,
+      siteKey,
+      loadTurnstile: async () => ({ render: (box, options) => Object.assign(widget, options) }),
+    });
+    const send = async () => {
+      root
+        .querySelector('form')
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await tick();
+      await tick();
+    };
+    root.querySelector('[data-field="email"]').value = 'new@local.test';
+    root.querySelector('[data-field="email"]').dispatchEvent(new Event('input', { bubbles: true }));
+    const feedback = () => root.querySelector('.gtb-feedback').textContent;
+    return { root, sends, invokes, widget, send, feedback };
+  }
+
+  it('never asks Auth to create the login itself', async () => {
+    const t = await setup();
+    await t.send();
+    expect(t.sends[0].options.shouldCreateUser).toBe(false);
+    expect(t.invokes).toHaveLength(0);
+  });
+
+  it('shows the robot check, then makes the login and sends the link', async () => {
+    const t = await setup();
+    await t.send();
+    expect(t.feedback()).toMatch(/robot check/i);
+    expect(t.root.querySelector('.gtb-challenge')).not.toBeNull();
+    expect(t.root.querySelector('button[type="submit"]').textContent).toBe('Send magic link');
+    t.widget.callback('tok');
+    await t.send();
+    expect(t.invokes).toEqual([['gtb-host-signin', { email: 'new@local.test', token: 'tok' }]]);
+    expect(t.sends).toHaveLength(2);
+    expect(t.feedback()).toMatch(/check new@local\.test/i);
+  });
+
+  it('calls nothing until the robot check is done', async () => {
+    const t = await setup();
+    await t.send();
+    await t.send();
+    expect(t.invokes).toHaveLength(0);
+    expect(t.sends).toHaveLength(1);
+    expect(t.feedback()).toMatch(/complete the robot check/i);
+  });
+
+  it('says a refusal plainly and sends no link', async () => {
+    const context = { status: 429, json: async () => ({ hint: 'rate_limited' }) };
+    const t = await setup({ fnError: { context } });
+    await t.send();
+    t.widget.callback('tok');
+    await t.send();
+    expect(t.feedback()).toMatch(/too many tries/i);
+    expect(t.sends).toHaveLength(1);
+  });
+
+  it('says sign-ups are unavailable when there is no robot check key', async () => {
+    const t = await setup({ siteKey: null });
+    await t.send();
+    expect(t.feedback()).toMatch(/unavailable/i);
   });
 });
