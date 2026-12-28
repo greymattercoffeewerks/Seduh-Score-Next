@@ -22,6 +22,7 @@ import { buildHome, countsLine, describeSafely, eventMeta, rowTags } from './eve
 import { countOperationsInOrg } from './outbox.js';
 import { buildAudienceLinksCard } from './audienceLinksCard.js';
 import { createArchiveController } from './archivePanel.js';
+import { buildEventClaimCard } from './eventClaimCard.js';
 
 // Delete is only ever offered for is_test events — matches
 // delete_test_event's own server-side guard (supabase/migrations/
@@ -280,6 +281,8 @@ function renderRow(view, ctx) {
   if (manage) children.push(manage.toggle, manage.panel);
   const archivePanel = ctx.archivePanelFor?.(event) ?? null;
   if (archivePanel) children.push(archivePanel);
+  const claimCard = ctx.claimCardFor?.(event) ?? null;
+  if (claimCard) children.push(claimCard);
   return el('li', { className: 'events-row', attrs: { 'data-event-id': event.id } }, children);
 }
 
@@ -298,6 +301,7 @@ export function renderEventsList(
     // T-ARC.4: the archive sentence for the Finish confirmation, and the panel under a row (both null while dark).
     archiveFinishNoteFor = () => null,
     archivePanelFor = () => null,
+    claimCardFor = () => null,
     formatOptions,
     unsyncedWrites,
     now = new Date(),
@@ -316,6 +320,7 @@ export function renderEventsList(
     onToggleManage,
     archiveFinishNoteFor,
     archivePanelFor,
+    claimCardFor,
     formatOptions,
     unsyncedWrites,
     now,
@@ -1008,6 +1013,7 @@ export async function mountEventsScreen(
       onToggleManage: handleToggleManage,
       archiveFinishNoteFor: (event) => archive.finishNote(event),
       archivePanelFor: (event) => archive.renderFor(event),
+      claimCardFor: (event) => (event.ended_at ? buildEventClaimCard(event) : null),
       formatOptions,
       unsyncedWrites,
       now: clock,

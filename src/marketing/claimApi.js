@@ -1,6 +1,7 @@
 // The claim page's calls (T-ID2.B3b), behind one small object so the screen can be driven by a fake in tests. Each call
 // reduces every way it can fail to a HINT (claimFlow.js turns it into words) and never throws:
 //   sendCode(token, email)      the Edge Function `seduh-claim`: checks the token FIRST, then emails a 6-digit code
+//   sendJoinCode(email, challenge) / join(handle, name, country, adult)   open sign-up (seduh-join, join_seduh_id)
 //   verifyCode(email, code)     supabase-js verifyOtp (type 'email'): signs the person in, in THIS browser's own session
 //   handleAvailability(handle)  the anonymous door seduh_handle_available
 //   claim(token, handle, adult) claim_seduh_id, as the signed-in person (the database uses auth.uid(), never an id we send)
@@ -49,6 +50,83 @@ export function createClaimApi({ client } = {}) {
         ? Math.min(Math.max(data.badge_count, 0), 40)
         : 0;
       return { ok: true, displayName: text(data?.display_name, 120), badgeCount: count };
+    },
+
+    // The event link's list of names: { ok, eventName, eventDate, organiserName, people: [{ key, name, state }] } or { ok: false, hint }
+    async eventRoster(eventToken) {
+      const answer = await callDoor(
+        getClient(),
+        'public_event_claim_roster',
+        { p_token: eventToken },
+        { timeoutMs: CALL_TIMEOUT_MS },
+      );
+      if (answer.status !== 'ok') return { ok: false, hint: 'offline' };
+      const data = answer.data;
+      if (data?.status === 'expired') return { ok: false, hint: 'link_expired' };
+      if (data?.status !== 'ok') return { ok: false, hint: 'link_invalid' };
+      const people = (Array.isArray(data.people) ? data.people : [])
+        .map((p) => ({
+          key: typeof p?.key === 'string' && /^[0-9a-f]{64}$/.test(p.key) ? p.key : null,
+          name: text(p?.name, 120),
+          state: ['open', 'claimed', 'waiting'].includes(p?.state) ? p.state : 'claimed',
+        }))
+        .filter((p) => p.key && p.name);
+      return {
+        ok: true,
+        eventName: text(data.event_name, 120),
+        eventDate: text(data.event_date, 10),
+        organiserName: text(data.organiser_name, 120),
+        people,
+      };
+    },
+
+    // The tapped name becomes a personal claim link: { ok: true, token } or { ok: false, hint }
+    async mintFromEvent(eventToken, key) {
+      const { data, error } = await invokeEdgeFunction(
+        getClient(),
+        'seduh-event-claim',
+        { token: eventToken, key },
+        { timeoutMs: CALL_TIMEOUT_MS },
+      );
+      if (error) return { ok: false, hint: hintFromFailure(error) };
+      const token = typeof data?.token === 'string' ? data.token : '';
+      return /^[A-Za-z0-9_-]{43}$/.test(token)
+        ? { ok: true, token }
+        : { ok: false, hint: 'server_error' };
+    },
+
+    // open sign-up: the Edge Function `seduh-join` checks the robot test and the owner's switch, then emails the code
+    async sendJoinCode(email, challenge) {
+      const { error } = await invokeEdgeFunction(
+        getClient(),
+        'seduh-join',
+        { email, token: challenge },
+        { timeoutMs: CALL_TIMEOUT_MS },
+      );
+      if (error) return { ok: false, hint: hintFromFailure(error) };
+      return { ok: true, displayName: null, badgeCount: 0 };
+    },
+
+    // open sign-up, as the signed-in person: join_seduh_id makes the identity and the account
+    async join(handle, name, country, adult) {
+      try {
+        const { data, error } = await raceTimeout(
+          getClient().rpc('join_seduh_id', {
+            p_handle: handle,
+            p_display_name: name,
+            p_country_code: country || null,
+            p_adult: adult,
+          }),
+          CALL_TIMEOUT_MS,
+        );
+        if (error) return { ok: false, hint: hintFromRpcError(error) };
+        const joinedHandle = text(data?.handle, 30);
+        const number = Number.isInteger(data?.founding_number) ? data.founding_number : null;
+        if (!joinedHandle || number === null) return { ok: false, hint: 'server_error' };
+        return { ok: true, handle: joinedHandle, foundingNumber: number };
+      } catch (thrown) {
+        return { ok: false, hint: thrown?.timedOut ? 'timeout' : 'offline' };
+      }
     },
 
     async verifyCode(email, code) {

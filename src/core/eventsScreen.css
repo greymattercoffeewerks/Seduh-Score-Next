@@ -815,3 +815,27 @@
 .events-list a:focus-visible {
   text-decoration-color: currentColor;
 }
+
+/* Seduh ID claim link card (core/eventClaimCard.js) */
+.event-claim-summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-target-min, 44px);
+  cursor: pointer;
+  font-weight: 600;
+}
+.event-claim-body {
+  display: grid;
+  gap: var(--space-3, 12px);
+  padding-block: var(--space-2, 8px);
+}
+.event-claim-input {
+  width: 100%;
+  min-height: var(--tap-target-min, 44px);
+  padding: 0 var(--space-3, 12px);
+  border: var(--border-hairline) solid var(--color-border);
+  border-radius: var(--radius-field);
+  background: var(--color-surface, transparent);
+  color: var(--color-text);
+  font: inherit;
+}

@@ -7,6 +7,7 @@
 // it go. (The WhatsApp share is the one exception, by the organiser's own choice: wa.me receives the message text, so the
 // People screen says so beside the button.)
 import { getSupabase } from './supabaseClient.js';
+import { invokeEdgeFunction } from './edgeFunction.js';
 
 // seduh_claim_statuses refuses more than 500 ids in one call.
 export const STATUS_CHUNK = 500;
@@ -152,3 +153,108 @@ export function claimSummaryText(summary) {
 }
 
 export const NUDGE_FILTER_LABEL = 'Show only people who have not claimed';
+
+// ---- the EVENT claim link (spec: EVENT-CLAIM-LINK-SPEC.md): one reusable link per published event ----
+
+const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
+
+/** Reads the state of an event's claim link: { canIssue, state: 'none'|'open'|'expired', expiresAt, listed }. Throws on failure. */
+export async function fetchEventClaimLinkStatus(eventId, client = getSupabase()) {
+  const { data, error } = await client.rpc('event_claim_link_status', { p_event_id: eventId });
+  if (error) throw error;
+  const expires = typeof data?.expires_at === 'string' ? Date.parse(data.expires_at) : NaN;
+  return {
+    canIssue: data?.can_issue === true,
+    state: ['open', 'expired'].includes(data?.state) ? data.state : 'none',
+    expiresAt: Number.isFinite(expires) ? new Date(expires) : null,
+    listed: Number.isInteger(data?.listed) && data.listed >= 0 ? data.listed : 0,
+    invites: Number.isInteger(data?.invites) && data.invites >= 0 ? data.invites : 0,
+  };
+}
+
+/** Makes the event's link and returns the raw token ONCE (it replaces the old one, which stops working). */
+export async function issueEventClaimLink(eventId, client = getSupabase()) {
+  const { data, error } = await client.rpc('issue_event_claim_link', { p_event_id: eventId });
+  if (error) throw error;
+  if (typeof data !== 'string' || !TOKEN_SHAPE.test(data)) {
+    throw new Error('The claim link was not in the expected form.');
+  }
+  return data;
+}
+
+export async function revokeEventClaimLink(eventId, client = getSupabase()) {
+  const { error } = await client.rpc('revoke_event_claim_link', { p_event_id: eventId });
+  if (error) throw error;
+}
+
+/** Emails the registrants who ticked "Email me my Seduh ID link" the link just made. { sent, failed }; throws with a hint on a refusal. */
+export async function sendClaimInvites(eventId, token, client = getSupabase()) {
+  const { data, error } = await invokeEdgeFunction(
+    client,
+    'claim-invite-send',
+    { event_id: eventId, token },
+    { timeoutMs: 60000 },
+  );
+  if (error?.timedOut)
+    throw Object.assign(new Error('claim-invite-send timed out'), {
+      hint: 'invites_still_sending',
+    });
+  if (error)
+    throw Object.assign(new Error('claim-invite-send failed'), {
+      hint: error.hint,
+      code: error.status === 403 ? '42501' : undefined,
+    });
+  const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
+  return { sent: whole(data?.sent), failed: whole(data?.failed) };
+}
+
+/**
+ * Runs right after results are published, with no press from the organiser: when the event has no claim link yet and
+ * someone ticked "Email me my Seduh ID link", it makes the link and emails them once. It never replaces a link an
+ * organiser already made (their raw link would stop working) and it never throws: publishing must not fail because
+ * of this. Anyone it misses (a late tick, a failed send) is picked up by the button on the event card.
+ * Answers { sent, failed } or null when it did nothing.
+ */
+export async function autoInviteAfterPublish(eventId, client = getSupabase(), api = {}) {
+  try {
+    const status = await (api.status ?? fetchEventClaimLinkStatus)(eventId, client);
+    if (!status?.canIssue || status.state !== 'none' || status.invites < 1) return null;
+    const token = await (api.issue ?? issueEventClaimLink)(eventId, client);
+    return await (api.invite ?? sendClaimInvites)(eventId, token, client);
+  } catch {
+    return null;
+  }
+}
+
+/** Where people open it. The token follows "#event/", so it never reaches a server log. */
+export function eventClaimLinkUrl(token, origin) {
+  return `${origin}/id/claim/#event/${token}`;
+}
+
+export function eventWhatsappShareUrl(url, eventName) {
+  const what = eventName ? ` for ${eventName}` : '';
+  return `https://wa.me/?text=${encodeURIComponent(`Claim your Seduh ID${what}. Find your name here: ${url}`)}`;
+}
+
+export const EVENT_CLAIM_WARNING =
+  'Anyone with this link can ask to claim a name from this event, so share it only with the people who competed. ' +
+  'Every claim is checked before it is approved. It stops working after 30 days and cannot be shown again; make a new link if you lose it.';
+
+const EVENT_CLAIM_ERROR_TEXT = {
+  results_not_published:
+    'Publish the results first. The link lists the people in the published results.',
+  event_is_test: 'A test event has no claim link.',
+  no_open_link: 'There is no open claim link for this event.',
+  invites_still_sending:
+    'The emails are still being sent. Check again in a minute, and do not make a new link, or the emailed ones stop working.',
+};
+
+export function describeEventClaimError(error) {
+  if (error?.code === '42501')
+    return 'You cannot do that for this event. Reload the page, or ask the organisation’s owner.';
+  const hint = typeof error?.hint === 'string' ? error.hint : null;
+  return (
+    (hint && EVENT_CLAIM_ERROR_TEXT[hint]) ||
+    'Something went wrong. Check your connection and try again.'
+  );
+}

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import {
+  autoInviteAfterPublish,
   summariseClaims,
   claimSummaryText,
   needsNudge,
@@ -219,5 +220,45 @@ describe('claim rate and the nudge filter', () => {
     for (const state of ['claimed', 'no_identity', 'unavailable'])
       expect(needsNudge({ state })).toBe(false);
     expect(needsNudge(undefined)).toBe(false);
+  });
+});
+
+describe('autoInviteAfterPublish', () => {
+  const mk = (status, extra = {}) => {
+    const calls = [];
+    return {
+      calls,
+      api: {
+        status: async () => status,
+        issue: async () => (calls.push('issue'), 'T'.repeat(43)),
+        invite: async () => (calls.push('invite'), { sent: 2, failed: 0 }),
+        ...extra,
+      },
+    };
+  };
+  it('makes the link and emails when nobody has made one and someone ticked', async () => {
+    const t = mk({ canIssue: true, state: 'none', invites: 2 });
+    expect(await autoInviteAfterPublish('e', {}, t.api)).toEqual({ sent: 2, failed: 0 });
+    expect(t.calls).toEqual(['issue', 'invite']);
+  });
+  it.each([
+    [{ canIssue: true, state: 'open', invites: 2 }],
+    [{ canIssue: true, state: 'none', invites: 0 }],
+    [{ canIssue: false, state: 'none', invites: 2 }],
+  ])('does nothing for %j (never replaces an organiser link)', async (status) => {
+    const t = mk(status);
+    expect(await autoInviteAfterPublish('e', {}, t.api)).toBeNull();
+    expect(t.calls).toEqual([]);
+  });
+  it('never throws', async () => {
+    const t = mk(
+      { canIssue: true, state: 'none', invites: 1 },
+      {
+        issue: async () => {
+          throw new Error('x');
+        },
+      },
+    );
+    expect(await autoInviteAfterPublish('e', {}, t.api)).toBeNull();
   });
 });

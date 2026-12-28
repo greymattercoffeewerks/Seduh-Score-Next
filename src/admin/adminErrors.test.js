@@ -41,6 +41,12 @@ const NOT_FOR_THE_CONSOLE = {
   // Results-only hosting (20261230100000): raised to the organiser by submit_results_only and the public_results guard.
   results_only_door_required:
     'public_results guard, raised to an organiser writing a results-only row',
+  // Open Seduh ID sign-up (20270128100000): raised by join_seduh_id to the signed-in person on the public claim page.
+  join_closed: 'join_seduh_id, the public sign-up page',
+  join_full: 'join_seduh_id, the public sign-up page',
+  join_not_started: 'join_seduh_id, the public sign-up page',
+  bad_country: 'join_seduh_id, the public sign-up page',
+  signed_out: 'join_seduh_id, the public sign-up page',
   consent_required: 'submit_results_only, organiser surface',
   name_required: 'submit_results_only, organiser surface',
   placings_invalid: 'submit_results_only, organiser surface',
@@ -327,6 +333,7 @@ const NOT_FOR_THE_CONSOLE = {
   unit_not_found: 'multi-device judging (judge phone and organiser panel)',
   unit_not_open: 'multi-device judging (judge phone and organiser panel)',
   // owner SQL only: granting a hand-picked Seduh ID badge
+  event_is_test: 'the organiser event claim link (never the console)',
   badge_not_manual: 'Seduh ID badges (owner SQL grants, never the console)',
 };
 

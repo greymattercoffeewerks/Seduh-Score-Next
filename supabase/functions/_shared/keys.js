@@ -34,7 +34,8 @@ export const publicKey = (env) =>
   });
 
 // Every public key this project accepts from a browser or phone: the publishable keys plus, until they are switched off,
-// the legacy anon key. Used by hasProjectKey below; never returns a secret key.
+// the legacy anon key, plus whatever the owner lists in PUBLIC_KEYS_EXTRA (public keys only). Used by hasProjectKey below;
+// it never reads SUPABASE_SECRET_KEYS or the service-role variable.
 function publicKeys(env) {
   const list = [];
   const raw = env('SUPABASE_PUBLISHABLE_KEYS');
@@ -47,6 +48,11 @@ function publicKeys(env) {
   }
   const legacy = env('SUPABASE_ANON_KEY');
   if (legacy) list.push(legacy);
+  // Added 27 Dec 2026: the legacy anon key the clients still send can differ from the SUPABASE_ANON_KEY the runtime injects
+  // (found at the live switch: every public door answered 401 invalid_key). PUBLIC_KEYS_EXTRA is an owner-set secret listing
+  // more public keys to accept, comma or space separated. Public keys only: the anon key and the publishable keys, never a
+  // secret or service key. Remove the old anon key from it when the legacy keys are switched off.
+  for (const v of (env('PUBLIC_KEYS_EXTRA') || '').split(/[\s,]+/)) if (v) list.push(v);
   return list;
 }
 
