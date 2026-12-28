@@ -65,7 +65,7 @@ async function rpc(name, args) {
 const id = randomUUID();
 psql(`begin;
  insert into auth.users(id,email) values ('${id}','${id}@example.test');
- insert into public.orgs(id,name,slug) values ('${id}','Paid API check','${id}');
+ insert into public.orgs(id,name,slug,country_code) values ('${id}','Paid API check','${id}','BN');
  insert into public.org_members(org_id,user_id,role) values ('${id}','${id}','owner');
  update app.billing_config set test_orgs=test_orgs||array['${id}'::uuid] where singleton;
  commit;`);

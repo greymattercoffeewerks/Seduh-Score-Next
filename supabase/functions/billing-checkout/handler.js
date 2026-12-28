@@ -5,7 +5,22 @@ export const handleRequest = post(async (req, d) => {
     data: { user },
   } = await d.caller.auth.getUser();
   if (!user) throw Error();
-  const { org, sku, event = null, offset = null, code = null, name } = await req.json();
+  const {
+    org,
+    sku,
+    event = null,
+    offset = null,
+    code = null,
+    name,
+    country = null,
+  } = await req.json();
+  // The organisation's country goes on its receipt numbers for good, so it is set once, here, by an owner or organiser.
+  if (country !== null)
+    await rpc(d.service, 'billing_set_country', {
+      p_actor: user.id,
+      p_org: org,
+      p_country: country,
+    });
   const order = await rpc(d.service, 'billing_checkout', {
     p_actor: user.id,
     p_org: org,

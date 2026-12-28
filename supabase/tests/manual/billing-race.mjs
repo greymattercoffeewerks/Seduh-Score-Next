@@ -11,7 +11,7 @@ export async function race(sql) {
   const [a, b, code] = [randomUUID(), randomUUID(), randomUUID()];
   await sql(`begin;
  insert into auth.users(id,email) values ('${a}','${a}@example.test'),('${b}','${b}@example.test');
- insert into public.orgs(id,name,slug) values ('${a}','Test','${a}'),('${b}','Test','${b}');
+ insert into public.orgs(id,name,slug,country_code) values ('${a}','Test','${a}','BN'),('${b}','Test','${b}','BN');
  insert into public.org_members(org_id,user_id,role) values ('${a}','${a}','owner'),('${b}','${b}','owner');
  update app.billing_config set test_orgs=test_orgs||array['${a}'::uuid,'${b}'::uuid];
  insert into app.billing_redeem_codes(digest,created_by) values(sha256(convert_to('${code}','UTF8')),'${a}');

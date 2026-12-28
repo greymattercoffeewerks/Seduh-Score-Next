@@ -6,7 +6,7 @@ create schema t130;
 create function t130.u(n int) returns uuid language sql as $$select ('00000000-0000-0000-0000-00000000129'||n)::uuid$$;
 grant usage on schema t130 to authenticated;
 insert into auth.users(id,email) select t130.u(n),'safety'||n||'@example.test' from generate_series(1,2)n;
-insert into public.orgs(id,name,slug) select t130.u(n),'Safety org '||n,'safety-129-'||n from generate_series(1,2)n;
+insert into public.orgs(id,name,slug,country_code) select t130.u(n),'Safety org '||n,'safety-129-'||n,'BN' from generate_series(1,2)n;
 insert into public.org_members(org_id,user_id,role) select t130.u(n),t130.u(n),'owner' from generate_series(1,2)n;
 update app.billing_config set test_orgs=array[t130.u(1),t130.u(2)];
 create function t130.buy(n int,sku text) returns uuid language plpgsql as $$

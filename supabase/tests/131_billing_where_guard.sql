@@ -8,7 +8,7 @@ create schema t131;
 create function t131.u(n int) returns uuid language sql as $$select ('00000000-0000-0000-0000-00000000131'||n)::uuid$$;
 grant usage on schema t131 to authenticated;
 insert into auth.users(id,email) values (t131.u(1),'guard1@example.test');
-insert into public.orgs(id,name,slug) values (t131.u(1),'Guard org 1','guard-131-1');
+insert into public.orgs(id,name,slug,country_code) values (t131.u(1),'Guard org 1','guard-131-1','BN');
 insert into public.org_members(org_id,user_id,role) values (t131.u(1),t131.u(1),'owner');
 update app.billing_config set test_orgs=array[t131.u(1)] where singleton;
 

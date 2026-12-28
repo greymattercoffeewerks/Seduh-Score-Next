@@ -1,4 +1,5 @@
 import { el } from '../dom.js';
+import { countryOptions } from '../country.js';
 import { invokeEdgeFunction } from '../edgeFunction.js';
 import { fetchUsdPerBnd } from './fxEstimate.js';
 import { current, date, planName, price } from './plans.js';
@@ -23,10 +24,18 @@ function select(items) {
     items.map(([value, text]) => el('option', { text, attrs: { value } })),
   );
 }
+// The finished receipt number (0001-27BN, TEST-0001-27BN for a test payment); an order paid before numbers had a
+// year and country shows its plain running number.
+const receiptLabel = (o) => String(o.receipt_ref ?? o.receipt_no);
+// A test number already says TEST, so the heading adds the marker only when the number does not.
+const receiptTitle = (o) =>
+  (o.is_test && !receiptLabel(o).startsWith('TEST') ? 'TEST · ' : '') +
+  'Receipt ' +
+  receiptLabel(o);
 export function receipt(o, eventName) {
   const r = o.receipt;
   const rows = [
-    ['Receipt number', String(o.receipt_no)],
+    ['Receipt number', receiptLabel(o)],
     ['Date paid', date(o.paid_at)],
     ['Plan', planName[o.sku]],
     ['Event', eventName],
@@ -46,7 +55,7 @@ export function receipt(o, eventName) {
           ]),
         ]
       : []),
-    title((o.is_test ? 'TEST · ' : '') + 'Receipt ' + o.receipt_no),
+    title(receiptTitle(o)),
     el('div', { className: 'billing-receipt-amount' }, [
       el('span', { text: 'Amount paid' }),
       el('strong', { text: price(o) }),
@@ -63,7 +72,7 @@ export function receipt(o, eventName) {
     }),
   ]);
   return el('details', {}, [
-    el('summary', { className: 'tap-target', text: 'Receipt ' + o.receipt_no }),
+    el('summary', { className: 'tap-target', text: 'Receipt ' + receiptLabel(o) }),
     section,
   ]);
 }
@@ -110,7 +119,7 @@ export async function mountBilling(
         client.rpc('public_billing_prices'),
         rows(
           'billing_orders',
-          'id,sku,event_id,status,amount_minor,currency,paid_at,receipt_no,receipt,is_test,created_at',
+          'id,sku,event_id,status,amount_minor,currency,paid_at,receipt_no,receipt_ref,receipt,is_test,created_at',
         ).order('created_at', { ascending: false }),
         rows('entitlement_grants', 'tier,event_id,valid_from,valid_until,revoked_at,is_test'),
         rows('events', 'id,name,event_date,is_test'),
@@ -118,6 +127,18 @@ export async function mountBilling(
       if (signal?.aborted) return;
       if (results.some((r) => r.error || !Array.isArray(r.data))) throw Error();
       const [prices, orders, grants, events] = results.map((r) => r.data);
+      // The receipt number carries the organisation's country and is written once, so an organisation that has none is
+      // asked for it before its first payment. A failed or unreadable lookup asks nothing: the server still refuses a
+      // checkout without a country and the screen then asks.
+      let missingCountry = false;
+      try {
+        const own = await client.from('orgs').select('id,country_code').eq('id', orgId);
+        missingCountry =
+          Array.isArray(own?.data) && own.data.length === 1 && !own.data[0].country_code;
+      } catch {
+        missingCountry = false;
+      }
+      if (signal?.aborted) return;
       const active = current(grants);
       const eventName = (id) => events.find((e) => e.id === id)?.name;
       const pending = orders.some((o) => ['draft', 'awaiting_payment'].includes(o.status));
@@ -169,6 +190,10 @@ export async function mountBilling(
         rate = value;
         update();
       });
+      const country = select([
+        ['', 'Choose a country'],
+        ...countryOptions().map((c) => [c.iso, c.name]),
+      ]);
       const feedback = el('p', { attrs: { role: 'alert' } });
       const review = el('div');
       for (const node of [name, code, event, offset])
@@ -191,6 +216,12 @@ export async function mountBilling(
         const confirm = button(
           'Confirm test payment',
           async () => {
+            if (missingCountry && !country.value) {
+              feedback.textContent = 'Choose the organisation’s country.';
+              country.focus();
+              return;
+            }
+            if (missingCountry) body.country = country.value;
             for (const node of content.querySelectorAll('button,input,select'))
               node.disabled = true;
             refresh.disabled = true;
@@ -201,6 +232,7 @@ export async function mountBilling(
               timeoutMs: 30000,
             });
             if (signal?.aborted) return;
+            if (error?.hint === 'country_required') missingCountry = true;
             if (allowedRedirect(data?.redirectUrl)) {
               navigate(data.redirectUrl);
               return;
@@ -212,11 +244,15 @@ export async function mountBilling(
                 event_invalid: 'Choose a dated test event with a valid window.',
                 code_unavailable: 'That founding code is unavailable.',
                 checkout_pending: 'A checkout is already pending.',
+                country_required:
+                  'The organisation’s country is needed first. Press Buy again to choose it.',
+                bad_country: 'Choose the organisation’s country from the list.',
               }[error?.hint] || 'Payment unconfirmed. Refresh before trying again.';
             refresh.disabled = false;
             for (const node of content.querySelectorAll('button,input,select'))
               node.disabled = false;
-            confirm.focus();
+            if (error?.hint === 'country_required') review.replaceChildren();
+            else confirm.focus();
           },
           true,
         );
@@ -228,6 +264,12 @@ export async function mountBilling(
             ...(one ? [p(eventName(body.event)), p(offset.selectedOptions[0].textContent)] : []),
             p(price(find(s), rate)),
             p('No real charge. No automatic renewal.'),
+            ...(missingCountry
+              ? [
+                  field('Organisation’s country', country),
+                  p('It is printed in your receipt number and cannot be changed later.'),
+                ]
+              : []),
             confirm,
             button('Back', () => review.replaceChildren()),
           ),

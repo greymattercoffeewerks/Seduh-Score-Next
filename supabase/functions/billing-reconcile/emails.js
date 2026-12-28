@@ -77,7 +77,7 @@ function build({
     mutedParas.join('\n\n') +
     '\n' +
     footerText(why);
-  const full = (m.test ? 'TEST · ' : '') + subject;
+  const full = (m.test && !String(m.number ?? '').startsWith('TEST') ? 'TEST · ' : '') + subject;
   return { subject: full, text, html: frame({ title: full, preheader, bodyHtml, why }) };
 }
 

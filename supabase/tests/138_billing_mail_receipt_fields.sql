@@ -5,7 +5,7 @@ select no_plan();
 create schema t138;
 create function t138.u(n int) returns uuid language sql as $$select ('00000000-0000-0000-0000-00000000138'||n)::uuid$$;
 insert into auth.users(id,email) select t138.u(n),'receipt'||n||'@example.test' from generate_series(1,2)n;
-insert into public.orgs(id,name,slug) select t138.u(n),'Receipt org '||n,'receipt-138-'||n from generate_series(1,2)n;
+insert into public.orgs(id,name,slug,country_code) select t138.u(n),'Receipt org '||n,'receipt-138-'||n,'BN' from generate_series(1,2)n;
 insert into public.org_members(org_id,user_id,role) select t138.u(n),t138.u(n),'owner' from generate_series(1,2)n;
 insert into public.events(id,org_id,format,name,event_date,is_test) values(t138.u(3),t138.u(1),'cup_taster','Spring Cupping 138',current_date+2,true);
 update app.billing_config set test_orgs=array[t138.u(1),t138.u(2)];

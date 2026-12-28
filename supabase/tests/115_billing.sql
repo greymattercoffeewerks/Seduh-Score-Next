@@ -8,7 +8,7 @@ create schema t115;
 create function t115.u(n int) returns uuid language sql as $$select ('00000000-0000-0000-0000-00000000115'||n)::uuid$$;
 grant usage on schema t115 to authenticated;
 insert into auth.users(id,email) select t115.u(n),'billing'||n||'@example.test' from generate_series(1,2)n;
-insert into public.orgs(id,name,slug) select t115.u(n),'Billing','billing-'||n from generate_series(1,2)n;
+insert into public.orgs(id,name,slug,country_code) select t115.u(n),'Billing','billing-'||n,'BN' from generate_series(1,2)n;
 insert into public.org_members(org_id,user_id,role) select t115.u(n),t115.u(n),'owner' from generate_series(1,2)n;
 insert into public.events(id,org_id,format,name,event_date,is_test) values(t115.u(3),t115.u(1),'cup_taster','Test',current_date+2,true);
 select set_config('request.jwt.claim.sub',t115.u(0)::text,true);
