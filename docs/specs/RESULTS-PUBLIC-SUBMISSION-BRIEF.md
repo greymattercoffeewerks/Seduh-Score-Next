@@ -121,6 +121,6 @@ Phase A covers a person who ALREADY has a Seduh ID. Creating an ID from a result
   own results setting is public. One placing per person per result; a link works once; links expire after 60 days.
 - **Never by name.** Nothing compares names. The link is the only proof, so the sender must give each link to the right person.
 - **Revoking** a link or an entry is owner SQL, not an API. A claimed row stays claimed after the person deletes their entry.
-- **Launch steps added:** apply migration `20270128100000` after `20270127100000`; redeploy `results-submit`; real approve: check
+- **Launch steps added:** apply migration `20270128120000` after `20270127100000`; redeploy `results-submit`; real approve: check
   the links email, open one link signed in as a test Seduh ID, add it, check the page; real reject sends no links.
 - **Tests:** pgTAP `149`, Edge Function tests, `meScreen`/`claimsScreen` unit tests. Not yet run on the PC.

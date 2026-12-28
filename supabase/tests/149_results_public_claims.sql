@@ -1,4 +1,4 @@
--- Seduh ID claim links for sent-in results (migration 20270128100000_results_public_claims.sql). Fictional data only.
+-- Seduh ID claim links for sent-in results (migration 20270128120000_results_public_claims.sql). Fictional data only.
 -- Proves:
 --   * ACL: the claims table is closed to every API role; make_claims is the service role's alone; results_claim_list is open to
 --     anon; seduh_claim_result is signed-in only.

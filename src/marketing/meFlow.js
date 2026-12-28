@@ -106,7 +106,7 @@ const TEXT = {
   bad_placement: `A placing is a whole number from 1 to ${LIMITS.maxPlacement}, or leave it empty.`,
   bad_note: `The note can be up to ${LIMITS.note} characters for an entry, or ${LIMITS.course_note} for a course, of plain text on one line (no line breaks).`,
   too_many_entries: `You have reached the limit of ${ENTRY_LIMIT} entries. Delete one to add another.`,
-  // a result an organiser reported, added by the person's own link (migration 20270128100000)
+  // a result an organiser reported, added by the person's own link (migration 20270128120000)
   link_invalid: 'That link does not work. Ask the organiser to send it again.',
   link_used: 'That link has already been used. Each link works once, for one person.',
   link_expired: 'That link has expired. Ask the organiser to send you a new one.',
