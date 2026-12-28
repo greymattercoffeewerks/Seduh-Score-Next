@@ -264,6 +264,14 @@ describe('registration form screen', () => {
       window.matchMedia = orig;
     }
   });
+  it('offers the Seduh ID email tick box for a person format but never for BTC', async () => {
+    const person = setup({ form: FORM({ format: 'cup_taster' }) });
+    await person.p;
+    expect(person.root.querySelector('#reg-claim-invite')).not.toBeNull();
+    const team = setup();
+    await team.p;
+    expect(team.root.querySelector('#reg-claim-invite')).toBeNull();
+  });
   it('a format without a field list is "not found"', async () => {
     const { root, p } = setup({ form: FORM({ format: 'liga' }) });
     await p;
@@ -443,5 +451,28 @@ describe('formatWhen', () => {
   });
   it('gives nothing for a value that is not a date', () => {
     expect(formatWhen('nope')).toBe('');
+  });
+});
+
+describe('the Seduh ID link tick box', () => {
+  const draft = {
+    contact: {
+      name: 'A',
+      email: 'a@x.com',
+      phone: '+673 712 3456',
+      country: 'BN',
+      dob: '1990-01-01',
+    },
+    consent: true,
+  };
+  it('adds claimInvite only when ticked', () => {
+    const base = { orgSlug: 's', eventId: 'e' };
+    expect(buildSubmission(PERSON_SPEC, draft, base).contact).not.toHaveProperty('claimInvite');
+    expect(
+      buildSubmission(PERSON_SPEC, { ...draft, claimInvite: false }, base).contact,
+    ).not.toHaveProperty('claimInvite');
+    expect(
+      buildSubmission(PERSON_SPEC, { ...draft, claimInvite: true }, base).contact.claimInvite,
+    ).toBe(true);
   });
 });
