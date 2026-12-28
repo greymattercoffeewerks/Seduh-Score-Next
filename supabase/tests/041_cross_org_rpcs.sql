@@ -392,7 +392,7 @@ select is(
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
       and p.proname in ('create_org', 'org_add_existing_member', 'org_set_role', 'team_add_member', 'team_restore_member', 'admin_record_account_create',
-       'billing_apply_event','billing_pending','billing_attach','billing_checkout','billing_finish_void','billing_mail')
+       'billing_apply_event','billing_pending','billing_attach','billing_checkout','billing_finish_void','billing_mail','billing_set_country')
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))),
   'none',
   'the service-role-only functions cannot be run by anon or by any signed-in caller');

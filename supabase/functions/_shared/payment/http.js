@@ -24,6 +24,8 @@ function safeHint(error) {
     'event_already_covered',
     'event_invalid',
     'checkout_pending',
+    'country_required',
+    'bad_country',
     'code_unavailable',
     'void_window_closed',
     'override_required',

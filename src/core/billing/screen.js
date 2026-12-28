@@ -1,4 +1,5 @@
 import { el } from '../dom.js';
+import { countryOptions } from '../country.js';
 import { invokeEdgeFunction } from '../edgeFunction.js';
 import { fetchUsdPerBnd } from './fxEstimate.js';
 import { current, date, planName, price } from './plans.js';
@@ -126,6 +127,18 @@ export async function mountBilling(
       if (signal?.aborted) return;
       if (results.some((r) => r.error || !Array.isArray(r.data))) throw Error();
       const [prices, orders, grants, events] = results.map((r) => r.data);
+      // The receipt number carries the organisation's country and is written once, so an organisation that has none is
+      // asked for it before its first payment. A failed or unreadable lookup asks nothing: the server still refuses a
+      // checkout without a country and the screen then asks.
+      let missingCountry = false;
+      try {
+        const own = await client.from('orgs').select('id,country_code').eq('id', orgId);
+        missingCountry =
+          Array.isArray(own?.data) && own.data.length === 1 && !own.data[0].country_code;
+      } catch {
+        missingCountry = false;
+      }
+      if (signal?.aborted) return;
       const active = current(grants);
       const eventName = (id) => events.find((e) => e.id === id)?.name;
       const pending = orders.some((o) => ['draft', 'awaiting_payment'].includes(o.status));
@@ -177,6 +190,10 @@ export async function mountBilling(
         rate = value;
         update();
       });
+      const country = select([
+        ['', 'Choose a country'],
+        ...countryOptions().map((c) => [c.iso, c.name]),
+      ]);
       const feedback = el('p', { attrs: { role: 'alert' } });
       const review = el('div');
       for (const node of [name, code, event, offset])
@@ -199,6 +216,12 @@ export async function mountBilling(
         const confirm = button(
           'Confirm test payment',
           async () => {
+            if (missingCountry && !country.value) {
+              feedback.textContent = 'Choose the organisation’s country.';
+              country.focus();
+              return;
+            }
+            if (missingCountry) body.country = country.value;
             for (const node of content.querySelectorAll('button,input,select'))
               node.disabled = true;
             refresh.disabled = true;
@@ -209,6 +232,7 @@ export async function mountBilling(
               timeoutMs: 30000,
             });
             if (signal?.aborted) return;
+            if (error?.hint === 'country_required') missingCountry = true;
             if (allowedRedirect(data?.redirectUrl)) {
               navigate(data.redirectUrl);
               return;
@@ -220,11 +244,15 @@ export async function mountBilling(
                 event_invalid: 'Choose a dated test event with a valid window.',
                 code_unavailable: 'That founding code is unavailable.',
                 checkout_pending: 'A checkout is already pending.',
+                country_required:
+                  'The organisation’s country is needed first. Press Buy again to choose it.',
+                bad_country: 'Choose the organisation’s country from the list.',
               }[error?.hint] || 'Payment unconfirmed. Refresh before trying again.';
             refresh.disabled = false;
             for (const node of content.querySelectorAll('button,input,select'))
               node.disabled = false;
-            confirm.focus();
+            if (error?.hint === 'country_required') review.replaceChildren();
+            else confirm.focus();
           },
           true,
         );
@@ -236,6 +264,12 @@ export async function mountBilling(
             ...(one ? [p(eventName(body.event)), p(offset.selectedOptions[0].textContent)] : []),
             p(price(find(s), rate)),
             p('No real charge. No automatic renewal.'),
+            ...(missingCountry
+              ? [
+                  field('Organisation’s country', country),
+                  p('It is printed in your receipt number and cannot be changed later.'),
+                ]
+              : []),
             confirm,
             button('Back', () => review.replaceChildren()),
           ),

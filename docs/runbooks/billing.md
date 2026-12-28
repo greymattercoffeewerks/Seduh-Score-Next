@@ -113,3 +113,11 @@ Pocket Pay must confirm BND on the merchant account. The seller registration num
 - A late payment grants nothing: refund it in the Pocket portal, or grant the plan by hand in Admin.
 
 **API callers run under Supabase's safeupdate guard (22 Dec).** An `UPDATE` or `DELETE` with no `WHERE` inside any function the API reaches fails with SQLSTATE 21000, while pgTAP (no guard) passes. The receipt-counter update in `billing_apply_event` did exactly that, so the first sandbox payment could not be granted (fixed by migration `20270116100000`). Every function body needs a `WHERE` (use `where singleton` for `app.billing_config`); pgTAP 131 scans for it. pgTAP itself runs as postgres and never meets the guard, so before a release that touches billing functions also run `npm run db:lock -- run -- node supabase/tests/manual/billing-paid-api.mjs "<service role key>"` on the PC: it takes a test order to paid through the local API as the service role (one receipt, one grant, a repeat changes nothing).
+
+## Receipt numbers (20270210100000)
+
+A receipt number reads `0001-27BN`: four digits, the year in Brunei time, the buyer's country. One running sequence per year for every country (it starts again each January); test payments run their own and read `TEST-0001-27BN`, so the first real receipt is `0001`. The text is written once when the order is paid (`billing_orders.receipt_ref`) and a trigger refuses any later change.
+
+- **Country.** It comes from `public.orgs.country_code`. An organisation without one is asked for it on the Billing screen before its first payment (a fixed list, checked in `billing_set_country`, owner or organiser only, once: a different value later is refused). `billing_checkout` refuses with `country_required` until it is set. Fix a wrong one only by owner SQL before that organisation's first receipt: `update public.orgs set country_code='BN' where slug='...';`.
+- **Last resort.** If a payment arrives for an organisation whose country has been removed since checkout, the number ends `XX` (not a real code) rather than failing a payment already taken, and the `billing.paid` audit row has `country_defaulted: true`.
+- **Deploy order.** Apply the migration, then redeploy `billing-checkout` (carries the country) and `billing-reconcile` (shows the number in emails).

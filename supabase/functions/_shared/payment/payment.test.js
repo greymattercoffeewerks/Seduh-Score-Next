@@ -192,3 +192,18 @@ it('logs reconciliation diagnostics without copying upstream bodies or secrets',
     log.mockRestore();
   }
 });
+
+it('sets the organisation country first, from the signed-in caller, only when the request carries one', async () => {
+  const withCountry = setup();
+  await checkout(post({ org: 'org', sku: 'annual', name: 'A', country: 'BN' }), withCountry.d);
+  const names = withCountry.d.service.rpc.mock.calls.map(([n]) => n);
+  expect(names.slice(0, 2)).toEqual(['billing_set_country', 'billing_checkout']);
+  expect(withCountry.d.service.rpc.mock.calls[0][1]).toEqual({
+    p_actor: 'user',
+    p_org: 'org',
+    p_country: 'BN',
+  });
+  const without = setup();
+  await checkout(post({ org: 'org', sku: 'annual', name: 'A' }), without.d);
+  expect(without.d.service.rpc.mock.calls.map(([n]) => n)).not.toContain('billing_set_country');
+});

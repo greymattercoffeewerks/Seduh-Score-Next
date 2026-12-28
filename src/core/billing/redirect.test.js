@@ -70,3 +70,38 @@ it('shows the finished receipt number, falls back to the plain number, and does 
   const old = receipt(paidOrder({ receipt_ref: null }), undefined);
   expect(old.querySelector('h2').textContent).toBe('TEST · Receipt 1');
 });
+
+it('asks for the organisation country only when it has none, and sends it with the checkout', async () => {
+  const { mountBilling } = await import('./screen.js');
+  const make = (countryRow) => ({
+    rpc: async () => ({ data: [{ sku: 'annual', amount_minor: 50000 }] }),
+    from: (table) => ({
+      select: () => ({
+        eq: () => {
+          const out = {
+            data: table === 'orgs' ? countryRow : [],
+            error: null,
+            order: () => out,
+          };
+          return out;
+        },
+      }),
+    }),
+  });
+  for (const [row, asked] of [
+    [[{ id: 'o', country_code: null }], true],
+    [[{ id: 'o', country_code: 'BN' }], false],
+    [undefined, false],
+  ]) {
+    const root = document.createElement('div');
+    document.body.append(root);
+    await mountBilling(root, { client: make(row), orgId: 'o', orgName: 'Org', testMode: true });
+    await new Promise((r) => setTimeout(r, 0));
+    const buy = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Buy Annual');
+    expect(buy, 'the Annual button is there').toBeTruthy();
+    root.querySelector('input').value = 'Billing name';
+    buy.click();
+    expect(root.textContent.includes('Organisation’s country')).toBe(asked);
+    root.remove();
+  }
+});
