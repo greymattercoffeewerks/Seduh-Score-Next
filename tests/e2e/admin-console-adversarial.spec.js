@@ -111,6 +111,8 @@ const ADMIN_FUNCTIONS = {
   admin_identity_merge: (w) => ({ p_kept: w.a.orgId, p_merged: w.lone.userId, p_reason: 'other' }),
   admin_identity_not_duplicate: (w) => ({ p_a: w.a.orgId, p_b: w.lone.userId }),
   admin_identity_unlink: (w) => ({ p_person: w.a.orgId, p_reason: 'other' }),
+  admin_link_requests: () => ({}),
+  admin_link_request_decide: () => ({ p_id: 1, p_decision: 'approve', p_keep: 'requester' }),
   admin_dispute_decide: () => ({ p_id: 1, p_outcome: 'stands', p_note: 'attack' }),
   admin_privacy_request_record: () => ({
     p_kind: 'access',

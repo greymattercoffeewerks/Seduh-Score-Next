@@ -229,6 +229,23 @@ export function createMeApi({ client, minRequestCodeMs = MIN_REQUEST_CODE_MS } =
       return door('seduh_remove_my_photo');
     },
 
+    // "Link my results" and joining two Seduh IDs (meLink.js): the person asks, an admin decides
+    async loadLinkRequests() {
+      return door('seduh_my_link_requests');
+    },
+    async askLinkResults(phone) {
+      return door('seduh_ask_link_results', { p_phone: phone });
+    },
+    async mergeCode() {
+      return door('seduh_merge_code');
+    },
+    async askMerge(code) {
+      return door('seduh_ask_merge', { p_code: code });
+    },
+    async withdrawLinkRequest(id) {
+      return door('seduh_withdraw_link_request', { p_id: id });
+    },
+
     async setSettings(settings) {
       const answer = await door('seduh_set_my_settings', { p_settings: settings });
       return answer;
