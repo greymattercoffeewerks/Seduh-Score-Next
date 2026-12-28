@@ -78,3 +78,20 @@ it('puts the site mark and the plain name "Seduh Score" in the header of every e
   expect(e.html).toContain('>Seduh Score<');
   expect(e.html).not.toMatch(/SEDUH|<span[^>]*>&middot;<\/span>/);
 });
+
+it('shows the finished receipt number, and does not repeat TEST when the number already says it', () => {
+  const live = billingEmail({ ...paid, number: '0001-27BN' }, 'https://example.test/app/#/billing');
+  expect(live.subject).toBe('Receipt 0001-27BN: payment received');
+  expect(live.html).toContain('0001-27BN');
+  const test = billingEmail(
+    { ...paid, test: true, number: 'TEST-0001-27BN' },
+    'https://example.test/app/#/billing',
+  );
+  expect(test.subject).toBe('Receipt TEST-0001-27BN: payment received');
+  expect(test.html).toContain('TEST PAYMENT');
+  const old = billingEmail(
+    { ...paid, test: true, number: 3 },
+    'https://example.test/app/#/billing',
+  );
+  expect(old.subject).toBe('TEST · Receipt 3: payment received');
+});

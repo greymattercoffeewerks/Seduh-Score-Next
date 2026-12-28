@@ -23,10 +23,18 @@ function select(items) {
     items.map(([value, text]) => el('option', { text, attrs: { value } })),
   );
 }
+// The finished receipt number (0001-27BN, TEST-0001-27BN for a test payment); an order paid before numbers had a
+// year and country shows its plain running number.
+const receiptLabel = (o) => String(o.receipt_ref ?? o.receipt_no);
+// A test number already says TEST, so the heading adds the marker only when the number does not.
+const receiptTitle = (o) =>
+  (o.is_test && !receiptLabel(o).startsWith('TEST') ? 'TEST · ' : '') +
+  'Receipt ' +
+  receiptLabel(o);
 export function receipt(o, eventName) {
   const r = o.receipt;
   const rows = [
-    ['Receipt number', String(o.receipt_no)],
+    ['Receipt number', receiptLabel(o)],
     ['Date paid', date(o.paid_at)],
     ['Plan', planName[o.sku]],
     ['Event', eventName],
@@ -46,7 +54,7 @@ export function receipt(o, eventName) {
           ]),
         ]
       : []),
-    title((o.is_test ? 'TEST · ' : '') + 'Receipt ' + o.receipt_no),
+    title(receiptTitle(o)),
     el('div', { className: 'billing-receipt-amount' }, [
       el('span', { text: 'Amount paid' }),
       el('strong', { text: price(o) }),
@@ -63,7 +71,7 @@ export function receipt(o, eventName) {
     }),
   ]);
   return el('details', {}, [
-    el('summary', { className: 'tap-target', text: 'Receipt ' + o.receipt_no }),
+    el('summary', { className: 'tap-target', text: 'Receipt ' + receiptLabel(o) }),
     section,
   ]);
 }
@@ -110,7 +118,7 @@ export async function mountBilling(
         client.rpc('public_billing_prices'),
         rows(
           'billing_orders',
-          'id,sku,event_id,status,amount_minor,currency,paid_at,receipt_no,receipt,is_test,created_at',
+          'id,sku,event_id,status,amount_minor,currency,paid_at,receipt_no,receipt_ref,receipt,is_test,created_at',
         ).order('created_at', { ascending: false }),
         rows('entitlement_grants', 'tier,event_id,valid_from,valid_until,revoked_at,is_test'),
         rows('events', 'id,name,event_date,is_test'),
