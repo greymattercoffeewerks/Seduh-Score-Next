@@ -13,6 +13,7 @@ import { ask as askAdmin, mayTakeFocus as focusAllowed } from './panelRequest.js
 import { feedbackRegion, setFeedback } from './screenParts.js';
 import { mountFeedQueue } from './feedQueue.js';
 import { mountClaimRates } from './claimRates.js';
+import { mountLinkRequests } from './linkRequests.js';
 import { mountOpenItems } from './seduhIdItems.js';
 import { mountSeduhIdPerson } from './seduhIdPerson.js';
 import { pageHead } from './pageHead.js';
@@ -251,6 +252,7 @@ function mountMain(host, ctx) {
       queue.element.querySelector('h2').focus();
     },
   });
+  const linkRequests = mountLinkRequests(ctx, () => load());
   const footer = el('div', { className: 'adm-panel-body' });
   const updated = el('span', { className: 'adm-muted' });
   const refresh = el('button', {
@@ -269,6 +271,7 @@ function mountMain(host, ctx) {
   podiums.hidden = true;
   let queuedOpened = false;
   const body = el('div', { className: 'adm-panel-body' }, [
+    linkRequests.element,
     items.element,
     summaries,
     claimsFold,
@@ -344,6 +347,8 @@ function mountMain(host, ctx) {
     }
     const counts = answer.error ? null : readCounts(answer.data);
     // the open items are read only once the counts are good: nothing is left beside a failure
+    // its own read and its own message: a failure here never hides the rest of the screen
+    linkRequests.load();
     const itemsOutcome = counts === null ? items.clear() : await items.load(counts);
     if (disposed) return 'gone';
     if (itemsOutcome === 'gate') {

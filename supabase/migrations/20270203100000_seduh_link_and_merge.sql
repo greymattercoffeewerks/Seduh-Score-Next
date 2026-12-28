@@ -1,0 +1,321 @@
+-- Seduh Score Next · "Link my results" and merging two Seduh IDs (January 2027)
+--
+-- A person with a Seduh ID asks; a platform admin decides; nothing moves until then.
+--   * results: "I competed under this phone number". The number is matched at once and never stored. The answer is the same
+--     whether it matched or not, so the form cannot be used to find out who has a Seduh ID.
+--   * account: "these two IDs are both me". The second ID is proved by a short-lived code made while signed in to it.
+-- Approval of `results` is the existing identity merge (the phone identity must still be unclaimed). Approval of `account`
+-- moves everything onto the kept account and closes the other, whose handle and number are never reused.
+--
+-- rollback:
+--   drop function public.admin_link_request_decide(bigint, text, text);
+--   drop function public.admin_link_requests();
+--   drop function public.seduh_withdraw_link_request(bigint);
+--   drop function public.seduh_my_link_requests();
+--   drop function public.seduh_ask_merge(text);
+--   drop function public.seduh_merge_code();
+--   drop function public.seduh_ask_link_results(text);
+--   drop function app.seduh_link_request_room(uuid);
+--   drop function app.seduh_account_merge_apply(uuid, uuid, uuid);
+--   drop table app.seduh_merge_codes, app.seduh_link_requests;
+--   (a merge already approved is data: it is not undone by dropping these)
+
+create table app.seduh_link_requests (
+  id                bigint generated always as identity primary key,
+  account_id        uuid not null references app.seduh_accounts (id) on delete restrict,
+  kind              text not null,
+  other_identity_id uuid references app.seduh_identities (id) on delete restrict,
+  status            text not null default 'pending',
+  created_at        timestamptz not null default now(),
+  decided_at        timestamptz,
+  decided_by        uuid,
+  constraint seduh_link_requests_kind_vocab check (kind in ('results', 'account')),
+  constraint seduh_link_requests_status_vocab check (status in ('pending', 'approved', 'rejected', 'withdrawn')),
+  constraint seduh_link_requests_decided_shape check ((status = 'pending') = (decided_at is null)),
+  constraint seduh_link_requests_account_has_other check (kind <> 'account' or other_identity_id is not null)
+);
+create unique index seduh_link_requests_one_pending_idx on app.seduh_link_requests (account_id) where status = 'pending';
+create index seduh_link_requests_account_idx on app.seduh_link_requests (account_id, created_at desc);
+create index seduh_link_requests_other_idx on app.seduh_link_requests (other_identity_id);
+create trigger trg_seduh_link_requests_freeze before update of id, account_id, other_identity_id on app.seduh_link_requests
+  for each row execute function app.forbid_parent_change('id', 'account_id', 'other_identity_id');
+alter table app.seduh_link_requests enable row level security;
+revoke all on app.seduh_link_requests from public, anon, authenticated, service_role;
+revoke all on sequence app.seduh_link_requests_id_seq from public, anon, authenticated, service_role;
+
+create table app.seduh_merge_codes (
+  account_id uuid primary key references app.seduh_accounts (id) on delete cascade,
+  digest     text not null,
+  expires_at timestamptz not null
+);
+create index seduh_merge_codes_digest_idx on app.seduh_merge_codes (digest);
+alter table app.seduh_merge_codes enable row level security;
+revoke all on app.seduh_merge_codes from public, anon, authenticated, service_role;
+
+-- at most one request waiting, and five in thirty days (each `results` request is a guess at a phone number)
+create function app.seduh_link_request_room(p_account uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from app.seduh_link_requests r where r.account_id = p_account and r.status = 'pending') then
+    raise exception 'You already have a request waiting.' using errcode = 'P0001', hint = 'link_request_waiting';
+  end if;
+  if (select count(*) from app.seduh_link_requests r
+       where r.account_id = p_account and r.created_at > now() - interval '30 days') >= 5 then
+    raise exception 'Too many requests. Please try again next month.' using errcode = 'P0001', hint = 'link_request_limit';
+  end if;
+end $$;
+revoke all on function app.seduh_link_request_room(uuid) from public, anon, authenticated, service_role;
+
+create function public.seduh_ask_link_results(p_phone text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_account uuid := app.seduh_my_account(true);
+  v_phone   text := regexp_replace(coalesce(p_phone, ''), '[ ().-]', '', 'g');
+  v_other   uuid;
+begin
+  if v_phone !~ '^\+[1-9][0-9]{7,14}$' then
+    raise exception 'Enter the number with its country code, like +673 812 3456.' using errcode = 'P0001', hint = 'phone_invalid';
+  end if;
+  perform app.seduh_link_request_room(v_account);
+  select i.id into v_other from app.seduh_identities i
+   where i.phone_e164 = v_phone and i.status = 'active'
+     and i.id <> (select a.identity_id from app.seduh_accounts a where a.id = v_account)
+     and not exists (select 1 from app.seduh_accounts a where a.identity_id = i.id);
+  insert into app.seduh_link_requests (account_id, kind, other_identity_id) values (v_account, 'results', v_other);
+  return jsonb_build_object('status', 'sent');
+end $$;
+
+create function public.seduh_merge_code() returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_account uuid := app.seduh_my_account(true);
+  v_code    text := upper(encode(extensions.gen_random_bytes(6), 'hex'));
+begin
+  insert into app.seduh_merge_codes (account_id, digest, expires_at)
+  values (v_account, encode(sha256(convert_to('seduh-merge:' || v_code, 'UTF8')), 'hex'), now() + interval '30 minutes')
+  on conflict (account_id) do update set digest = excluded.digest, expires_at = excluded.expires_at;
+  return v_code;
+end $$;
+
+create function public.seduh_ask_merge(p_code text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_account uuid := app.seduh_my_account(true);
+  v_code    text := upper(regexp_replace(coalesce(p_code, ''), '[^0-9A-Za-z]', '', 'g'));
+  v_digest  text;
+  v_other   uuid;
+  v_identity uuid;
+begin
+  perform app.seduh_link_request_room(v_account);
+  v_digest := encode(sha256(convert_to('seduh-merge:' || v_code, 'UTF8')), 'hex');
+  select c.account_id into v_other from app.seduh_merge_codes c where c.digest = v_digest and c.expires_at > now() for update;
+  if v_other = v_account then
+    raise exception 'That code is from this same Seduh ID. Make it on the other one.' using errcode = 'P0001', hint = 'merge_same_account';
+  end if;
+  select a.identity_id into v_identity from app.seduh_accounts a where a.id = v_other and a.closed_at is null;
+  if v_identity is null then
+    raise exception 'That code is not valid or has expired.' using errcode = 'P0001', hint = 'merge_code_invalid';
+  end if;
+  delete from app.seduh_merge_codes where account_id = v_other;
+  insert into app.seduh_link_requests (account_id, kind, other_identity_id) values (v_account, 'account', v_identity);
+  return jsonb_build_object('status', 'sent');
+end $$;
+
+create function public.seduh_my_link_requests() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_account uuid := app.seduh_my_account();
+begin
+  return (select coalesce(jsonb_agg(jsonb_build_object(
+      'id', r.id, 'kind', r.kind, 'status', r.status, 'created_at', r.created_at,
+      -- only for `account`: the person proved they hold that one
+      'other_handle', case when r.kind = 'account' then o.handle end
+    ) order by r.created_at desc), '[]'::jsonb)
+    from app.seduh_link_requests r
+    left join app.seduh_accounts o on o.identity_id = r.other_identity_id
+   where r.account_id = v_account);
+end $$;
+
+create function public.seduh_withdraw_link_request(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_account uuid := app.seduh_my_account(true);
+begin
+  update app.seduh_link_requests set status = 'withdrawn', decided_at = now()
+   where id = p_id and account_id = v_account and status = 'pending';
+  if not found then
+    raise exception 'That request is no longer waiting.' using errcode = 'P0001', hint = 'link_request_closed';
+  end if;
+end $$;
+
+-- Two claimed Seduh IDs into one. The account tables freeze account_id, so rows are copied to the kept account and the
+-- originals deleted. The kept account's handle, number, settings and photo win.
+create function app.seduh_account_merge_apply(p_kept uuid, p_merged uuid, p_by uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_kept   uuid;  -- identities
+  v_merged uuid;
+begin
+  if p_kept = p_merged then
+    raise exception 'an account cannot be merged into itself' using errcode = '22023', hint = 'identity_self_merge';
+  end if;
+  perform 1 from app.seduh_identities i
+    where i.id in (select a.identity_id from app.seduh_accounts a where a.id in (p_kept, p_merged)) order by i.id for update;
+  perform 1 from app.seduh_accounts a where a.id in (p_kept, p_merged) order by a.id for update;
+  select a.identity_id into v_kept from app.seduh_accounts a
+    join app.seduh_identities i on i.id = a.identity_id and i.status = 'active'
+   where a.id = p_kept and a.closed_at is null;
+  select a.identity_id into v_merged from app.seduh_accounts a
+    join app.seduh_identities i on i.id = a.identity_id and i.status = 'active'
+   where a.id = p_merged and a.closed_at is null;
+  if v_kept is null or v_merged is null then
+    raise exception 'both Seduh IDs must be open' using errcode = 'P0001', hint = 'link_request_closed';
+  end if;
+  if exists (select 1 from app.seduh_privacy_requests r
+              where r.identity_id in (v_kept, v_merged) and r.completed_at is null and r.closed_at is null) then
+    raise exception 'finish the privacy request first' using errcode = 'P0001', hint = 'identity_open_request';
+  end if;
+  if exists (select 1 from app.seduh_result_disputes d where d.account_id in (p_kept, p_merged) and d.status = 'pending') then
+    raise exception 'decide the open dispute first' using errcode = 'P0001', hint = 'identity_open_dispute';
+  end if;
+
+  insert into app.seduh_self_reported_entries
+    (account_id, year, competition_name, location, kind, role, result_text, placement, note, created_at, updated_at)
+  select p_kept, year, competition_name, location, kind, role, result_text, placement, note, created_at, updated_at
+    from app.seduh_self_reported_entries where account_id = p_merged;
+  delete from app.seduh_self_reported_entries where account_id = p_merged;
+
+  insert into app.seduh_courses
+    (account_id, title, provider, completed_year, valid_until_year, level, note, status, confirmed_by, confirmed_at, on_card,
+     created_at, updated_at)
+  select p_kept, c.title, c.provider, c.completed_year, c.valid_until_year, c.level, c.note, c.status, c.confirmed_by,
+         c.confirmed_at,
+         c.on_card and not exists (select 1 from app.seduh_courses k where k.account_id = p_kept and k.on_card),
+         c.created_at, c.updated_at
+    from app.seduh_courses c where c.account_id = p_merged;
+  delete from app.seduh_courses where account_id = p_merged;
+
+  -- one row per team: the kept account's own row wins. A confirmation by the kept account itself cannot confirm its holder.
+  insert into app.seduh_team_memberships
+    (account_id, result_id, role, status, confirmed_via, confirmed_by_account, confirmed_at, created_at, updated_at)
+  select p_kept, m.result_id, m.role,
+         case when m.confirmed_by_account = p_kept then 'self_reported' else m.status end,
+         case when m.confirmed_by_account = p_kept then null else m.confirmed_via end,
+         case when m.confirmed_by_account = p_kept then null else m.confirmed_by_account end,
+         case when m.confirmed_by_account = p_kept then null else m.confirmed_at end,
+         m.created_at, m.updated_at
+    from app.seduh_team_memberships m where m.account_id = p_merged
+  on conflict (account_id, result_id) do nothing;
+  delete from app.seduh_team_memberships where account_id = p_merged;
+
+  insert into app.seduh_cafe_links (account_id, cafe_name, role, status, confirmed_by, confirmed_at, created_at)
+  select p_kept, cafe_name, role, status, confirmed_by, confirmed_at, created_at
+    from app.seduh_cafe_links where account_id = p_merged
+  on conflict do nothing;
+  delete from app.seduh_cafe_links where account_id = p_merged;
+
+  insert into app.seduh_result_disputes
+    (account_id, event_id, result_key, status, reason, resolution_note, created_at, updated_at, resolved_at)
+  select p_kept, event_id, result_key, status, reason, resolution_note, created_at, updated_at, resolved_at
+    from app.seduh_result_disputes where account_id = p_merged
+  on conflict (account_id, event_id, result_key) do nothing;
+  delete from app.seduh_result_disputes where account_id = p_merged;
+
+  insert into app.seduh_badge_grants (identity_id, badge_key, granted_at, granted_by, note)
+  select v_kept, badge_key, granted_at, granted_by, note from app.seduh_badge_grants where identity_id = v_merged
+  on conflict (identity_id, badge_key) do nothing;
+  delete from app.seduh_badge_grants where identity_id = v_merged;
+
+  delete from app.seduh_account_photos where account_id = p_merged;
+  delete from app.seduh_merge_codes where account_id = p_merged;
+  update app.seduh_link_requests set status = 'withdrawn', decided_at = now() where account_id = p_merged and status = 'pending';
+  update app.seduh_accounts set closed_at = now() where id = p_merged;
+
+  update app.seduh_claim_links set revoked_at = now() where identity_id = v_merged and used_at is null and revoked_at is null;
+  perform set_config('app.seduh_link_write', 'on', true);
+  update public.people set global_person_id = v_kept where global_person_id = v_merged;
+  perform set_config('app.seduh_link_write', '', true);
+  update app.seduh_identities set status = 'merged', merged_into = v_kept where id = v_merged;
+  insert into app.seduh_identity_merges (kept_id, merged_id, merged_by, reason_code)
+  values (v_kept, v_merged, p_by, 'duplicate_person');
+end $$;
+revoke all on function app.seduh_account_merge_apply(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+
+-- Open requests only (names on open items: D-A4, W7). Never a phone.
+create function public.admin_link_requests() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform app.require_platform_admin();
+  return (select coalesce(jsonb_agg(jsonb_build_object(
+      'id', r.id, 'kind', r.kind, 'created_at', r.created_at,
+      'requester', app.seduh_identity_summary(a.identity_id),
+      'other', case when r.other_identity_id is not null then app.seduh_identity_summary(r.other_identity_id) end
+    ) order by r.created_at), '[]'::jsonb)
+    from app.seduh_link_requests r
+    join app.seduh_accounts a on a.id = r.account_id and a.closed_at is null
+   where r.status = 'pending');
+end $$;
+
+-- p_decision: 'approve' | 'reject'. p_keep (account requests only): 'requester' | 'other'.
+create function public.admin_link_request_decide(p_id bigint, p_decision text, p_keep text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  r          app.seduh_link_requests;
+  v_identity uuid;
+  v_account  uuid;
+  v_other    uuid;
+begin
+  perform app.require_platform_admin();
+  if p_decision is null or p_decision not in ('approve', 'reject') then
+    raise exception 'approve or reject' using errcode = '22023', hint = 'bad_request';
+  end if;
+  select * into r from app.seduh_link_requests l where l.id = p_id for update;
+  if not found or r.status <> 'pending' then
+    raise exception 'That request is no longer waiting.' using errcode = 'P0001', hint = 'link_request_closed';
+  end if;
+  select a.identity_id into v_identity from app.seduh_accounts a where a.id = r.account_id and a.closed_at is null;
+  if p_decision = 'approve' then
+    if v_identity is null or r.other_identity_id is null then
+      raise exception 'There is nothing to join. Reject this request.' using errcode = 'P0001', hint = 'link_request_empty';
+    end if;
+    -- nobody decides a request that concerns their own login
+    if exists (select 1 from app.seduh_accounts a
+                where a.identity_id in (v_identity, r.other_identity_id) and a.user_id = auth.uid()) then
+      raise exception 'You cannot decide your own request.' using errcode = 'P0001', hint = 'admin_self_target';
+    end if;
+    if r.kind = 'results' then
+      perform app.seduh_identity_merge_apply(v_identity, r.other_identity_id, auth.uid(), 'duplicate_person');
+    else
+      if p_keep is null or p_keep not in ('requester', 'other') then
+        raise exception 'say which Seduh ID to keep' using errcode = '22023', hint = 'bad_request';
+      end if;
+      select a.id into v_other from app.seduh_accounts a where a.identity_id = r.other_identity_id;
+      v_account := r.account_id;
+      perform app.seduh_account_merge_apply(
+        case when p_keep = 'requester' then v_account else v_other end,
+        case when p_keep = 'requester' then v_other else v_account end,
+        auth.uid());
+    end if;
+  end if;
+  -- (merging away the requester's account withdraws its pending rows, this one included: the decision is written last)
+  update app.seduh_link_requests
+     set status = case when p_decision = 'approve' then 'approved' else 'rejected' end, decided_at = now(), decided_by = auth.uid()
+   where id = p_id;
+  perform app.admin_audit(case when p_decision = 'approve' then 'identity.merge' else 'identity.link_reject' end, null, null,
+    jsonb_build_object('request_id', p_id, 'kind', r.kind, 'keep', p_keep));
+end $$;
+
+revoke all on function public.seduh_ask_link_results(text) from public, anon, authenticated, service_role;
+grant execute on function public.seduh_ask_link_results(text) to authenticated;
+revoke all on function public.seduh_merge_code() from public, anon, authenticated, service_role;
+grant execute on function public.seduh_merge_code() to authenticated;
+revoke all on function public.seduh_ask_merge(text) from public, anon, authenticated, service_role;
+grant execute on function public.seduh_ask_merge(text) to authenticated;
+revoke all on function public.seduh_my_link_requests() from public, anon, authenticated, service_role;
+grant execute on function public.seduh_my_link_requests() to authenticated;
+revoke all on function public.seduh_withdraw_link_request(bigint) from public, anon, authenticated, service_role;
+grant execute on function public.seduh_withdraw_link_request(bigint) to authenticated;
+revoke all on function public.admin_link_requests() from public, anon, authenticated, service_role;
+grant execute on function public.admin_link_requests() to authenticated;
+revoke all on function public.admin_link_request_decide(bigint, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.admin_link_request_decide(bigint, text, text) to authenticated;

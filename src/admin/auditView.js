@@ -49,6 +49,8 @@ export function describeAuditEntry(entry) {
       return 'Seduh ID queue: podium approved';
     case 'identity.merge':
       return 'Seduh ID: two identities merged';
+    case 'identity.link_reject':
+      return 'Seduh ID: a link request rejected';
     case 'identity.not_duplicate':
       return 'Seduh ID: marked as different people';
     case 'identity.unlink':

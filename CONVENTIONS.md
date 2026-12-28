@@ -1104,3 +1104,12 @@ A claimed person may add one photo. Spec section 5; the design choices are in th
 - **Hidden or closed does not delete the file.** Hiding the name only stops the page showing it; the file stays at its (unguessable) address until the person removes or replaces it. A CLOSED account's person can no longer reach the Storage policies, so when closing or undoing a claim run `app.seduh_photo_remove` for that handle too.
 - **Owner runbook: a reported photo.** `select app.seduh_photo_remove('<handle>', '<why>');` as the owner role. The person can add another photo afterwards (it is not a ban).
 - **Browser pipeline** (`photoPipeline.js`): centre-square crop, 512 x 512, WebP (JPEG where the browser cannot write WebP), quality lowered until 200 KB or less, up to 10 MB accepted. Only the canvas pixels are uploaded, which removes EXIF and GPS data; `seduh-photo-live.spec.js` checks the stored file has none.
+
+## Seduh ID: linking results and joining two IDs (20270203100000)
+
+A person only asks; a platform admin decides on the Seduh ID screen. `seduh_ask_link_results(phone)` matches the number at
+once, never stores it and answers the same either way. `seduh_merge_code()` then `seduh_ask_merge(code)` proves a second ID.
+One waiting request per account, five in 30 days. Approval of `results` is `app.seduh_identity_merge_apply` (the phone
+identity must be unclaimed); of `account`, `app.seduh_account_merge_apply`, which copies the account's rows to the kept
+account, closes the other (handle and number stay retired) and tombstones its identity. Not undoable without owner SQL.
+A new table with an `account_id` must be added to `app.seduh_account_merge_apply`.
