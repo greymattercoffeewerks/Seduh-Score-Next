@@ -69,3 +69,72 @@
     margin-top: 0;
   }
 }
+
+/* Setup guide (the "Get ready to run" card) and the Back/Next strip on the setup screens. Cruise: open on the page, a
+   hairline above, no box and no fill; the current step is bold, a done step says "Done" in words (never colour alone). */
+.setup-guide,
+.setup-guide-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
+  padding-top: var(--space-4);
+  margin-block: var(--space-4);
+}
+
+.setup-guide > h2 {
+  margin: 0;
+}
+
+.setup-guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.setup-guide-step {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  column-gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-hairline) solid var(--color-border);
+}
+
+.setup-guide-step .stage-meta {
+  grid-column: 2;
+}
+
+.setup-guide-step a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target-min, 44px);
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.setup-guide-step[aria-current='step'] a {
+  font-weight: var(--font-weight-bold);
+}
+
+.setup-guide-mark {
+  font-size: var(--text-sm);
+}
+
+.setup-guide-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.setup-guide-nav .stage-meta {
+  margin: 0;
+}
+
+/* The stage cards sit in one wrapper (the tour points at it); it keeps the page's own gap between them. */
+.stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
