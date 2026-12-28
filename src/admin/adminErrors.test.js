@@ -126,6 +126,7 @@ const NOT_FOR_THE_CONSOLE = {
   btc_round_invalid: 'BTC format',
   btc_round_matches_invalid: 'BTC format',
   btc_round_seed_mode: 'BTC format',
+  btc_time_invalid: 'BTC format',
   seeding_bracket_exists: 'BTC format',
   seeding_event_not_found: 'BTC format',
   seeding_group_incomplete: 'BTC format',
