@@ -1,4 +1,4 @@
--- BTC finish-time check (migration 20270129100000_btc_finish_time_check.sql): confirm_btc_match refuses a TYPED
+-- BTC finish-time check (migration 20270212100000_btc_finish_time_check.sql): confirm_btc_match refuses a TYPED
 -- preliminary finish time that is not a real time (M:SS, seconds 00-59, longer than 0:00, no more than 10:00), and still
 -- accepts a blank one and any knockout note. Fixture ids are unique to this file.
 begin;
