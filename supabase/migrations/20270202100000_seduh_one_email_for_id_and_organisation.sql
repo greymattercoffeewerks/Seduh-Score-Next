@@ -7,6 +7,7 @@
 --   re-run the `create function` statements (as `create or replace`) of public.submit_org_signup_request,
 --   public.admin_signup_prepare and public.admin_signup_request_approve from 20261222100000_org_signup_requests.sql;
 --   drop function app.signup_login_attachable(uuid);
+--   drop function app.signup_login_reclaim(uuid);
 
 create function app.signup_login_attachable(p_user uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -17,6 +18,18 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function app.signup_login_attachable(uuid) from public, anon, authenticated, service_role;
 
+-- Nothing made before the mailbox was proved may keep access: password, sessions, second factors, a pending email change.
+-- An access token already issued still works until it expires (an hour), which is why approval waits that long.
+create function app.signup_login_reclaim(p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update auth.users set encrypted_password='', email_change='', email_change_token_new='', email_change_token_current=''
+    where id=p_user;
+  delete from auth.sessions where user_id=p_user;
+  delete from auth.mfa_factors where user_id=p_user;
+end $$;
+revoke all on function app.signup_login_reclaim(uuid) from public, anon, authenticated, service_role;
+
 create or replace function public.submit_org_signup_request(p_form jsonb,p_digest text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare addr text:= lower(btrim(p_form->>'email')); wanted text:=lower(btrim(p_form->>'slug')); h text; result uuid;
@@ -24,6 +37,8 @@ begin
   delete from app.org_signup_codes where email=addr and digest=p_digest and expires_at>now();
   if not found then raise exception 'Invalid code' using hint='code_invalid'; end if;
   if exists(select from auth.users u where lower(u.email)=addr and not app.signup_login_attachable(u.id)) then raise exception 'Existing login' using hint='email_taken'; end if;
+  -- the mailbox has just been proved: end whatever else holds an earlier login for it (a password, a session)
+  perform app.signup_login_reclaim(u.id) from auth.users u where lower(u.email)=addr;
   update app.org_signup_requests set status='expired' where status='pending' and expires_at<=now();
   if exists(select from app.org_signup_requests where contact_email=addr and status='pending') then
     raise exception 'Pending request' using hint='request_exists';
@@ -65,19 +80,22 @@ begin
   if not found or r.status<>'pending' or r.expires_at<=clock_timestamp() then raise exception 'Closed' using hint='signup_closed'; end if;
   if p_plan is distinct from 'Community' then raise exception 'Community only' using hint='bad_request'; end if;
   -- the login made for this request, or the person's own earlier login (a Seduh ID or a Guess the Bean host)
-  select u.id, u.raw_app_meta_data->>'signup_request' is distinct from p_id::text into strict uid, own_login
+  select u.id, u.raw_app_meta_data->>'signup_request' is distinct from p_id::text into uid, own_login
     from auth.users u
     where lower(u.email)=r.contact_email and u.email_confirmed_at is not null
       and (u.raw_app_meta_data->>'signup_request'=p_id::text or app.signup_login_attachable(u.id))
     for update;
+  if uid is null then raise exception 'Login changed' using hint='signup_account_changed'; end if;
+  if own_login and r.created_at > clock_timestamp() - interval '1 hour' then
+    raise exception 'Too soon' using hint='signup_too_soon';
+  end if;
   if uid=auth.uid() then raise exception 'Self' using hint='admin_self_target'; end if;
   wanted:=lower(btrim(coalesce(p_slug_override,r.slug_wanted)));
   organisation:=public.create_org(r.org_name,wanted,uid);
   -- an earlier login may carry a password or a session made by someone who does not read this mailbox (possible while
   -- public sign-up was open): neither may reach the new organisation. The welcome email lets the person set a password.
   if own_login then
-    update auth.users set encrypted_password='' where id=uid;
-    delete from auth.sessions where user_id=uid;
+    perform app.signup_login_reclaim(uid);
   end if;
   update app.org_signup_requests set status='approved',reviewed_by=auth.uid(),reviewed_at=now(),org_id=organisation where id=p_id;
   perform app.admin_audit('signup.approve',organisation,null,jsonb_build_object('request_id',p_id));

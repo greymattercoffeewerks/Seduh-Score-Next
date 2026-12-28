@@ -9,6 +9,10 @@ export const ADMIN_ERROR_COPY = Object.freeze({
   override_required: 'Outside the refund policy. Enter an override reason.',
   signup_owner_required: 'Only the designated owner can decide requests.',
   signup_closed: 'This request was decided or expired. Refresh the list.',
+  signup_too_soon:
+    'This email already had a login. Approve it an hour or more after the request came in.',
+  signup_account_changed:
+    'The login for this email changed since the request. Reject it and ask them to send it again.',
   admin_required: 'This account does not have access to the admin console.',
   admin_mfa_required: 'Verify with your authenticator app to continue.',
   admin_session_ended: 'Your session ended. Sign in again.',
