@@ -282,9 +282,21 @@
   overflow-wrap: anywhere;
 }
 
-/* the trailing arrow of the legacy list is not part of this row */
+/* The whole row opens the event: the name's link reaches to the row's edges (in place of the legacy list's arrow). What
+   has its own press (Manage, its panel, the archive panel) sits above it. */
+.events-row {
+  position: relative;
+}
+
 .events-list .events-row-title a::after {
-  content: none;
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.events-row > :not(.events-row-main, .events-row-summary, .events-row-tags) {
+  position: relative;
+  z-index: 1;
 }
 
 .events-manage-toggle {

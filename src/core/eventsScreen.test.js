@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { renderEventsList, renderFormatFilter, mountEventsScreen } from './eventsScreen.js';
 import { DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';
 import { _clearAllForTests } from './db.js';
@@ -12,6 +13,18 @@ async function openDeleteConfirm(root, eventId) {
 }
 
 describe('renderEventsList', () => {
+  // The browser hit test is by hand (jsdom has no layout); this keeps the two halves of the rule together.
+  it("opens an event from anywhere on its row, with the row's own controls above that link", () => {
+    const css = readFileSync('src/core/eventsScreen.css', 'utf8');
+    expect(css).toMatch(/\.events-row \{\s*position: relative;/);
+    expect(css).toMatch(
+      /\.events-list \.events-row-title a::after \{\s*content: '';\s*position: absolute;\s*inset: 0;/,
+    );
+    expect(css).toMatch(
+      /\.events-row > :not\(\.events-row-main[^{]*\{\s*position: relative;\s*z-index: 1;/,
+    );
+  });
+
   it('shows an empty-state message, not a blank list, when there are no events', () => {
     const el = renderEventsList([]);
     expect(el.tagName).toBe('P');
