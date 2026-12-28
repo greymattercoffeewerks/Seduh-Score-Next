@@ -29,7 +29,8 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
+import androidx.glance.color.ColorProvider
+import androidx.glance.text.FontWeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -47,78 +48,93 @@ class LatestGuessesWidget : GlanceAppWidget() {
     }
 }
 
+// Petrol RON 98 "Cruise" (src/ui/tokens/DESIGN.md): day is paper under the green field band, night is the graphite stage
+// under the deeper green. Each pair is (day, night) and follows the phone's own setting. Gold appears once, as the dot
+// before "live"; a status is a word plus a dot, never colour alone; sentence case throughout.
+private fun pair(day: Long, night: Long) = ColorProvider(day = Color(day), night = Color(night))
+
 @Composable
 private fun LatestGuessesContent(sessionId: String?, feed: GuessFeed?, refreshedAt: Long) {
     val context = LocalContext.current
-    val white = ColorProvider(Color.White)
-    val muted = ColorProvider(Color(0xFFB8C5D4))
-    val coffee = ColorProvider(Color(0xFFF1BF82))
+    val ink = pair(0xFF0B0E10, 0xFFF4F6F5)
+    val muted = pair(0xFF3A4448, 0xFF93A19E)
+    val page = pair(0xFFF4F6F5, 0xFF12171A)
+    val band = pair(0xFF065A51, 0xFF0B3732)
+    val onBand = pair(0xFFFFFFFF, 0xFFFFFFFF)
+    val gold = pair(0xFFF0CF74, 0xFFF0CF74)
+    val accent = pair(0xFF065A51, 0xFF2DD4C0)
+    val onAccent = pair(0xFFFFFFFF, 0xFF0B0E10)
     val statusText = when {
-        sessionId == null -> "SETUP"
-        feed == null -> "READY"
-        feed.revealed -> "REVEALED"
-        feed.guessEnabled -> "OPEN"
-        else -> "CLOSED"
+        sessionId == null -> "Setup"
+        feed == null -> "Ready"
+        feed.revealed -> "Revealed"
+        feed.guessEnabled -> "Open"
+        else -> "Closed"
     }
-    val statusColor = ColorProvider(
-        when (statusText) {
-            "OPEN" -> Color(0xFF86EFAC)
-            "REVEALED" -> Color(0xFFFCD34D)
-            "CLOSED" -> Color(0xFFFCA5A5)
-            else -> Color(0xFFB8C5D4)
-        },
-    )
+    val statusColor = when (statusText) {
+        "Open" -> pair(0xFF3D5C1F, 0xFF9BC36A)
+        "Closed" -> pair(0xFF7A1F16, 0xFFF0765F)
+        else -> ink
+    }
 
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(Color(0xDE10202C))
-            .padding(12.dp)
+            .background(page)
             .clickable(actionStartActivity(Intent(context, DisplayLinkActivity::class.java))),
     ) {
-        Text("GUESS THE BEAN · LIVE", style = TextStyle(color = coffee, fontSize = 12.sp), maxLines = 1)
-        Spacer(GlanceModifier.height(6.dp))
-        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
-            Text(
-                if (feed == null) "Latest activity" else "${feed.guessCount} guesses",
-                style = TextStyle(color = white),
-                maxLines = 1,
-            )
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().background(band).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.Vertical.CenterVertically,
+        ) {
+            Text("Guess the bean", style = TextStyle(color = onBand, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
             Spacer(GlanceModifier.defaultWeight())
-            Text(statusText, style = TextStyle(color = statusColor), maxLines = 1)
+            Text("\u25CF ", style = TextStyle(color = gold, fontSize = 12.sp), maxLines = 1)
+            Text("live", style = TextStyle(color = onBand, fontSize = 12.sp), maxLines = 1)
         }
-        Spacer(GlanceModifier.height(6.dp))
-        // The body takes whatever height is left and clips beyond it, so the footer (Refresh) is
-        // never pushed off the card. Not sized from LocalSize: Honor MagicOS reports a smaller,
-        // wrong tile size (132x408dp reported for a ~177x312dp tile), so a height budget
-        // computed from it under-fills the card. Launcher tile heights vary (~110dp stock,
-        // ~177dp Honor 4x2); a short tile shows fewer names, a tall one up to three.
-        Column(modifier = GlanceModifier.defaultWeight().fillMaxWidth()) {
-            when {
-                sessionId == null -> Text("Connect a session in the app to see new guesses here.", style = TextStyle(color = muted), maxLines = 2)
-                feed?.error != null -> Text(feed.error, style = TextStyle(color = muted), maxLines = 2)
-                feed == null -> Text("Session ${sessionId.take(8)} is ready to sync.", style = TextStyle(color = muted), maxLines = 1)
-                feed.guesses.isEmpty() -> Text("No guesses yet.", style = TextStyle(color = muted), maxLines = 1)
-                else -> feed.guesses.take(3).forEach { guess ->
-                    Text(guess.label, style = TextStyle(color = white), maxLines = 1)
+        Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
+                Text(
+                    if (feed == null) "Latest activity" else "${feed.guessCount} guesses",
+                    style = TextStyle(color = ink, fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                )
+                Spacer(GlanceModifier.defaultWeight())
+                Text("\u25CF $statusText", style = TextStyle(color = statusColor, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+            }
+            Spacer(GlanceModifier.height(6.dp))
+            // The body takes whatever height is left and clips beyond it, so the footer (Refresh) is
+            // never pushed off the card. Not sized from LocalSize: Honor MagicOS reports a smaller,
+            // wrong tile size (132x408dp reported for a ~177x312dp tile), so a height budget
+            // computed from it under-fills the card. Launcher tile heights vary (~110dp stock,
+            // ~177dp Honor 4x2); a short tile shows fewer names, a tall one up to three.
+            Column(modifier = GlanceModifier.defaultWeight().fillMaxWidth()) {
+                when {
+                    sessionId == null -> Text("Connect a session in the app to see new guesses here.", style = TextStyle(color = muted), maxLines = 2)
+                    feed?.error != null -> Text(feed.error, style = TextStyle(color = muted), maxLines = 2)
+                    feed == null -> Text("Session ${sessionId.take(8)} is ready to sync.", style = TextStyle(color = muted), maxLines = 1)
+                    feed.guesses.isEmpty() -> Text("No guesses yet.", style = TextStyle(color = muted), maxLines = 1)
+                    else -> feed.guesses.take(3).forEach { guess ->
+                        Text(guess.label, style = TextStyle(color = ink), maxLines = 1)
+                    }
                 }
             }
-        }
-        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
-            if (refreshedAt > 0) {
-                Text(lastUpdatedLabel(refreshedAt), style = TextStyle(color = muted, fontSize = 12.sp), maxLines = 1)
-            }
-            Spacer(GlanceModifier.defaultWeight())
-            // Not Glance's Button: it fails to render in Honor MagicOS's launcher ("Cannot add
-            // widget."); bisected 2026-09-19, see HONOR-COMPATIBILITY-STUDY.md. Box + Text +
-            // clickable uses only primitives verified on Honor.
-            Box(
-                modifier = GlanceModifier
-                    .background(Color(0x33F1BF82))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                    .clickable(actionRunCallback<RefreshWidgetAction>()),
-            ) {
-                Text("Refresh", style = TextStyle(color = coffee), maxLines = 1)
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
+                if (refreshedAt > 0) {
+                    Text(lastUpdatedLabel(refreshedAt), style = TextStyle(color = muted, fontSize = 12.sp), maxLines = 1)
+                }
+                Spacer(GlanceModifier.defaultWeight())
+                // Not Glance's Button: it fails to render in Honor MagicOS's launcher ("Cannot add
+                // widget."); bisected 2026-09-19, see HONOR-COMPATIBILITY-STUDY.md. Box + Text +
+                // clickable uses only primitives verified on Honor.
+                Box(
+                    modifier = GlanceModifier
+                        .background(accent)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .clickable(actionRunCallback<RefreshWidgetAction>()),
+                ) {
+                    Text("Refresh", style = TextStyle(color = onAccent, fontWeight = FontWeight.Medium), maxLines = 1)
+                }
             }
         }
     }

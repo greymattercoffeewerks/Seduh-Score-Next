@@ -16,7 +16,7 @@ beyond the Android Studio template stubs. Full diagnosis:
 
 ## What it does
 
-- 4×2 (resizeable) Glance widget; `OPEN` / `CLOSED` / `REVEALED` state labels.
+- 4×2 (resizeable) Glance widget; Open / Closed / Revealed state labels (sentence case, each with a dot); Cruise look, day or night with the phone (draft, unreleased).
 - Setup screen accepts a participant **or** display URL, extracts + validates the UUID
   `session` query parameter, stores only that URL/UUID in app-private `SharedPreferences`.
 - Reads via the production anonymous Supabase client (public REST + the
