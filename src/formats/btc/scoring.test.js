@@ -697,6 +697,19 @@ describe('describeConfirmError', () => {
   });
 
   it.each([
+    [
+      'confirm_btc_match: a finish time must be minutes and seconds, like 8:42',
+      'a finish time must be minutes and seconds, like 8:42',
+    ],
+    [
+      'confirm_btc_match: a preliminary finish time must be longer than 0:00 and no more than 10:00',
+      'a preliminary finish time must be longer than 0:00 and no more than 10:00',
+    ],
+  ])("shows the database's finish-time refusal in its own words: %s", (message, curated) => {
+    expect(describeConfirmError({ code: 'P0001', message })).toBe(`Could not confirm: ${curated}.`);
+  });
+
+  it.each([
     ['confirm_btc_match: 3 of 15 cups are missing a score', '3 of 15 cups are missing a score'],
     [
       'confirm_btc_match: match must have exactly 3 judges (has 2)',

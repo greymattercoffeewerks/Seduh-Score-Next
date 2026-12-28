@@ -401,6 +401,8 @@ const CURATED_MESSAGES = [
   /^cup numbers must be between \d+ and \d+ for a \w+ match$/,
   /^each cup's tokens must be between 0 and 3$/,
   /^a void cup cannot hold tokens$/,
+  /^a finish time must be minutes and seconds, like \d+:\d\d$/,
+  /^a preliminary finish time must be longer than 0:00 and no more than 10:00$/,
   /^the signature-beverage bonus does not apply in the preliminary round$/,
   /^match not found$/,
   /^match must have exactly \d+ judges \(has \d+\)$/,
