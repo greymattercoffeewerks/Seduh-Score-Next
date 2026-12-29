@@ -1,0 +1,146 @@
+/* Sessions landing page (draft). Self-contained, same two-tone look as the preview. */
+:root {
+  --bg: #12171a;
+  --panel: #1a2124;
+  --raised: #232b2f;
+  --ink: #f4f6f5;
+  --muted: #b7c2bf;
+  --accent: #cfa53b;
+  --on-accent: #12171a;
+  --line: #3a4448;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Hanken Grotesk', system-ui, sans-serif;
+  line-height: 1.5;
+}
+.draft {
+  background: #f0cf74;
+  color: #2a2312;
+  text-align: center;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.brand {
+  font-weight: 700;
+  font-size: 20px;
+}
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px 40px;
+}
+.hero {
+  padding: 48px 0 32px;
+}
+h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  line-height: 1.05;
+  margin: 0 0 16px;
+}
+h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+.lead {
+  font-size: clamp(17px, 2.4vw, 21px);
+  max-width: 46em;
+  color: var(--muted);
+  margin: 0 0 24px;
+}
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+.row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.btn.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+  margin: 24px 0;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.card p {
+  margin: 0;
+  color: var(--muted);
+}
+.tag {
+  align-self: flex-start;
+  margin-top: auto;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 99px;
+  padding: 3px 10px;
+  border: 1px solid var(--muted);
+}
+.tag.built {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.band {
+  background: var(--raised);
+  border-radius: 10px;
+  padding: 22px;
+  margin: 24px 0;
+}
+.band p {
+  margin: 0 0 8px;
+  max-width: 46em;
+}
+.foot {
+  text-align: center;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.foot a {
+  color: var(--ink);
+}
