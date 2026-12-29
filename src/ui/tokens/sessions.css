@@ -12,3 +12,18 @@
   --clr-ember-900: #4d210c;
   --clr-ember-950: #2a130a;
 }
+
+/* Roles for Sessions, per surface (day by default, night under data-surface='stage', as the console does). A paid host
+   may set --host-band, --host-accent and --host-accent-night; they replace the Ember defaults and nothing else. */
+:root {
+  --color-band: var(--clr-ember-700);
+  --color-band-contrast: var(--clr-white);
+  --session-accent: var(--clr-ember-700);
+  --session-accent-contrast: var(--clr-white);
+}
+[data-surface='stage'] {
+  --color-band: var(--clr-ember-900);
+  --color-band-contrast: var(--clr-white);
+  --session-accent: var(--clr-ember-300);
+  --session-accent-contrast: var(--clr-ember-950);
+}

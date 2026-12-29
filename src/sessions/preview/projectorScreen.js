@@ -7,7 +7,8 @@ export function renderProjector(store, root) {
   root.replaceChildren();
   const state = store.get();
   const v = projectorView(state);
-  const stage = el('div', { className: 'stage' });
+  // The projector is always on the dark surface (stage on an ELEMENT is the projector, CONVENTIONS.md, "Night mode").
+  const stage = el('div', { className: 'stage', attrs: { 'data-surface': 'stage' } });
   const lit = v.guestCount === 0 ? 0 : Math.max(1, Math.round((12 * v.guestCount) / v.guestLimit));
   const top = el('div', { className: 'stage-top band' }, [
     buildTable(12, lit),

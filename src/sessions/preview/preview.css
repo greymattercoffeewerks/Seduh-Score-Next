@@ -31,7 +31,7 @@ html .tabs {
   justify-content: center;
 }
 .error {
-  color: var(--clr-danger-500);
+  color: var(--color-danger);
   min-height: 1.2em;
   margin: 0;
 }
@@ -147,8 +147,8 @@ input[type='text'],
 select {
   min-height: var(--tap-target-min);
   border-radius: var(--radius-field);
-  border: 1px solid var(--ink);
-  background: var(--clr-white);
+  border: 1px solid var(--color-border-input);
+  background: var(--color-field-bg);
   color: var(--ink);
   font: inherit;
   padding: 0 10px;
@@ -172,12 +172,7 @@ select {
   container-type: inline-size;
 }
 .stage {
-  --paper: var(--clr-ember-950);
-  --ink: var(--clr-white);
-  --muted: var(--clr-petrol-200);
   --line: var(--clr-ember-800);
-  --accent: var(--clr-ember-300);
-  --on-accent: var(--clr-ember-950);
   aspect-ratio: 16/9;
   min-height: 360px;
   background: var(--paper);
@@ -393,4 +388,18 @@ td {
   flex-direction: column;
   gap: 2px;
   font-size: var(--text-sm);
+}
+.tab-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.field.inline {
+  flex-wrap: wrap;
+}
+.field select {
+  max-width: 100%;
+  min-width: 0;
 }

@@ -4,6 +4,7 @@ import { createStore } from './store.js';
 import { renderGuest } from './guestScreen.js';
 import { renderProjector } from './projectorScreen.js';
 import { renderHost } from './hostScreen.js';
+import { buildSurfaceSwitch, initConsoleSurface } from '../../core/consoleSurface.js';
 import { buildTablist } from '../../core/tablist.js';
 import { SAMPLE_BANNER } from './sample.js';
 
@@ -37,23 +38,29 @@ const { list: tabs } = buildTablist({
     draw();
   },
 });
-app.append(banner, tabs, stage);
+// The shared night switch (core/consoleSurface.js): this device's saved choice, else its own dark setting, else day.
+const surface = buildSurfaceSwitch({
+  target: document.documentElement,
+  initial: initConsoleSurface(document),
+});
+const tabRow = el('div', { className: 'tab-row' }, [tabs, surface]);
+app.append(banner, tabRow, stage);
 
 // A paid session shows the host's own band and accent colour (the body, type and layout stay Sessions'). These are sample values for a made-up roaster; a real session
 // would read them from the host's saved look, so they live here and not in the stylesheet.
 const HOST_LOOK = {
-  '--band': 'linear-gradient(135deg, #2b3a67, #4a5fa8)',
-  '--accent': '#2b3a67',
-  '--on-accent': '#ffffff',
-  '--logo-ink': '#2b3a67',
+  '--host-band': 'linear-gradient(135deg, #2b3a67, #4a5fa8)',
+  '--host-accent': '#2b3a67',
+  '--host-accent-night': '#9fb2f0',
+  '--host-logo-ink': '#2b3a67',
 };
 
 function draw() {
   const own = store.get().limits.ownLook;
-  document.body.dataset.look = own ? 'host' : 'plain';
+  const root = document.documentElement; // the role aliases in look.css are computed on <html>
   for (const [k, v] of Object.entries(HOST_LOOK))
-    if (own) document.body.style.setProperty(k, v);
-    else document.body.style.removeProperty(k);
+    if (own) root.style.setProperty(k, v);
+    else root.style.removeProperty(k);
   if (active === 'guest') renderGuest(store, stage, ui);
   else if (active === 'projector') renderProjector(store, stage);
   else renderHost(store, stage);
