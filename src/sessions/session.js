@@ -15,11 +15,14 @@ const refuse = (state, error) => ({ state, error });
 const copy = (state) => structuredClone(state);
 
 // samples: [{ id: 'A', revealName: 'Ethiopia Guji, washed', revealNote?: 'Roasted by ...' }]
+export const PACES = ['guided', 'open'];
+
 export function createSession({
   name,
   tier = 'community',
   scale = 'reaction',
   askBuy = false,
+  pace = 'guided',
   samples,
   overrides,
   descriptors,
@@ -34,12 +37,14 @@ export function createSession({
   if (!sampleCheck.ok) return refuse(null, sampleCheck.reason);
   if (!limits.scales.includes(scale)) return refuse(null, 'scale_not_in_tier');
   if (askBuy && !limits.buyInterest) return refuse(null, 'buy_not_in_tier');
+  if (!PACES.includes(pace)) return refuse(null, 'bad_pace');
   return done({
     name: cleanName,
     tier,
     limits,
     scale,
     askBuy,
+    pace,
     descriptors: descriptors ?? [...DEFAULT_DESCRIPTORS],
     samples: samples.map((s) => ({
       id: s.id,
@@ -82,12 +87,14 @@ export function startTasting(state) {
   if (state.phase !== 'lobby') return refuse(state, 'wrong_phase');
   const next = copy(state);
   next.phase = 'tasting';
-  next.current = 0;
+  // 'open': every cup is open at once, guests pick any order. 'guided': the host opens them one by one.
+  next.current = state.pace === 'open' ? state.samples.length - 1 : 0;
   return done(next);
 }
 
 export function openNextSample(state) {
   if (state.phase !== 'tasting') return refuse(state, 'wrong_phase');
+  if (state.pace === 'open') return refuse(state, 'all_open');
   if (state.current >= state.samples.length - 1) return refuse(state, 'no_more_samples');
   const next = copy(state);
   next.current += 1;

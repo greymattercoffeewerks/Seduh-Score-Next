@@ -1,18 +1,18 @@
 /* Sessions landing page (draft). Self-contained, same two-tone look as the preview. */
 :root {
-  --bg: #12171a;
-  --panel: #1a2124;
-  --raised: #232b2f;
-  --ink: #f4f6f5;
-  --muted: #b7c2bf;
-  --accent: #cfa53b;
-  --on-accent: #12171a;
-  --line: #3a4448;
+  --bg: var(--clr-petrol-900);
+  --panel: var(--clr-petrol-800);
+  --raised: var(--clr-petrol-700);
+  --ink: var(--clr-petrol-50);
+  --muted: var(--clr-petrol-200);
+  --accent: var(--clr-gold-500);
+  --on-accent: var(--clr-petrol-900);
+  --line: var(--clr-petrol-600);
 }
 * {
   box-sizing: border-box;
 }
-body {
+html body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
@@ -20,8 +20,8 @@ body {
   line-height: 1.5;
 }
 .draft {
-  background: #f0cf74;
-  color: #2a2312;
+  background: var(--clr-gold-500);
+  color: var(--clr-gold-900);
   text-align: center;
   font-weight: 600;
   font-size: 13px;
@@ -72,25 +72,25 @@ h2 {
   align-items: center;
   flex-wrap: wrap;
 }
-.btn {
+.act {
   display: inline-flex;
   align-items: center;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 10px;
+  border-radius: var(--radius-box);
   border: 1px solid var(--line);
   background: var(--raised);
   color: var(--ink);
   font-weight: 700;
   text-decoration: none;
 }
-.btn.primary {
+.act.primary {
   background: var(--accent);
   color: var(--on-accent);
   border-color: var(--accent);
 }
 a:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--clr-white);
   outline-offset: 2px;
 }
 .grid {
@@ -99,35 +99,35 @@ a:focus-visible {
   gap: 14px;
   margin: 24px 0;
 }
-.card {
+.feature {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-box);
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.card p {
+.feature p {
   margin: 0;
   color: var(--muted);
 }
-.tag {
+.when {
   align-self: flex-start;
   margin-top: auto;
   font-size: 13px;
   font-weight: 600;
-  border-radius: 99px;
+  border-radius: var(--radius-full);
   padding: 3px 10px;
   border: 1px solid var(--muted);
 }
-.tag.built {
+.when.built {
   border-color: var(--accent);
   color: var(--accent);
 }
 .band {
   background: var(--raised);
-  border-radius: 10px;
+  border-radius: var(--radius-box);
   padding: 22px;
   margin: 24px 0;
 }

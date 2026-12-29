@@ -11,7 +11,7 @@ const ERRORS = {
 };
 
 function on(text, onClick, className) {
-  const b = el('button', { className: `btn ${className}`.trim(), text, attrs: { type: 'button' } });
+  const b = el('button', { className: `act ${className}`.trim(), text, attrs: { type: 'button' } });
   b.addEventListener('click', onClick);
   return b;
 }
@@ -99,20 +99,56 @@ function renderJoin(store, body, state, ui) {
 function renderTasting(store, body, view, ui) {
   const open = view.samples.slice(0, view.current + 1);
   const todo = open.filter((id) => !view.mine[id]);
+  const openPace = view.pace === 'open';
   body.append(
     el('div', {
       className: 'muted',
-      text: `Cup ${view.current + 1} of ${view.samples.length} is open`,
+      text: openPace
+        ? 'All cups are open. Taste them in any order.'
+        : `Cup ${view.current + 1} of ${view.samples.length} is open`,
     }),
   );
   if (todo.length === 0) {
     body.append(
-      el('p', { text: 'All open cups locked. Waiting for the host to open the next one.' }),
-      el('p', { className: 'muted', text: 'Use the Host tab to open the next cup or reveal.' }),
+      el('p', {
+        text: openPace
+          ? 'All cups locked. Waiting for the reveal.'
+          : 'All open cups locked. Waiting for the host to open the next one.',
+      }),
+      el('p', {
+        className: 'muted',
+        text: openPace
+          ? 'Use the Host tab to reveal.'
+          : 'Use the Host tab to open the next cup or reveal.',
+      }),
     );
     return null;
   }
-  const id = todo[0];
+  if (openPace && !todo.includes(ui.pick)) ui.pick = todo[0];
+  const id = openPace ? ui.pick : todo[0];
+  if (openPace) {
+    const picker = el('div', { className: 'choices' });
+    for (const cup of open)
+      picker.append(
+        choice(
+          view.mine[cup] ? `${cup} done` : cup,
+          cup === id,
+          () => {
+            if (!view.mine[cup]) {
+              ui.pick = cup;
+              renderGuest(store, body.closest('.phone').parentElement, ui);
+            }
+          },
+          'num',
+        ),
+      );
+    body.append(
+      el('div', { className: 'box' }, [
+        el('div', { className: 'muted', text: 'Pick a cup' }),
+        picker,
+      ]),
+    );
+  }
   ui.draft ??= {};
   const d = (ui.draft[id] ??= { score: null, tags: [], buy: null });
   body.append(el('div', { className: 'cup', text: `Cup ${id}` }));
@@ -145,7 +181,7 @@ function renderTasting(store, body, view, ui) {
   }
   body.append(group('How was it?', [scoreRow]));
 
-  const tags = el('div', { className: 'chips' });
+  const tags = el('div', { className: 'words' });
   const all = [...view.descriptors, ...d.tags.filter((t) => !view.descriptors.includes(t))];
   for (const t of all)
     tags.append(
@@ -156,7 +192,7 @@ function renderTasting(store, body, view, ui) {
           d.tags = d.tags.includes(t) ? d.tags.filter((x) => x !== t) : [...d.tags, t];
           redraw();
         },
-        'chip',
+        'word',
       ),
     );
   const own = el('input', {

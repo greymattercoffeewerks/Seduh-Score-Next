@@ -201,3 +201,34 @@ describe('descriptors', () => {
     expect(cleanTags(['x'.repeat(60)])[0]).toHaveLength(24);
   });
 });
+
+describe('pace', () => {
+  const mk = (pace) =>
+    createSession({
+      name: 'Night',
+      tier: 'session',
+      pace,
+      samples: [
+        { id: 'A', revealName: 'a' },
+        { id: 'B', revealName: 'b' },
+        { id: 'C', revealName: 'c' },
+      ],
+    }).state;
+  it('guided: only the first cup opens, the host opens the rest', () => {
+    let s = joinGuest(mk('guided'), { id: 'g', nickname: 'Ani' }).state;
+    s = startTasting(s).state;
+    expect(submitAnswer(s, 'g', 'C', { score: 'like' }).error).toBe('sample_not_open');
+    expect(openNextSample(s).error).toBeNull();
+  });
+  it('open: every cup is open at once, in any order, and there is nothing to open next', () => {
+    let s = joinGuest(mk('open'), { id: 'g', nickname: 'Ani' }).state;
+    s = startTasting(s).state;
+    expect(submitAnswer(s, 'g', 'C', { score: 'like' }).error).toBeNull();
+    expect(openNextSample(s).error).toBe('all_open');
+  });
+  it('refuses an unknown pace', () => {
+    expect(
+      createSession({ name: 'x', pace: 'random', samples: [{ id: 'A', revealName: 'a' }] }).error,
+    ).toBe('bad_pace');
+  });
+});

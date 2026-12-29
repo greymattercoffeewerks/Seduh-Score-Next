@@ -33,6 +33,7 @@ export function freshSession(host) {
     tier: host.tier,
     scale: host.scale,
     askBuy: host.askBuy,
+    pace: host.pace,
     samples: SAMPLES.slice(0, host.sampleCount),
   });
   let s = state;

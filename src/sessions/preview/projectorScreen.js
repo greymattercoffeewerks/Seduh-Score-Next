@@ -35,7 +35,7 @@ export function renderProjector(store, root) {
           el(
             'div',
             { className: 'names' },
-            v.nicknames.slice(0, 12).map((n) => el('span', { className: 'pill', text: n })),
+            v.nicknames.slice(0, 12).map((n) => el('span', { className: 'guest-name', text: n })),
           ),
         ]),
         el('div', {
@@ -46,14 +46,25 @@ export function renderProjector(store, root) {
       ]),
     );
   } else if (v.phase === 'tasting') {
-    main.append(el('div', { className: 'stage-h', text: `Taste Cup ${v.samples[v.current]} now` }));
+    main.append(
+      el('div', {
+        className: 'stage-h',
+        text:
+          v.pace === 'open'
+            ? 'All cups are open. Taste in any order.'
+            : `Taste Cup ${v.samples[v.current]} now`,
+      }),
+    );
     const row = el('div', { className: 'cups' });
     v.samples.forEach((id, i) => {
       const open = i <= v.current;
       row.append(
         el(
           'div',
-          { className: `cupcard ${i === v.current ? 'now' : ''} ${open ? '' : 'later'}`.trim() },
+          {
+            className:
+              `cupcard ${i === v.current && v.pace !== 'open' ? 'now' : ''} ${open ? '' : 'later'}`.trim(),
+          },
           [
             el('div', { className: 'cupletter', text: id }),
             el('div', {
@@ -91,7 +102,8 @@ export function renderProjector(store, root) {
 }
 
 function phaseText(v) {
-  if (v.phase === 'tasting') return `Cup ${v.current + 1} of ${v.samples.length}`;
+  if (v.phase === 'tasting')
+    return v.pace === 'open' ? 'All cups open' : `Cup ${v.current + 1} of ${v.samples.length}`;
   if (v.phase === 'revealed' || v.phase === 'ended') return `${v.guestCount} guests`;
   return 'Lobby';
 }

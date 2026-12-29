@@ -6,7 +6,7 @@ import { SCALES } from '../scales.js';
 import { MAX_SAMPLES_SETTING } from '../limits.js';
 
 function btn(text, onClick, className = '', disabled = false) {
-  const b = el('button', { className: `btn ${className}`.trim(), text, attrs: { type: 'button' } });
+  const b = el('button', { className: `act ${className}`.trim(), text, attrs: { type: 'button' } });
   b.disabled = disabled;
   b.addEventListener('click', onClick);
   return b;
@@ -62,6 +62,15 @@ export function renderHost(store, root) {
           (v) => store.configure({ sampleCount: Number(v) }),
         ),
         select(
+          'Cup order',
+          host.pace,
+          [
+            ['guided', 'Host opens cups one by one'],
+            ['open', 'All cups open at once'],
+          ],
+          (v) => store.configure({ pace: v }),
+        ),
+        select(
           'Buying question',
           host.askBuy ? 'on' : 'off',
           [
@@ -86,7 +95,9 @@ export function renderHost(store, root) {
       'Open next cup',
       () => store.openNext(),
       '',
-      state.phase !== 'tasting' || state.current >= state.samples.length - 1,
+      state.phase !== 'tasting' ||
+        state.pace === 'open' ||
+        state.current >= state.samples.length - 1,
     ),
     btn('Other guests answer', () => store.othersAnswer(), '', state.phase !== 'tasting'),
     btn(
