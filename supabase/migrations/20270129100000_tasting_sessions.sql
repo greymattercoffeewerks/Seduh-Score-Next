@@ -378,6 +378,10 @@ begin
   if char_length(v_nick) not between 1 and 24 or not app.seduh_text_ok(v_nick) then
     raise exception 'nickname_required' using errcode = '22023', hint = 'nickname_required';
   end if;
+  -- a burst limit per session (the code is on the projector, so anyone can try): at most 30 joins a minute
+  if (select count(*) from app.tasting_guests where session_id = s.id and joined_at > now() - interval '1 minute') >= 30 then
+    raise exception 'too_fast' using errcode = '55000', hint = 'too_fast';
+  end if;
   if (select count(*) from app.tasting_guests where session_id = s.id) >= s.max_guests then
     raise exception 'session_full' using errcode = '55000', hint = 'session_full';
   end if;

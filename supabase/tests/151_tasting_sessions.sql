@@ -11,7 +11,7 @@
 --   * ANSWERS: a wrong token is `not_found`; an unopened sample is refused; a locked answer stays; contact is stored only
 --     when the guest ticked the box.
 begin;
-select plan(30);
+select plan(31);
 
 create schema t151;
 grant usage on schema t151 to anon, authenticated, service_role;
@@ -112,6 +112,11 @@ select is(t151.as_run(1, format($$select public.tasting_set_phase(%L, 'open_next
 select is(t151.as_run(1, format($$select public.tasting_set_phase(%L, 'reveal')$$, (select id from t151_s))), 'ok', 'the host reveals');
 select ok(t151.j(0, format($$select public.tasting_projector_view(%L)$$, (select code from t151_s)))::text ~ 'Guji', 'after the reveal the projector shows the names');
 select is(t151.as_run(2, format($$select public.tasting_host_view(%L)$$, (select id from t151_s))), '42501/not_found', 'a non-member cannot read the host view');
+
+-- burst limit: 30 joins inside a minute are the most a session takes (2 guests are in already)
+insert into app.tasting_guests (session_id, nickname, token_hash)
+  select (select id from t151_s), 'g' || n, sha256(convert_to('burst' || n, 'UTF8')) from generate_series(1, 28) n;
+select is(t151.as_run(0, format($$select public.tasting_join(%L, 'Late', false, '')$$, (select code from t151_s))), '55000/too_fast', 'a burst of joins is refused');
 
 -- cross-organisation: a member of ANOTHER org is refused on every host door, and cannot create in this org
 select is(t151.as_run(3, format($$select public.tasting_host_view(%L)$$, (select id from t151_s))), '42501/not_found', 'a member of another org cannot read the host view');
