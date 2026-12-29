@@ -47,7 +47,10 @@
       (newest first). A new place is a new .bts-rail-item after "Next" plus a new .bts-cycle-group; move
       data-current and the Current tag to it. btsPage.test.js fails when the current place or its major version
       disagrees with src/core/version.js (NAMEPLATE, package.json), which is how the Gadong-to-Kiarong miss was found.
-      Facts follow CHANGELOG.md. No competitor is named; BTC and Throwdown have not run at a live event, and the copy
+      The page has two products, marked data-bts-product: Score (the lede, the first live run and the build log) and
+      Sessions (a short Not-live-yet section with its own scoreboard). btsProducts.js makes them tabs. A Sessions
+      chapter goes in the Sessions section only once something ships, and then the Not-live wording comes out
+      (docs/versioning.md). Facts follow CHANGELOG.md. No competitor is named; BTC and Throwdown have not run at a live event, and the copy
       says so. History of earlier edits: CHANGELOG.md and docs/archive/changelog/.
     -->
   </head>
@@ -104,11 +107,40 @@
             the fourth format, shipped together with a new look for the whole site.
           </p>
         </aside>
+        <aside
+          class="bts-board"
+          data-bts-board="sessions"
+          aria-label="Where Sessions stands"
+          hidden
+        >
+          <p class="bts-board-now">
+            <span class="bts-board-place">Penyaram</span>
+            <span class="bts-board-ver">1.0</span>
+            <span class="tag tag-dashed">Not live yet</span>
+          </p>
+          <dl class="bts-stats">
+            <div>
+              <dt>versions live</dt>
+              <dd>0</dd>
+            </div>
+            <div>
+              <dt>sessions run</dt>
+              <dd>0</dd>
+            </div>
+            <div>
+              <dt>log entries</dt>
+              <dd>0</dd>
+            </div>
+          </dl>
+          <p class="bts-board-latest">
+            Nothing from Sessions is live. The first chapter appears here when something ships.
+          </p>
+        </aside>
       </div>
     </div>
     <div class="site-wrap">
-      <main>
-        <div class="bts-ledes">
+      <main data-bts-products-panel>
+        <div class="bts-ledes" data-bts-product="score">
           <p class="bts-lede">
             This is the rebuild, not the pitch.
             <b
@@ -125,7 +157,7 @@
           </p>
         </div>
 
-        <section class="bts-moment" aria-labelledby="bts-live-h">
+        <section class="bts-moment" data-bts-product="score" aria-labelledby="bts-live-h">
           <div class="bts-moment-card">
             <div class="bts-moment-head">
               <div>
@@ -184,7 +216,12 @@
           </div>
         </section>
 
-        <section class="bts-build" id="bts-build" aria-labelledby="bts-build-h">
+        <section
+          class="bts-build"
+          data-bts-product="score"
+          id="bts-build"
+          aria-labelledby="bts-build-h"
+        >
           <div class="bts-build-head">
             <p class="bts-eyebrow">The build, phase by phase</p>
             <h2 class="bts-h2" id="bts-build-h" tabindex="-1">
@@ -4888,6 +4925,55 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <section
+          class="bts-sx"
+          data-bts-product="sessions"
+          id="sessions"
+          aria-labelledby="bts-sx-h"
+          hidden
+        >
+          <p class="bts-eyebrow">Seduh Sessions</p>
+          <h2 class="bts-h2" id="bts-sx-h">The other half of the table. Not live yet.</h2>
+          <p class="bts-lede">
+            Seduh Sessions is the companion to Seduh Score for tastings and cupping nights: people
+            around a table, rating what is in front of them, with no competition around it. It is
+            built on the same database and the same shared parts as Score, so a fix made for one
+            reaches the other.
+            <b>Nothing is live yet, and this page only describes what has been built.</b>
+          </p>
+          <dl class="bts-facts bts-sx-facts">
+            <div>
+              <dt>Status</dt>
+              <dd>Not live yet. No session has been run.</dd>
+            </div>
+            <div>
+              <dt>First live version</dt>
+              <dd>1.0, codename Penyaram.</dd>
+            </div>
+            <div>
+              <dt>Built so far</dt>
+              <dd>
+                Screens you can tap through on sample data, and the rules behind them. They are on a
+                working branch, not on the live site.
+              </dd>
+            </div>
+            <div>
+              <dt>How it will be told</dt>
+              <dd>
+                Chapters, newest first, in the same form as Score's: what shipped and what it felt
+                like. There are none yet.
+              </dd>
+            </div>
+          </dl>
+          <h3 class="bts-sx-h3">Names and numbers</h3>
+          <p class="bts-sx-p">
+            Score names its versions after places, because competitions happen somewhere. Sessions
+            is people around a table, so its versions are named after Bruneian kuih. Sessions has
+            its own version numbers, separate from Score's, and takes a new name only with a big
+            version. The first live version will be 1.0, Penyaram.
+          </p>
         </section>
 
         <section class="bts-bio" aria-labelledby="bts-bio-h">

@@ -951,3 +951,31 @@ a.bts-cycle:hover .bts-cycle-place,
     background: Highlight;
   }
 }
+
+/* ---- Score / Sessions tabs (btsProducts.js) ---- */
+.bts-products {
+  margin: 0 0 var(--space-6);
+}
+.bts-product[hidden],
+.bts-board[hidden] {
+  display: none;
+}
+.bts-sx {
+  max-width: 46rem;
+  margin: 0 0 var(--space-8);
+}
+.bts-sx .bts-h2 {
+  margin-bottom: var(--space-4);
+}
+.bts-sx-facts {
+  margin-top: var(--space-5);
+}
+.bts-sx-h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+.bts-sx-p {
+  margin: 0;
+  max-width: 62ch;
+  line-height: 1.6;
+}

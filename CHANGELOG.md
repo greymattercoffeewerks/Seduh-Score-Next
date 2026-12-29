@@ -7,6 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Behind the Seduh: Score and Sessions tabs · stacked on PR 825, not for release before 6.0.0 · 2026-12-29
+
+Owner ask (29 Dec): give Behind the Seduh a separate tab for Seduh Sessions updates. **Stacked on the V6 branch** (`claude/project-thread-8aozue`, PR 825), because the page is restyled there; retarget to `dev` after 6.0.0 lands. No version bump (docs and page only), no migration, no function.
+
+- **Tabs** (`src/marketing/btsProducts.js`, new; `core/tablist.js`): the page's two `data-bts-product` panels become a Score / Sessions tab row, the hero scoreboard swaps with it, `#sessions` opens Sessions, a chapter link opens Score. Without script the page reads Score then Sessions, stacked.
+- **Sessions panel** says Not live yet: status, first live version 1.0 "Penyaram", what exists (tap-through screens on sample data, on a working branch), and how the naming works. No chapter and no Live tag until something ships; `btsProducts.test.js` holds that.
+- **Codename rule recorded** in `docs/versioning.md`: Sessions releases are named after Bruneian kuih, with its own version numbers (owner decision 2026-12-29, first name Penyaram). Only the current and next name are shown publicly.
+- **Reviews:** `code-reviewer`: one claimed Important (Sessions board stays visible because `.bts-board` sets `display`) was wrong, since `.bts [hidden]` already hides it and a browser check at 360px and desktop showed one board at a time; a redundant rule was added anyway. One nit fixed (the query string is kept when leaving Sessions). `ui-accessibility-reviewer`: clean on tab row, keyboard, ARIA and the no-script order; three nits, two fixed (a `#sessions` link now scrolls the tab row into view; the skip link opens Score first, both checked in a browser at 360px) and one left as is (a tab change uses `replaceState`, like the chapter reader, so Back leaves the page). Handbook: no change needed.
+
 ## Release 6.0.0 (Muara), major · prepared 2026-12-25, for 1 January 2027
 
 The new look on every screen of the site, and Liga Seduh as the fourth live format. A major under `docs/versioning.md` (a whole new format); the place moves from Menglait to Muara. Carries PR 825 (the redesign, with PR 789's Liga launch pages inside it) and PRs 826, 829 and 830 from `dev`, on top of the live 5.23.1 (open Seduh ID sign-up, PRs 836 and 838). The entries below say what changed. Emails and the Android widget keep the old look until January.
