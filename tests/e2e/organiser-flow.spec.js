@@ -93,7 +93,7 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
       .getByRole('navigation', { name: 'Sections', exact: true })
       .getByRole('link', { name: 'Event home' })
       .click();
-    await expect(page.getByText(/1st .* Preliminary/)).toBeVisible();
+    await expect(page.getByText(/1st: Preliminary/)).toBeVisible();
     const generateHeatsLink = page.getByRole('link', { name: 'Generate heats' });
     await expect(generateHeatsLink).toBeVisible();
 
