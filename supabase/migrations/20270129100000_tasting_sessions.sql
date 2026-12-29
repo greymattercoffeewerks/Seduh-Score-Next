@@ -374,13 +374,13 @@ begin
   -- the row lock makes the guest cap exact when many scan at once
   perform 1 from app.tasting_sessions where id = s.id for update;
   select * into s from app.tasting_sessions where id = s.id;
-  if s.phase in ('revealed', 'ended') then raise exception 'session_ended' using errcode = '55000', hint = 'session_ended'; end if;
-  if char_length(v_nick) not between 1 and 24 or not app.seduh_text_ok(v_nick) then
-    raise exception 'nickname_required' using errcode = '22023', hint = 'nickname_required';
-  end if;
   -- a burst limit per session (the code is on the projector, so anyone can try): at most 30 joins a minute
   if (select count(*) from app.tasting_guests where session_id = s.id and joined_at > now() - interval '1 minute') >= 30 then
     raise exception 'too_fast' using errcode = '55000', hint = 'too_fast';
+  end if;
+  if s.phase in ('revealed', 'ended') then raise exception 'session_ended' using errcode = '55000', hint = 'session_ended'; end if;
+  if char_length(v_nick) not between 1 and 24 or not app.seduh_text_ok(v_nick) then
+    raise exception 'nickname_required' using errcode = '22023', hint = 'nickname_required';
   end if;
   if (select count(*) from app.tasting_guests where session_id = s.id) >= s.max_guests then
     raise exception 'session_full' using errcode = '55000', hint = 'session_full';
