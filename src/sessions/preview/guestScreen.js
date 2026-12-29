@@ -156,6 +156,8 @@ function renderTasting(store, body, view, ui) {
   ui.draft ??= {};
   const d = (ui.draft[id] ??= { score: null, tags: [], buy: null });
   body.append(el('div', { className: 'cup', text: `Cup ${id}` }));
+  const about = view.info?.[id] ?? [];
+  if (about.length > 0) body.append(infoList(about));
   const group = (title, children) =>
     el('div', { className: 'box' }, [el('div', { className: 'muted', text: title }), ...children]);
   const redraw = () => renderGuest(store, body.closest('.phone').parentElement, ui);
@@ -275,7 +277,8 @@ function renderReveal(store, body, view, state) {
     body.append(
       el('div', { className: 'box' }, [
         el('div', { className: 'muted', text: `Cup ${r.id} was` }),
-        el('div', { className: 'reveal-name', text: r.revealName }),
+        el('div', { className: 'reveal-name', text: r.revealName || `Cup ${r.id}` }),
+        infoList(r.info.filter((l) => l.label !== 'Name')),
         el('div', { className: 'muted', text: `${r.revealNote} · ${line} · ${yours}` }),
       ]),
     );
@@ -306,3 +309,17 @@ function renderReveal(store, body, view, state) {
 }
 
 const labelOf = (v) => SCALES.reaction.options.find((o) => o.value === v)?.label ?? v;
+
+// "Origin: Guji, Ethiopia" lines. Blank details never reach here (infoLines drops them).
+function infoList(lines) {
+  return el(
+    'ul',
+    { className: 'info' },
+    lines.map((l) =>
+      el('li', {}, [
+        el('span', { className: 'muted', text: `${l.label}: ` }),
+        el('span', { text: l.value }),
+      ]),
+    ),
+  );
+}

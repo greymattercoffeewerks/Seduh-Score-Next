@@ -2,6 +2,18 @@
 // score, tag or buying answer, only counts of who has locked.
 import { isRevealed } from './session.js';
 import { pointsOf } from './scales.js';
+import { infoLines } from './sampleInfo.js';
+
+// Only an OPEN session shows a sample's details while guests taste, and only for samples already open. A blind session
+// sends none of it (not even the filled-in fields) until the reveal.
+function openInfo(state) {
+  if (state.mode !== 'open') return {};
+  const out = {};
+  state.samples.forEach((s, i) => {
+    if (i <= state.current) out[s.id] = infoLines(s);
+  });
+  return out;
+}
 
 function answersFor(state, sampleId) {
   const out = [];
@@ -25,6 +37,7 @@ export function sampleResults(state) {
       order,
       revealName: sample.revealName,
       revealNote: sample.revealNote,
+      info: infoLines(sample),
       n,
     };
     row.mean = n === 0 ? 0 : points / n;
@@ -80,6 +93,8 @@ export function projectorView(state) {
     guestLimit: state.limits.guests,
     nicknames: Object.values(state.guests).map((g) => g.nickname),
     pace: state.pace,
+    mode: state.mode,
+    info: openInfo(state),
     samples: state.samples.map((s) => s.id),
     current: state.current,
     locked: lockedCounts(state),
@@ -98,6 +113,8 @@ export function guestView(state, guestId) {
     scale: state.scale,
     askBuy: state.askBuy,
     pace: state.pace,
+    mode: state.mode,
+    info: openInfo(state),
     descriptors: state.descriptors,
     samples: state.samples.map((s) => s.id),
     current: state.current,

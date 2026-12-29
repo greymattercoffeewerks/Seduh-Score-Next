@@ -70,6 +70,14 @@ export function renderProjector(store, root) {
           },
           [
             el('div', { className: 'cupletter', text: id }),
+            ...(open && v.info[id]
+              ? [
+                  el('div', {
+                    className: 'stage-sub',
+                    text: v.info[id].map((l) => l.value).join(' · '),
+                  }),
+                ]
+              : []),
             el('div', {
               className: 'stage-sub',
               text: open ? `${v.locked[id]} of ${v.guestCount} locked` : 'Not yet',
@@ -95,7 +103,15 @@ export function renderProjector(store, root) {
           el('div', { className: 'rank-n', text: String(i + 1) }),
           el('div', { className: 'rank-body' }, [
             el('div', { className: 'rank-name', text: `Cup ${r.id} · ${r.revealName}` }),
-            el('div', { className: 'stage-sub', text: `${r.revealNote}${extra}` }),
+            el('div', {
+              className: 'stage-sub',
+              text: [
+                ...r.info.filter((l) => l.label !== 'Name').map((l) => l.value),
+                `${r.revealNote}${extra}`.replace(/^ · /, ''),
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            }),
           ]),
           el('div', { className: 'rank-score', text: score }),
         ]),

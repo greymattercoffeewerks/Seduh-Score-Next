@@ -3,11 +3,32 @@ import { createSession, joinGuest, submitAnswer } from '../session.js';
 
 export const SAMPLE_BANNER = 'SAMPLE DATA: a rough preview, nothing is saved or sent';
 
+// Cup C has no farm and no process filled in, on purpose: a blank detail simply never shows.
 const SAMPLES = [
-  { id: 'A', revealName: 'Brazil Cerrado, honey', revealNote: 'Roasted by Kopi Lorong (sample)' },
-  { id: 'B', revealName: 'Ethiopia Guji, washed', revealNote: 'Roasted by Kopi Lorong (sample)' },
-  { id: 'C', revealName: 'Colombia Huila, natural', revealNote: 'Roasted by Kopi Lorong (sample)' },
-  { id: 'D', revealName: 'Kenya Nyeri, washed', revealNote: 'Roasted by Kopi Lorong (sample)' },
+  {
+    id: 'A',
+    revealName: 'Brazil Cerrado',
+    revealNote: 'Roasted by Kopi Lorong (sample)',
+    details: { maker: 'Fazenda Sample', origin: 'Minas Gerais, Brazil', method: 'Honey' },
+  },
+  {
+    id: 'B',
+    revealName: 'Ethiopia Guji',
+    revealNote: 'Roasted by Kopi Lorong (sample)',
+    details: { maker: 'Sample washing station', origin: 'Guji, Ethiopia', method: 'Washed' },
+  },
+  {
+    id: 'C',
+    revealName: 'Colombia Huila',
+    revealNote: 'Roasted by Kopi Lorong (sample)',
+    details: { origin: 'Huila, Colombia' },
+  },
+  {
+    id: 'D',
+    revealName: 'Kenya Nyeri',
+    revealNote: 'Roasted by Kopi Lorong (sample)',
+    details: { maker: 'Sample cooperative', origin: 'Nyeri, Kenya', method: 'Washed' },
+  },
 ];
 
 const NAMES = [
@@ -34,6 +55,7 @@ export function freshSession(host) {
     scale: host.scale,
     askBuy: host.askBuy,
     pace: host.pace,
+    mode: host.mode,
     samples: SAMPLES.slice(0, host.sampleCount),
   });
   let s = state;

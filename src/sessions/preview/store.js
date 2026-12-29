@@ -5,7 +5,14 @@ import * as S from '../session.js';
 export const ME = 'me';
 
 export function createStore() {
-  let host = { tier: 'session', scale: 'reaction', askBuy: true, pace: 'guided', sampleCount: 3 };
+  let host = {
+    tier: 'session',
+    scale: 'reaction',
+    askBuy: true,
+    pace: 'guided',
+    mode: 'blind',
+    sampleCount: 3,
+  };
   let state = freshSession(host);
   let saved = false;
   const listeners = new Set();

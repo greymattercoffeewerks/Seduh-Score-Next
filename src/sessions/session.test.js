@@ -232,3 +232,43 @@ describe('pace', () => {
     ).toBe('bad_pace');
   });
 });
+
+describe('blind and open', () => {
+  const samples = [
+    {
+      id: 'A',
+      revealName: 'Guji',
+      details: { origin: ' Ethiopia ', maker: '', method: 'Washed', junk: 'x' },
+    },
+    { id: 'B', revealName: 'Huila' },
+  ];
+  const run = (mode) => {
+    let s = createSession({ name: 'Night', tier: 'session', mode, samples }).state;
+    s = joinGuest(s, { id: 'g', nickname: 'Ani' }).state;
+    return startTasting(s).state;
+  };
+  it('keeps only filled, known details and trims them', () => {
+    expect(run('blind').samples[0].details).toEqual({ origin: 'Ethiopia', method: 'Washed' });
+  });
+  it('blind: no detail reaches a guest or the projector before the reveal', () => {
+    const s = run('blind');
+    for (const view of [guestView(s, 'g'), projectorView(s)]) {
+      expect(view.info).toEqual({});
+      expect(JSON.stringify(view)).not.toMatch(/Guji|Ethiopia|Washed/);
+    }
+  });
+  it('open: the details of open samples show while tasting, blanks never do, closed samples stay hidden', () => {
+    const s = run('open');
+    expect(guestView(s, 'g').info.A.map((l) => l.label)).toEqual(['Name', 'Origin', 'Process']);
+    expect(guestView(s, 'g').info.B).toBeUndefined(); // guided pace: B is not open yet
+  });
+  it('shows the details after the reveal in either mode', () => {
+    const s = reveal(run('blind')).state;
+    expect(projectorView(s).results.find((r) => r.id === 'A').info.length).toBe(3);
+  });
+  it('refuses an unknown mode', () => {
+    expect(createSession({ name: 'x', mode: 'peek', samples: [{ id: 'A' }] }).error).toBe(
+      'bad_mode',
+    );
+  });
+});

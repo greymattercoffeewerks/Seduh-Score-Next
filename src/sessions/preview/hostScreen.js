@@ -2,6 +2,7 @@
 // one person allowed to; named buying answers still follow the guest's share tick (namedBuyers).
 import { el } from '../../core/dom.js';
 import { buildTable } from '../table.js';
+import { infoText } from '../sampleInfo.js';
 import { sampleResults, namedBuyers, lockedCounts } from '../tally.js';
 import { SCALES } from '../scales.js';
 import { MAX_SAMPLES_SETTING } from '../limits.js';
@@ -70,6 +71,15 @@ export function renderHost(store, root) {
           (v) => store.configure({ sampleCount: Number(v) }),
         ),
         select(
+          'Cup details',
+          host.mode,
+          [
+            ['blind', 'Blind: hidden until the reveal'],
+            ['open', 'Open: guests see them while tasting'],
+          ],
+          (v) => store.configure({ mode: v }),
+        ),
+        select(
           'Cup order',
           host.pace,
           [
@@ -136,6 +146,21 @@ export function renderHost(store, root) {
       }),
     );
   }
+  controls.append(
+    el('h3', { text: 'Your cups' }),
+    el(
+      'ul',
+      { className: 'info' },
+      state.samples.map((s) => el('li', { text: `${s.id}: ${infoText(s) || 'no details'}` })),
+    ),
+    el('p', {
+      className: 'muted',
+      text:
+        state.mode === 'open'
+          ? 'Open: guests see these details while they taste. A blank detail is simply not shown.'
+          : 'Blind: guests and the projector see none of this until the reveal. A blank detail is simply not shown.',
+    }),
+  );
   wrap.append(controls);
   if (state.phase === 'revealed' || state.phase === 'ended') wrap.append(dashboard(state));
 }

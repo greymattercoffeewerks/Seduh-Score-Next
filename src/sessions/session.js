@@ -6,6 +6,7 @@
 import { limitsFor, checkJoin, checkSamples } from './limits.js';
 import { isValidScore } from './scales.js';
 import { cleanTags, DEFAULT_DESCRIPTORS } from './descriptors.js';
+import { cleanDetails, REVEAL_MODES } from './sampleInfo.js';
 
 const BUY_VALUES = ['yes', 'maybe', 'no'];
 const MAX_NICKNAME = 24;
@@ -23,6 +24,7 @@ export function createSession({
   scale = 'reaction',
   askBuy = false,
   pace = 'guided',
+  mode = 'blind',
   samples,
   overrides,
   descriptors,
@@ -38,6 +40,7 @@ export function createSession({
   if (!limits.scales.includes(scale)) return refuse(null, 'scale_not_in_tier');
   if (askBuy && !limits.buyInterest) return refuse(null, 'buy_not_in_tier');
   if (!PACES.includes(pace)) return refuse(null, 'bad_pace');
+  if (!REVEAL_MODES.includes(mode)) return refuse(null, 'bad_mode');
   return done({
     name: cleanName,
     tier,
@@ -45,11 +48,13 @@ export function createSession({
     scale,
     askBuy,
     pace,
+    mode,
     descriptors: descriptors ?? [...DEFAULT_DESCRIPTORS],
     samples: samples.map((s) => ({
       id: s.id,
-      revealName: s.revealName,
+      revealName: s.revealName ?? '',
       revealNote: s.revealNote ?? '',
+      details: cleanDetails(s.details),
     })),
     phase: 'lobby',
     current: -1,
