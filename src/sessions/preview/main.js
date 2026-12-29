@@ -20,7 +20,7 @@ if (!VIEWS.some(([id]) => id === active)) active = 'guest';
 
 const app = document.getElementById('app');
 const banner = el('div', {
-  className: 'sample-banner',
+  className: 'note-bar',
   text: SAMPLE_BANNER,
   attrs: { role: 'note' },
 });
@@ -39,19 +39,13 @@ const { list: tabs } = buildTablist({
 });
 app.append(banner, tabs, stage);
 
-// A paid session shows the host's own look. These are sample values for a made-up roaster; a real session
+// A paid session shows the host's own band and accent colour (the body, type and layout stay Sessions'). These are sample values for a made-up roaster; a real session
 // would read them from the host's saved look, so they live here and not in the stylesheet.
 const HOST_LOOK = {
-  '--bg': '#2a1a14',
-  '--panel': '#3a251c',
-  '--raised': '#4a3125',
-  '--ink': '#f6ead8',
-  '--muted': '#d9c5ae',
-  '--accent': '#e8893f',
-  '--on-accent': '#2a1a14',
-  '--line': '#5a3d2e',
-  '--banner': 'linear-gradient(135deg, #7a3a1c, #c9692b)',
-  '--logo-ink': '#7a3a1c',
+  '--band': 'linear-gradient(135deg, #2b3a67, #4a5fa8)',
+  '--accent': '#2b3a67',
+  '--on-accent': '#ffffff',
+  '--logo-ink': '#2b3a67',
 };
 
 function draw() {

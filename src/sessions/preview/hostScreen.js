@@ -1,6 +1,7 @@
 // The host's screen: controls during the night, a dashboard when it ends. Reads the full state because the host is the
 // one person allowed to; named buying answers still follow the guest's share tick (namedBuyers).
 import { el } from '../../core/dom.js';
+import { buildTable } from '../table.js';
 import { sampleResults, namedBuyers, lockedCounts } from '../tally.js';
 import { SCALES } from '../scales.js';
 import { MAX_SAMPLES_SETTING } from '../limits.js';
@@ -35,9 +36,16 @@ export function renderHost(store, root) {
   const host = store.host();
   const wrap = el('div', { className: 'host' });
   root.append(wrap);
+  wrap.append(
+    el('header', { className: 'host-band band' }, [
+      buildTable(12, Math.min(12, Object.keys(state.guests).length)),
+      el('div', { className: 'brand', text: 'Seduh Sessions · Host' }),
+      el('h1', { text: state.name }),
+    ]),
+  );
 
   wrap.append(
-    el('div', { className: 'panel' }, [
+    el('div', { className: 'block' }, [
       el('h2', { text: 'Session setup (preview)' }),
       el('div', { className: 'row' }, [
         select(
@@ -87,7 +95,7 @@ export function renderHost(store, root) {
     ]),
   );
 
-  const controls = el('div', { className: 'panel' }, [el('h2', { text: 'Run the night' })]);
+  const controls = el('div', { className: 'block' }, [el('h2', { text: 'Run the night' })]);
   const row = el('div', { className: 'row' });
   row.append(
     btn('Start tasting', () => store.start(), 'primary', state.phase !== 'lobby'),
@@ -144,7 +152,7 @@ function dashboard(state) {
       el('div', { className: 'kpi-n', text: String(n) }),
       el('div', { className: 'muted', text: l }),
     ]);
-  const panel = el('div', { className: 'panel' }, [
+  const panel = el('div', { className: 'block' }, [
     el('h2', { text: 'After the night (sample data)' }),
   ]);
   panel.append(

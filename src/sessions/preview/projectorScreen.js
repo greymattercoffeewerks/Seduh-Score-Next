@@ -1,5 +1,6 @@
 // The big screen. Reads projectorView() only: before the reveal it carries counts, never answers.
 import { el } from '../../core/dom.js';
+import { buildTable } from '../table.js';
 import { projectorView } from '../tally.js';
 
 export function renderProjector(store, root) {
@@ -7,7 +8,9 @@ export function renderProjector(store, root) {
   const state = store.get();
   const v = projectorView(state);
   const stage = el('div', { className: 'stage' });
-  const top = el('div', { className: 'stage-top' }, [
+  const lit = v.guestCount === 0 ? 0 : Math.max(1, Math.round((12 * v.guestCount) / v.guestLimit));
+  const top = el('div', { className: 'stage-top band' }, [
+    buildTable(12, lit),
     el('div', { className: 'logo big', text: state.limits.ownLook ? 'KL' : '' }),
     el('div', { className: 'stage-title', text: v.name }),
     el('div', { className: 'stage-right', text: phaseText(v) }),

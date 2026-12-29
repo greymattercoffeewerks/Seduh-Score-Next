@@ -1,5 +1,6 @@
 // The guest's phone. Reads guestView() only, so nothing can show before the reveal that the view does not carry.
 import { el } from '../../core/dom.js';
+import { buildTable } from '../table.js';
 import { SCALES } from '../scales.js';
 import { guestView } from '../tally.js';
 import { MAX_OWN_DESCRIPTORS, cleanOwnDescriptor } from '../descriptors.js';
@@ -20,7 +21,10 @@ export function renderGuest(store, root, ui) {
   root.replaceChildren();
   const state = store.get();
   const phone = el('div', { className: 'phone' });
-  const banner = el('div', { className: 'phone-banner' }, [
+  const joined = Object.keys(state.guests).length;
+  const lit = joined === 0 ? 0 : Math.max(1, Math.round((12 * joined) / state.limits.guests));
+  const banner = el('div', { className: 'phone-banner band' }, [
+    buildTable(12, lit),
     el('div', { className: 'logo', text: state.limits.ownLook ? 'KL' : '' }),
     el('div', {}, [
       el('div', { className: 'phone-title', text: state.name }),

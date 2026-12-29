@@ -1,0 +1,241 @@
+/* The look Sessions shares across its pages: Score's family traits (Chakra Petch headings, Hanken body, sentence case,
+   an opening band, open ruled lists, a bevelled primary button, filled-square markers, gold only for live or won) in
+   Sessions' own hue (Ember, tokens/sessions.css) with its own motif (the round table, table.js). */
+:root {
+  --paper: var(--clr-petrol-50);
+  --ink: var(--clr-petrol-950);
+  --muted: var(--clr-petrol-600);
+  --line: var(--clr-petrol-300);
+  --band: var(--clr-ember-700);
+  --on-band: var(--clr-white);
+  --accent: var(--clr-ember-700);
+  --on-accent: var(--clr-white);
+  --logo-ink: var(--clr-ember-700);
+  --live: var(--clr-gold-500);
+}
+* {
+  box-sizing: border-box;
+}
+html body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.15;
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--live);
+  outline-offset: 2px;
+}
+
+/* the note that every draft or sample page carries */
+.note-bar {
+  background: var(--clr-gold-300);
+  color: var(--clr-gold-900);
+  text-align: center;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-xs);
+  padding: 6px 10px;
+}
+
+/* the opening band, with the table behind it */
+.band {
+  position: relative;
+  overflow: hidden;
+  background: var(--band);
+  color: var(--on-band);
+}
+.band > * {
+  position: relative;
+}
+.band .table-motif {
+  position: absolute;
+  right: -180px;
+  bottom: -200px;
+  width: 560px;
+  height: 560px;
+  fill: none;
+  stroke: var(--on-band);
+  stroke-width: 2;
+  opacity: 0.16;
+  pointer-events: none;
+}
+.band .seat {
+  fill: var(--on-band);
+  stroke: none;
+  opacity: 0.45;
+}
+.band .seat.is-lit {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .band .seat.is-lit {
+    animation: seat-in var(--dur-stage) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--dur-step));
+  }
+}
+@keyframes seat-in {
+  from {
+    opacity: 0.45;
+    r: 4;
+  }
+}
+.brandrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-lg);
+}
+.brand svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 40;
+}
+.brand svg circle:not(.seat):first-of-type {
+  display: none;
+}
+.brand svg .seat {
+  fill: currentColor;
+  stroke: none;
+  r: 40px;
+  animation: none;
+}
+.logo {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  background: var(--clr-white);
+  color: var(--logo-ink);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.logo:empty {
+  display: none;
+}
+
+/* buttons: the one filled, bevelled primary; everything else is a quiet underlined word */
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target-min);
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: var(--bevel-lg) var(--radius-field) var(--bevel-lg) var(--radius-field);
+}
+.act.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.band .act {
+  border-color: var(--on-band);
+  color: var(--on-band);
+}
+.band .act.primary {
+  background: var(--clr-white);
+  border-color: var(--clr-white);
+  color: var(--clr-ember-800);
+}
+.act.quiet {
+  border-color: transparent;
+  padding-inline: 0;
+  text-decoration: underline;
+}
+.act:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+/* open ruled lists: no boxes, a line above each row, a filled square for a step */
+.rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--accent);
+}
+.rules > li {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  gap: 4px 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rules > li::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  margin-top: 0.45rem;
+  background: var(--accent);
+}
+.rules h3 {
+  font-size: var(--text-lg);
+}
+.rules p {
+  grid-column: 2;
+  margin: 0;
+}
+.rules .when {
+  grid-column: 2;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+.rules .when.built {
+  color: var(--accent);
+}
+.rules .when.soon {
+  color: var(--muted);
+  font-weight: var(--font-weight-regular, 400);
+}
+.rules .when.soon::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border: 2px solid var(--muted);
+  vertical-align: baseline;
+}
+.stat-n {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-3xl);
+  line-height: 1;
+}
