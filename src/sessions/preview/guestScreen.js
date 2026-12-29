@@ -1,0 +1,268 @@
+// The guest's phone. Reads guestView() only, so nothing can show before the reveal that the view does not carry.
+import { el } from '../../core/dom.js';
+import { SCALES } from '../scales.js';
+import { guestView } from '../tally.js';
+import { MAX_OWN_DESCRIPTORS, cleanOwnDescriptor } from '../descriptors.js';
+import { ME } from './store.js';
+
+const ERRORS = {
+  nickname_required: 'Pick a nickname first.',
+  guests_full: 'This session is full.',
+};
+
+function on(text, onClick, className) {
+  const b = el('button', { className: `btn ${className}`.trim(), text, attrs: { type: 'button' } });
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+export function renderGuest(store, root, ui) {
+  root.replaceChildren();
+  const state = store.get();
+  const phone = el('div', { className: 'phone' });
+  const banner = el('div', { className: 'phone-banner' }, [
+    el('div', { className: 'logo', text: state.limits.ownLook ? 'KL' : '' }),
+    el('div', {}, [
+      el('div', { className: 'phone-title', text: state.name }),
+      el('div', {
+        className: 'muted',
+        text: state.limits.ownLook ? 'Blind cupping night' : 'Community session',
+      }),
+    ]),
+  ]);
+  phone.append(banner);
+  const body = el('div', { className: 'phone-body' });
+  phone.append(body);
+  root.append(phone);
+
+  const view = guestView(state, ME);
+  if (!view) return renderJoin(store, body, state, ui);
+  if (state.phase === 'lobby') {
+    body.append(
+      el('p', { text: `Welcome, ${view.nickname}. The host will start soon.` }),
+      el('p', {
+        className: 'muted',
+        text: 'Use the Host tab to start the tasting in this preview.',
+      }),
+    );
+    return null;
+  }
+  if (state.phase === 'tasting') return renderTasting(store, body, view, ui);
+  return renderReveal(store, body, view, state);
+}
+
+function renderJoin(store, body, state, ui) {
+  const nick = el('input', {
+    attrs: {
+      type: 'text',
+      'aria-label': 'Your nickname',
+      placeholder: 'Your nickname',
+      maxlength: '24',
+      value: ui.nick ?? 'Aisha',
+    },
+  });
+  nick.addEventListener('input', () => (ui.nick = nick.value));
+  const tick = el('input', { attrs: { type: 'checkbox', id: 'share' } });
+  tick.checked = Boolean(ui.share);
+  tick.addEventListener('change', () => (ui.share = tick.checked));
+  const msg = el('p', { className: 'error', attrs: { role: 'alert' } });
+  const join = on(
+    'Join the tasting',
+    () => {
+      const err = store.join(nick.value, tick.checked, tick.checked ? 'aisha@example.com' : '');
+      if (err) msg.textContent = ERRORS[err] ?? 'Could not join.';
+    },
+    'primary',
+  );
+  body.append(
+    el('p', { text: 'Scan, pick a nickname, and taste. No account needed.' }),
+    el('label', { className: 'field' }, [
+      el('span', { className: 'muted', text: 'Nickname (shown on the big screen)' }),
+      nick,
+    ]),
+    el('label', { className: 'tickrow' }, [
+      tick,
+      el('span', {
+        text: `Share my email with the host so they can send my results and future nights. Optional. Only the host sees it.`,
+      }),
+    ]),
+    el('p', {
+      className: 'muted',
+      text: 'Already have a Seduh ID? Sign in and this night is saved to it for you.',
+    }),
+    msg,
+    join,
+  );
+  return null;
+}
+
+function renderTasting(store, body, view, ui) {
+  const open = view.samples.slice(0, view.current + 1);
+  const todo = open.filter((id) => !view.mine[id]);
+  body.append(
+    el('div', {
+      className: 'muted',
+      text: `Cup ${view.current + 1} of ${view.samples.length} is open`,
+    }),
+  );
+  if (todo.length === 0) {
+    body.append(
+      el('p', { text: 'All open cups locked. Waiting for the host to open the next one.' }),
+      el('p', { className: 'muted', text: 'Use the Host tab to open the next cup or reveal.' }),
+    );
+    return null;
+  }
+  const id = todo[0];
+  ui.draft ??= {};
+  const d = (ui.draft[id] ??= { score: null, tags: [], buy: null });
+  body.append(el('div', { className: 'cup', text: `Cup ${id}` }));
+  const group = (title, children) =>
+    el('div', { className: 'box' }, [el('div', { className: 'muted', text: title }), ...children]);
+  const redraw = () => renderGuest(store, body.closest('.phone').parentElement, ui);
+
+  const scoreRow = el('div', { className: 'choices' });
+  if (view.scale === 'reaction') {
+    for (const o of SCALES.reaction.options)
+      scoreRow.append(
+        choice(o.label, d.score === o.value, () => {
+          d.score = o.value;
+          redraw();
+        }),
+      );
+  } else {
+    for (let n = 1; n <= 10; n += 1)
+      scoreRow.append(
+        choice(
+          String(n),
+          d.score === n,
+          () => {
+            d.score = n;
+            redraw();
+          },
+          'num',
+        ),
+      );
+  }
+  body.append(group('How was it?', [scoreRow]));
+
+  const tags = el('div', { className: 'chips' });
+  const all = [...view.descriptors, ...d.tags.filter((t) => !view.descriptors.includes(t))];
+  for (const t of all)
+    tags.append(
+      choice(
+        t,
+        d.tags.includes(t),
+        () => {
+          d.tags = d.tags.includes(t) ? d.tags.filter((x) => x !== t) : [...d.tags, t];
+          redraw();
+        },
+        'chip',
+      ),
+    );
+  const own = el('input', {
+    attrs: {
+      type: 'text',
+      'aria-label': 'Add your own word',
+      placeholder: '+ my own word',
+      maxlength: '24',
+    },
+  });
+  own.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const word = cleanOwnDescriptor(own.value);
+    const ownCount = d.tags.filter((t) => !view.descriptors.includes(t)).length;
+    if (word && ownCount < MAX_OWN_DESCRIPTORS && !d.tags.includes(word)) {
+      d.tags = [...d.tags, word];
+      redraw();
+    }
+  });
+  body.append(group('Tastes like (tap any)', [tags, own]));
+
+  if (view.askBuy) {
+    const row = el('div', { className: 'choices' });
+    for (const [v, label] of [
+      ['yes', 'Yes'],
+      ['maybe', 'Maybe'],
+      ['no', 'No'],
+    ])
+      row.append(
+        choice(label, d.buy === v, () => {
+          d.buy = v;
+          redraw();
+        }),
+      );
+    body.append(group('Would you buy a bag of this?', [row]));
+  }
+  const lock = on(
+    `Lock Cup ${id}`,
+    () => {
+      store.answer(id, { score: d.score, tags: d.tags, buy: d.buy });
+      delete ui.draft[id];
+    },
+    'primary',
+  );
+  if (d.score == null) {
+    lock.disabled = true;
+    lock.textContent = 'Pick how it was to lock';
+  }
+  body.append(lock);
+  return null;
+}
+
+function choice(label, active, onClick, extra = '') {
+  const b = el('button', {
+    className: `choice ${extra} ${active ? 'on' : ''}`.trim(),
+    text: label,
+    attrs: { type: 'button', 'aria-pressed': String(active) },
+  });
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function renderReveal(store, body, view, state) {
+  body.append(el('div', { className: 'cup', text: 'The reveal' }));
+  for (const r of view.results) {
+    const mine = view.mine[r.id];
+    const line =
+      state.scale === 'reaction'
+        ? `${r.percentLiked}% of the room liked it`
+        : `Room average ${r.average}`;
+    const yours = mine
+      ? state.scale === 'reaction'
+        ? `You said: ${labelOf(mine.score)}`
+        : `You gave it ${mine.score}`
+      : 'You did not answer this one';
+    body.append(
+      el('div', { className: 'box' }, [
+        el('div', { className: 'muted', text: `Cup ${r.id} was` }),
+        el('div', { className: 'reveal-name', text: r.revealName }),
+        el('div', { className: 'muted', text: `${r.revealNote} · ${line} · ${yours}` }),
+      ]),
+    );
+  }
+  if (store.saved())
+    body.append(
+      el('div', { className: 'box accent' }, [
+        el('b', { text: 'Saved to your Seduh ID (sample)' }),
+        el('div', {
+          className: 'muted',
+          text: 'Private. Only you see it. In the real product this adds it to Sessions I attended.',
+        }),
+      ]),
+    );
+  else {
+    body.append(
+      el('div', { className: 'box accent' }, [
+        el('b', { text: 'Save this night to your Seduh ID' }),
+        el('div', {
+          className: 'muted',
+          text: 'Private by default. One tap if you are signed in.',
+        }),
+      ]),
+      on('Save to my Seduh ID', () => store.save(), 'primary'),
+    );
+  }
+  return null;
+}
+
+const labelOf = (v) => SCALES.reaction.options.find((o) => o.value === v)?.label ?? v;

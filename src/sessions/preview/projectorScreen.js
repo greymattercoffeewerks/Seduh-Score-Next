@@ -1,0 +1,97 @@
+// The big screen. Reads projectorView() only: before the reveal it carries counts, never answers.
+import { el } from '../../core/dom.js';
+import { projectorView } from '../tally.js';
+
+export function renderProjector(store, root) {
+  root.replaceChildren();
+  const state = store.get();
+  const v = projectorView(state);
+  const stage = el('div', { className: 'stage' });
+  const top = el('div', { className: 'stage-top' }, [
+    el('div', { className: 'logo big', text: state.limits.ownLook ? 'KL' : '' }),
+    el('div', { className: 'stage-title', text: v.name }),
+    el('div', { className: 'stage-right', text: phaseText(v) }),
+  ]);
+  const main = el('div', { className: 'stage-main' });
+  stage.append(
+    top,
+    main,
+    el('div', { className: 'stage-foot' }, [
+      el('span', { text: 'Powered by Seduh Sessions' }),
+      el('span', { text: 'SAMPLE DATA' }),
+    ]),
+  );
+  root.append(el('div', { className: 'stage-wrap' }, [stage]));
+
+  if (v.phase === 'lobby') {
+    main.append(
+      el('div', { className: 'lobby' }, [
+        el('div', {}, [
+          el('div', { className: 'stage-h', text: 'Scan to join' }),
+          el('div', {
+            className: 'stage-sub',
+            text: `${v.guestCount} of ${v.guestLimit} places taken`,
+          }),
+          el(
+            'div',
+            { className: 'names' },
+            v.nicknames.slice(0, 12).map((n) => el('span', { className: 'pill', text: n })),
+          ),
+        ]),
+        el('div', {
+          className: 'qr',
+          attrs: { role: 'img', 'aria-label': 'QR code placeholder' },
+          text: 'QR (sample)',
+        }),
+      ]),
+    );
+  } else if (v.phase === 'tasting') {
+    main.append(el('div', { className: 'stage-h', text: `Taste Cup ${v.samples[v.current]} now` }));
+    const row = el('div', { className: 'cups' });
+    v.samples.forEach((id, i) => {
+      const open = i <= v.current;
+      row.append(
+        el(
+          'div',
+          { className: `cupcard ${i === v.current ? 'now' : ''} ${open ? '' : 'later'}`.trim() },
+          [
+            el('div', { className: 'cupletter', text: id }),
+            el('div', {
+              className: 'stage-sub',
+              text: open ? `${v.locked[id]} of ${v.guestCount} locked` : 'Not yet',
+            }),
+          ],
+        ),
+      );
+    });
+    main.append(
+      row,
+      el('div', {
+        className: 'stage-sub',
+        text: 'Scores stay hidden until the reveal. No peeking.',
+      }),
+    );
+  } else {
+    main.append(el('div', { className: 'stage-h', text: 'The reveal' }));
+    v.results.forEach((r, i) => {
+      const score = state.scale === 'reaction' ? `${r.percentLiked}% liked` : `${r.average}`;
+      const extra = r.buy ? ` · ${r.buy.yes} of ${r.n} would buy a bag` : '';
+      main.append(
+        el('div', { className: `rank ${i === 0 ? 'first' : ''}`.trim() }, [
+          el('div', { className: 'rank-n', text: String(i + 1) }),
+          el('div', { className: 'rank-body' }, [
+            el('div', { className: 'rank-name', text: `Cup ${r.id} · ${r.revealName}` }),
+            el('div', { className: 'stage-sub', text: `${r.revealNote}${extra}` }),
+          ]),
+          el('div', { className: 'rank-score', text: score }),
+        ]),
+      );
+    });
+  }
+}
+
+function phaseText(v) {
+  if (v.phase === 'tasting') return `Cup ${v.current + 1} of ${v.samples.length}`;
+  if (v.phase === 'revealed' || v.phase === 'ended') return `${v.guestCount} guests`;
+  return 'Lobby';
+}

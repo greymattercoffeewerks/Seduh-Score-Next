@@ -1,0 +1,203 @@
+import { describe, it, expect } from 'vitest';
+import {
+  createSession,
+  joinGuest,
+  startTasting,
+  openNextSample,
+  submitAnswer,
+  reveal,
+  endSession,
+} from './session.js';
+import { projectorView, guestView, sampleResults, namedBuyers } from './tally.js';
+import { cleanTags } from './descriptors.js';
+
+const samples = [
+  { id: 'A', revealName: 'Brazil' },
+  { id: 'B', revealName: 'Ethiopia' },
+  { id: 'C', revealName: 'Colombia' },
+];
+const ok = (r) => {
+  expect(r.error).toBeNull();
+  return r.state;
+};
+const make = (o = {}) => ok(createSession({ name: 'Night', samples, ...o }));
+
+describe('createSession', () => {
+  it('refuses a missing name, no samples, too many samples', () => {
+    expect(createSession({ name: ' ', samples }).error).toBe('name_required');
+    expect(createSession({ name: 'x', samples: [] }).error).toBe('no_samples');
+    const five = ['A', 'B', 'C', 'D', 'E'].map((id) => ({ id, revealName: id }));
+    expect(createSession({ name: 'x', samples: five }).error).toBe('too_many_samples');
+    expect(createSession({ name: 'x', tier: 'session', samples: five }).error).toBeNull();
+  });
+  it('free tier cannot choose 1 to 10 or buying interest', () => {
+    expect(createSession({ name: 'x', samples, scale: 'ten' }).error).toBe('scale_not_in_tier');
+    expect(createSession({ name: 'x', samples, askBuy: true }).error).toBe('buy_not_in_tier');
+  });
+});
+
+describe('joining', () => {
+  it('refuses the 21st guest on the free tier and keeps the first 20', () => {
+    let s = make();
+    for (let i = 0; i < 20; i += 1) s = ok(joinGuest(s, { id: `g${i}`, nickname: `Guest ${i}` }));
+    const r = joinGuest(s, { id: 'g20', nickname: 'Late' });
+    expect(r.error).toBe('guests_full');
+    expect(Object.keys(r.state.guests)).toHaveLength(20);
+  });
+  it('joining twice with one id is one guest', () => {
+    let s = make();
+    s = ok(joinGuest(s, { id: 'a', nickname: 'Aisha' }));
+    s = ok(joinGuest(s, { id: 'a', nickname: 'Aisha again' }));
+    expect(Object.keys(s.guests)).toHaveLength(1);
+    expect(s.guests.a.nickname).toBe('Aisha');
+  });
+  it('keeps contact only when the box was ticked', () => {
+    let s = make();
+    s = ok(joinGuest(s, { id: 'a', nickname: 'A', shareContact: false, contact: 'a@example.com' }));
+    s = ok(joinGuest(s, { id: 'b', nickname: 'B', shareContact: true, contact: 'b@example.com' }));
+    expect(s.guests.a.contact).toBe('');
+    expect(s.guests.b.contact).toBe('b@example.com');
+  });
+  it('needs a nickname and an open session', () => {
+    expect(joinGuest(make(), { id: 'a', nickname: '  ' }).error).toBe('nickname_required');
+  });
+});
+
+describe('answering', () => {
+  const ready = () => {
+    let s = make({ tier: 'session', scale: 'reaction', askBuy: true });
+    s = ok(
+      joinGuest(s, { id: 'a', nickname: 'Aisha', shareContact: true, contact: 'a@example.com' }),
+    );
+    s = ok(joinGuest(s, { id: 'b', nickname: 'Budi' }));
+    return ok(startTasting(s));
+  };
+  it('only the open sample can be answered', () => {
+    const s = ready();
+    expect(submitAnswer(s, 'a', 'B', { score: 'like' }).error).toBe('sample_not_open');
+    expect(submitAnswer(ok(openNextSample(s)), 'a', 'B', { score: 'like' }).error).toBeNull();
+  });
+  it('a locked answer cannot be changed by sending another', () => {
+    let s = ready();
+    s = ok(submitAnswer(s, 'a', 'A', { score: 'like' }));
+    s = ok(submitAnswer(s, 'a', 'A', { score: 'dislike' }));
+    expect(s.answers.a.A.score).toBe('like');
+  });
+  it('rejects a score from the other scale and a bad buying answer', () => {
+    const s = ready();
+    expect(submitAnswer(s, 'a', 'A', { score: 7 }).error).toBe('bad_score');
+    expect(submitAnswer(s, 'a', 'A', { score: 'like', buy: 'definitely' }).error).toBe('bad_buy');
+  });
+  it('1 to 10 accepts whole numbers 1 to 10 only', () => {
+    let s = make({ tier: 'session', scale: 'ten' });
+    s = ok(startTasting(ok(joinGuest(s, { id: 'a', nickname: 'A' }))));
+    for (const bad of [0, 11, 5.5, '7', null])
+      expect(submitAnswer(s, 'a', 'A', { score: bad }).error).toBe('bad_score');
+    expect(submitAnswer(s, 'a', 'A', { score: 10 }).error).toBeNull();
+  });
+  it('a buying answer is ignored when the host did not ask', () => {
+    let s = make();
+    s = ok(startTasting(ok(joinGuest(s, { id: 'a', nickname: 'A' }))));
+    s = ok(submitAnswer(s, 'a', 'A', { score: 'like', buy: 'yes' }));
+    expect(s.answers.a.A.buy).toBeNull();
+  });
+  it('unknown guests and the wrong phase are refused', () => {
+    expect(submitAnswer(ready(), 'zzz', 'A', { score: 'like' }).error).toBe('unknown_guest');
+    expect(submitAnswer(make(), 'a', 'A', { score: 'like' }).error).toBe('wrong_phase');
+  });
+});
+
+describe('hidden until the reveal', () => {
+  const night = () => {
+    let s = make({ tier: 'session', askBuy: true });
+    s = ok(joinGuest(s, { id: 'a', nickname: 'Aisha' }));
+    s = ok(joinGuest(s, { id: 'b', nickname: 'Budi' }));
+    s = ok(startTasting(s));
+    s = ok(submitAnswer(s, 'a', 'A', { score: 'like', tags: ['Berries'], buy: 'yes' }));
+    s = ok(submitAnswer(s, 'b', 'A', { score: 'dislike', buy: 'no' }));
+    return s;
+  };
+  it('the projector view before the reveal has counts and no scores, tags or buying answers', () => {
+    const view = projectorView(night());
+    expect(view.locked.A).toBe(2);
+    expect(view.results).toBeUndefined();
+    const text = JSON.stringify(view);
+    for (const secret of ['like', 'dislike', 'Berries', 'yes', 'Brazil'])
+      expect(text).not.toContain(secret);
+  });
+  it("a guest's view before the reveal never has another guest's answers or the sample names", () => {
+    const view = guestView(night(), 'a');
+    expect(view.results).toBeUndefined();
+    const text = JSON.stringify(view);
+    expect(text).not.toContain('Brazil');
+    expect(text).not.toContain('Budi');
+    expect(Object.keys(view.mine)).toEqual(['A']);
+  });
+  it('after the reveal the results appear, ranked, with percent liked and buying totals', () => {
+    const s = ok(reveal(night()));
+    const [first] = projectorView(s).results;
+    expect(first).toMatchObject({ id: 'A', n: 2, like: 1, dislike: 1, percentLiked: 50 });
+    expect(first.buy).toEqual({ yes: 1, maybe: 0, no: 1 });
+    expect(first.topTags).toEqual([{ tag: 'Berries', count: 1 }]);
+  });
+  it('ranks higher scores first and keeps sample order on a tie', () => {
+    let s = make();
+    s = ok(joinGuest(s, { id: 'a', nickname: 'A' }));
+    s = ok(startTasting(s));
+    s = ok(openNextSample(s));
+    s = ok(openNextSample(s));
+    s = ok(submitAnswer(s, 'a', 'A', { score: 'neutral' }));
+    s = ok(submitAnswer(s, 'a', 'B', { score: 'like' }));
+    s = ok(submitAnswer(s, 'a', 'C', { score: 'neutral' }));
+    expect(sampleResults(ok(reveal(s))).map((r) => r.id)).toEqual(['B', 'A', 'C']);
+  });
+  it('the 1 to 10 scale shows an average to one decimal', () => {
+    let s = make({ tier: 'session', scale: 'ten' });
+    s = ok(joinGuest(s, { id: 'a', nickname: 'A' }));
+    s = ok(joinGuest(s, { id: 'b', nickname: 'B' }));
+    s = ok(startTasting(s));
+    s = ok(submitAnswer(s, 'a', 'A', { score: 8 }));
+    s = ok(submitAnswer(s, 'b', 'A', { score: 7 }));
+    expect(sampleResults(ok(reveal(s)))[0].average).toBe(7.5);
+  });
+  it('phases only move forward', () => {
+    expect(reveal(make()).error).toBe('wrong_phase');
+    expect(endSession(ok(startTasting(make()))).error).toBe('wrong_phase');
+    const ended = ok(endSession(ok(reveal(ok(startTasting(make()))))));
+    expect(joinGuest(ended, { id: 'z', nickname: 'Z' }).error).toBe('session_ended');
+  });
+});
+
+describe('named buying interest', () => {
+  it('lists only guests who ticked the share box', () => {
+    let s = make({ tier: 'session', askBuy: true });
+    s = ok(
+      joinGuest(s, { id: 'a', nickname: 'Aisha', shareContact: true, contact: 'a@example.com' }),
+    );
+    s = ok(joinGuest(s, { id: 'b', nickname: 'Budi' }));
+    s = ok(startTasting(s));
+    s = ok(submitAnswer(s, 'a', 'A', { score: 'like', buy: 'yes' }));
+    s = ok(submitAnswer(s, 'b', 'A', { score: 'like', buy: 'yes' }));
+    const list = namedBuyers(s);
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ nickname: 'Aisha', contact: 'a@example.com' });
+    expect(JSON.stringify(list)).not.toContain('Budi');
+  });
+  it('is empty on the free tier', () => {
+    expect(namedBuyers(make())).toEqual([]);
+  });
+});
+
+describe('descriptors', () => {
+  it('keeps list words, caps own words at three, drops duplicates and blanks', () => {
+    expect(cleanTags(['Berries', 'berries', '  ', 'a', 'b', 'c', 'd'])).toEqual([
+      'Berries',
+      'a',
+      'b',
+      'c',
+    ]);
+  });
+  it('trims long own words', () => {
+    expect(cleanTags(['x'.repeat(60)])[0]).toHaveLength(24);
+  });
+});

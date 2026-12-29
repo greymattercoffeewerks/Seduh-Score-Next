@@ -1,0 +1,60 @@
+// The one in-memory state the three screens share. No storage, no network.
+import { freshSession, simulateOthers } from './sample.js';
+import * as S from '../session.js';
+
+export const ME = 'me';
+
+export function createStore() {
+  let host = { tier: 'session', scale: 'reaction', askBuy: true, sampleCount: 3 };
+  let state = freshSession(host);
+  let saved = false;
+  const listeners = new Set();
+  const emit = () => listeners.forEach((f) => f());
+  const apply = (result) => {
+    if (!result.error) state = result.state;
+    emit();
+    return result.error;
+  };
+  return {
+    get: () => state,
+    host: () => host,
+    saved: () => saved,
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    configure(patch) {
+      host = { ...host, ...patch };
+      if (host.tier === 'community')
+        host = {
+          ...host,
+          scale: 'reaction',
+          askBuy: false,
+          sampleCount: Math.min(host.sampleCount, 4),
+        };
+      state = freshSession(host);
+      saved = false;
+      emit();
+    },
+    reset() {
+      state = freshSession(host);
+      saved = false;
+      emit();
+    },
+    join: (nickname, shareContact, contact) =>
+      apply(S.joinGuest(state, { id: ME, nickname, shareContact, contact })),
+    start: () => apply(S.startTasting(state)),
+    openNext: () => apply(S.openNextSample(state)),
+    answer: (sampleId, answer) => apply(S.submitAnswer(state, ME, sampleId, answer)),
+    othersAnswer() {
+      state = simulateOthers(state);
+      emit();
+    },
+    reveal: () => apply(S.reveal(state)),
+    end: () => apply(S.endSession(state)),
+    save() {
+      saved = true;
+      emit();
+    },
+  };
+}
