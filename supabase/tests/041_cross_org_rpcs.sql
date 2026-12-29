@@ -18,7 +18,7 @@
 -- is shown to list exactly the caller's own organisations, and a new RPC that takes one of these ids fails here
 -- until it is added to the matrix (or consciously exempted).
 begin;
-select plan(228);
+select plan(236);
 
 create schema e1;
 grant usage on schema e1 to anon, authenticated;
@@ -86,6 +86,7 @@ begin
     -- competitor registration (20261213100000): one registration on the Cup Taster event (no settings row: no fee, so ready)
     insert into event_registrations (id, event_id, reference, contact, email) values
       (e1.u(t, 80), e1.u(t, 1), 'SS-2345-6789', '{"name": "Reg"}'::jsonb, 'reg-' || t || '@test.seduh-next');
+    insert into event_info_updates (id, event_id, body) values (e1.u(t, 82), e1.u(t, 1), 'Update');
     -- Throwdown (T-TD.1): a started event with one undecided match, and an event not yet started with two competitors
     insert into events (id, org_id, format, name) values (e1.u(t, 60), e1.u(t, 100), 'throwdown', 'Throwdown ' || t);
     insert into event_entries (id, event_id, display_name) values
@@ -210,6 +211,10 @@ insert into e1.rpc (name, sql, org_only) values
   ('rename_registration', 'select public.rename_registration(e1.u(''@'',100), e1.u(''%'',80), ''Renamed'')', false),
   ('mark_registration_on_roster', 'select public.mark_registration_on_roster(e1.u(''@'',100), e1.u(''%'',80), e1.u(''%'',2))', false),
   ('registration_email_resend_begin', 'select public.registration_email_resend_begin(e1.u(''@'',100), e1.u(''%'',80))', false),
+  ('save_event_info_page', 'select public.save_event_info_page(e1.u(''@'',100), e1.u(''%'',1), ''{"about": "x"}''::jsonb)', false),
+  ('set_event_info_rules', 'select public.set_event_info_rules(e1.u(''@'',100), e1.u(''%'',1), null, null)', false),
+  ('post_event_info_update', 'select public.post_event_info_update(e1.u(''@'',100), e1.u(''%'',1), ''x'')', false),
+  ('delete_event_info_update', 'select public.delete_event_info_update(e1.u(''@'',100), e1.u(''%'',82))', false),
   ('org_set_branding', 'select public.org_set_branding(e1.u(''@'',100), ''A brand'', null, null, null)', true),
   ('org_clear_branding', 'select public.org_clear_branding(e1.u(''@'',100))', true),
   ('event_set_banner', 'select public.event_set_banner(e1.u(''%'',1), null, null, null)', false),
@@ -285,7 +290,7 @@ update e1.rpc set own_expect = case name
   when 'issue_seduh_claim_link'      then 'P0001: This person has no Seduh ID yet'
   when 'revoke_seduh_claim_link'     then 'P0001: There is no open claim link for this person'
   else 'ok' end;
-select is((select count(*)::int from e1.rpc), 105, 'the matrix covers 105 RPCs');
+select is((select count(*)::int from e1.rpc), 109, 'the matrix covers 109 RPCs');
 select is(
   (select coalesce(string_agg(r.name, ', '), 'none') from e1.rpc r
     where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.name)),
@@ -424,7 +429,7 @@ select is(
         'public_event_summary(uuid)', 'seduh_results_profile_links(uuid)', 'team_can_manage(uuid,uuid)', 'team_can_restore(uuid,uuid)', 'get_scoring_record(uuid)',
         'reset_guess_session_data(uuid)', 'session_bean_count(uuid)', 'session_display_guesses(uuid)',
         'submit_guess(uuid,text,integer,text,text)',
-        'public_registration_form(text,uuid)', 'public_event_branding(uuid,uuid)', 'branding_can_promote(uuid,text,uuid)',
+        'public_registration_form(text,uuid)', 'public_event_info(text,uuid)', 'public_event_briefing_link(text,uuid,text)', 'public_event_branding(uuid,uuid)', 'branding_can_promote(uuid,text,uuid)',
         -- Platform requests have no tenant parent (112).
         'admin_billing_code(uuid,timestamp with time zone)', 'admin_billing_refund(uuid,boolean,integer,date,text,text)',
         'admin_signup_requests_list(text)', 'admin_signup_prepare(uuid,text)', 'admin_signup_request_approve(uuid,text,text)', 'admin_signup_request_reject(uuid,text)',

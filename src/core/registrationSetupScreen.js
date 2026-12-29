@@ -313,6 +313,12 @@ export async function mountRegistrationSetupScreen(
     formNode,
     el('p', {}, [
       el('a', {
+        text: 'Edit the info page: venue, rules PDF, updates',
+        attrs: { href: `#/events/${eventId}/registration/page` },
+      }),
+    ]),
+    el('p', {}, [
+      el('a', {
         text: 'See who has registered',
         attrs: { href: `#/events/${eventId}/registration` },
       }),

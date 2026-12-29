@@ -14,7 +14,10 @@ const SPONSORS = { key: 'sponsors', label: 'Sponsors', path: '/sponsors' };
 const SPONSORS_PATTERNS = { '/events/:eventId/sponsors': 'sponsors' };
 // The registration list is a section, and its setup is a leaf under it (competitor registration, 2026-12).
 const REGISTRATION_PATTERNS = { '/events/:eventId/registration': 'registration' };
-const REGISTRATION_LEAVES = { '/events/:eventId/registration/setup': 'Registration setup' };
+const REGISTRATION_LEAVES = {
+  '/events/:eventId/registration/setup': 'Registration setup',
+  '/events/:eventId/registration/page': 'Info page',
+};
 
 // One entry per format: its sections (path is relative to /events/:eventId) and the leaf screens that are not
 // sections, keyed by the route pattern. `patterns` maps a route pattern to a section key.

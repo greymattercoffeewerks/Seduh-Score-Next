@@ -81,6 +81,8 @@ import { trackInputModality } from './core/inputModality.js';
 import { mountRegistrationForm } from './core/registrationFormScreen.js';
 import { mountRegistrationSetupScreen } from './core/registrationSetupScreen.js';
 import { mountRegistrationListScreen } from './core/registrationListScreen.js';
+import { mountEventInfo } from './core/eventInfoScreen.js';
+import { mountEventInfoSetupScreen } from './core/eventInfoSetupScreen.js';
 import { registrationSpecFor, takesRegistrations } from './registrationFormats.js';
 import { createRegistrationSeeder } from './registrationSeed.js';
 
@@ -887,6 +889,30 @@ export function buildRoutes({
           signal,
         });
       },
+    },
+    {
+      // The competition's public info page: anyone with the link, outside the console's shell like the form.
+      pattern: '/info/:orgSlug/:eventId',
+      chrome: false,
+      outlet: bareRoot,
+      mount: (outlet, { orgSlug, eventId, client, signal }) => {
+        resetBareSurface(outlet);
+        return mountEventInfo(outlet, { orgSlug, eventId, client, signal });
+      },
+    },
+    {
+      pattern: '/events/:eventId/registration/page',
+      mount: requireAuth(
+        (outlet, { eventId, orgSlug, client, signal }) =>
+          mountEventInfoSetupScreen(outlet, {
+            eventId,
+            orgSlug,
+            takesRegistrations,
+            client,
+            signal,
+          }),
+        auth,
+      ),
     },
     {
       pattern: '/events/:eventId/banners',

@@ -29,6 +29,14 @@ export function formatWhen(iso) {
   }).format(d);
 }
 
+// The event's info page, when the database names one. Only our own address, and only the exact shape, ever goes in.
+const INFO_BASE = 'https://www.seduhscore.com/app/#/info/';
+export function infoPageUrl(path) {
+  return /^[a-z0-9-]+\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(path ?? '')
+    ? INFO_BASE + path
+    : null;
+}
+
 // The email itself, from the database's payload. Plain text first; the HTML says the same.
 // One line about Seduh ID (nudge, 2026-12-19). It carries no link: the identity does not exist until a result is reviewed.
 export const SEDUH_ID_LINE =
@@ -47,12 +55,16 @@ export function buildEmail(p) {
     feeLines.push('Please pay the entry fee to the organiser, quoting your reference.');
   }
   if (fee.note) feeLines.push(`From the organiser: ${fee.note}`);
+  const infoUrl = infoPageUrl(p.info_path);
   const subject = `${p.is_test ? '[TEST] ' : ''}Your registration for ${p.event_name}: ${p.reference}`;
   const text =
     test +
     `Hello,\n\n` +
     `Thank you for registering for ${p.event_name}, run by ${p.org_name}.\n\n` +
     `Your reference: ${p.reference}\n\n` +
+    (infoUrl
+      ? `Venue, times, rules and updates:\n${infoUrl}\nYour reference also opens the briefing link there, if there is one.\n\n`
+      : '') +
     (feeLines.length ? feeLines.join('\n') + '\n\n' : '') +
     `Seduh Score takes no payment: the organiser collects any fee directly and confirms it.\n` +
     `Your details are shared with ${p.org_name} only. If you did not register, you can ignore this email.\n` +
@@ -65,6 +77,9 @@ export function buildEmail(p) {
     `<p>Hello,</p>` +
     `<p>Thank you for registering for <strong>${escapeHtml(p.event_name)}</strong>, run by ${escapeHtml(p.org_name)}.</p>` +
     `<p>Your reference: <strong style="font-size:1.25em;letter-spacing:0.05em">${escapeHtml(p.reference)}</strong></p>` +
+    (infoUrl
+      ? `<p><a href="${escapeHtml(infoUrl)}">Venue, times, rules and updates</a><br>Your reference also opens the briefing link there, if there is one.</p>`
+      : '') +
     feeLines.map((l) => `<p>${escapeHtml(l)}</p>`).join('') +
     `<p>Seduh Score takes no payment: the organiser collects any fee directly and confirms it.<br>` +
     `Your details are shared with ${escapeHtml(p.org_name)} only. If you did not register, you can ignore this email.</p>` +

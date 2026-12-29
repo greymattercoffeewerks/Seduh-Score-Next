@@ -35,6 +35,9 @@ const FORM = (o = {}) => ({
   closed_reason: null,
   closes_at: null,
   places_left: 7,
+  place_limit: 16,
+  taken: 9,
+  info_page: true,
   fee: { mode: 'deadline', deadline_hours: 48, note: 'BND 120 per team', auto_release: true },
   ...o,
 });
@@ -112,6 +115,31 @@ describe('registration form screen', () => {
     expect(SEDUH_ID_THANKS).toMatch(/third parties/);
     expect(SEDUH_ID_THANKS).not.toMatch(/https?:|\/id\//);
   });
+  it('draws the places bar and links to the info page', async () => {
+    const { root, p } = setup();
+    await p;
+    expect(root.textContent).toContain('7 of 16 places left');
+    expect(root.querySelectorAll('.places-marks i.is-taken')).toHaveLength(9);
+    expect(root.querySelector('a[href="#/info/bba/e1"]')).not.toBeNull();
+  });
+
+  it('has no info link without a published page, and no bar when places are hidden', async () => {
+    const { root, p } = setup({
+      form: FORM({ info_page: false, places_left: null, place_limit: null, taken: null }),
+    });
+    await p;
+    expect(root.querySelector('.reg-info-link')).toBeNull();
+    expect(root.querySelector('.places')).toBeNull();
+    expect(root.querySelector('form')).not.toBeNull();
+  });
+
+  it('when full, keeps the bar filled and offers no form', async () => {
+    const { root, p } = setup({ form: FORM({ closed_reason: 'full', taken: 16 }) });
+    await p;
+    expect(root.querySelectorAll('.places-marks i.is-taken')).toHaveLength(16);
+    expect(root.querySelector('form')).toBeNull();
+  });
+
   it('shows why it is closed and offers no form', async () => {
     const { root, p } = setup({ form: FORM({ closed_reason: 'full' }) });
     await p;
