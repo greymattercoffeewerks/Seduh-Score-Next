@@ -334,12 +334,12 @@ for (const [width, height] of [
         expect(r.buyB).toBeLessThanOrEqual(r.stageB);
         expect(r.buyR).toBeLessThanOrEqual(r.stageR);
       }
-      // equal results share a place (1, 1, 3 ...), worked out here from the same counts the page was given
-      const data = revealView(n).results.map((x) => (2 * x.like + x.neutral) / x.n);
+      // equal numbers on the screen share a place (1, 1, 3 ...), worked out here from the counts the page was given
+      const data = revealView(n).results.map((x) => Math.round((x.like / x.n) * 100));
       const wanted = data
-        .map((mean, i) => ({ mean, i }))
-        .sort((a, b) => b.mean - a.mean || a.i - b.i)
-        .map((x) => String(1 + data.filter((o) => o > x.mean).length));
+        .map((pct, i) => ({ pct, i }))
+        .sort((a, b) => b.pct - a.pct || a.i - b.i)
+        .map((x) => String(1 + data.filter((o) => o > x.pct).length));
       expect(m.places).toEqual(wanted);
       await context.close();
     });

@@ -46,33 +46,67 @@ describe('normaliseResults', () => {
   });
 });
 
-describe('equal results share a place', () => {
-  const row = (id, like, n = 4) => ({ id, n, like, neutral: n - like, dislike: 0 });
-  it('ranks 1, 1, 3 for two cups at the top and one below, and no rank for an unrated cup', () => {
-    const rows = normaliseResults([row('A', 4), row('B', 2), row('C', 4), { id: 'D', n: 0 }], {
-      scale: 'reaction',
-      askBuy: false,
-    });
-    expect(rows.map((r) => [r.id, r.place])).toEqual([
-      ['A', 1],
+describe('places follow the number that is shown', () => {
+  const row = (id, like, neutral, dislike) => ({
+    id,
+    n: like + neutral + dislike,
+    like,
+    neutral,
+    dislike,
+  });
+  const places = (rows) => rows.map((r) => [r.id, r.place]);
+
+  it('shares a place when "% liked" is the same, even if neutral and not-for-me differ underneath', () => {
+    // A: like + neutral, B: like + not for me: both read "50% liked". C reads 100%, D nobody rated.
+    const rows = normaliseResults(
+      [row('A', 1, 1, 0), row('B', 1, 0, 1), row('C', 2, 0, 0), { id: 'D', n: 0 }],
+      { scale: 'reaction', askBuy: false },
+    );
+    expect(places(rows)).toEqual([
       ['C', 1],
-      ['B', 3],
+      ['A', 2],
+      ['B', 2],
       ['D', null],
     ]);
   });
-  it('compares the unrounded mean on the ten scale: 7.04 and 7.0 both show 7, but are not tied', () => {
+
+  it('inside a shared place the cup with fewer "not for me" comes first, then pour order', () => {
+    const rows = normaliseResults([row('A', 1, 0, 1), row('B', 1, 1, 0), row('C', 1, 1, 0)], {
+      scale: 'reaction',
+      askBuy: false,
+    });
+    expect(places(rows)).toEqual([
+      ['B', 1],
+      ['C', 1],
+      ['A', 1],
+    ]);
+  });
+
+  it('places 1, 1, 3 when two cups tie at the top', () => {
+    const rows = normaliseResults([row('A', 4, 0, 0), row('B', 2, 2, 0), row('C', 4, 0, 0)], {
+      scale: 'reaction',
+      askBuy: false,
+    });
+    expect(places(rows)).toEqual([
+      ['A', 1],
+      ['C', 1],
+      ['B', 3],
+    ]);
+  });
+
+  it('on the ten scale compares the average as shown, to one decimal: 7.04 and 7.0 both read 7, 7.1 does not', () => {
     const rows = normaliseResults(
       [
         { id: 'A', n: 25, tenSum: 176 },
         { id: 'B', n: 25, tenSum: 175 },
-        { id: 'C', n: 4, tenSum: 28 },
+        { id: 'C', n: 10, tenSum: 71 },
       ],
       { scale: 'ten', askBuy: false },
     );
     expect(rows.map((r) => [r.id, r.average, r.place])).toEqual([
-      ['A', 7, 1],
+      ['C', 7.1, 1],
+      ['A', 7, 2],
       ['B', 7, 2],
-      ['C', 7, 2],
     ]);
   });
 });

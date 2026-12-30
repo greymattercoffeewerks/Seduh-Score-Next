@@ -3,13 +3,23 @@
 // 'answered: false' and is left out of the ranking (it comes after the rated ones, in the order it was poured), and
 // "would buy" counts only guests who answered the buying question. Pure.
 //
-// Equal results share a place (1, 1, 3): `place` is one more than the number of cups that scored strictly higher, compared
-// on the unrounded mean. A cup nobody rated has no place (null). tally.js uses the same function.
-export function withRanks(rated) {
-  return rated.map((r) => ({
+// Places follow the number that is SHOWN: "% liked" on the simple scale, the average to one decimal on the 1 to 10 scale.
+// Two cups with the same number on the screen share a place (1, 1, 3), so the room never sees equal numbers with
+// different places. Inside a place the cup with fewer "Not for me" comes first, then the cup letter's pour order. A cup
+// nobody rated has no place (null) and comes last. tally.js uses the same function.
+const shown = (r) => r.percentLiked ?? r.average;
+
+export function rankRows(rows) {
+  const rated = rows
+    .filter((r) => r.answered)
+    .sort(
+      (a, b) => shown(b) - shown(a) || (a.dislike ?? 0) - (b.dislike ?? 0) || a.order - b.order,
+    );
+  const ranked = rated.map((r) => ({
     ...r,
-    place: r.answered ? 1 + rated.filter((o) => o.answered && o.mean > r.mean).length : null,
+    place: 1 + rated.filter((o) => shown(o) > shown(r)).length,
   }));
+  return [...ranked, ...rows.filter((r) => !r.answered).map((r) => ({ ...r, place: null }))];
 }
 
 export function normaliseResults(rows, { scale, askBuy }) {
@@ -45,6 +55,5 @@ export function normaliseResults(rows, { scale, askBuy }) {
     }
     return row;
   });
-  const rated = out.filter((r) => r.answered).sort((a, b) => b.mean - a.mean || a.order - b.order);
-  return withRanks([...rated, ...out.filter((r) => !r.answered)]);
+  return rankRows(out);
 }
