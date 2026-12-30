@@ -97,11 +97,15 @@ export function renderProjector(store, root) {
   } else {
     main.append(el('div', { className: 'stage-h', text: 'The reveal' }));
     v.results.forEach((r, i) => {
-      const score = state.scale === 'reaction' ? `${r.percentLiked}% liked` : `${r.average}`;
-      const extra = r.buy ? ` · ${r.buy.yes} of ${r.n} would buy a bag` : '';
+      const score = !r.answered
+        ? 'no answers yet'
+        : state.scale === 'reaction'
+          ? `${r.percentLiked}% liked`
+          : `${r.average}`;
+      const extra = r.buy && r.buyN > 0 ? ` · ${r.buy.yes} of ${r.buyN} would buy a bag` : '';
       main.append(
-        el('div', { className: `rank ${i === 0 ? 'first' : ''}`.trim() }, [
-          el('div', { className: 'rank-n', text: String(i + 1) }),
+        el('div', { className: `rank ${i === 0 && r.answered ? 'first' : ''}`.trim() }, [
+          el('div', { className: 'rank-n', text: r.answered ? String(i + 1) : '–' }),
           el('div', { className: 'rank-body' }, [
             el('div', { className: 'rank-name', text: `Cup ${r.id} · ${r.revealName}` }),
             el('div', {

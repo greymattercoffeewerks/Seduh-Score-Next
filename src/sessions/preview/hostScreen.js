@@ -208,7 +208,13 @@ function dashboard(state) {
       el('tr', {}, [
         el('td', { text: r.id }),
         el('td', { text: r.revealName }),
-        el('td', { text: state.scale === 'reaction' ? `${r.percentLiked}%` : String(r.average) }),
+        el('td', {
+          text: !r.answered
+            ? 'no answers'
+            : state.scale === 'reaction'
+              ? `${r.percentLiked}%`
+              : String(r.average),
+        }),
         ...(r.buy
           ? [el('td', { text: `${r.buy.yes} yes · ${r.buy.maybe} maybe · ${r.buy.no} no` })]
           : []),

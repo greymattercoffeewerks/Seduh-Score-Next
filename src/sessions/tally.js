@@ -39,6 +39,7 @@ export function sampleResults(state) {
       revealNote: sample.revealNote,
       info: infoLines(sample),
       n,
+      answered: n > 0,
     };
     row.mean = n === 0 ? 0 : points / n;
     if (state.scale === 'reaction') {
@@ -46,13 +47,14 @@ export function sampleResults(state) {
       row.like = count('like');
       row.neutral = count('neutral');
       row.dislike = count('dislike');
-      row.percentLiked = n === 0 ? 0 : Math.round((row.like / n) * 100);
+      row.percentLiked = n === 0 ? null : Math.round((row.like / n) * 100);
     } else {
-      row.average = n === 0 ? 0 : round1(points / n);
+      row.average = n === 0 ? null : round1(points / n);
     }
     if (state.askBuy && state.limits.buyInterest) {
       const buy = (v) => answers.filter((a) => a.buy === v).length;
       row.buy = { yes: buy('yes'), maybe: buy('maybe'), no: buy('no') };
+      row.buyN = row.buy.yes + row.buy.maybe + row.buy.no; // only guests who answered the buying question count
     }
     const tagCounts = new Map();
     for (const a of answers) for (const t of a.tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
@@ -62,7 +64,10 @@ export function sampleResults(state) {
       .map(([tag, count]) => ({ tag, count }));
     return row;
   });
-  return rows.map((r) => ({ ...r })).sort((a, b) => b.mean - a.mean || a.order - b.order);
+  // A cup nobody rated is not ranked: it comes after every rated cup, in the order it was poured, and says so.
+  const rated = rows.filter((r) => r.answered).sort((a, b) => b.mean - a.mean || a.order - b.order);
+  const unrated = rows.filter((r) => !r.answered);
+  return [...rated, ...unrated];
 }
 
 // Host only: named guests who ticked "share my details" and what each said they would buy. Paid tier with the buying

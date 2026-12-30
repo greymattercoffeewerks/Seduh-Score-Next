@@ -272,3 +272,28 @@ describe('blind and open', () => {
     );
   });
 });
+
+describe('cups nobody rated, and the buying question', () => {
+  const night = () => {
+    let s = make({ tier: 'session', askBuy: true });
+    s = ok(joinGuest(s, { id: 'a', nickname: 'Aisha' }));
+    s = ok(joinGuest(s, { id: 'b', nickname: 'Budi' }));
+    s = ok(startTasting(s));
+    s = ok(submitAnswer(s, 'a', 'A', { score: 'like', buy: 'yes' }));
+    return ok(submitAnswer(s, 'b', 'A', { score: 'dislike' }));
+  };
+  it('keeps an unrated cup out of the ranking and says it has no answers', () => {
+    const s = ok(reveal(night()));
+    const rows = sampleResults(s);
+    const unrated = rows.filter((r) => r.n === 0);
+    expect(unrated.length).toBeGreaterThan(0);
+    const firstUnrated = rows.findIndex((r) => r.n === 0);
+    expect(rows.slice(firstUnrated).every((r) => r.n === 0)).toBe(true);
+    for (const r of unrated) expect(r).toMatchObject({ answered: false, percentLiked: null });
+  });
+  it('counts only guests who answered the buying question', () => {
+    const [first] = sampleResults(ok(reveal(night())));
+    expect(first.buyN).toBe(first.buy.yes + first.buy.maybe + first.buy.no);
+    expect(first.buyN).toBeLessThanOrEqual(first.n);
+  });
+});

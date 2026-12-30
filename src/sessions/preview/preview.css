@@ -182,6 +182,12 @@ select {
   display: flex;
   flex-direction: column;
 }
+@media (max-width: 40rem) {
+  /* 16:9 with a 360px minimum height is 640px wide: on a phone let the height follow the content instead */
+  .stage {
+    aspect-ratio: auto;
+  }
+}
 .stage-top {
   display: flex;
   align-items: center;

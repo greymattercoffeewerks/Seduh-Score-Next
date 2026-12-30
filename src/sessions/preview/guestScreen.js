@@ -265,8 +265,9 @@ function renderReveal(store, body, view, state) {
   body.append(el('div', { className: 'cup', text: 'The reveal' }));
   for (const r of view.results) {
     const mine = view.mine[r.id];
-    const line =
-      state.scale === 'reaction'
+    const line = !r.answered
+      ? 'No answers yet'
+      : state.scale === 'reaction'
         ? `${r.percentLiked}% of the room liked it`
         : `Room average ${r.average}`;
     const yours = mine

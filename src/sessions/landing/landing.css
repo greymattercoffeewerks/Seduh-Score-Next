@@ -49,6 +49,14 @@ main h2 {
   margin: 8px 0 0;
   max-width: 28rem;
 }
+@media (max-width: 47.99rem) {
+  /* on a phone the table sits low and faint so the intro text stays clear of it */
+  .band .table-motif {
+    right: -260px;
+    bottom: -330px;
+    opacity: 0.1;
+  }
+}
 @media (min-width: 48rem) {
   .hero h1 {
     font-size: var(--text-4xl);
