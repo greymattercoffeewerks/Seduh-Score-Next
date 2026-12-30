@@ -91,6 +91,7 @@ export default defineConfig({
         // /sessions-landing/ (2026-12-29): DRAFT landing page for Seduh Sessions; unlinked, noindex, not live.
         sessionsLanding: fileURLToPath(new URL('./sessions-landing/index.html', import.meta.url)),
         sessionsPreview: fileURLToPath(new URL('./sessions-preview/index.html', import.meta.url)),
+        sessionsLive: fileURLToPath(new URL('./sessions-live/index.html', import.meta.url)),
         // /results/ (2026-09-17) — the public results archive. Reads real
         // data via core/publicResults.js (an organiser publishes via
         // src/formats/cup-taster/reportScreen.js's "Public results" card).

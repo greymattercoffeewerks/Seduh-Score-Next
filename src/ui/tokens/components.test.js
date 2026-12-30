@@ -295,6 +295,7 @@ const PAGES_THAT_LINK_IT = [
   'admin/index.html',
   'judge/index.html',
   'app/index.html',
+  'sessions-live/index.html',
   'src/core/archivePanel.preview.html',
   'src/core/organiserKit.preview.html',
   'src/core/brandSlot.preview.html',

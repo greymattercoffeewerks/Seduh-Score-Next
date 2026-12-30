@@ -478,7 +478,8 @@ begin
   if s.id is null then raise exception 'not_found' using errcode = 'P0002', hint = 'not_found'; end if;
   v_revealed := s.phase in ('revealed', 'ended');
   return jsonb_build_object(
-    'name', s.name, 'phase', s.phase, 'pace', s.pace, 'mode', s.mode, 'current', s.current_idx,
+    'name', s.name, 'phase', s.phase, 'scale', s.scale, 'askBuy', s.ask_buy, 'pace', s.pace, 'mode', s.mode,
+    'current', s.current_idx,
     'guestCount', (select count(*) from app.tasting_guests g where g.session_id = s.id), 'guestLimit', s.max_guests,
     'nicknames', (select coalesce(jsonb_agg(g.nickname order by g.joined_at), '[]'::jsonb) from app.tasting_guests g where g.session_id = s.id),
     'samples', (select coalesce(jsonb_agg(sm.label order by sm.idx), '[]'::jsonb) from app.tasting_samples sm where sm.session_id = s.id),

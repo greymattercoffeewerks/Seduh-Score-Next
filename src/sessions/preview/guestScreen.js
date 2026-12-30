@@ -2,13 +2,15 @@
 import { el } from '../../core/dom.js';
 import { buildTable } from '../table.js';
 import { SCALES } from '../scales.js';
-import { guestView } from '../tally.js';
 import { MAX_OWN_DESCRIPTORS, cleanOwnDescriptor } from '../descriptors.js';
-import { ME } from './store.js';
 
 const ERRORS = {
   nickname_required: 'Pick a nickname first.',
   guests_full: 'This session is full.',
+  session_full: 'This session is full.',
+  too_fast: 'Lots of people are joining at once. Try again in a moment.',
+  session_ended: 'This session has ended.',
+  not_found: 'That code does not match a session.',
 };
 
 function on(text, onClick, className) {
@@ -19,19 +21,15 @@ function on(text, onClick, className) {
 
 export function renderGuest(store, root, ui) {
   root.replaceChildren();
-  const state = store.get();
+  const c = store.chrome();
   const phone = el('div', { className: 'phone' });
-  const joined = Object.keys(state.guests).length;
-  const lit = joined === 0 ? 0 : Math.max(1, Math.round((12 * joined) / state.limits.guests));
+  const lit = c.joined === 0 ? 0 : Math.max(1, Math.round((12 * c.joined) / c.guestLimit));
   const banner = el('div', { className: 'phone-banner band' }, [
     buildTable(12, lit),
-    el('div', { className: 'logo', text: state.limits.ownLook ? 'KL' : '' }),
+    el('div', { className: 'logo', text: c.ownLook ? 'KL' : '' }),
     el('div', {}, [
-      el('div', { className: 'phone-title', text: state.name }),
-      el('div', {
-        className: 'muted',
-        text: state.limits.ownLook ? 'Blind cupping night' : 'Community session',
-      }),
+      el('div', { className: 'phone-title', text: c.name }),
+      el('div', { className: 'muted', text: c.subtitle }),
     ]),
   ]);
   phone.append(banner);
@@ -39,23 +37,23 @@ export function renderGuest(store, root, ui) {
   phone.append(body);
   root.append(phone);
 
-  const view = guestView(state, ME);
-  if (!view) return renderJoin(store, body, state, ui);
-  if (state.phase === 'lobby') {
+  const view = store.guestView();
+  if (!view) return renderJoin(store, body, ui);
+  if (view.phase === 'lobby') {
     body.append(
       el('p', { text: `Welcome, ${view.nickname}. The host will start soon.` }),
       el('p', {
         className: 'muted',
-        text: 'Use the Host tab to start the tasting in this preview.',
+        text: c.lobbyHint,
       }),
     );
     return null;
   }
-  if (state.phase === 'tasting') return renderTasting(store, body, view, ui);
-  return renderReveal(store, body, view, state);
+  if (view.phase === 'tasting') return renderTasting(store, body, view, ui);
+  return renderReveal(store, body, view, c);
 }
 
-function renderJoin(store, body, state, ui) {
+function renderJoin(store, body, ui) {
   const nick = el('input', {
     attrs: {
       type: 'text',
@@ -69,11 +67,21 @@ function renderJoin(store, body, state, ui) {
   const tick = el('input', { attrs: { type: 'checkbox', id: 'share' } });
   tick.checked = Boolean(ui.share);
   tick.addEventListener('change', () => (ui.share = tick.checked));
+  const contact = el('input', {
+    attrs: {
+      type: 'email',
+      'aria-label': 'Your email, for the host',
+      placeholder: 'Your email',
+      maxlength: '120',
+      value: ui.contact ?? store.chrome().contactDefault ?? '',
+    },
+  });
+  contact.addEventListener('input', () => (ui.contact = contact.value));
   const msg = el('p', { className: 'error', attrs: { role: 'alert' } });
   const join = on(
     'Join the tasting',
-    () => {
-      const err = store.join(nick.value, tick.checked, tick.checked ? 'aisha@example.com' : '');
+    async () => {
+      const err = await store.join(nick.value, tick.checked, tick.checked ? contact.value : '');
       if (err) msg.textContent = ERRORS[err] ?? 'Could not join.';
     },
     'primary',
@@ -89,6 +97,10 @@ function renderJoin(store, body, state, ui) {
       el('span', {
         text: `Share my email with the host so they can send my results and future nights. Optional. Only the host sees it.`,
       }),
+    ]),
+    el('label', { className: 'field' }, [
+      el('span', { className: 'muted', text: 'Email for the host (only if you ticked the box)' }),
+      contact,
     ]),
     el('p', {
       className: 'muted',
@@ -261,17 +273,17 @@ function choice(label, active, onClick, extra = '') {
   return b;
 }
 
-function renderReveal(store, body, view, state) {
+function renderReveal(store, body, view, c) {
   body.append(el('div', { className: 'cup', text: 'The reveal' }));
   for (const r of view.results) {
     const mine = view.mine[r.id];
     const line = !r.answered
       ? 'No answers yet'
-      : state.scale === 'reaction'
+      : view.scale === 'reaction'
         ? `${r.percentLiked}% of the room liked it`
         : `Room average ${r.average}`;
     const yours = mine
-      ? state.scale === 'reaction'
+      ? view.scale === 'reaction'
         ? `You said: ${labelOf(mine.score)}`
         : `You gave it ${mine.score}`
       : 'You did not answer this one';
@@ -284,7 +296,16 @@ function renderReveal(store, body, view, state) {
       ]),
     );
   }
-  if (store.saved())
+  if (!c.canSave)
+    body.append(
+      el('div', { className: 'box' }, [
+        el('div', {
+          className: 'muted',
+          text: 'Saving a night to your Seduh ID is not connected yet.',
+        }),
+      ]),
+    );
+  else if (store.saved())
     body.append(
       el('div', { className: 'box accent' }, [
         el('b', { text: 'Saved to your Seduh ID (sample)' }),

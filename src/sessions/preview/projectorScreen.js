@@ -1,18 +1,17 @@
 // The big screen. Reads projectorView() only: before the reveal it carries counts, never answers.
 import { el } from '../../core/dom.js';
 import { buildTable } from '../table.js';
-import { projectorView } from '../tally.js';
 
 export function renderProjector(store, root) {
   root.replaceChildren();
-  const state = store.get();
-  const v = projectorView(state);
+  const c = store.chrome();
+  const v = store.projectorView();
   // The projector is always on the dark surface (stage on an ELEMENT is the projector, CONVENTIONS.md, "Night mode").
   const stage = el('div', { className: 'stage', attrs: { 'data-surface': 'stage' } });
   const lit = v.guestCount === 0 ? 0 : Math.max(1, Math.round((12 * v.guestCount) / v.guestLimit));
   const top = el('div', { className: 'stage-top band' }, [
     buildTable(12, lit),
-    el('div', { className: 'logo big', text: state.limits.ownLook ? 'KL' : '' }),
+    el('div', { className: 'logo big', text: c.ownLook ? 'KL' : '' }),
     el('div', { className: 'stage-title', text: v.name }),
     el('div', { className: 'stage-right', text: phaseText(v) }),
   ]);
@@ -22,7 +21,7 @@ export function renderProjector(store, root) {
     main,
     el('div', { className: 'stage-foot' }, [
       el('span', { text: 'Powered by Seduh Sessions' }),
-      el('span', { text: 'SAMPLE DATA' }),
+      el('span', { text: c.footer }),
     ]),
   );
   root.append(el('div', { className: 'stage-wrap' }, [stage]));
@@ -99,7 +98,7 @@ export function renderProjector(store, root) {
     v.results.forEach((r, i) => {
       const score = !r.answered
         ? 'no answers yet'
-        : state.scale === 'reaction'
+        : c.scale === 'reaction'
           ? `${r.percentLiked}% liked`
           : `${r.average}`;
       const extra = r.buy && r.buyN > 0 ? ` · ${r.buy.yes} of ${r.buyN} would buy a bag` : '';

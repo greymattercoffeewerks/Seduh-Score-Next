@@ -1,6 +1,7 @@
 // The one in-memory state the three screens share. No storage, no network.
 import { freshSession, simulateOthers } from './sample.js';
 import * as S from '../session.js';
+import { guestView, projectorView } from '../tally.js';
 
 export const ME = 'me';
 
@@ -24,6 +25,21 @@ export function createStore() {
   };
   return {
     get: () => state,
+    // What the guest and projector screens need, so the same screens can run on the live database too (liveStore.js).
+    chrome: () => ({
+      name: state.name,
+      ownLook: state.limits.ownLook,
+      guestLimit: state.limits.guests,
+      joined: Object.keys(state.guests).length,
+      scale: state.scale,
+      subtitle: state.limits.ownLook ? 'Blind cupping night' : 'Community session',
+      lobbyHint: 'Use the Host tab to start the tasting in this preview.',
+      footer: 'SAMPLE DATA',
+      canSave: true,
+      contactDefault: 'aisha@example.com',
+    }),
+    guestView: () => guestView(state, ME),
+    projectorView: () => projectorView(state),
     host: () => host,
     saved: () => saved,
     subscribe(fn) {
