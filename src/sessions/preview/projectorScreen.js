@@ -3,8 +3,9 @@ import { el } from '../../core/dom.js';
 import { buildTable } from '../table.js';
 import { buildQrBlock } from '../../core/qrBlock.js';
 
-export function renderProjector(store, root) {
+export function renderProjector(store, root, { full = false } = {}) {
   root.replaceChildren();
+  root.classList.toggle('projector-full', full);
   const c = store.chrome();
   const v = store.projectorView();
   // The projector is always on the dark surface (stage on an ELEMENT is the projector, CONVENTIONS.md, "Night mode").
@@ -83,7 +84,13 @@ export function renderProjector(store, root) {
             : `Taste Cup ${v.samples[v.current]} now`,
       }),
     );
-    const row = el('div', { className: 'cups' });
+    // Many cups go in a grid that wraps, and the letters and details shrink with the count, so 12 (the paid limit) and
+    // 20 (the most a session can be set to) both stay on the screen, clear of the join code.
+    const n = v.samples.length;
+    const row = el('div', {
+      className: `cups ${n > 12 ? 'cups-denser' : n > 6 ? 'cups-dense' : ''}`.trim(),
+      attrs: { style: `--cols: ${n <= 4 ? n : n <= 8 ? 4 : n <= 12 ? 6 : 7}` },
+    });
     v.samples.forEach((id, i) => {
       const open = i <= v.current;
       row.append(

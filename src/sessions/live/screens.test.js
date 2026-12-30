@@ -245,3 +245,25 @@ describe('the join code stays on the big screen for late guests', () => {
     expect(draw(tasting(), { joinUrl: null }).querySelector('.qr-corner')).toBeNull();
   });
 });
+
+describe('the waiting screen does not point a real guest at a Host tab', () => {
+  const waiting = {
+    phase: 'tasting',
+    pace: 'guided',
+    samples: ['A', 'B'],
+    current: 0,
+    mine: { A: { score: 'like' } },
+    info: {},
+    locked: {},
+  };
+  const draw = (lobbyHint) => {
+    const root = document.body.appendChild(document.createElement('div'));
+    renderGuest(store({ chrome: () => chrome({ lobbyHint }), guestView: () => waiting }), root, {});
+    return root.textContent;
+  };
+  it('mentions the Host tab only in the sample preview', () => {
+    expect(draw('Use the Host tab to start.')).toMatch(/Host tab/);
+    expect(draw('')).not.toMatch(/Host tab/);
+    expect(draw('')).toMatch(/Waiting for the host/);
+  });
+});

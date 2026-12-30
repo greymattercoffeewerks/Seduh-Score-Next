@@ -64,7 +64,7 @@ export default defineConfig({
     },
     {
       name: 'dev-harnesses',
-      testMatch: /cross-surface-countdown\.spec\.js/,
+      testMatch: /(cross-surface-countdown|sessions-screens)\.spec\.js/,
       use: { baseURL: 'http://127.0.0.1:5273' },
     },
     {

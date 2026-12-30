@@ -46,7 +46,7 @@ function route() {
     });
     const ui = {};
     const draw = () =>
-      kind === 'join' ? renderGuest(store, view, ui) : renderProjector(store, view);
+      kind === 'join' ? renderGuest(store, view, ui) : renderProjector(store, view, { full: true });
     store.subscribe(draw);
     store.start();
     draw();

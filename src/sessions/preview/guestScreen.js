@@ -1,5 +1,6 @@
 // The guest's phone. Reads guestView() only, so nothing can show before the reveal that the view does not carry.
-import { el, withFocusPreservation } from '../../core/dom.js';
+import { el } from '../../core/dom.js';
+import { redrawKeepingTyping } from './keepTyping.js';
 import { buildTable } from '../table.js';
 import { SCALES } from '../scales.js';
 import { MAX_OWN_DESCRIPTORS, cleanOwnDescriptor } from '../descriptors.js';
@@ -25,7 +26,7 @@ function on(text, onClick, className) {
 // Redraws keep the field the guest is typing in (a poll that finds a new guest redraws the screen): the value comes
 // back from `ui`, the focus from core's withFocusPreservation.
 export function renderGuest(store, root, ui) {
-  withFocusPreservation(root, () => drawGuest(store, root, ui));
+  redrawKeepingTyping(root, () => drawGuest(store, root, ui));
 }
 
 function drawGuest(store, root, ui) {
@@ -147,12 +148,17 @@ function renderTasting(store, body, view, ui) {
           ? 'All cups locked. Waiting for the reveal.'
           : 'All open cups locked. Waiting for the host to open the next one.',
       }),
-      el('p', {
-        className: 'muted',
-        text: openPace
-          ? 'Use the Host tab to reveal.'
-          : 'Use the Host tab to open the next cup or reveal.',
-      }),
+      // Only the sample preview has a Host tab to point at; a real guest has no such thing.
+      ...(store.chrome().lobbyHint
+        ? [
+            el('p', {
+              className: 'muted',
+              text: openPace
+                ? 'Use the Host tab to reveal.'
+                : 'Use the Host tab to open the next cup or reveal.',
+            }),
+          ]
+        : []),
     );
     return null;
   }
