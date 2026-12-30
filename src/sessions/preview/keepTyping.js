@@ -1,40 +1,18 @@
-// A redraw must never replace the box a guest is typing in: a new box starts with the cursor at the front, so the next
-// letter lands before the ones already typed ("Han" + "a" reads "aHan"), and a type=email box has no selection to put back.
-// So the focused text box (named by data-field) is carried over into the new screen as the same element, cursor and all.
+// A redraw that really has to happen (the host opened a cup, the guest tapped a choice) rebuilds the screen. The box a
+// guest is typing in is rebuilt too, with its text from `ui` (the screen's own state), so nothing is lost: every handler
+// reads `ui`, never an element. What a rebuild would otherwise lose is the cursor, which is put back at the end of the text.
 import { withFocusPreservation } from '../../core/dom.js';
 
-export function redrawKeepingTyping(root, draw) {
-  const active = document.activeElement;
-  const keep =
-    active && root.contains(active) && active.matches('input[data-field], textarea[data-field]')
-      ? active
-      : null;
-  if (!keep) return withFocusPreservation(root, draw);
-
-  const field = keep.getAttribute('data-field');
-  let start = null;
-  let end = null;
+export function redrawKeepingCaret(root, draw) {
+  withFocusPreservation(root, draw);
+  const now = document.activeElement;
+  if (!now || !root.contains(now) || !now.matches('input[data-field]')) return;
+  const v = now.value;
   try {
-    start = keep.selectionStart;
-    end = keep.selectionEnd;
+    now.setSelectionRange(v.length, v.length);
   } catch {
-    // some input types (email) have no selection API; the element itself keeps its cursor
+    // type=email has no selection API: writing the value again leaves the cursor at the end
+    now.value = '';
+    now.value = v;
   }
-  draw();
-  const fresh = [...root.querySelectorAll('[data-field]')].find(
-    (n) => n.getAttribute('data-field') === field,
-  );
-  if (!fresh || fresh.tagName !== keep.tagName) return undefined;
-  // The new box may differ in its other attributes (placeholder, disabled); the typed value is the guest's, so it stays.
-  for (const a of [...keep.attributes])
-    if (!fresh.hasAttribute(a.name)) keep.removeAttribute(a.name);
-  for (const a of [...fresh.attributes]) if (a.name !== 'value') keep.setAttribute(a.name, a.value);
-  fresh.replaceWith(keep);
-  keep.focus({ preventScroll: true });
-  try {
-    if (start !== null) keep.setSelectionRange(start, end);
-  } catch {
-    // see above
-  }
-  return undefined;
 }

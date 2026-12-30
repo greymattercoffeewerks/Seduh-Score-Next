@@ -48,16 +48,44 @@ function tastingView(n, extra = {}) {
   };
 }
 
-test.describe('A guest typing is not interrupted by a redraw', () => {
-  test('nickname and email keep their text and cursor across redraws', async ({ page }) => {
+// What the database door actually received, by door name (the outcome, not what a box shows).
+function watchRequests(page) {
+  const seen = {};
+  page.on('request', (req) => {
+    if (req.method() !== 'POST' || !req.url().includes('/rest/v1/rpc/')) return;
+    const name = new URL(req.url()).pathname.split('/').pop();
+    (seen[name] ??= []).push(req.postDataJSON());
+  });
+  return seen;
+}
+
+test.describe('what a guest typed is what gets saved, whatever redraws in between', () => {
+  test('join: nickname and email are sent in full', async ({ page }) => {
     let polls = 0;
+    let name = 'Friday cupping night';
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    const sent = watchRequests(page);
     await page.route(
       '**/rest/v1/rpc/**',
       rpcAnswers({
-        // another guest joins on every poll, so the join screen redraws each time
+        // another guest joins on every poll
         tasting_projector_view: () => ({
-          ...tastingView(3, { phase: 'lobby', current: -1, pace: 'guided' }),
+          ...tastingView(3, { phase: 'lobby', current: -1, pace: 'guided', name }),
           guestCount: ++polls,
+        }),
+        tasting_join: () => ({ token: 'tok-1' }),
+        tasting_guest_view: () => ({
+          phase: 'lobby',
+          nickname: 'Hana',
+          samples: ['A', 'B', 'C'],
+          current: -1,
+          mine: {},
+          info: {},
+          descriptors: [],
+          scale: 'reaction',
+          askBuy: false,
+          pace: 'guided',
         }),
       }),
     );
@@ -65,21 +93,107 @@ test.describe('A guest typing is not interrupted by a redraw', () => {
     const nick = page.locator('[data-field="nick"]');
     await nick.click();
     await nick.pressSequentially('Han');
+    await nick.evaluate((n) => (window.__nick = n));
     const seen = polls;
     await expect.poll(() => polls, { timeout: 15000 }).toBeGreaterThan(seen + 1);
+    // a poll that only counts guests leaves the form alone: the very same box is still on the page
+    expect(await nick.evaluate((n) => n === window.__nick)).toBe(true);
     await nick.pressSequentially('a');
-    await expect(nick).toHaveValue('Hana');
-    await expect(nick).toBeFocused();
 
     await page.getByLabel(/Share my email/).check();
     const mail = page.locator('[data-field="contact"]');
     await mail.click();
-    await mail.pressSequentially('hana@exam');
+    await mail.pressSequentially('emy@exam');
     const seen2 = polls;
     await expect.poll(() => polls, { timeout: 15000 }).toBeGreaterThan(seen2 + 1);
-    await mail.pressSequentially('ple.com');
-    await expect(mail).toHaveValue('hana@example.com');
-    await expect(mail).toBeFocused();
+    await mail.pressSequentially('ple');
+
+    // something the guest's own screen shows really changes (the host renames the night): the screen is rebuilt
+    name = 'Renamed night';
+    await expect(page.locator('.phone-title')).toHaveText('Renamed night', { timeout: 15000 });
+    await mail.pressSequentially('.com');
+    await expect(page.locator('[data-field="nick"]')).toHaveValue('Hana');
+    await expect(page.locator('[data-field="contact"]')).toHaveValue('emy@example.com');
+
+    await page.getByRole('button', { name: 'Join the tasting' }).click();
+    await expect.poll(() => sent.tasting_join?.length ?? 0).toBe(1);
+    expect(sent.tasting_join[0]).toMatchObject({
+      p_nickname: 'Hana',
+      p_share: true,
+      p_contact: 'emy@example.com',
+    });
+    expect(errors).toEqual([]);
+  });
+
+  test('tasting: own words are added and sent, even with a redraw while typing', async ({
+    page,
+  }) => {
+    let polls = 0;
+    let rev = 0;
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.addInitScript(
+      (code) => localStorage.setItem(`seduh.sessions.guest.${code}`, 'tok-1'),
+      CODE,
+    );
+    const sent = watchRequests(page);
+    await page.route(
+      '**/rest/v1/rpc/**',
+      rpcAnswers({
+        tasting_projector_view: () => ({
+          ...tastingView(2, { info: {} }),
+          guestCount: 5 + ++polls,
+        }),
+        tasting_guest_view: () => ({
+          phase: 'tasting',
+          nickname: 'Hana',
+          samples: ['A', 'B'],
+          current: 1,
+          pace: 'open',
+          mine: {},
+          descriptors: ['floral', 'sweet'],
+          scale: 'reaction',
+          askBuy: false,
+          info: { A: [{ label: 'Origin', value: `Huila rev ${rev}` }] },
+        }),
+        tasting_answer: () => 'ok',
+      }),
+    );
+    await page.goto(`/sessions-live/#/join/${CODE}`);
+    await page.getByRole('button', { name: 'Like' }).click();
+    const own = page.locator('[data-field="own"]');
+    await own.click();
+    await own.pressSequentially('mango');
+    await own.press('Enter');
+    // the word is added and the box is empty again
+    await expect(own).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'mango' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await own.pressSequentially('jas');
+    const seen = polls;
+    await expect.poll(() => polls, { timeout: 15000 }).toBeGreaterThan(seen + 1);
+    rev = 1; // a real change to what this guest sees: the screen is rebuilt while a word is half typed
+    await expect(page.getByText('Huila rev 1')).toBeVisible({ timeout: 15000 });
+    await expect(own).toHaveValue('jas');
+    await own.pressSequentially('mine');
+    await own.press('Enter');
+    await expect(own).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'jasmine' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // a second word still works afterwards
+    await own.pressSequentially('plum');
+    await own.press('Enter');
+    await page.getByRole('button', { name: /^Lock Cup A/ }).click();
+    await expect.poll(() => sent.tasting_answer?.length ?? 0).toBe(1);
+    expect(sent.tasting_answer[0]).toMatchObject({ p_label: 'A', p_score: 'like' });
+    expect(sent.tasting_answer[0].p_tags).toEqual(['mango', 'jasmine', 'plum']);
+    expect(errors).toEqual([]);
   });
 });
 
@@ -131,6 +245,66 @@ for (const [width, height] of [
       }
       // the join code can be read from the back of a room: at least a tenth of the screen's width
       expect(m.qrSvg.w).toBeGreaterThanOrEqual(width * 0.1);
+      await context.close();
+    });
+  }
+}
+
+function revealView(n) {
+  const samples = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
+  return {
+    ...tastingView(n, { phase: 'revealed', current: n - 1 }),
+    results: samples.map((id, i) => ({
+      id,
+      revealName: `Lot ${id} washed`,
+      revealNote: i % 3 === 0 ? 'Fruity and clean, a crowd favourite' : '',
+      info: [
+        { label: 'Name', value: `Lot ${id}` },
+        { label: 'Maker or farm', value: 'Finca Los Naranjos, a cooperative of small producers' },
+        { label: 'Origin', value: 'Huila, Colombia, 1,850 metres' },
+      ],
+      n: 12,
+      like: 12 - (i % 9),
+      neutral: i % 5,
+      dislike: i % 4,
+    })),
+  };
+}
+
+for (const [width, height] of [
+  [1280, 720],
+  [1920, 1080],
+]) {
+  for (const n of [12, 20]) {
+    test(`projector reveal: all ${n} cups ranked and visible at ${width}x${height}`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({ viewport: { width, height } });
+      const page = await context.newPage();
+      await page.route(
+        '**/rest/v1/rpc/**',
+        rpcAnswers({ tasting_projector_view: () => revealView(n) }),
+      );
+      await page.goto(`/sessions-live/#/screen/${CODE}`);
+      await expect(page.locator('.rank')).toHaveCount(n);
+      const m = await page.evaluate(() => {
+        const main = document.querySelector('.stage-main');
+        const stage = document.querySelector('.stage').getBoundingClientRect();
+        return {
+          overflow: main.scrollHeight - main.clientHeight,
+          pageOverflow: document.documentElement.scrollHeight - window.innerHeight,
+          rows: [...document.querySelectorAll('.rank')].map((e) => {
+            const r = e.getBoundingClientRect();
+            return { b: r.bottom, r: r.right, stageB: stage.bottom, stageR: stage.right };
+          }),
+        };
+      });
+      expect(m.overflow).toBeLessThanOrEqual(1);
+      expect(m.pageOverflow).toBeLessThanOrEqual(0);
+      for (const r of m.rows) {
+        expect(r.b).toBeLessThanOrEqual(r.stageB);
+        expect(r.r).toBeLessThanOrEqual(r.stageR);
+      }
       await context.close();
     });
   }

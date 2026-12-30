@@ -267,3 +267,23 @@ describe('the waiting screen does not point a real guest at a Host tab', () => {
     expect(draw('')).toMatch(/Waiting for the host/);
   });
 });
+
+describe('a poll never rebuilds the join form', () => {
+  it('keeps the very same box when only the guest count changes, and rebuilds (from ui) when asked', () => {
+    let joined = 1;
+    const root = document.body.appendChild(document.createElement('div'));
+    const s = store({ chrome: () => chrome({ joined }), guestView: () => null });
+    const ui = {};
+    renderGuest(s, root, ui);
+    const box = root.querySelector('[data-field="nick"]');
+    box.value = 'Han';
+    box.dispatchEvent(new Event('input'));
+    joined = 5;
+    renderGuest(s, root, ui);
+    expect(root.querySelector('[data-field="nick"]')).toBe(box);
+    expect(root.querySelectorAll('.seat.is-lit').length).toBeGreaterThan(0);
+    renderGuest(s, root, ui, { force: true });
+    expect(root.querySelector('[data-field="nick"]')).not.toBe(box);
+    expect(root.querySelector('[data-field="nick"]').value).toBe('Han');
+  });
+});

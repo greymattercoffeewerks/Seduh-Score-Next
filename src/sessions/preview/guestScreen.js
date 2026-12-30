@@ -1,6 +1,6 @@
 // The guest's phone. Reads guestView() only, so nothing can show before the reveal that the view does not carry.
 import { el } from '../../core/dom.js';
-import { redrawKeepingTyping } from './keepTyping.js';
+import { redrawKeepingCaret } from './keepTyping.js';
 import { buildTable } from '../table.js';
 import { SCALES } from '../scales.js';
 import { MAX_OWN_DESCRIPTORS, cleanOwnDescriptor } from '../descriptors.js';
@@ -23,19 +23,35 @@ function on(text, onClick, className) {
   return b;
 }
 
-// Redraws keep the field the guest is typing in (a poll that finds a new guest redraws the screen): the value comes
-// back from `ui`, the focus from core's withFocusPreservation.
-export function renderGuest(store, root, ui) {
-  redrawKeepingTyping(root, () => drawGuest(store, root, ui));
+// A poll only ever changes how many guests have joined (the table in the banner). That must never rebuild a form
+// somebody is typing in, so when nothing the guest's own screen shows has changed, only the table is redrawn. When
+// something real changed (a cup opened, the reveal) or the guest tapped something (`force`), the screen is rebuilt from
+// `ui`: every handler reads `ui`, not an element, so a rebuild loses no text, pick or word.
+export function renderGuest(store, root, ui, { force = false } = {}) {
+  const c = store.chrome();
+  const key = JSON.stringify([store.guestView(), { ...c, joined: 0 }]);
+  if (!force && root.dataset.guestKey === key && root.querySelector('.phone-banner')) {
+    const old = root.querySelector('.phone-banner .table-motif');
+    old?.replaceWith(joinTable(c));
+    return;
+  }
+  root.dataset.guestKey = key;
+  redrawKeepingCaret(root, () => drawGuest(store, root, ui));
+}
+
+function joinTable(c) {
+  return buildTable(
+    12,
+    c.joined === 0 ? 0 : Math.max(1, Math.round((12 * c.joined) / c.guestLimit)),
+  );
 }
 
 function drawGuest(store, root, ui) {
   root.replaceChildren();
   const c = store.chrome();
   const phone = el('div', { className: 'phone' });
-  const lit = c.joined === 0 ? 0 : Math.max(1, Math.round((12 * c.joined) / c.guestLimit));
   const banner = el('div', { className: 'phone-banner band' }, [
-    buildTable(12, lit),
+    joinTable(c),
     el('div', { className: 'logo', text: c.ownLook ? 'KL' : '' }),
     el('div', {}, [
       el('div', { className: 'phone-title', text: c.name }),
@@ -60,7 +76,10 @@ function drawGuest(store, root, ui) {
     );
     return null;
   }
-  if (view.phase === 'tasting') return renderTasting(store, body, view, ui);
+  if (view.phase === 'tasting')
+    return renderTasting(store, body, view, ui, () =>
+      renderGuest(store, root, ui, { force: true }),
+    );
   return renderReveal(store, body, view, c);
 }
 
@@ -94,7 +113,12 @@ function renderJoin(store, body, ui) {
   const join = on(
     'Join the tasting',
     async () => {
-      const err = await store.join(nick.value, tick.checked, tick.checked ? contact.value : '');
+      const chrome = store.chrome();
+      const err = await store.join(
+        ui.nick ?? chrome.nickDefault ?? '',
+        Boolean(ui.share),
+        ui.share ? (ui.contact ?? chrome.contactDefault ?? '') : '',
+      );
       if (err) msg.textContent = ERRORS[err] ?? 'Could not join.';
     },
     'primary',
@@ -129,7 +153,7 @@ function renderJoin(store, body, ui) {
   return null;
 }
 
-function renderTasting(store, body, view, ui) {
+function renderTasting(store, body, view, ui, redraw) {
   const open = view.samples.slice(0, view.current + 1);
   const todo = open.filter((id) => !view.mine[id]);
   const openPace = view.pace === 'open';
@@ -174,7 +198,7 @@ function renderTasting(store, body, view, ui) {
           () => {
             if (!view.mine[cup]) {
               ui.pick = cup;
-              renderGuest(store, body.closest('.phone').parentElement, ui);
+              redraw();
             }
           },
           'num',
@@ -194,7 +218,6 @@ function renderTasting(store, body, view, ui) {
   if (about.length > 0) body.append(infoList(about));
   const group = (title, children) =>
     el('div', { className: 'box' }, [el('div', { className: 'muted', text: title }), ...children]);
-  const redraw = () => renderGuest(store, body.closest('.phone').parentElement, ui);
 
   const scoreRow = el('div', { className: 'choices' });
   if (view.scale === 'reaction') {
@@ -248,7 +271,7 @@ function renderTasting(store, body, view, ui) {
   own.addEventListener('input', () => (ui.own = own.value));
   own.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
-    const word = cleanOwnDescriptor(own.value);
+    const word = cleanOwnDescriptor(ui.own ?? '');
     const ownCount = d.tags.filter((t) => !view.descriptors.includes(t)).length;
     if (word && ownCount < MAX_OWN_DESCRIPTORS && !d.tags.includes(word)) {
       d.tags = [...d.tags, word];

@@ -319,11 +319,18 @@ function showSession(root, api, sessionId, ctx) {
       if (loop) timer = setTimeout(tick, POLL_MS);
       return;
     }
-    if (note) note.textContent = '';
+    // only the "connection problem" note goes away on a good answer; a message from a button the host pressed stays
+    if (note && note.textContent.startsWith('Connection problem')) note.textContent = '';
     const snap = JSON.stringify(r.data);
     if (snap !== lastSnap) {
       lastSnap = snap;
+      // a redraw must not move the page or drop the message of the last button press
+      const y = window.scrollY;
+      const kept = document.getElementById('live-msg')?.textContent ?? '';
       draw(r.data);
+      const fresh = document.getElementById('live-msg');
+      if (fresh && kept) fresh.textContent = kept;
+      if (y > 0) window.scrollTo(0, y);
     }
     if (loop) timer = setTimeout(tick, POLL_MS);
   }

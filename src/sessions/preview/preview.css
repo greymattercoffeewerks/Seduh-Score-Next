@@ -327,6 +327,56 @@ select {
   font-weight: var(--font-weight-semibold);
   line-height: 1;
 }
+.ranks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--rank-cols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rank-rows, 1), auto);
+  column-gap: calc(3 * var(--u));
+}
+.ranks-dense .rank,
+.ranks-denser .rank {
+  padding: calc(0.5 * var(--u)) 0;
+  gap: calc(1.2 * var(--u));
+}
+.ranks-dense .rank-n,
+.ranks-denser .rank-n {
+  font-size: max(18px, calc(2.6 * var(--u)));
+  width: calc(2.6 * var(--u));
+}
+.ranks-dense .rank-name,
+.ranks-denser .rank-name {
+  font-size: max(15px, calc(1.8 * var(--u)));
+}
+.ranks-dense .rank-score,
+.ranks-denser .rank-score {
+  font-size: max(15px, calc(2 * var(--u)));
+}
+.ranks-denser .rank-name {
+  font-size: max(13px, calc(1.4 * var(--u)));
+}
+.ranks-denser .rank-score {
+  font-size: max(13px, calc(1.5 * var(--u)));
+}
+.ranks-dense .stage-sub,
+.ranks-denser .stage-sub {
+  font-size: max(11px, calc(1.1 * var(--u)));
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+.reveal-dense {
+  gap: calc(0.6 * var(--u));
+}
+.reveal-dense > .stage-h {
+  font-size: max(20px, calc(2.6 * var(--u)));
+}
+.ranks-dense .rank-name,
+.ranks-denser .rank-name {
+  line-height: 1.2;
+}
 .rank {
   display: flex;
   align-items: center;

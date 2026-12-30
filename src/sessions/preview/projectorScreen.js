@@ -127,6 +127,17 @@ export function renderProjector(store, root, { full = false } = {}) {
     );
   } else {
     main.append(el('div', { className: 'stage-h', text: 'The reveal' }));
+    // Many cups go in two or three columns, reading down each, so the whole ranking stays on the screen (12 is the
+    // paid limit, 20 the most a session can be set to).
+    const n = v.results.length;
+    const list = el('div', {
+      className: `ranks ${n > 12 ? 'ranks-denser' : n > 6 ? 'ranks-dense' : ''}`.trim(),
+      attrs: {
+        style: `--rank-cols: ${n > 12 ? 3 : n > 6 ? 2 : 1}; --rank-rows: ${Math.ceil(n / (n > 12 ? 3 : n > 6 ? 2 : 1))}`,
+      },
+    });
+    main.append(list);
+    if (n > 6) main.classList.add('reveal-dense');
     v.results.forEach((r, i) => {
       const score = !r.answered
         ? 'no answers yet'
@@ -134,7 +145,7 @@ export function renderProjector(store, root, { full = false } = {}) {
           ? `${r.percentLiked}% liked`
           : `${r.average}`;
       const extra = r.buy && r.buyN > 0 ? ` · ${r.buy.yes} of ${r.buyN} would buy a bag` : '';
-      main.append(
+      list.append(
         el('div', { className: `rank ${i === 0 && r.answered ? 'first' : ''}`.trim() }, [
           el('div', { className: 'rank-n', text: r.answered ? String(i + 1) : '–' }),
           el('div', { className: 'rank-body' }, [
@@ -159,6 +170,7 @@ export function renderProjector(store, root, { full = false } = {}) {
 function phaseText(v) {
   if (v.phase === 'tasting')
     return v.pace === 'open' ? 'All cups open' : `Cup ${v.current + 1} of ${v.samples.length}`;
-  if (v.phase === 'revealed' || v.phase === 'ended') return `${v.guestCount} guests`;
+  if (v.phase === 'revealed' || v.phase === 'ended')
+    return `${v.guestCount} ${v.guestCount === 1 ? 'guest' : 'guests'}`;
   return 'Lobby';
 }
