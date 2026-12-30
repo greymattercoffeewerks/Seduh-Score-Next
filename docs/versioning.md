@@ -93,6 +93,23 @@ port, where things open outward (owner decision, 2026-12-25); Jerudong and Seria
 
 The move tracks code shipping to the repo, not the separate deploy step.
 
+## Seduh Sessions: kuih names and its own numbers
+
+Seduh Sessions (tastings and cupping nights, `src/sessions`) is a second product on the same repo and database, so it
+has its **own version numbers**, separate from Score's `package.json` version, and its **own codenames**. Owner
+decision, 2026-12-29.
+
+- **Names: Bruneian kuih, not places.** Score is named for places because competitions happen somewhere; Sessions is
+  people around a table, so its releases are named for what is on the table. Using kuih also keeps the two sets from
+  being mistaken for each other (the other option, Brunei's rivers, could be read as more Score places).
+- **First live version: 1.0, Penyaram.** Later big versions take the next kuih from a list the owner keeps private;
+  only the current name and the next are ever shown publicly (the legacy site's rule for codenames).
+- **When the name moves:** only with a major version of Sessions, by the same test as Score (a change to what
+  Sessions is, not an addition to it). Minors and patches follow the table at the top of this file.
+- **Where the number lives:** not decided until the first Sessions code ships; the Sessions build thread records it
+  here when it does. Until then the number on the page is a placeholder for "1.0, not live".
+- **Changelog tag:** entries for it carry `[Sessions]`, Score's carry `[Score]` (repo plan, 2026-12-19).
+
 ## Planned bumps (a reminder, not a place move)
 
 - **Done, 2026-12-07 (v5.0.0, Menglait):** the Admin World console shipped with stages W1 to W6 (W7, W8 and polish
@@ -115,6 +132,12 @@ current place (`data-current` on the rail, `data-bts-place` on the scoreboard) o
   place Shipped;
 - add a `.bts-cycle-group` for it, with its first chapter at the top (the trigger, e.g. the new format);
 - update the scoreboard (`data-bts-place`, `data-bts-version`, stats) and the `ROADMAP.md` row.
+
+The page has two tabs, **Score** and **Sessions** (`src/marketing/btsProducts.js`, written for 2026-12-29). Score is
+everything above. Sessions has its own panel and scoreboard (`data-bts-product="sessions"`,
+`data-bts-board="sessions"`) and says Not live yet until a Sessions version ships; when one does, add its chapters to
+that panel in the same form as Score's and take the "Not live" wording out. `btsProducts.test.js` fails if the
+Sessions panel gains a Live tag or a chapter before then.
 
 A minor or patch needs no change to the place; a new chapter for a minor is optional. How to add a chapter is in the
 comment at the top of `bts/index.html`.
