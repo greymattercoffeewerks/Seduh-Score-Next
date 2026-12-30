@@ -138,29 +138,30 @@ export function renderProjector(store, root, { full = false } = {}) {
     });
     main.append(list);
     if (n > 6) main.classList.add('reveal-dense');
-    v.results.forEach((r, i) => {
+    v.results.forEach((r) => {
       const score = !r.answered
         ? 'no answers yet'
         : c.scale === 'reaction'
           ? `${r.percentLiked}% liked`
           : `${r.average}`;
-      const extra = r.buy && r.buyN > 0 ? ` · ${r.buy.yes} of ${r.buyN} would buy a bag` : '';
+      // buying interest sits under the score, on its own line, so a crowded screen never cuts it
+      const buyLine = r.buy && r.buyN > 0 ? `${r.buy.yes} of ${r.buyN} would buy a bag` : '';
       list.append(
-        el('div', { className: `rank ${i === 0 && r.answered ? 'first' : ''}`.trim() }, [
-          el('div', { className: 'rank-n', text: r.answered ? String(i + 1) : '–' }),
+        el('div', { className: `rank ${r.place === 1 ? 'first' : ''}`.trim() }, [
+          el('div', { className: 'rank-n', text: r.answered ? String(r.place) : '–' }),
           el('div', { className: 'rank-body' }, [
             el('div', { className: 'rank-name', text: `Cup ${r.id} · ${r.revealName}` }),
             el('div', {
               className: 'stage-sub',
-              text: [
-                ...r.info.filter((l) => l.label !== 'Name').map((l) => l.value),
-                `${r.revealNote}${extra}`.replace(/^ · /, ''),
-              ]
+              text: [...r.info.filter((l) => l.label !== 'Name').map((l) => l.value), r.revealNote]
                 .filter(Boolean)
                 .join(' · '),
             }),
           ]),
-          el('div', { className: 'rank-score', text: score }),
+          el('div', { className: 'rank-end' }, [
+            el('div', { className: 'rank-score', text: score }),
+            ...(buyLine ? [el('div', { className: 'rank-buy', text: buyLine })] : []),
+          ]),
         ]),
       );
     });

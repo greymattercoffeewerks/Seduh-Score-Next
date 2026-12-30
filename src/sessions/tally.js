@@ -1,5 +1,6 @@
 // Results and the two screens' read models. Pure. The rule that matters: before the reveal no view carries any guest's
 // score, tag or buying answer, only counts of who has locked.
+import { withRanks } from './rows.js';
 import { isRevealed } from './session.js';
 import { pointsOf } from './scales.js';
 import { infoLines } from './sampleInfo.js';
@@ -67,7 +68,7 @@ export function sampleResults(state) {
   // A cup nobody rated is not ranked: it comes after every rated cup, in the order it was poured, and says so.
   const rated = rows.filter((r) => r.answered).sort((a, b) => b.mean - a.mean || a.order - b.order);
   const unrated = rows.filter((r) => !r.answered);
-  return [...rated, ...unrated];
+  return withRanks([...rated, ...unrated]);
 }
 
 // Host only: named guests who ticked "share my details" and what each said they would buy. Paid tier with the buying

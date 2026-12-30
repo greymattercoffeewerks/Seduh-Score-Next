@@ -45,3 +45,34 @@ describe('normaliseResults', () => {
     expect(r.buy).toBeUndefined();
   });
 });
+
+describe('equal results share a place', () => {
+  const row = (id, like, n = 4) => ({ id, n, like, neutral: n - like, dislike: 0 });
+  it('ranks 1, 1, 3 for two cups at the top and one below, and no rank for an unrated cup', () => {
+    const rows = normaliseResults([row('A', 4), row('B', 2), row('C', 4), { id: 'D', n: 0 }], {
+      scale: 'reaction',
+      askBuy: false,
+    });
+    expect(rows.map((r) => [r.id, r.place])).toEqual([
+      ['A', 1],
+      ['C', 1],
+      ['B', 3],
+      ['D', null],
+    ]);
+  });
+  it('compares the unrounded mean on the ten scale: 7.04 and 7.0 both show 7, but are not tied', () => {
+    const rows = normaliseResults(
+      [
+        { id: 'A', n: 25, tenSum: 176 },
+        { id: 'B', n: 25, tenSum: 175 },
+        { id: 'C', n: 4, tenSum: 28 },
+      ],
+      { scale: 'ten', askBuy: false },
+    );
+    expect(rows.map((r) => [r.id, r.average, r.place])).toEqual([
+      ['A', 7, 1],
+      ['B', 7, 2],
+      ['C', 7, 2],
+    ]);
+  });
+});

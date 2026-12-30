@@ -346,6 +346,9 @@ select {
 }
 .ranks-dense .rank-name,
 .ranks-denser .rank-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: max(15px, calc(1.8 * var(--u)));
 }
 .ranks-dense .rank-score,
@@ -398,10 +401,30 @@ select {
 .rank.first .rank-n {
   color: var(--live);
 }
+.rank-end {
+  text-align: right;
+  flex: none;
+}
+.ranks-denser .rank-buy {
+  font-size: max(10px, calc(1 * var(--u)));
+  line-height: 1.1;
+}
+.ranks-denser .rank {
+  padding: calc(0.3 * var(--u)) 0;
+}
+.rank-buy {
+  font-size: max(12px, calc(1.2 * var(--u)));
+  white-space: nowrap;
+  color: var(--muted);
+}
 .rank-body {
+  min-width: 0;
   flex: 1;
 }
 .rank-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-display);
   font-size: max(16px, calc(2.2 * var(--u)));
   font-weight: var(--font-weight-semibold);

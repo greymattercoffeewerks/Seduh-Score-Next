@@ -253,10 +253,15 @@ for (const [width, height] of [
 function revealView(n) {
   const samples = Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
   return {
-    ...tastingView(n, { phase: 'revealed', current: n - 1 }),
+    ...tastingView(n, { phase: 'revealed', current: n - 1, askBuy: true }),
     results: samples.map((id, i) => ({
       id,
-      revealName: `Lot ${id} washed`,
+      // the longest a cup name can be (the form allows 80)
+      revealName:
+        `Ethiopia Yirgacheffe Konga Cooperative Washing Station, lot ${id}, heirloom washed`.slice(
+          0,
+          80,
+        ),
       revealNote: i % 3 === 0 ? 'Fruity and clean, a crowd favourite' : '',
       info: [
         { label: 'Name', value: `Lot ${id}` },
@@ -267,6 +272,9 @@ function revealView(n) {
       like: 12 - (i % 9),
       neutral: i % 5,
       dislike: i % 4,
+      buyYes: 5,
+      buyMaybe: 3,
+      buyNo: 2,
     })),
   };
 }
@@ -293,9 +301,24 @@ for (const [width, height] of [
         return {
           overflow: main.scrollHeight - main.clientHeight,
           pageOverflow: document.documentElement.scrollHeight - window.innerHeight,
+          places: [...document.querySelectorAll('.rank-n')].map((e) => e.textContent),
           rows: [...document.querySelectorAll('.rank')].map((e) => {
             const r = e.getBoundingClientRect();
-            return { b: r.bottom, r: r.right, stageB: stage.bottom, stageR: stage.right };
+            const name = e.querySelector('.rank-name');
+            const buy = e.querySelector('.rank-buy');
+            const br = buy?.getBoundingClientRect();
+            return {
+              b: r.bottom,
+              r: r.right,
+              stageB: stage.bottom,
+              stageR: stage.right,
+              nameLines: Math.round(
+                name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight),
+              ),
+              buyText: buy?.textContent ?? null,
+              buyB: br?.bottom ?? 0,
+              buyR: br?.right ?? 0,
+            };
           }),
         };
       });
@@ -304,7 +327,20 @@ for (const [width, height] of [
       for (const r of m.rows) {
         expect(r.b).toBeLessThanOrEqual(r.stageB);
         expect(r.r).toBeLessThanOrEqual(r.stageR);
+        // a long name is cut on one line; it never wraps and pushes the row down
+        expect(r.nameLines).toBe(1);
+        // the buying interest is on screen for every cup, never cut off
+        expect(r.buyText).toBe('5 of 10 would buy a bag');
+        expect(r.buyB).toBeLessThanOrEqual(r.stageB);
+        expect(r.buyR).toBeLessThanOrEqual(r.stageR);
       }
+      // equal results share a place (1, 1, 3 ...), worked out here from the same counts the page was given
+      const data = revealView(n).results.map((x) => (2 * x.like + x.neutral) / x.n);
+      const wanted = data
+        .map((mean, i) => ({ mean, i }))
+        .sort((a, b) => b.mean - a.mean || a.i - b.i)
+        .map((x) => String(1 + data.filter((o) => o > x.mean).length));
+      expect(m.places).toEqual(wanted);
       await context.close();
     });
   }

@@ -251,11 +251,11 @@ function showSession(root, api, sessionId, ctx) {
         el('h3', { text: 'Results' }),
         v.results.some((r) => r.n > 0) || v.phase === 'revealed' || v.phase === 'ended'
           ? el(
-              'ol',
+              'ul',
               { className: 'rules' },
               rows.map((r) =>
                 el('li', {
-                  text: `Cup ${r.id}${r.revealName ? ` · ${r.revealName}` : ''}: ${
+                  text: `${r.answered ? `${r.place}. ` : ''}Cup ${r.id}${r.revealName ? ` · ${r.revealName}` : ''}: ${
                     !r.answered
                       ? 'no answers yet'
                       : v.scale === 'reaction'
