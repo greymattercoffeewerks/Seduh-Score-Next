@@ -10,7 +10,9 @@ export function createLiveStore({
   api,
   code,
   role,
-  storage = globalThis.sessionStorage,
+  // localStorage, not sessionStorage: closing the tab and scanning the code again must be the SAME guest, not a second seat
+  storage = globalThis.localStorage,
+  joinUrl = null,
   pollMs = 2500,
   // wrapped: a browser's setTimeout throws 'Illegal invocation' when called as a method of another object
   timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) },
@@ -27,8 +29,9 @@ export function createLiveStore({
 
   async function refresh() {
     const p = await api.projectorView(code);
-    if (p.error) problem = p.error;
-    else {
+    // Only "no such session" is a verdict. A dropped connection keeps what was on screen and tries again next poll.
+    if (p.error === 'not_found') problem = 'not_found';
+    else if (!p.error) {
       problem = null;
       pview = p.data;
     }
@@ -83,6 +86,9 @@ export function createLiveStore({
       footer: '',
       canSave: false,
       contactDefault: '',
+      nickDefault: '',
+      problem,
+      joinUrl,
     }),
     guestView() {
       if (!token || !gview) return null;

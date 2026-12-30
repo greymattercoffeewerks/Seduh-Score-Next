@@ -94,10 +94,10 @@ select is((select nickname || '/' || contact from app.tasting_guests limit 1), '
 select is(t151.as_run(0, format($$select public.tasting_join(%L, 'Bo', false, 'ignored@example.com')$$, (select code from t151_s))), 'ok', 'a second guest joins');
 select is((select contact from app.tasting_guests where nickname = 'Bo'), '', 'contact is dropped when the guest did not tick the box');
 
-select is(t151.as_run(0, format($$select public.tasting_answer(%L, 'wrong-token', 'A', 'like', '{}', null)$$, (select code from t151_s))), 'P0002/not_found', 'a wrong token is refused');
-select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'A', 'like', '{}', null)$$, (select code from t151_s), (select token from t151_g))), '55000/wrong_phase', 'no answers in the lobby');
+select is(t151.as_run(0, format($$select public.tasting_answer(%L, 'wrong-token', 'A', 'like', '{}', null)$$, (select code from t151_s))), 'PT404/not_found', 'a wrong token is refused');
+select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'A', 'like', '{}', null)$$, (select code from t151_s), (select token from t151_g))), 'PT409/wrong_phase', 'no answers in the lobby');
 select is(t151.as_run(1, format($$select public.tasting_set_phase(%L, 'start')$$, (select id from t151_s))), 'ok', 'the host starts the tasting');
-select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'B', 'like', '{}', null)$$, (select code from t151_s), (select token from t151_g))), '55000/sample_not_open', 'an unopened sample is refused (guided pace)');
+select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'B', 'like', '{}', null)$$, (select code from t151_s), (select token from t151_g))), 'PT409/sample_not_open', 'an unopened sample is refused (guided pace)');
 select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'A', 'like', '{Berries}', null)$$, (select code from t151_s), (select token from t151_g))), 'ok', 'an open sample is answered');
 select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'A', 'dislike', '{}', null)$$, (select code from t151_s), (select token from t151_g))), 'ok', 'answering again is accepted...');
 select is((select score from app.tasting_answers limit 1), 'like', '...but the locked answer stays');
@@ -107,7 +107,7 @@ select ok(
   and not (t151.j(0, format($$select public.tasting_guest_view(%L, %L)$$, (select code from t151_s), (select token from t151_g)))::text ~* 'Guji|Huila|Ethiopia'),
   'BLIND: before the reveal no view carries a name, a detail or a score');
 
-select is(t151.as_run(1, format($$select public.tasting_set_phase(%L, 'reveal')$$, (select id from t151_s))), '55000/wrong_phase', 'the host cannot reveal before the last sample is open');
+select is(t151.as_run(1, format($$select public.tasting_set_phase(%L, 'reveal')$$, (select id from t151_s))), 'PT409/wrong_phase', 'the host cannot reveal before the last sample is open');
 select is(t151.as_run(1, format($$select public.tasting_set_phase(%L, 'open_next')$$, (select id from t151_s))), 'ok', 'the host opens the next sample');
 select is(t151.as_run(1, format($$select public.tasting_set_phase(%L, 'reveal')$$, (select id from t151_s))), 'ok', 'the host reveals');
 select ok(t151.j(0, format($$select public.tasting_projector_view(%L)$$, (select code from t151_s)))::text ~ 'Guji', 'after the reveal the projector shows the names');
@@ -116,7 +116,7 @@ select is(t151.as_run(2, format($$select public.tasting_host_view(%L)$$, (select
 -- burst limit: 30 joins inside a minute are the most a session takes (2 guests are in already)
 insert into app.tasting_guests (session_id, nickname, token_hash)
   select (select id from t151_s), 'g' || n, sha256(convert_to('burst' || n, 'UTF8')) from generate_series(1, 28) n;
-select is(t151.as_run(0, format($$select public.tasting_join(%L, 'Late', false, '')$$, (select code from t151_s))), '55000/too_fast', 'a burst of joins is refused');
+select is(t151.as_run(0, format($$select public.tasting_join(%L, 'Late', false, '')$$, (select code from t151_s))), 'PT409/too_fast', 'a burst of joins is refused');
 
 -- cross-organisation: a member of ANOTHER org is refused on every host door, and cannot create in this org
 select is(t151.as_run(3, format($$select public.tasting_host_view(%L)$$, (select id from t151_s))), '42501/not_found', 'a member of another org cannot read the host view');

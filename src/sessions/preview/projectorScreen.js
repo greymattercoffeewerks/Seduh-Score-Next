@@ -1,6 +1,7 @@
 // The big screen. Reads projectorView() only: before the reveal it carries counts, never answers.
 import { el } from '../../core/dom.js';
 import { buildTable } from '../table.js';
+import { buildQrBlock } from '../../core/qrBlock.js';
 
 export function renderProjector(store, root) {
   root.replaceChildren();
@@ -26,6 +27,10 @@ export function renderProjector(store, root) {
   );
   root.append(el('div', { className: 'stage-wrap' }, [stage]));
 
+  if (c.problem) {
+    main.append(el('div', { className: 'stage-h', text: 'That code does not match a session.' }));
+    return;
+  }
   if (v.phase === 'lobby') {
     main.append(
       el('div', { className: 'lobby' }, [
@@ -41,11 +46,17 @@ export function renderProjector(store, root) {
             v.nicknames.slice(0, 12).map((n) => el('span', { className: 'guest-name', text: n })),
           ),
         ]),
-        el('div', {
-          className: 'qr',
-          attrs: { role: 'img', 'aria-label': 'QR code placeholder' },
-          text: 'QR (sample)',
-        }),
+        c.joinUrl
+          ? buildQrBlock({
+              url: c.joinUrl,
+              caption: 'Scan to join',
+              label: c.joinUrl.replace(/^https?:\/\//, ''),
+            })
+          : el('div', {
+              className: 'qr',
+              attrs: { role: 'img', 'aria-label': 'QR code placeholder' },
+              text: 'QR (sample)',
+            }),
       ]),
     );
   } else if (v.phase === 'tasting') {

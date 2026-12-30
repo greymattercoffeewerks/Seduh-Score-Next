@@ -42,6 +42,7 @@ function route() {
       api: sessionsApi(getSupabase()),
       code,
       role: kind === 'join' ? 'guest' : 'projector',
+      joinUrl: `${location.origin}${location.pathname}#/join/${code}`,
     });
     const ui = {};
     const draw = () =>

@@ -276,7 +276,7 @@ begin
     exit when not exists (select 1 from app.tasting_sessions s where s.join_code = v_code);
     v_code := null;
   end loop;
-  if v_code is null then raise exception 'code_clash' using errcode = '55000', hint = 'code_clash'; end if;
+  if v_code is null then raise exception 'code_clash' using errcode = 'PT409', hint = 'code_clash'; end if;
 
   insert into app.tasting_sessions (org_id, name, tier, scale, ask_buy, pace, mode, descriptors, max_guests, join_code, is_test)
   values (p_org_id, btrim(p_name), p_tier, p_scale, coalesce(p_ask_buy, false), p_pace, p_mode,
@@ -320,7 +320,7 @@ begin
   elsif p_action = 'end' and s.phase = 'revealed' then
     update app.tasting_sessions set phase = 'ended' where id = s.id;
   else
-    raise exception 'wrong_phase' using errcode = '55000', hint = 'wrong_phase';
+    raise exception 'wrong_phase' using errcode = 'PT409', hint = 'wrong_phase';
   end if;
   return jsonb_build_object('phase', (select phase from app.tasting_sessions where id = s.id),
                             'current', (select current_idx from app.tasting_sessions where id = s.id));
@@ -370,20 +370,20 @@ declare
   v_share boolean := coalesce(p_share, false);
 begin
   select * into s from app.tasting_by_code(p_code);
-  if s.id is null then raise exception 'not_found' using errcode = 'P0002', hint = 'not_found'; end if;
+  if s.id is null then raise exception 'not_found' using errcode = 'PT404', hint = 'not_found'; end if;
   -- the row lock makes the guest cap exact when many scan at once
   perform 1 from app.tasting_sessions where id = s.id for update;
   select * into s from app.tasting_sessions where id = s.id;
   -- a burst limit per session (the code is on the projector, so anyone can try): at most 30 joins a minute
   if (select count(*) from app.tasting_guests where session_id = s.id and joined_at > now() - interval '1 minute') >= 30 then
-    raise exception 'too_fast' using errcode = '55000', hint = 'too_fast';
+    raise exception 'too_fast' using errcode = 'PT409', hint = 'too_fast';
   end if;
-  if s.phase in ('revealed', 'ended') then raise exception 'session_ended' using errcode = '55000', hint = 'session_ended'; end if;
+  if s.phase in ('revealed', 'ended') then raise exception 'session_ended' using errcode = 'PT409', hint = 'session_ended'; end if;
   if char_length(v_nick) not between 1 and 24 or not app.seduh_text_ok(v_nick) then
     raise exception 'nickname_required' using errcode = '22023', hint = 'nickname_required';
   end if;
   if (select count(*) from app.tasting_guests where session_id = s.id) >= s.max_guests then
-    raise exception 'session_full' using errcode = '55000', hint = 'session_full';
+    raise exception 'session_full' using errcode = 'PT409', hint = 'session_full';
   end if;
   v_token := translate(encode(extensions.gen_random_bytes(32), 'base64'), '+/=' || chr(10), '-_');
   insert into app.tasting_guests (session_id, nickname, share_contact, contact, token_hash)
@@ -407,11 +407,11 @@ declare
 begin
   select * into s from app.tasting_by_code(p_code);
   v_guest := case when s.id is null then null else app.tasting_guest(s.id, p_token) end;
-  if v_guest is null then raise exception 'not_found' using errcode = 'P0002', hint = 'not_found'; end if;
+  if v_guest is null then raise exception 'not_found' using errcode = 'PT404', hint = 'not_found'; end if;
   select * into s from app.tasting_sessions where id = s.id for share; -- a reveal cannot commit between this check and the insert
-  if s.phase <> 'tasting' then raise exception 'wrong_phase' using errcode = '55000', hint = 'wrong_phase'; end if;
+  if s.phase <> 'tasting' then raise exception 'wrong_phase' using errcode = 'PT409', hint = 'wrong_phase'; end if;
   select sm.idx into v_idx from app.tasting_samples sm where sm.session_id = s.id and sm.label = upper(coalesce(p_label, ''));
-  if v_idx is null or v_idx > s.current_idx then raise exception 'sample_not_open' using errcode = '55000', hint = 'sample_not_open'; end if;
+  if v_idx is null or v_idx > s.current_idx then raise exception 'sample_not_open' using errcode = 'PT409', hint = 'sample_not_open'; end if;
   if not coalesce((s.scale = 'reaction' and p_score in ('like', 'neutral', 'dislike'))
                   or (s.scale = 'ten' and p_score ~ '^([1-9]|10)$'), false) then
     raise exception 'bad_score' using errcode = '22023', hint = 'bad_score';
@@ -444,7 +444,7 @@ declare
 begin
   select * into s from app.tasting_by_code(p_code);
   v_guest := case when s.id is null then null else app.tasting_guest(s.id, p_token) end;
-  if v_guest is null then raise exception 'not_found' using errcode = 'P0002', hint = 'not_found'; end if;
+  if v_guest is null then raise exception 'not_found' using errcode = 'PT404', hint = 'not_found'; end if;
   v_revealed := s.phase in ('revealed', 'ended');
   return jsonb_build_object(
     'name', s.name, 'phase', s.phase, 'scale', s.scale, 'askBuy', s.ask_buy, 'pace', s.pace, 'mode', s.mode,
@@ -475,7 +475,7 @@ declare
   v_revealed boolean;
 begin
   select * into s from app.tasting_by_code(p_code);
-  if s.id is null then raise exception 'not_found' using errcode = 'P0002', hint = 'not_found'; end if;
+  if s.id is null then raise exception 'not_found' using errcode = 'PT404', hint = 'not_found'; end if;
   v_revealed := s.phase in ('revealed', 'ended');
   return jsonb_build_object(
     'name', s.name, 'phase', s.phase, 'scale', s.scale, 'askBuy', s.ask_buy, 'pace', s.pace, 'mode', s.mode,

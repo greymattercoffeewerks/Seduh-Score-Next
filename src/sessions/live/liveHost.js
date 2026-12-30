@@ -7,6 +7,7 @@ import { buildQrBlock } from '../../core/qrBlock.js';
 import { sessionsApi } from '../api.js';
 import { normaliseResults } from '../rows.js';
 import { DETAIL_FIELDS } from '../sampleInfo.js';
+import { DEFAULT_DESCRIPTORS } from '../descriptors.js';
 
 const LAST = 'seduh.sessions.host.last';
 const POLL_MS = 2500;
@@ -175,6 +176,7 @@ function showCreate(root, api, ctx) {
         pace: pace.value,
         mode: mode.value,
         samples,
+        descriptors: DEFAULT_DESCRIPTORS,
       });
       if (r.error) {
         msg.textContent = say(r.error);
@@ -259,7 +261,7 @@ function showSession(root, api, sessionId, ctx) {
                       : v.scale === 'reaction'
                         ? `${r.percentLiked}% liked`
                         : `average ${r.average}`
-                  } (${r.n} answers)${r.buy && r.buyN > 0 ? ` · ${r.buy.yes} of ${r.buyN} would buy` : ''}`,
+                  } (${r.n} ${r.n === 1 ? 'answer' : 'answers'})${r.buy && r.buyN > 0 ? ` · ${r.buy.yes} of ${r.buyN} would buy` : ''}`,
                 }),
               ),
             )
@@ -301,7 +303,10 @@ function showSession(root, api, sessionId, ctx) {
   async function tick(loop = true) {
     if (gone) return;
     const r = await api.hostView(sessionId);
-    if (r.error) {
+    const note = document.getElementById('live-msg');
+    if (r.error === 'not_found') {
+      // Only the database saying "no such session for you" forgets it. A dropped connection must never lose a
+      // running session: keep it, say so, and try again.
       ctx.storage?.removeItem(LAST);
       root.replaceChildren(
         el('p', { text: say(r.error) }),
@@ -309,6 +314,12 @@ function showSession(root, api, sessionId, ctx) {
       );
       return;
     }
+    if (r.error) {
+      if (note) note.textContent = 'Connection problem. Trying again…';
+      if (loop) timer = setTimeout(tick, POLL_MS);
+      return;
+    }
+    if (note) note.textContent = '';
     const snap = JSON.stringify(r.data);
     if (snap !== lastSnap) {
       lastSnap = snap;

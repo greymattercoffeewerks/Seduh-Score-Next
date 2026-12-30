@@ -1,0 +1,214 @@
+// The screens as the live store drives them: a poll redraws the screen, and what the guest was typing must survive it.
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderGuest } from '../preview/guestScreen.js';
+import { renderProjector } from '../preview/projectorScreen.js';
+import { mountHost } from './liveHost.js';
+
+const chrome = (o = {}) => ({
+  name: 'Friday cupping',
+  ownLook: false,
+  guestLimit: 20,
+  joined: 1,
+  scale: 'reaction',
+  subtitle: 'Tasting session',
+  lobbyHint: '',
+  footer: '',
+  canSave: false,
+  contactDefault: '',
+  nickDefault: '',
+  problem: null,
+  joinUrl: 'https://example.test/sessions-live/#/join/ABCD2345',
+  ...o,
+});
+const tastingView = {
+  name: 'Friday cupping',
+  phase: 'tasting',
+  scale: 'reaction',
+  askBuy: false,
+  pace: 'guided',
+  mode: 'blind',
+  descriptors: ['Berries'],
+  current: 0,
+  nickname: 'Aisha',
+  samples: ['A', 'B'],
+  info: {},
+  mine: {},
+};
+const store = (o = {}) => ({
+  chrome: () => chrome(),
+  guestView: () => tastingView,
+  projectorView: () => ({}),
+  saved: () => false,
+  save() {},
+  join: vi.fn(async () => null),
+  answer: vi.fn(async () => null),
+  ...o,
+});
+
+beforeEach(() => {
+  document.body.replaceChildren();
+});
+
+describe('guest screen on live data', () => {
+  it('keeps the nickname field focused and filled when the screen redraws', () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    const s = store({ guestView: () => null });
+    const ui = {};
+    renderGuest(s, root, ui);
+    const nick = root.querySelector('[data-field="nick"]');
+    expect(nick.value).toBe(''); // live mode never prefills a made-up name
+    nick.focus();
+    nick.value = 'Bo';
+    nick.dispatchEvent(new Event('input'));
+    renderGuest(s, root, ui); // another guest joined: the poll redraws
+    const after = root.querySelector('[data-field="nick"]');
+    expect(document.activeElement).toBe(after);
+    expect(after.value).toBe('Bo');
+  });
+  it('keeps a half-typed own word, focused, across a redraw', () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    const s = store();
+    const ui = {};
+    renderGuest(s, root, ui);
+    const own = root.querySelector('[data-field="own"]');
+    own.focus();
+    own.value = 'caram';
+    own.dispatchEvent(new Event('input'));
+    renderGuest(s, root, ui);
+    const after = root.querySelector('[data-field="own"]');
+    expect(document.activeElement).toBe(after);
+    expect(after.value).toBe('caram');
+  });
+  it('says so when Lock fails (offline) and keeps the pick, instead of silently dropping it', async () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    const s = store({ answer: vi.fn(async () => 'offline') });
+    const ui = {};
+    renderGuest(s, root, ui);
+    [...root.querySelectorAll('button')].find((b) => b.textContent === 'Like it').click();
+    [...root.querySelectorAll('button')].find((b) => /^Lock Cup A/.test(b.textContent)).click();
+    await vi.waitFor(() => expect(root.querySelector('.error').textContent).toMatch(/not saved/i));
+    expect(ui.draft.A.score).toBe('like'); // still there for the second tap
+  });
+  it('a wrong code shows the problem and no join form; no "Host tab" hint and no Seduh ID promise on the join screen', () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    renderGuest(
+      store({ chrome: () => chrome({ problem: 'not_found' }), guestView: () => null }),
+      root,
+      {},
+    );
+    expect(root.textContent).toMatch(/does not match a session/);
+    expect(root.querySelector('[data-field="nick"]')).toBeNull();
+    const root2 = document.body.appendChild(document.createElement('div'));
+    renderGuest(store({ guestView: () => null }), root2, {});
+    expect(root2.textContent).not.toMatch(/Seduh ID/);
+    const lobby = document.body.appendChild(document.createElement('div'));
+    renderGuest(store({ guestView: () => ({ ...tastingView, phase: 'lobby' }) }), lobby, {});
+    expect(lobby.textContent).not.toMatch(/Host tab/);
+  });
+  it('a reveal line for a cup with no note has no stray separator', () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    const view = {
+      ...tastingView,
+      phase: 'revealed',
+      mine: { A: { score: 'like', tags: [], buy: null } },
+      results: [
+        {
+          id: 'A',
+          revealName: 'Guji',
+          revealNote: '',
+          info: [],
+          n: 1,
+          answered: true,
+          percentLiked: 100,
+        },
+      ],
+    };
+    renderGuest(store({ guestView: () => view }), root, {});
+    expect(root.textContent).not.toMatch(/·\s*\d+% of the room/);
+    expect(root.textContent).toMatch(/100% of the room liked it/);
+  });
+});
+
+describe('projector on live data', () => {
+  const lobby = {
+    phase: 'lobby',
+    name: 'Friday cupping',
+    guestCount: 1,
+    guestLimit: 20,
+    nicknames: ['A'],
+    samples: ['A'],
+    locked: {},
+    info: {},
+    current: -1,
+    pace: 'guided',
+  };
+  it('shows a real QR block for the join address, not the sample placeholder', () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    renderProjector(store({ projectorView: () => lobby }), root);
+    expect(root.querySelector('.qr-block')).not.toBeNull();
+    expect(root.textContent).toMatch(/sessions-live\/#\/join\/ABCD2345/);
+    expect(root.textContent).not.toMatch(/QR \(sample\)/);
+  });
+  it('a wrong code says so instead of showing a normal lobby', () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    renderProjector(
+      store({ chrome: () => chrome({ problem: 'not_found' }), projectorView: () => lobby }),
+      root,
+    );
+    expect(root.textContent).toMatch(/does not match a session/);
+    expect(root.querySelector('.qr-block')).toBeNull();
+  });
+});
+
+describe('host page', () => {
+  const mem = () => {
+    const m = new Map();
+    return {
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => m.set(k, v),
+      removeItem: (k) => m.delete(k),
+    };
+  };
+  it('a dropped connection does not lose the running session', async () => {
+    vi.useFakeTimers();
+    const storage = mem();
+    storage.setItem('seduh.sessions.host.last', 'sess-1');
+    const view = {
+      id: 'sess-1',
+      name: 'Night',
+      phase: 'tasting',
+      scale: 'reaction',
+      askBuy: false,
+      pace: 'guided',
+      mode: 'blind',
+      current: 0,
+      maxGuests: 20,
+      joinCode: 'ABCD2345',
+      samples: [{ id: 'A' }, { id: 'B' }],
+      guests: [],
+      results: [],
+    };
+    let down = false;
+    const client = {
+      auth: { getSession: async () => ({ data: { session: {} } }) },
+      rpc: vi.fn(async (name) => {
+        if (name === 'my_orgs') return { data: [{ org_id: 'o1', name: 'Org' }], error: null };
+        if (down) throw new Error('network');
+        return { data: view, error: null };
+      }),
+    };
+    const root = document.body.appendChild(document.createElement('div'));
+    await mountHost(root, { client, storage });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(root.textContent).toMatch(/ABCD2345/);
+    down = true;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(storage.getItem('seduh.sessions.host.last')).toBe('sess-1');
+    expect(root.textContent).toMatch(/Connection problem/);
+    expect(root.textContent).not.toMatch(/Start a new session/);
+    down = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(root.textContent).not.toMatch(/Connection problem/);
+    vi.useRealTimers();
+  });
+});

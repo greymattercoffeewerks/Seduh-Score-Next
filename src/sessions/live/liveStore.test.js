@@ -65,6 +65,7 @@ describe('createLiveStore', () => {
     });
     again.start();
     await vi.waitFor(() => expect(again.guestView()).not.toBeNull());
+    expect(api.join).toHaveBeenCalledTimes(1); // rescanning the code is the same guest, not a second seat
   });
   it('drops a token the database no longer knows', async () => {
     const storage = mem();

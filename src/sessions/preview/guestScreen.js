@@ -1,5 +1,5 @@
 // The guest's phone. Reads guestView() only, so nothing can show before the reveal that the view does not carry.
-import { el } from '../../core/dom.js';
+import { el, withFocusPreservation } from '../../core/dom.js';
 import { buildTable } from '../table.js';
 import { SCALES } from '../scales.js';
 import { MAX_OWN_DESCRIPTORS, cleanOwnDescriptor } from '../descriptors.js';
@@ -11,6 +11,9 @@ const ERRORS = {
   too_fast: 'Lots of people are joining at once. Try again in a moment.',
   session_ended: 'This session has ended.',
   not_found: 'That code does not match a session.',
+  offline: 'No connection. Your answer is not saved yet. Tap again when you are back online.',
+  wrong_phase: 'The host has moved on, so that cup is closed.',
+  sample_not_open: 'That cup is not open yet.',
 };
 
 function on(text, onClick, className) {
@@ -19,7 +22,13 @@ function on(text, onClick, className) {
   return b;
 }
 
+// Redraws keep the field the guest is typing in (a poll that finds a new guest redraws the screen): the value comes
+// back from `ui`, the focus from core's withFocusPreservation.
 export function renderGuest(store, root, ui) {
+  withFocusPreservation(root, () => drawGuest(store, root, ui));
+}
+
+function drawGuest(store, root, ui) {
   root.replaceChildren();
   const c = store.chrome();
   const phone = el('div', { className: 'phone' });
@@ -37,15 +46,16 @@ export function renderGuest(store, root, ui) {
   phone.append(body);
   root.append(phone);
 
+  if (c.problem) {
+    body.append(el('p', { text: ERRORS[c.problem] ?? 'This session could not be loaded.' }));
+    return null;
+  }
   const view = store.guestView();
   if (!view) return renderJoin(store, body, ui);
   if (view.phase === 'lobby') {
     body.append(
       el('p', { text: `Welcome, ${view.nickname}. The host will start soon.` }),
-      el('p', {
-        className: 'muted',
-        text: c.lobbyHint,
-      }),
+      ...(c.lobbyHint ? [el('p', { className: 'muted', text: c.lobbyHint })] : []),
     );
     return null;
   }
@@ -60,7 +70,8 @@ function renderJoin(store, body, ui) {
       'aria-label': 'Your nickname',
       placeholder: 'Your nickname',
       maxlength: '24',
-      value: ui.nick ?? 'Aisha',
+      value: ui.nick ?? store.chrome().nickDefault ?? '',
+      'data-field': 'nick',
     },
   });
   nick.addEventListener('input', () => (ui.nick = nick.value));
@@ -70,6 +81,7 @@ function renderJoin(store, body, ui) {
   const contact = el('input', {
     attrs: {
       type: 'email',
+      'data-field': 'contact',
       'aria-label': 'Your email, for the host',
       placeholder: 'Your email',
       maxlength: '120',
@@ -102,10 +114,14 @@ function renderJoin(store, body, ui) {
       el('span', { className: 'muted', text: 'Email for the host (only if you ticked the box)' }),
       contact,
     ]),
-    el('p', {
-      className: 'muted',
-      text: 'Already have a Seduh ID? Sign in and this night is saved to it for you.',
-    }),
+    ...(store.chrome().canSave
+      ? [
+          el('p', {
+            className: 'muted',
+            text: 'Already have a Seduh ID? Sign in and this night is saved to it for you.',
+          }),
+        ]
+      : []),
     msg,
     join,
   );
@@ -219,14 +235,18 @@ function renderTasting(store, body, view, ui) {
       'aria-label': 'Add your own word',
       placeholder: '+ my own word',
       maxlength: '24',
+      'data-field': 'own',
+      value: ui.own ?? '',
     },
   });
+  own.addEventListener('input', () => (ui.own = own.value));
   own.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     const word = cleanOwnDescriptor(own.value);
     const ownCount = d.tags.filter((t) => !view.descriptors.includes(t)).length;
     if (word && ownCount < MAX_OWN_DESCRIPTORS && !d.tags.includes(word)) {
       d.tags = [...d.tags, word];
+      ui.own = '';
       redraw();
     }
   });
@@ -247,10 +267,18 @@ function renderTasting(store, body, view, ui) {
       );
     body.append(group('Would you buy a bag of this?', [row]));
   }
+  const lockMsg = el('p', { className: 'error', attrs: { role: 'alert' } });
   const lock = on(
     `Lock Cup ${id}`,
-    () => {
-      store.answer(id, { score: d.score, tags: d.tags, buy: d.buy });
+    async () => {
+      lockMsg.textContent = '';
+      const err = await store.answer(id, { score: d.score, tags: d.tags, buy: d.buy });
+      if (err) {
+        // The answer was not saved: keep what the guest picked so a second tap can try again.
+        lockMsg.textContent =
+          ERRORS[err] ?? 'Could not save that. Check your connection and tap again.';
+        return;
+      }
       delete ui.draft[id];
     },
     'primary',
@@ -259,7 +287,7 @@ function renderTasting(store, body, view, ui) {
     lock.disabled = true;
     lock.textContent = 'Pick how it was to lock';
   }
-  body.append(lock);
+  body.append(lockMsg, lock);
   return null;
 }
 
@@ -292,7 +320,10 @@ function renderReveal(store, body, view, c) {
         el('div', { className: 'muted', text: `Cup ${r.id} was` }),
         el('div', { className: 'reveal-name', text: r.revealName || `Cup ${r.id}` }),
         infoList(r.info.filter((l) => l.label !== 'Name')),
-        el('div', { className: 'muted', text: `${r.revealNote} · ${line} · ${yours}` }),
+        el('div', {
+          className: 'muted',
+          text: [r.revealNote, line, yours].filter(Boolean).join(' · '),
+        }),
       ]),
     );
   }
