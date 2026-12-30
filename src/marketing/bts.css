@@ -979,3 +979,47 @@ a.bts-cycle:hover .bts-cycle-place,
   max-width: 62ch;
   line-height: 1.6;
 }
+
+/* Sessions tab: the opening band and the tab accent turn rust ("Ember", the Sessions palette in PR 851's
+   src/ui/tokens/sessions.css; same values, copied here until that file is promoted into colors.css). btsProducts.js
+   sets data-bts-view on the page; Score keeps the field green. Night drops to the deeper rust, as the green does. */
+.bts {
+  --bts-ember-100: #f6dccb;
+  --bts-ember-300: #f0a979;
+  --bts-ember-600: #a9501f;
+  --bts-ember-700: #8a3d17;
+  --bts-ember-800: #6f2f11;
+  --bts-ember-900: #4d210c;
+  --bts-ember-950: #2a130a;
+}
+.bts[data-bts-view='sessions'] [data-surface='field'] {
+  --color-canvas: var(--bts-ember-700);
+  --color-surface: var(--bts-ember-600);
+  --color-surface-sunken: var(--bts-ember-800);
+  --color-border: var(--bts-ember-300);
+  --color-border-card: var(--bts-ember-300);
+  --color-border-input: var(--bts-ember-100);
+  --color-field-bg: var(--bts-ember-800);
+  --color-chrome: var(--bts-ember-700);
+  --color-arch: var(--bts-ember-600);
+  --color-text-muted: var(--bts-ember-100);
+  --color-accent-contrast: var(--bts-ember-900);
+  --color-accent-tint: var(--bts-ember-800);
+  --color-gold-tint: var(--bts-ember-800);
+}
+[data-surface='stage'] .bts[data-bts-view='sessions'] [data-surface='field'] {
+  --color-canvas: var(--bts-ember-900);
+  --color-surface: var(--bts-ember-800);
+  --color-surface-sunken: var(--bts-ember-950);
+  --color-field-bg: var(--bts-ember-950);
+  --color-chrome: var(--bts-ember-900);
+  --color-arch: var(--bts-ember-800);
+  --color-accent-tint: var(--bts-ember-950);
+  --color-gold-tint: var(--bts-ember-950);
+}
+.bts[data-bts-view='sessions'] .bts-products {
+  --selected-edge: var(--bts-ember-700);
+}
+[data-surface='stage'] .bts[data-bts-view='sessions'] .bts-products {
+  --selected-edge: var(--bts-ember-300);
+}

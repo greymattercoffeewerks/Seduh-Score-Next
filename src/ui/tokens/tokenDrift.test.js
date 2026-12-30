@@ -196,6 +196,56 @@ const SPLASH = 'src/core/splashScreen.css';
 const SPLASH_INTRO_SELECTOR = `${NO_PREF}.splash-wordmark, .splash-eventline, .splash-subline, .splash-badge-host`;
 
 const ALLOWLIST = [
+  // ---- Sessions rust (Ember) on the BTS Sessions tab ----
+  ...allow(
+    'src/marketing/bts.css',
+    'colour',
+    '.bts',
+    ['#f6dccb'],
+    'Sessions Ember palette, copied from PR 851 sessions.css until it is promoted into colors.css',
+  ),
+  ...allow(
+    'src/marketing/bts.css',
+    'colour',
+    '.bts',
+    ['#f0a979'],
+    'Sessions Ember palette, copied from PR 851 sessions.css until it is promoted into colors.css',
+  ),
+  ...allow(
+    'src/marketing/bts.css',
+    'colour',
+    '.bts',
+    ['#a9501f'],
+    'Sessions Ember palette, copied from PR 851 sessions.css until it is promoted into colors.css',
+  ),
+  ...allow(
+    'src/marketing/bts.css',
+    'colour',
+    '.bts',
+    ['#8a3d17'],
+    'Sessions Ember palette, copied from PR 851 sessions.css until it is promoted into colors.css',
+  ),
+  ...allow(
+    'src/marketing/bts.css',
+    'colour',
+    '.bts',
+    ['#6f2f11'],
+    'Sessions Ember palette, copied from PR 851 sessions.css until it is promoted into colors.css',
+  ),
+  ...allow(
+    'src/marketing/bts.css',
+    'colour',
+    '.bts',
+    ['#4d210c'],
+    'Sessions Ember palette, copied from PR 851 sessions.css until it is promoted into colors.css',
+  ),
+  ...allow(
+    'src/marketing/bts.css',
+    'colour',
+    '.bts',
+    ['#2a130a'],
+    'Sessions Ember palette, copied from PR 851 sessions.css until it is promoted into colors.css',
+  ),
   // ---- motion ----
   ...allow(
     'src/core/stageDisplay.css',

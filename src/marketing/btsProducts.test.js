@@ -60,8 +60,10 @@ describe('Behind the Seduh: Score and Sessions tabs', () => {
     expect(root.querySelector('.bts-board:not([data-bts-board])').hidden).toBe(true);
     expect(root.querySelector('[data-bts-board="sessions"]').hidden).toBe(false);
     expect(window.location.hash).toBe('#sessions');
+    expect(root.dataset.btsView).toBe('sessions');
     root.querySelectorAll('[role="tab"]')[0].click();
     expect(window.location.hash).toBe('');
+    expect(root.dataset.btsView).toBe('score');
     expect(parts().every((n) => !n.hidden)).toBe(true);
   });
 

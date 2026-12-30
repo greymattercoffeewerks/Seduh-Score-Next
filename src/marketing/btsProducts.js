@@ -26,6 +26,7 @@ export function mountBtsProducts(root, win = root.ownerDocument.defaultView) {
 
   function show(id) {
     current = id;
+    root.dataset.btsView = id;
     for (const p of PRODUCTS) {
       for (const part of parts(p.id)) part.hidden = p.id !== id;
       if (boards[p.id]) boards[p.id].hidden = p.id !== id;
