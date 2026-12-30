@@ -288,6 +288,13 @@ select {
   border-top: 2px solid var(--line);
   padding: calc(1.2 * var(--u)) 0 0;
 }
+.cupcard .stage-sub:not(:last-child) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 .cups-dense .cupletter {
   font-size: max(22px, calc(3.4 * var(--u)));
 }

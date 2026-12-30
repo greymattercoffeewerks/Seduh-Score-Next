@@ -88,7 +88,7 @@ export function renderProjector(store, root, { full = false } = {}) {
     // 20 (the most a session can be set to) both stay on the screen, clear of the join code.
     const n = v.samples.length;
     const row = el('div', {
-      className: `cups ${n > 12 ? 'cups-denser' : n > 6 ? 'cups-dense' : ''}`.trim(),
+      className: `cups ${n > 12 ? 'cups-denser' : n > 4 ? 'cups-dense' : ''}`.trim(),
       attrs: { style: `--cols: ${n <= 4 ? n : n <= 8 ? 4 : n <= 12 ? 6 : 7}` },
     });
     v.samples.forEach((id, i) => {
@@ -131,13 +131,13 @@ export function renderProjector(store, root, { full = false } = {}) {
     // paid limit, 20 the most a session can be set to).
     const n = v.results.length;
     const list = el('div', {
-      className: `ranks ${n > 12 ? 'ranks-denser' : n > 6 ? 'ranks-dense' : ''}`.trim(),
+      className: `ranks ${n > 12 ? 'ranks-denser' : n > 3 ? 'ranks-dense' : ''}`.trim(),
       attrs: {
         style: `--rank-cols: ${n > 12 ? 3 : n > 6 ? 2 : 1}; --rank-rows: ${Math.ceil(n / (n > 12 ? 3 : n > 6 ? 2 : 1))}`,
       },
     });
     main.append(list);
-    if (n > 6) main.classList.add('reveal-dense');
+    if (n > 3) main.classList.add('reveal-dense');
     v.results.forEach((r) => {
       const score = !r.answered
         ? 'no answers yet'

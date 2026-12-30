@@ -7,6 +7,8 @@ import { test, expect } from '@playwright/test';
 //       and the stage fills the screen.
 
 const CODE = 'ABCD2345';
+// every number of cups from 1 to the paid limit, and the most a session can be set to
+const COUNTS = [...Array.from({ length: 12 }, (_, i) => i + 1), 20];
 
 function rpcAnswers(handlers) {
   return async (route) => {
@@ -21,10 +23,21 @@ function rpcAnswers(handlers) {
   };
 }
 
+// every detail at the longest the form allows (80 characters)
+const L80 = (text) => text.padEnd(80, ' x').slice(0, 80);
 const LONG = [
-  { label: 'Maker or farm', value: 'Finca Los Naranjos, a cooperative of small producers' },
-  { label: 'Origin', value: 'Huila, Colombia, 1,850 metres' },
-  { label: 'Process', value: 'Anaerobic natural, 72 hour fermentation' },
+  {
+    label: 'Maker or farm',
+    value: L80('Finca Los Naranjos, a cooperative of small producers in the Huila region'),
+  },
+  {
+    label: 'Origin',
+    value: L80('Huila, Colombia, 1,850 metres above sea level, volcanic soil, shade grown'),
+  },
+  {
+    label: 'Process',
+    value: L80('Anaerobic natural, 72 hour fermentation in sealed steel tanks, then dried'),
+  },
 ];
 
 function tastingView(n, extra = {}) {
@@ -201,7 +214,7 @@ for (const [width, height] of [
   [1280, 720],
   [1920, 1080],
 ]) {
-  for (const n of [12, 20]) {
+  for (const n of COUNTS) {
     test(`projector: ${n} cups with long details fit at ${width}x${height}`, async ({
       browser,
     }) => {
@@ -265,8 +278,8 @@ function revealView(n) {
       revealNote: i % 3 === 0 ? 'Fruity and clean, a crowd favourite' : '',
       info: [
         { label: 'Name', value: `Lot ${id}` },
-        { label: 'Maker or farm', value: 'Finca Los Naranjos, a cooperative of small producers' },
-        { label: 'Origin', value: 'Huila, Colombia, 1,850 metres' },
+        { label: 'Maker or farm', value: LONG[0].value },
+        { label: 'Origin', value: LONG[1].value },
       ],
       n: 12,
       like: 12 - (i % 9),
@@ -283,7 +296,7 @@ for (const [width, height] of [
   [1280, 720],
   [1920, 1080],
 ]) {
-  for (const n of [12, 20]) {
+  for (const n of COUNTS) {
     test(`projector reveal: all ${n} cups ranked and visible at ${width}x${height}`, async ({
       browser,
     }) => {
