@@ -50,6 +50,7 @@ export function createStore() {
     },
     join: (nickname, shareContact, contact) =>
       apply(S.joinGuest(state, { id: ME, nickname, shareContact, contact })),
+    editSample: (sampleId, patch) => apply(S.editSample(state, sampleId, patch)),
     start: () => apply(S.startTasting(state)),
     openNext: () => apply(S.openNextSample(state)),
     answer: (sampleId, answer) => apply(S.submitAnswer(state, ME, sampleId, answer)),

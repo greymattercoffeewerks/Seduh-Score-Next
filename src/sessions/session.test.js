@@ -7,6 +7,7 @@ import {
   submitAnswer,
   reveal,
   endSession,
+  editSample,
 } from './session.js';
 import { projectorView, guestView, sampleResults, namedBuyers } from './tally.js';
 import { cleanTags } from './descriptors.js';
@@ -295,5 +296,28 @@ describe('cups nobody rated, and the buying question', () => {
     const [first] = sampleResults(ok(reveal(night())));
     expect(first.buyN).toBe(first.buy.yes + first.buy.maybe + first.buy.no);
     expect(first.buyN).toBeLessThanOrEqual(first.n);
+  });
+});
+
+describe('editSample (the host fills in the cups)', () => {
+  it('sets a name and details in the lobby, and a blank value clears a field', () => {
+    let s = make();
+    s = ok(
+      editSample(s, 'A', {
+        revealName: '  Guji  ',
+        details: { origin: 'Ethiopia', maker: 'Farm X' },
+      }),
+    );
+    expect(s.samples[0]).toMatchObject({
+      revealName: 'Guji',
+      details: { origin: 'Ethiopia', maker: 'Farm X' },
+    });
+    s = ok(editSample(s, 'A', { details: { maker: '   ' } }));
+    expect(s.samples[0].details).toEqual({ origin: 'Ethiopia' });
+  });
+  it('refuses once tasting has started, and for an unknown cup', () => {
+    const s = make();
+    expect(editSample(s, 'Z', { revealName: 'x' }).error).toBe('unknown_sample');
+    expect(editSample(ok(startTasting(s)), 'A', { revealName: 'x' }).error).toBe('wrong_phase');
   });
 });

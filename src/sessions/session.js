@@ -88,6 +88,23 @@ export function joinGuest(state, { id, nickname, shareContact = false, contact =
   return done(next);
 }
 
+// The host fills in what a cup is, before the tasting starts: a name and any of the optional details. A blank value
+// clears that field. Only in the lobby: once guests are tasting, what they were shown must not change under them.
+export function editSample(state, sampleId, patch) {
+  if (state.phase !== 'lobby') return refuse(state, 'wrong_phase');
+  const i = state.samples.findIndex((s) => s.id === sampleId);
+  if (i < 0) return refuse(state, 'unknown_sample');
+  const next = copy(state);
+  const sample = next.samples[i];
+  if (patch && 'revealName' in patch)
+    sample.revealName = String(patch.revealName ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80);
+  if (patch?.details) sample.details = cleanDetails({ ...sample.details, ...patch.details });
+  return done(next);
+}
+
 export function startTasting(state) {
   if (state.phase !== 'lobby') return refuse(state, 'wrong_phase');
   const next = copy(state);

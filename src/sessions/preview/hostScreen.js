@@ -2,7 +2,7 @@
 // one person allowed to; named buying answers still follow the guest's share tick (namedBuyers).
 import { el } from '../../core/dom.js';
 import { buildTable } from '../table.js';
-import { infoText } from '../sampleInfo.js';
+import { infoText, DETAIL_FIELDS } from '../sampleInfo.js';
 import { sampleResults, namedBuyers, lockedCounts } from '../tally.js';
 import { SCALES } from '../scales.js';
 import { MAX_SAMPLES_SETTING } from '../limits.js';
@@ -29,6 +29,49 @@ function select(label, value, options, onChange) {
     el('span', { className: 'muted', text: label }),
     s,
   ]);
+}
+
+function cupList(state) {
+  return el(
+    'ul',
+    { className: 'info' },
+    state.samples.map((s) => el('li', { text: `${s.id}: ${infoText(s) || 'no details'}` })),
+  );
+}
+
+// One small group of optional fields per cup. Saved when the field loses focus (not on every key, which would
+// redraw the screen under the host's cursor). Everything here is optional: leave it blank and it is never shown.
+function cupForm(store, state) {
+  const field = (sample, label, value, onSave) => {
+    const input = el('input', {
+      attrs: {
+        type: 'text',
+        'aria-label': `Cup ${sample.id}: ${label}`,
+        maxlength: '80',
+        value: value ?? '',
+      },
+    });
+    input.addEventListener('change', () => onSave(input.value));
+    return el('label', { className: 'field' }, [
+      el('span', { className: 'muted', text: label }),
+      input,
+    ]);
+  };
+  return el(
+    'div',
+    { className: 'cups-form' },
+    state.samples.map((s) =>
+      el('fieldset', { className: 'cup-fields' }, [
+        el('legend', { text: `Cup ${s.id}` }),
+        field(s, 'Name', s.revealName, (v) => store.editSample(s.id, { revealName: v })),
+        ...DETAIL_FIELDS.map(({ key, label }) =>
+          field(s, label, s.details?.[key], (v) =>
+            store.editSample(s.id, { details: { [key]: v } }),
+          ),
+        ),
+      ]),
+    ),
+  );
 }
 
 export function renderHost(store, root) {
@@ -148,11 +191,7 @@ export function renderHost(store, root) {
   }
   controls.append(
     el('h3', { text: 'Your cups' }),
-    el(
-      'ul',
-      { className: 'info' },
-      state.samples.map((s) => el('li', { text: `${s.id}: ${infoText(s) || 'no details'}` })),
-    ),
+    state.phase === 'lobby' ? cupForm(store, state) : cupList(state),
     el('p', {
       className: 'muted',
       text:
