@@ -212,3 +212,36 @@ describe('host page', () => {
     vi.useRealTimers();
   });
 });
+
+describe('the join code stays on the big screen for late guests', () => {
+  const tasting = (o = {}) => ({
+    phase: 'tasting',
+    name: 'Friday cupping',
+    guestCount: 3,
+    guestLimit: 20,
+    nicknames: [],
+    samples: ['A', 'B'],
+    locked: { A: 0, B: 0 },
+    info: {},
+    current: 0,
+    pace: 'guided',
+    ...o,
+  });
+  const draw = (view, c = {}) => {
+    const root = document.body.appendChild(document.createElement('div'));
+    renderProjector(store({ chrome: () => chrome(c), projectorView: () => view }), root);
+    return root;
+  };
+  it('shows a corner code while tasting, with the join address', () => {
+    const root = draw(tasting());
+    expect(root.querySelector('.qr-corner .qr-block')).not.toBeNull();
+    expect(root.textContent).toMatch(/Late\? Scan to join/);
+  });
+  it('hides it once the session is full, at the reveal, and in the sample preview', () => {
+    expect(draw(tasting({ guestCount: 20 })).querySelector('.qr-corner')).toBeNull();
+    expect(
+      draw({ ...tasting(), phase: 'revealed', results: [] }).querySelector('.qr-corner'),
+    ).toBeNull();
+    expect(draw(tasting(), { joinUrl: null }).querySelector('.qr-corner')).toBeNull();
+  });
+});

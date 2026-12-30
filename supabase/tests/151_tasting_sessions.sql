@@ -11,7 +11,7 @@
 --   * ANSWERS: a wrong token is `not_found`; an unopened sample is refused; a locked answer stays; contact is stored only
 --     when the guest ticked the box.
 begin;
-select plan(31);
+select plan(33);
 
 create schema t151;
 grant usage on schema t151 to anon, authenticated, service_role;
@@ -97,10 +97,17 @@ select is((select contact from app.tasting_guests where nickname = 'Bo'), '', 'c
 select is(t151.as_run(0, format($$select public.tasting_answer(%L, 'wrong-token', 'A', 'like', '{}', null)$$, (select code from t151_s))), 'PT404/not_found', 'a wrong token is refused');
 select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'A', 'like', '{}', null)$$, (select code from t151_s), (select token from t151_g))), 'PT409/wrong_phase', 'no answers in the lobby');
 select is(t151.as_run(1, format($$select public.tasting_set_phase(%L, 'start')$$, (select id from t151_s))), 'ok', 'the host starts the tasting');
+-- a LATE guest: joining while the tasting runs is allowed, and they land on the cup that is open
+create temp table t151_late (token text);
+grant all on t151_late to public;
+insert into t151_late select t151.j(0, format($$select public.tasting_join(%L, 'Latecomer', false, '')$$, (select code from t151_s))) ->> 'token';
+select ok((select length(token) >= 40 from t151_late), 'a late guest can still join once the tasting has started');
+select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'A', 'neutral', '{}', null)$$, (select code from t151_s), (select token from t151_late))), 'ok', 'the late guest answers the open cup');
+
 select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'B', 'like', '{}', null)$$, (select code from t151_s), (select token from t151_g))), 'PT409/sample_not_open', 'an unopened sample is refused (guided pace)');
 select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'A', 'like', '{Berries}', null)$$, (select code from t151_s), (select token from t151_g))), 'ok', 'an open sample is answered');
 select is(t151.as_run(0, format($$select public.tasting_answer(%L, %L, 'A', 'dislike', '{}', null)$$, (select code from t151_s), (select token from t151_g))), 'ok', 'answering again is accepted...');
-select is((select score from app.tasting_answers limit 1), 'like', '...but the locked answer stays');
+select is((select a.score from app.tasting_answers a join app.tasting_guests g on g.id = a.guest_id where g.nickname = 'Aisha' and a.sample_idx = 0), 'like', '...but the locked answer stays');
 
 select ok(
   not (t151.j(0, format($$select public.tasting_projector_view(%L)$$, (select code from t151_s)))::text ~* 'Guji|Huila|Ethiopia|like')

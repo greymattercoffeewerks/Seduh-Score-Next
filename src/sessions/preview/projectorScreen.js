@@ -60,6 +60,20 @@ export function renderProjector(store, root) {
       ]),
     );
   } else if (v.phase === 'tasting') {
+    // A late guest can still join while the tasting runs (the database allows it until the reveal), so a smaller code
+    // stays in the corner, until the session is full. The text column keeps clear of it.
+    if (c.joinUrl && v.guestCount < v.guestLimit) {
+      main.classList.add('has-corner-qr');
+      main.append(
+        el('div', { className: 'qr-corner' }, [
+          buildQrBlock({
+            url: c.joinUrl,
+            caption: 'Late? Scan to join',
+            label: c.joinUrl.replace(/^https?:\/\//, ''),
+          }),
+        ]),
+      );
+    }
     main.append(
       el('div', {
         className: 'stage-h',

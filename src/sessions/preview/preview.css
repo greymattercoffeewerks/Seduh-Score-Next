@@ -433,3 +433,45 @@ td {
   max-width: 100%;
   min-width: 0;
 }
+
+/* The join code on the big screen. Sized from the stage width so it scans from a few metres; the corner one sits
+   in its own column so it never covers a cup. */
+.stage .qr-block-code svg {
+  inline-size: max(140px, 18cqw);
+}
+.stage .qr-block-caption {
+  font-size: max(14px, 1.6cqw);
+}
+.stage .qr-block-url {
+  font-size: max(11px, 1.1cqw);
+}
+.stage-main {
+  position: relative;
+}
+.stage-main.has-corner-qr {
+  padding-right: calc(3cqw + max(116px, 15cqw));
+}
+.qr-corner {
+  position: absolute;
+  top: 2.4cqw;
+  right: 3cqw;
+  inline-size: max(
+    116px,
+    15cqw
+  ); /* the same column the text keeps clear of; the address wraps inside it */
+}
+.qr-corner .qr-block {
+  margin-top: 0;
+}
+.qr-corner .qr-block-code svg {
+  inline-size: max(100px, 14cqw);
+}
+@media (max-width: 40rem) {
+  .qr-corner {
+    position: static;
+    margin-top: 12px;
+  }
+  .stage-main.has-corner-qr {
+    padding-right: 3cqw;
+  }
+}
