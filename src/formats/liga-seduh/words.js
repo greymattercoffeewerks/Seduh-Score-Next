@@ -43,6 +43,7 @@ const REFUSALS = {
   liga_devices_off: 'This event does not track devices.',
   liga_devices_invalid: 'List at least one device, with plain names.',
   liga_device_invalid: 'That device is not on this event.',
+  liga_brought_invalid: 'Keep each note to 40 characters or fewer.',
   // Final
   liga_judges_invalid: 'Name both Final judges.',
   liga_final_judges_missing: 'Name the two Final judges first.',
