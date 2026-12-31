@@ -7,9 +7,9 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## The public menu stays at the top again · 2027-01-01
+## Release 6.0.2, patch · 2027-01-01
 
-Owner request: V6 put the public pages' menu inside the green band, so it scrolled away with it. It now stays at the top of
+The public menu stays at the top again (PR 855; no migration, no cloud step). Owner request: V6 put the public pages' menu inside the green band, so it scrolled away with it. It now stays at the top of
 the screen on every page with that header (main page, sub pages, Behind the Seduh, the free tools, Guess the Bean). Look only.
 
 - **How:** the bar sticks inside its band, then `keepOnScreen` (`publicHeader.js`) pins it with a solid green fill once the
@@ -20,7 +20,7 @@ the screen on every page with that header (main page, sub pages, Behind the Sedu
 
 **Tested:** the full unit suite, lint, Prettier, `check:docs` and the build. In Chromium against the production build: thirteen
 public pages at 360px (day) and 1280px (night), at rest, scrolled and back; the phone menu, also in landscape; the search
-link; 320px; 200% text; layout shift unchanged. **Owed before merge:** the browser suite on the PC. **Reviews:** `code-reviewer`
+link; 320px; 200% text; layout shift unchanged. The browser suite runs on GitHub, on the release PR. **Reviews:** `code-reviewer`
 one 🔴, fixed (with enlarged text the open phone menu ran off the screen); `ui-accessibility-reviewer` one nit, fixed (the bar's
 edge in forced colours), and one pre-existing (no skip link on most public pages), logged here; `test-auditor` two nits, fixed;
 `module-boundary-checker` clean.
