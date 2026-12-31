@@ -628,8 +628,11 @@ of the band, not on the band itself, so those objects keep the page's own day or
 **Offline** is the landing demo's own state, not a surface: `.is-offline` on its band drains the green to graphite with broken
 arches (`src/marketing/eventDay.css`). It stays on that page.
 
-**The public header on the field** is `buildPublicHeader({ onField: true })`: no fill, not sticky, sentence case, and its
-"Request access" is an outline because the page's own button is the band's one light thing.
+**The public header on the field** is `buildPublicHeader({ onField: true })`: sentence case, and its "Request access" is an
+outline because the page's own button is the band's one light thing. It stays at the top of the screen. At rest it has no
+fill, so the arches show behind it; once the page scrolls under it the bar is solid field green (day or night) with a
+hairline. Its band needs `z-index: 20`, and anything else that sticks to the top starts at `var(--public-header-height)`.
+Links that jump down a page need nothing: the page's `scroll-padding-top` already clears the bar.
 
 **The bands built on it.** Reuse one before drawing another:
 

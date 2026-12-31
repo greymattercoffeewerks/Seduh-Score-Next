@@ -282,6 +282,8 @@ the foundation first.
 - **Codename: Cruise** (owner, 2026-12-25): same power, less noise.
 - **Finishing rules** (2026-12-28): nothing moves while loading, drawn icons instead of emoji, whole-row links, buttons that
   say what happens, no long dashes in messages, side stripes only for something to act on, fewer text sizes. No token changed.
+- **The public menu stays at the top again** (2027-01-01, after 6.0.1, owner's request). Cruise had let it scroll away with
+  the green band. It has no fill at rest and turns solid field green, with a hairline, once the page moves under it.
 
 Rules: `DESIGN.md` "Petrol RON 98".
 

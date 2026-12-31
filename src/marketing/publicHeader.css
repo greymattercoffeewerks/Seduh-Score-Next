@@ -275,17 +275,42 @@
   margin-left: 0;
 }
 
-/* The V6 header (Petrol RON 98): part of the page's green opening band, so it has no fill of its own, scrolls away with
-   the band, and speaks in sentence case. A page moves to it with buildPublicHeader({ onField: true }). */
+/* The V6 header (Petrol RON 98): part of the page's green opening band, in sentence case, and it stays at the top of the
+   screen. At rest it has no fill, so the arches show behind it; once the page moves under it (.public-header-stuck, set
+   by keepOnScreen in publicHeader.js) the bar turns solid green and is pinned to the screen, because a sticky part alone
+   would leave with its band. The header keeps the bar's height, so nothing below it moves.
+   A page moves to it with buildPublicHeader({ onField: true }); its band must sit above the page's own layers. */
+:root {
+  /* one row: a 44px target and its padding. keepOnScreen writes the real height when large text wraps the bar. */
+  --public-header-height: calc(var(--tap-target-min) + 2 * var(--space-2));
+}
+/* A link that jumps down the page, and a control reached by Tab, stop clear of the bar. */
+:root:has(.public-header-field) {
+  scroll-padding-top: calc(var(--public-header-height) + var(--space-2));
+}
 .public-header-field {
-  position: relative;
+  top: -1px; /* one pixel out of view is how the observer knows that it is stuck */
+  min-height: var(--public-header-height);
   background: none;
   border-bottom: 0;
 }
 .public-header-field .public-header-bar {
   gap: var(--space-3) clamp(10px, 1.8vw, 24px);
-  max-width: calc(77.5rem + 2 * clamp(20px, 5vw, 72px));
-  padding: var(--space-2) clamp(20px, 5vw, 72px);
+  max-width: none;
+  padding: var(--space-2) max(clamp(20px, 5vw, 72px), (100% - 77.5rem) / 2);
+}
+.public-header-field.public-header-tall {
+  position: relative;
+  top: 0;
+}
+.public-header-stuck:not(.public-header-tall) .public-header-bar {
+  position: fixed;
+  top: -1px;
+  right: 0;
+  left: 0;
+  background: var(--color-canvas);
+  box-shadow: 0 var(--border-hairline) 0 var(--color-border);
+  outline: var(--border-hairline) solid transparent; /* the edge in forced colours, which drop shadows */
 }
 .public-header-field .public-header-brand {
   margin-right: auto;
@@ -325,6 +350,19 @@
   border-top-color: var(--color-border);
   border-bottom: var(--border-hairline) solid var(--color-border);
   background: var(--color-canvas);
+}
+.public-header-stuck:not(.public-header-tall) .public-header-mobile-panel {
+  position: fixed;
+  top: calc(var(--public-header-height) - 1px);
+  max-height: calc(100vh - var(--public-header-height));
+  max-height: calc(100dvh - var(--public-header-height));
+}
+@media print {
+  /* a pinned bar would print on every sheet */
+  .public-header-field,
+  .public-header-stuck:not(.public-header-tall) .public-header-bar {
+    position: static;
+  }
 }
 .public-header-field .public-header-mobile-links .public-header-link {
   font-size: var(--text-md);

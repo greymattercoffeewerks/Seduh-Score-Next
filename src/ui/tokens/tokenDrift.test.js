@@ -424,6 +424,7 @@ const SQUARE_ALLOWLIST = [
     'no-corner',
     [
       '.public-header',
+      '.public-header-stuck:not(.public-header-tall) .public-header-bar',
       '.public-header-mobile-panel',
       '.public-header-themed',
       '.public-header-field .public-header-mobile-panel',
