@@ -131,7 +131,8 @@ export function renderProjector(store, root, { full = false } = {}) {
     // paid limit, 20 the most a session can be set to).
     const n = v.results.length;
     const list = el('div', {
-      className: `ranks ${n > 12 ? 'ranks-denser' : n > 3 ? 'ranks-dense' : ''}`.trim(),
+      className:
+        `ranks ${n > 12 ? 'ranks-denser' : n > 4 ? 'ranks-dense' : n > 3 ? 'ranks-roomy' : ''}`.trim(),
       attrs: {
         style: `--rank-cols: ${n > 12 ? 3 : n > 6 ? 2 : 1}; --rank-rows: ${Math.ceil(n / (n > 12 ? 3 : n > 6 ? 2 : 1))}`,
       },

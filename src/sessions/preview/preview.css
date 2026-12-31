@@ -341,6 +341,34 @@ select {
   grid-template-rows: repeat(var(--rank-rows, 1), auto);
   column-gap: calc(3 * var(--u));
 }
+/* Four cups is the free tier's limit, so it is the common case, and it has spare height: the text stays as large as the
+   stage allows, because it is read from across a room. */
+.ranks-roomy .rank {
+  padding: calc(0.8 * var(--u)) 0;
+  gap: calc(1.6 * var(--u));
+}
+.ranks-roomy .rank-n {
+  font-size: max(20px, calc(3.4 * var(--u)));
+  width: calc(3.4 * var(--u));
+}
+.ranks-roomy .rank-name {
+  font-size: max(16px, calc(2.4 * var(--u)));
+  line-height: 1.2;
+}
+.ranks-roomy .rank-score {
+  font-size: max(16px, calc(2.8 * var(--u)));
+}
+.ranks-roomy .rank-buy {
+  font-size: max(12px, calc(1.5 * var(--u)));
+}
+.ranks-roomy .stage-sub {
+  font-size: max(12px, calc(1.5 * var(--u)));
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .ranks-dense .rank,
 .ranks-denser .rank {
   padding: calc(0.5 * var(--u)) 0;
