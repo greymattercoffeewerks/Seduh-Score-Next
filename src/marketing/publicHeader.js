@@ -109,6 +109,33 @@ export function addFindLink(header, { onOpen } = {}) {
       });
 }
 
+// The V6 header sits inside a band that ends, so `position: sticky` alone would let it leave with the band. Once the
+// page has moved under it, `.public-header-stuck` pins the bar to the screen and gives it a fill (publicHeader.css).
+// Observers rather than a scroll listener: they go away with the header when a screen is redrawn.
+function keepOnScreen(header) {
+  const { IntersectionObserver, ResizeObserver } = globalThis;
+  if (!IntersectionObserver || !ResizeObserver) return; // the build-time prerender; it still sticks inside its band
+  new IntersectionObserver(
+    (entries) => {
+      const { boundingClientRect, intersectionRatio } = entries.at(-1);
+      // A hidden header (a tool presenting full screen) has no box and is never stuck.
+      const stuck =
+        boundingClientRect.height > 0 && boundingClientRect.top < 0 && intersectionRatio < 1;
+      header.classList.toggle('public-header-stuck', stuck);
+    },
+    { threshold: [0, 1] },
+  ).observe(header);
+  new ResizeObserver(([{ target }]) => {
+    const height = target.offsetHeight;
+    if (height === 0) return;
+    // Very large text wraps the bar to several rows. Past a quarter of the screen it scrolls away instead of covering
+    // what the person is reading.
+    const tall = height > window.innerHeight / 4;
+    header.classList.toggle('public-header-tall', tall);
+    document.documentElement.style.setProperty('--public-header-height', `${tall ? 0 : height}px`);
+  }).observe(header.querySelector('.public-header-bar'));
+}
+
 // `liveNames`: the live formats the indicator names (the Tour passes its list; other pages keep the default).
 // `countryPagesPublic` is for tests; production reads the one switch (core/countryPages.js, spec CP4). While it is off
 // the header has no Records link, and nothing public points at the country pages.
@@ -117,7 +144,7 @@ export function buildPublicHeader({
   liveNames = ['Cup Taster', 'BTC', 'Throwdown', 'Liga Seduh'],
   countryPagesPublic = COUNTRY_PAGES_PUBLIC,
   surfaceSwitch = null, // the Night pill, for pages that have day and night (Seduh ID); the rest are dark by design
-  onField = false, // the V6 header: it sits inside the page's green opening band and is not sticky
+  onField = false, // the V6 header: it opens the page's green band and stays at the top of the screen
 }) {
   const links = publicNavItems({ countryPagesPublic }).map((item) =>
     navLink(item.text, item.href, item.key !== null && active === item.key),
@@ -173,7 +200,7 @@ export function buildPublicHeader({
     if (event.target.closest('a')) closeMenu();
   });
 
-  return el(
+  const header = el(
     'header',
     {
       className: `public-header${onField ? ' public-header-field' : surfaceSwitch ? ' public-header-themed' : ''}`,
@@ -208,4 +235,6 @@ export function buildPublicHeader({
       panel,
     ],
   );
+  if (onField) keepOnScreen(header);
+  return header;
 }

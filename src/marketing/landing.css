@@ -71,6 +71,7 @@
 /* ---- the opening band ---- */
 .home-opening {
   position: relative;
+  z-index: 20; /* its header stays above the sections that scroll under it */
   isolation: isolate;
 }
 

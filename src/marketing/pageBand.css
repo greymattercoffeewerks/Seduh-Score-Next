@@ -26,8 +26,8 @@ body {
 
 /* ---- the opening band ---- */
 .site-band {
-  /* the open phone menu hangs below a short band */
-  z-index: 1;
+  /* the header's bar and its open phone menu stay above the page as it scrolls under them */
+  z-index: 20;
 }
 
 .site-band-head {

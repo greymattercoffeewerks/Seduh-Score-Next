@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildPublicHeader, publicNavItems } from './publicHeader.js';
 import { mountLandingScreen } from './landingScreen.js';
 import { COUNTRY_HUB_PATH } from '../core/countryPages.js';
@@ -144,5 +144,90 @@ describe('buildPublicHeader — mobile menu keyboard', () => {
     toggle.click();
     toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+describe('buildPublicHeader — the green header stays at the top of the screen', () => {
+  let seen;
+  let sized;
+  let measured;
+  const at = (top, intersectionRatio, height = 60) =>
+    seen.callback([{ boundingClientRect: { top, height }, intersectionRatio }]);
+
+  function observed(options) {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback, init) {
+          seen = { callback, init };
+        }
+        observe(node) {
+          seen.node = node;
+        }
+      },
+    );
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback) {
+          sized = callback;
+        }
+        observe(node) {
+          measured = node;
+        }
+      },
+    );
+    return buildPublicHeader({ active: 'results', ...options });
+  }
+  beforeEach(() => {
+    seen = undefined;
+    sized = undefined;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.documentElement.removeAttribute('style');
+  });
+
+  it('pins the bar once the page has moved under it, and lets go at the top again', () => {
+    const header = observed({ onField: true });
+    expect(seen.node).toBe(header);
+    at(0, 1);
+    expect(header.classList.contains('public-header-stuck')).toBe(false);
+    at(-1, 0.98);
+    expect(header.classList.contains('public-header-stuck')).toBe(true);
+    at(-900, 0); // the band has left the screen: still pinned
+    expect(header.classList.contains('public-header-stuck')).toBe(true);
+    at(0, 1);
+    expect(header.classList.contains('public-header-stuck')).toBe(false);
+  });
+
+  it('is not pinned while it is hidden, or when it is cut off but still at the top', () => {
+    const header = observed({ onField: true });
+    at(-1, 0, 0);
+    expect(header.classList.contains('public-header-stuck')).toBe(false);
+    at(0, 0.9);
+    expect(header.classList.contains('public-header-stuck')).toBe(false);
+  });
+
+  it('tells the page how tall it is, and scrolls away when large text makes it cover too much', () => {
+    const header = observed({ onField: true });
+    const height = () => document.documentElement.style.getPropertyValue('--public-header-height');
+    const quarter = window.innerHeight / 4;
+    // The bar, not the header: the header's own height is held up by the value written here.
+    expect(measured).toBe(header.querySelector('.public-header-bar'));
+    sized([{ target: { offsetHeight: 60 } }]);
+    expect(height()).toBe('60px');
+    sized([{ target: { offsetHeight: 0 } }]); // hidden: the last height stands
+    expect(height()).toBe('60px');
+    sized([{ target: { offsetHeight: quarter + 1 } }]);
+    expect(height()).toBe('0px');
+    expect(header.classList.contains('public-header-tall')).toBe(true);
+    sized([{ target: { offsetHeight: quarter } }]);
+    expect(header.classList.contains('public-header-tall')).toBe(false);
+  });
+
+  it('watches nothing on the older header, which is sticky by itself', () => {
+    observed({ onField: false });
+    expect(seen).toBeUndefined();
   });
 });

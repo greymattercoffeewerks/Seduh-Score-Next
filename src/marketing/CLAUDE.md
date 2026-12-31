@@ -320,7 +320,8 @@ added or removed.
 Community entries. They use the landing page's Petrol framing without importing the landing
 screen. The header is sticky and compact: at mobile widths it keeps only the Seduh Score
 wordmark and the hamburger control. Do not reintroduce live-format or connection-status
-labels there.
+labels there. On the green band `position: sticky` alone would let it leave with the band, so `keepOnScreen`
+(`publicHeader.js`) pins the bar once the page scrolls under it; a band that holds it needs `z-index: 20`.
 
 The footer follows the landing page's mono rhythm, attribution, companion-page link and BTS
 version link. Its links must remain non-underlined. Tour and Community roots use
