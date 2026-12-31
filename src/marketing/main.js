@@ -6,6 +6,7 @@
 import { mountLandingScreen } from './landingScreen.js';
 import { installPreviewSamples } from './previewSamples.js';
 import { raceTimeout } from '../core/timeout.js';
+import { maybeStartNewYearConfetti } from './newYearConfetti.js';
 
 const LATEST_TIMEOUT_MS = 6000;
 const LIVE_TIMEOUT_MS = 6000;
@@ -13,6 +14,8 @@ const DISCOVERY_TIMEOUT_MS = 6000;
 // The prerender (tools/prerender-public-pages.mjs) installs a jsdom `window`; a bare `navigator` there is
 // Node's own, so read it from `window`.
 const prerendering = /jsdom/i.test(window.navigator?.userAgent ?? '');
+
+if (!prerendering) maybeStartNewYearConfetti();
 
 const samples = prerendering ? null : installPreviewSamples();
 
