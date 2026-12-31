@@ -1,5 +1,5 @@
--- Seduh Score Next · Seduh Sessions, database part 1 (draft PR 851). NOT APPLIED ANYWHERE: written on a machine with no
--- Docker, so neither this file nor pgTAP 151 has been run. The first run must be on the PC (`npm run db:test -- 151`).
+-- Seduh Score Next · Seduh Sessions, database part 1 (draft PR 851). NOT APPLIED TO THE CLOUD. Written in a container with
+-- no Docker; the owner's PC has since run it (pgTAP 183 and the rollback block, local database only, 29 Dec to 31 Dec).
 --
 -- WHAT THIS ADDS  (a "tasting session": guests join by QR, taste, react; one host org runs it)
 --   * Four tables in `app` (no API grant, RLS on, no policy, like every Seduh ID table): tasting_sessions, tasting_samples,

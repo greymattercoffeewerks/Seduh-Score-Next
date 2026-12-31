@@ -23,13 +23,13 @@ rather than copy it; Sessions may import `src/core/` and never `src/formats/`; "
   (`table.js`: rings and a ring of seats, a seat fills when a guest really joins). Score's logo arches and wifi drop stay Score's.
 - Shared look lives in `look.css`; a paid host overrides only `--band` and `--accent` (colours, banner, logo), never the body, type or layout.
 
-## Database part 1 (written 29 Dec, NOT RUN)
+## Database part 1 (written 29 Dec; passes on the PC, NOT in the cloud)
 
-`supabase/migrations/20270129100000_tasting_sessions.sql` and pgTAP `151` were written in a container with no Docker, so
-neither has ever run. Names use `tasting_*` (not `session_*`, which is Guess the Bean's). Tables sit in `app` with no API
+`supabase/migrations/20270213100000_tasting_sessions.sql` and pgTAP `183` were written in a container with no Docker, then run
+on the owner's PC (local database only; passing, rollback checked). Neither is applied to the cloud. Names use `tasting_*` (not `session_*`, which is Guess the Bean's). Tables sit in `app` with no API
 grant; the paid tier is an owner-only allow-list (`app.tasting_paid_orgs`). Reviewed by reading (security-reviewer,
-schema-guardian): fixed the rollback signature, `037` anon door list, `041` exemption (151 holds the cross-org cases).
-**Before it goes anywhere:** run `npm run db:test -- 151`, then `037` and `041`; run the rollback in a transaction; an
+schema-guardian): fixed the rollback signature, `037` anon door list, `041` exemption (183 holds the cross-org cases).
+**Before it goes anywhere:** run `npm run db:test -- 183`, then `037` and `041`; run the rollback in a transaction; an
 independent check of the reviews' findings; the guest and tier limits in SQL duplicate `limits.js` (keep them in step).
 Owed, not done: JS-to-SQL wiring (the preview still runs on sample data), a host form for sample details, rate limits on
 the anonymous join door, cloud push (needs the owner's OK).

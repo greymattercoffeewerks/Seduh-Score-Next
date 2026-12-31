@@ -1,5 +1,5 @@
 // The only place the Sessions pages talk to the database: one function per door in
-// supabase/migrations/20270129100000_tasting_sessions.sql. The client is passed in, so a test (or a different
+// supabase/migrations/20270213100000_tasting_sessions.sql. The client is passed in, so a test (or a different
 // client) never needs a real one. Every door answers either data or one named hint (the SQL's `hint`), which is
 // what this file hands back as `error`; nothing here ever throws on a refused call.
 const hintOf = (error) => (error ? error.hint || error.code || 'failed' : null);
