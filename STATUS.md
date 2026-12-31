@@ -5,7 +5,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 
 ## Where we are
 
-- **6.0.1** (PR 853): a New Year confetti burst on the landing page, 1 to 5 January 2027 Brunei time, self-expiring; `src/marketing/newYearConfetti.js` can be deleted after 5 January. **6.0.0 Muara** is live (1 January 2027, PR 825): the V6 look everywhere, Liga Seduh public, automatic podiums for every format (PR 830), All-Rounder (PR 826). Launch order: `CHANGELOG.md`.
+- **6.0.1** (PR 853): New Year confetti, 1 to 5 Jan 2027 (delete `newYearConfetti.js` after). **6.0.0 Muara** live 1 Jan 2027 (PR 825): V6 look, Liga Seduh public, automatic podiums, All-Rounder. Launch order: `CHANGELOG.md`.
 - **Organiser recovery** D-PW1 shipped. D-PW4 awaits security review and the hosted email template.
 - **Request access** live. **Billing** (5.11.0, fake provider): in cloud; reviews owed. **USD estimate** live. **Throwdown Final ends the event** (5.11.1).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
