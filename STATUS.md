@@ -1,11 +1,11 @@
 # Status — read this first
 
-_As of 2026-12-28, live 5.23.1 Menglait; this branch 6.0.0 Muara. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2026-12-31, live 6.0.0 Muara; this branch 6.0.1 (New Year confetti). One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
-- **Next release: 6.0.0 Muara, 1 January 2027** (PR 825): the V6 look everywhere, Liga Seduh public, automatic podiums for every format (PR 830), All-Rounder (PR 826). Launch order: `CHANGELOG.md`.
+- **6.0.1** (PR 853): a New Year confetti burst on the landing page, 1 to 5 January 2027 Brunei time, self-expiring; `src/marketing/newYearConfetti.js` can be deleted after 5 January. **6.0.0 Muara** is live (1 January 2027, PR 825): the V6 look everywhere, Liga Seduh public, automatic podiums for every format (PR 830), All-Rounder (PR 826). Launch order: `CHANGELOG.md`.
 - **Organiser recovery** D-PW1 shipped. D-PW4 awaits security review and the hosted email template.
 - **Request access** live. **Billing** (5.11.0, fake provider): in cloud; reviews owed. **USD estimate** live. **Throwdown Final ends the event** (5.11.1).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
