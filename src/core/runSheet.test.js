@@ -194,6 +194,20 @@ describe('buildRunSheet', () => {
     expect(primaries[0].getAttribute('href')).toBe('#/events/e1/btc/matches');
   });
 
+  it('names the one thing to do next when the action says it, in place of the phase and its count', () => {
+    const phase = { id: 'r1', label: 'Round 1', status: 'in_progress', count: '1 of 4 decided' };
+    const action = { label: 'Open matches', href: '#/m' };
+    const words = (nextAction) => {
+      const card = buildRunSheet([{ ...phase, nextAction }]).querySelector('.ok-next');
+      return ['.ok-next-title', '.ok-next-detail'].map((s) => card.querySelector(s).textContent);
+    };
+    expect(words({ ...action, subject: 'Aina vs Omar', detail: '2 of 3 votes' })).toEqual([
+      'Aina vs Omar',
+      '2 of 3 votes',
+    ]);
+    expect(words(action)).toEqual(['Round 1', '1 of 4 decided']);
+  });
+
   it('marks the featured phase as the current step and does not repeat its action on the card', () => {
     const sheet = buildRunSheet(btcMidRoundOne);
     const featured = sheet.querySelector('[aria-current="step"]');

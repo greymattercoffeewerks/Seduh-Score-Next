@@ -140,7 +140,12 @@ describe('the draw and rounds', () => {
       status: 'in_progress',
       count: '0 of 2 decided',
       progress: { done: 0, active: 2, total: 2 },
-      nextAction: { label: 'Open matches', href: L.matches },
+      nextAction: {
+        label: 'Open matches',
+        href: L.matches,
+        subject: 'Competitor 1 vs Competitor 2',
+        detail: 'Semi-finals. Level at 2–2',
+      },
     });
     const warnings = deriveThrowdownWarnings(data);
     expect(warnings.map((w) => w.id)).toEqual(['level-r1m1', 'queued']);

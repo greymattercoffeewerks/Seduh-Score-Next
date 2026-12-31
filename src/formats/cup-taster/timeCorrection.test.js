@@ -306,7 +306,7 @@ describe('resolveCorrection', () => {
       { ...landed, elapsed_secs: 480, maxed: true },
     ]);
     expect(result.message).toBe(
-      "Cupper One's time corrected to 8:00. That is the heat's maximum time — anything longer is recorded as the max.",
+      "Cupper One's time corrected to 8:00. That is the heat's maximum time. Anything longer is recorded as the max.",
     );
     expect(resolveCorrection(check, [landed]).message).not.toContain('maximum');
   });
@@ -370,7 +370,7 @@ describe('resolveCorrection', () => {
     ]);
     expect(result.tone).toBe('error');
     expect(result.message).toBe(
-      "Couldn't confirm Cupper One's correction — reload the page and check the time.",
+      "Couldn't confirm Cupper One's correction. Reload the page and check the time.",
     );
     expect(result.message).not.toContain('sync');
   });

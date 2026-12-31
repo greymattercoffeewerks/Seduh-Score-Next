@@ -1,20 +1,36 @@
+/* The judge's own page (judge/index.html): the green band, then one reading column. */
 .judge-page {
-  margin: 0 auto;
-  max-width: 42rem;
-  padding: var(--space-4);
+  margin: 0;
   background: var(--color-canvas);
   color: var(--color-text);
+}
+.judge-page > :is(header, main) {
+  padding: var(--space-5) max(var(--space-4), calc((100% - 40rem) / 2));
+}
+.judge-page > main {
+  padding-block-end: var(--space-8);
 }
 .judge-page > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
 }
 .judge-page h1 {
-  font-size: var(--text-xl);
   margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+/* A sheet is a ruled section of the page, with the sample's name large; the filled Submit is the thing to press.
+   `main` in the selector outranks the shared card, whichever stylesheet the build loads last. */
+.judge-page > main .card {
+  margin-block-start: var(--space-4);
+  padding: var(--space-5) 0 0;
+  border: 0;
+  border-top: var(--border-hairline) solid var(--color-border-card);
+  border-radius: 0;
+  background: none;
 }
 .judge-controls {
   display: grid;

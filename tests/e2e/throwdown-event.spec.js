@@ -73,8 +73,7 @@ test.describe('Throwdown, a full 8-competitor test event (real app, real local S
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Throwdown');
     await expect(page.locator('.is-test-banner')).toBeVisible();
     await expect(page.locator('.ok-next')).toContainText('Next step');
-    await expect(page.getByRole('heading', { name: 'Run sheet' })).toBeVisible();
-    await expect(page.locator('.ok-phases .ok-phase').first()).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Run sheet' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Needs attention/ })).toBeVisible();
     await expect(page.locator('.ok-live')).toBeVisible();
     await page

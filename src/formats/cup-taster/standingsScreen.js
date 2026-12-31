@@ -356,7 +356,7 @@ export async function mountStandingsScreen(
       const freshStage = await findStageById(data.stage.id, client).catch(() => null);
       if (freshStage === null) {
         pendingError =
-          'Could not confirm whether this went through — check standings again in a moment before retrying.';
+          'Could not confirm whether this went through. Check standings again in a moment before retrying.';
       } else if (freshStage.status === 'complete') {
         pendingSuccess =
           data.stage.cutoff == null ? 'Champion declared.' : 'Advanced to the next stage.';
@@ -407,7 +407,7 @@ export async function mountStandingsScreen(
         pendingError = describeError(flushResult.error);
       } else {
         pendingError =
-          'This has not been committed yet — it may still be waiting to sync. Try again in a moment.';
+          'This has not been committed yet. It may still be waiting to sync. Try again in a moment.';
       }
     } catch (err) {
       pendingError = describeError(err);
@@ -441,7 +441,7 @@ export async function mountStandingsScreen(
 
     container.appendChild(
       el('h1', {
-        text: `Standings — ${stageKindLabel(data.stage.kind)} (Stage ${data.stage.ordinal})`,
+        text: `Standings, ${stageKindLabel(data.stage.kind)} (stage ${data.stage.ordinal})`,
       }),
     );
 

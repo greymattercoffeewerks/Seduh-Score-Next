@@ -240,3 +240,7 @@ Deferred on purpose; the spec is `docs/specs/BTC-NIGHT-DASHBOARD-SPEC.md`.
 ## Cross-format: the results publishing pipeline should be standard (owner, 2026-12-13)
 
 Every competition module should ship with the same results publishing pipeline: a "Public results" card on the event dashboard (Publish, Update, Unpublish to the archive), a printable results sheet, and a preview for test events. Cup Taster, Throwdown (`formats/throwdown/publishCard.js`) and BTC (5.7.0, `formats/btc/resultsPublishing.js`, `marketing/resultsSheet.js`) already have it; Liga Seduh must not ship without it. Build each format's payload from the same reads its screens use, keep the card and sheet format-agnostic where they can be, and add it to a new format's definition of done. DONE 2026-12-15 (placing rule in `core/knockoutPlacing.js`; feedback, sheet link and test preview in `core/publishCardKit.js`; Throwdown and Cup Taster test events now preview). Still open: the publish/unpublish state machine is per format. Was: the knockout placing rule is written twice (`formats/throwdown/resultsPublishing.js`, `formats/btc/resultsPublishing.js`) and the three `publishCard.js` files repeat the same publish, unpublish and focus state machine. Lift both into `core/` (a pure placing primitive, a shared card helper) with `module-boundary-checker` sign-off; not inside a release PR.
+
+## Owed: BTC guided tours at 360px (moved from STATUS.md, 2026-12-25)
+
+The first-visit tours on BTC setup and the dashboard (4.40.0, #611) still need a look on a 360px phone.

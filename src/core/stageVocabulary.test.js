@@ -1,3 +1,4 @@
+import { revealChampion, CHAMPION_REVEAL_CLASS } from './stageChampionReveal.js';
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
   stageKicker,
@@ -10,6 +11,21 @@ import {
 } from './stageVocabulary.js';
 
 const text = (node, selector) => node.querySelector(selector)?.textContent ?? null;
+
+describe('the line under the champion', () => {
+  it('sits under the name, is hidden from assistive tech, and ends the reveal', () => {
+    const main = document.createElement('div');
+    main.append(...renderChampion({ name: 'Ana', scoreLine: '3-0', podiumLine: '2nd Ben' }));
+    const line = main.querySelector('.win-line');
+    expect(line.previousElementSibling.className).toBe('stage-champion-name');
+    expect(line.getAttribute('aria-hidden')).toBe('true');
+    revealChampion(main);
+    main.lastElementChild.dispatchEvent(new Event('animationend', { bubbles: true }));
+    expect(main.classList.contains(CHAMPION_REVEAL_CLASS)).toBe(true);
+    line.dispatchEvent(new Event('animationend', { bubbles: true }));
+    expect(main.classList.contains(CHAMPION_REVEAL_CLASS)).toBe(false);
+  });
+});
 
 describe('stageKicker and stageTitle', () => {
   it('are a paragraph and a level-2 heading with the shared classes', () => {
@@ -186,12 +202,14 @@ describe('renderChampion', () => {
     expect(nodes.map((n) => n.className)).toEqual([
       'stage-champion-label',
       'stage-champion-name',
+      'win-line stage-champion-line',
       'stage-champion-score',
       'stage-podium',
     ]);
     expect(nodes.map((n) => n.textContent)).toEqual([
       'Champion',
       'Ayu',
+      '',
       '5/7 · 3:21',
       '2nd Bima · 3rd Citra',
     ]);
@@ -202,9 +220,15 @@ describe('renderChampion', () => {
     expect(renderChampion({ name: 'Ayu' }).map((n) => n.className)).toEqual([
       'stage-champion-label',
       'stage-champion-name',
+      'win-line stage-champion-line',
     ]);
     expect(renderChampion({ name: 'Ayu', podiumLine: '2nd Bima' }).map((n) => n.className)).toEqual(
-      ['stage-champion-label', 'stage-champion-name', 'stage-podium'],
+      [
+        'stage-champion-label',
+        'stage-champion-name',
+        'win-line stage-champion-line',
+        'stage-podium',
+      ],
     );
   });
 
@@ -225,13 +249,20 @@ describe('renderChampion', () => {
       podiumLine: '<u>P</u>',
     });
     for (const node of nodes) expect(node.querySelector('b, i, u')).toBeNull();
-    expect(nodes.map((n) => n.textContent)).toEqual(['<b>L</b>', 'Ayu', '<i>S</i>', '<u>P</u>']);
+    expect(nodes.map((n) => n.textContent)).toEqual([
+      '<b>L</b>',
+      'Ayu',
+      '',
+      '<i>S</i>',
+      '<u>P</u>',
+    ]);
   });
 
   it('shows a score line without a podium line', () => {
     expect(renderChampion({ name: 'Ayu', scoreLine: '5/7' }).map((n) => n.className)).toEqual([
       'stage-champion-label',
       'stage-champion-name',
+      'win-line stage-champion-line',
       'stage-champion-score',
     ]);
   });

@@ -11,12 +11,12 @@ describe('describeError', () => {
   it('falls back to a generic message for an Error carrying a .code (a raw Postgrest/DB error)', () => {
     const err = new Error('duplicate key value violates unique constraint');
     err.code = '23505';
-    expect(describeError(err)).toBe('Something went wrong saving that — try again.');
+    expect(describeError(err)).toBe('Something went wrong saving that. Try again.');
   });
 
   it('falls back to a generic message for a non-Error rejection value', () => {
     expect(describeError({ message: 'weird raw failure', code: '55000' })).toBe(
-      'Something went wrong saving that — try again.',
+      'Something went wrong saving that. Try again.',
     );
   });
 });
@@ -86,7 +86,7 @@ describe('describeGatingError', () => {
   it('leaves unknown errors on the existing generic path', () => {
     const error = { code: '42501', hint: 'org_member_required', details: 'anything' };
     expect(describeGatingError(error)).toBeNull();
-    expect(describeError(error)).toBe('Something went wrong saving that — try again.');
+    expect(describeError(error)).toBe('Something went wrong saving that. Try again.');
   });
 
   it('leaves an ordinary 42501 with no hint (a row-level-security denial, finish_event refusing) on the generic path', () => {
@@ -101,7 +101,7 @@ describe('describeGatingError', () => {
       { code: '42501', hint: '', details: 'cup_taster_participants' },
     ]) {
       expect(describeGatingError(error)).toBeNull();
-      expect(describeError(error)).toBe('Something went wrong saving that — try again.');
+      expect(describeError(error)).toBe('Something went wrong saving that. Try again.');
     }
   });
 

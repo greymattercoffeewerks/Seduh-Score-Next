@@ -26,10 +26,10 @@ describe('renderStageCard', () => {
     expect(link.getAttribute('href')).toBe('#/events/ev1/stages/s1/standings');
   });
 
-  it('shows a cutoff for a non-terminal stage, "Terminal — champion stage" for the one with no cutoff', () => {
+  it('shows a cutoff for a non-terminal stage, "Last stage: it names the champion" for the one with no cutoff', () => {
     expect(renderStageCard('ev1', prelims, false).textContent).toContain('Cutoff: top 8');
     expect(renderStageCard('ev1', finals, false).textContent).toContain(
-      'Terminal — champion stage',
+      'Last stage: it names the champion',
     );
   });
 

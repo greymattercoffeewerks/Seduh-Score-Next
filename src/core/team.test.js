@@ -204,7 +204,7 @@ describe('restoreTeamMember', () => {
       throw new Error('network');
     });
     await expect(restoreTeamMember(ORG, 'u3', client)).rejects.toMatchObject({
-      message: 'Could not reach the server — check your connection and try again.',
+      message: 'Could not reach the server. Check your connection and try again.',
     });
   });
 });
@@ -267,14 +267,14 @@ describe('addTeamMember / resetTeamMemberPassword', () => {
       throw new TypeError('Failed to fetch');
     });
     await expect(addTeamMember(ORG, 'a@b.com', offline)).rejects.toMatchObject({
-      message: 'Could not reach the server — check your connection and try again.',
+      message: 'Could not reach the server. Check your connection and try again.',
     });
     const noResponse = functionsClient(async () => ({
       data: null,
       error: { context: new TypeError('Failed to fetch') },
     }));
     await expect(resetTeamMemberPassword(ORG, 'u2', noResponse)).rejects.toMatchObject({
-      message: 'Could not reach the server — check your connection and try again.',
+      message: 'Could not reach the server. Check your connection and try again.',
     });
   });
 });

@@ -945,7 +945,7 @@ describe('changing an organisation from its detail (add a member, change a role)
     });
     await flush();
     await click('Make owner');
-    await click('Confirm');
+    await click('Yes, make owner');
     expect(callAdmin).toHaveBeenCalledWith('admin_set_role', {
       p_org_id: ID_A,
       p_user_id: '66666666-6666-4666-8666-666666666666',
@@ -980,7 +980,7 @@ describe('changing an organisation from its detail (add a member, change a role)
     });
     await flush();
     await click('Make organiser');
-    await click('Confirm');
+    await click('Yes, make organiser');
     expect(text()).toContain('An organisation must keep at least one owner');
     expect(detailCalls(callAdmin)).toBe(1);
   });
@@ -1054,7 +1054,7 @@ describe('changing an organisation from its detail (add a member, change a role)
     });
     await flush();
     await click('Make owner');
-    await click('Confirm');
+    await click('Yes, make owner');
     expect(host.innerHTML).toBe('');
   });
 
@@ -1130,7 +1130,7 @@ describe('changing an organisation from its detail: the route decides, failures 
     });
     await flush();
     await click('Make owner');
-    await click('Confirm');
+    await click('Yes, make owner');
     expect(callAdmin).toHaveBeenCalledWith('admin_set_role', {
       p_org_id: ID_A,
       p_user_id: MEMBER,
@@ -1151,7 +1151,7 @@ describe('changing an organisation from its detail: the route decides, failures 
     });
     await flush();
     await click('Make owner');
-    await click('Confirm');
+    await click('Yes, make owner');
     const message = host.querySelector('.screen-feedback').textContent;
     expect(message).toContain('staff@alpha.test is now Owner.');
     expect(message).toContain('could not be loaded again');
@@ -1175,7 +1175,7 @@ describe('changing an organisation from its detail: the route decides, failures 
       'Alpha Roasters loaded.',
     );
     await click('Make owner');
-    await click('Confirm');
+    await click('Yes, make owner');
     expect(host.querySelector('.sr-only[role="status"]').textContent).toBe('');
     expect(document.activeElement).toBe(host.querySelector('h1'));
   });

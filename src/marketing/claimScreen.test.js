@@ -72,7 +72,7 @@ describe('step 1, welcome', () => {
     expect(root.querySelector('main').textContent).toMatch(/can never be changed/);
     expect(root.querySelector('main').textContent).toMatch(/18 or over/);
     expect(root.querySelector('main').textContent).toMatch(/never shown/);
-    expect(root.querySelector('.page-hero-kicker').textContent).toBe('Seduh ID · Step 1 of 4');
+    expect(root.querySelector('.site-band-kicker').textContent).toBe('Seduh ID · Step 1 of 4');
     expect(root.querySelector('main header, main footer')).toBeNull();
     expect(root.querySelector('header')).not.toBeNull();
     expect(root.querySelector('footer')).not.toBeNull();
@@ -236,7 +236,7 @@ describe('step 4, handle, 18+ and claim', () => {
     const m = mount(fakeApi());
     await toHandle(m);
     expect(h1(m.root)).toBe('Choose your handle');
-    expect(m.root.querySelector('.page-hero-intro').textContent).toBe(
+    expect(m.root.querySelector('.site-band-intro').textContent).toBe(
       'You are claiming the Seduh ID of Aisha Rahman.',
     );
     expect(m.root.textContent).toMatch(/can never be changed/);

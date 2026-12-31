@@ -1,3 +1,4 @@
+import { buildArches } from './arches.js';
 import { firstEvent } from './firstEvent.js';
 // The organiser's home (2026-08-29 app-wiring pass; rebuilt 2026-11-17 as the "Organiser home", the approved design
 // canvas of that date): the organisation's live event (or the one coming up next), its events grouped as coming up
@@ -394,7 +395,7 @@ function renderFeaturedCard(view, { live, formatOptions, now, formatLabel, rowCt
   const body = el('div', { className: 'events-featured-body' }, [
     el('h2', {
       id: headingId,
-      className: 'ok-card-heading events-featured-title',
+      className: 'events-featured-title',
       text: event.name,
     }),
   ]);
@@ -439,7 +440,7 @@ function renderFeaturedCard(view, { live, formatOptions, now, formatLabel, rowCt
   return el(
     'section',
     {
-      className: `ok-card events-featured${live ? ' events-featured--live' : ''}`,
+      className: `events-featured${live ? ' events-featured--live' : ''}`,
       attrs: { 'aria-labelledby': headingId },
     },
     [
@@ -471,6 +472,9 @@ export async function mountEventsScreen(
     // Where "+ New event" goes.
     newEventHref = '#/events/new',
     client = getSupabase(),
+    // (event) => void, called once after an event is finished. The composition root prepares the public archive's podium
+    // snapshot there, so this file never names a format. Best-effort: it never blocks or fails the finish.
+    onEventFinished = null,
     // [{ value, label }] for every configured format: the format tag on a row, and the filter (drawn only when
     // more than one). Supplied by the composition root; this file never names one.
     formatOptions,
@@ -600,7 +604,7 @@ export async function mountEventsScreen(
       loadFailedMessage = null;
     } catch (err) {
       loadFailedMessage = err.timedOut
-        ? 'This is taking longer than expected — check your connection and try Retry.'
+        ? 'This is taking longer than expected. Check your connection and try Retry.'
         : describeError(err);
     }
     loading = false;
@@ -744,6 +748,13 @@ export async function mountEventsScreen(
         event.id === eventId ? { ...event, ended_at: new Date().toISOString() } : event,
       );
       const finished = events.find((event) => event.id === eventId);
+      if (finished && !finished.is_test && onEventFinished) {
+        try {
+          void Promise.resolve(onEventFinished({ ...finished, org_id: orgId })).catch(() => {});
+        } catch {
+          // fail-open: a hook that throws must never undo a finish
+        }
+      }
       const archiveNote = finished && !finished.is_test ? archive.finishedNote(finished) : null;
       pendingSuccess = archiveNote ? `Event finished. ${archiveNote}` : 'Event finished.';
       focusAfterRender = '#events-heading';
@@ -938,11 +949,25 @@ export async function mountEventsScreen(
       ...(orgName?.trim()
         ? [el('p', { className: 'events-org-eyebrow', text: orgName.trim() })]
         : []),
-      el('h1', { id: 'events-heading', text: 'Events', attrs: { tabindex: '-1' } }),
+      el('h1', {
+        id: 'events-heading',
+        className: 'ok-band-title',
+        text: 'Events',
+        attrs: { tabindex: '-1' },
+      }),
       el('p', { className: 'events-counts', text: countsLine(home.counts) }),
     ]);
-    container.appendChild(
+    // The green band (V6): where you are, then the one event that matters now with its one button. The list, and
+    // everything people work through, sits open under it.
+    const bandInner = el('div', { className: 'ok-band-inner' }, [
       el('div', { className: 'events-header' }, [heading, newEventLink('header')]),
+    ]);
+    root.appendChild(
+      el(
+        'header',
+        { className: 'field-band ok-band events-band', attrs: { 'data-surface': 'field' } },
+        [buildArches(), bandInner],
+      ),
     );
 
     // Only a NEW error takes focus below: the line keeps an old one across redraws, and a late redraw (the org links,
@@ -1001,7 +1026,7 @@ export async function mountEventsScreen(
         rowCtx,
       });
       featured.classList.add('events-slot-featured');
-      main.appendChild(featured);
+      bandInner.appendChild(featured);
     }
     if (events.length === 0) {
       if (currentOrgLinks().some((link) => link.href === '#/team')) {

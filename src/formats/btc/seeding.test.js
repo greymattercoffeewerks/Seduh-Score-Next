@@ -366,7 +366,7 @@ describe('refusals', () => {
     expect(seedingRefusal(null)).toBeNull();
     expect(seedingRefusal({ hint: 'something_else' })).toBeNull();
     expect(describeSeedingError(Object.assign(new Error('boom'), { code: 'XX000' }))).toBe(
-      'Something went wrong saving that — try again.',
+      'Something went wrong saving that. Try again.',
     );
     expect(describeSeedingError(new Error('Offline'))).toBe('Offline');
   });

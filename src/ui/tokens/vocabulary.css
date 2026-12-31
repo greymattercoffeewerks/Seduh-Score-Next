@@ -53,6 +53,10 @@
 .status[data-state='live'] {
   --status-ink: var(--color-accent);
 }
+/* On the green band the accent is plain paper, so live takes its own colour there: gold is live or won. */
+[data-surface='field'] .status[data-state='live'] {
+  --status-ink: var(--color-gold);
+}
 .status[data-state='live']::before {
   background: currentColor;
 }
@@ -220,11 +224,9 @@
 }
 
 .stat-label {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
   color: var(--color-text-secondary);
 }
 
@@ -364,15 +366,13 @@
    Drawn first for the BTC event dashboard, built so any format's organiser screen can take them. Paper and stage both come
    from the colour tokens. Roles only for radius, and flat: an edge or a surface step, nothing cut or lifted. */
 
-/* .eyebrow: the small mono uppercase label above a heading, a table head, a stat or a section. Muted ink, so it never
+/* .eyebrow: the small quiet label above a heading, a table head, a stat or a section. Muted ink, so it never
    competes with the thing it labels. A <span>, <p> or <th>; it names, it does not announce. */
 .eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-regular);
-  letter-spacing: var(--tracking-caps);
   line-height: var(--leading-snug);
-  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
@@ -489,10 +489,8 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-1) var(--space-4);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   color: var(--color-accent);
 }
 

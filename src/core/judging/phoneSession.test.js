@@ -83,7 +83,7 @@ it('retries the same submit after a lost reply without claiming success', async 
   const { door } = await setup();
   await click('This is me');
   door.submit.mockRejectedValueOnce(failure('offline'));
-  await click('Submit');
+  await click('Send my scores');
   expect(root.textContent).toContain('Not sent yet');
   expect(root.textContent).not.toContain('Submitted');
   await mountJudgePhone(root, door);
@@ -98,13 +98,13 @@ it('retries the same submit after a lost reply without claiming success', async 
     operation_id: expect.any(String),
   });
   expect(root.textContent).toContain('Submitted');
-  expect(find('Submit')).toBeUndefined();
+  expect(find('Send my scores')).toBeUndefined();
 });
 it('leaves an invalid submit editable and locks a closed unit', async () => {
   const { door, unit } = await setup();
   await click('This is me');
   door.submit.mockRejectedValueOnce(failure('sheet_invalid'));
-  await click('Submit');
+  await click('Send my scores');
   expect(root.querySelector('input').disabled).toBe(false);
   unit.state = 'locked';
   await click('Refresh');

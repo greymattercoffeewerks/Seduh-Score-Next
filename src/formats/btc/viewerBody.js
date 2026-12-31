@@ -13,6 +13,7 @@
 // body is a polite live region and a rebuild would have a screen reader read the whole page again.
 import { markRankRow } from '../../core/rankMotion.js';
 import { el } from '../../core/dom.js';
+import { createViewerHero } from '../../core/viewerHero.js';
 import { buildCountryChip } from '../../core/countryChip.js';
 import { sharedPositions } from '../../core/rankMovement.js';
 import {
@@ -64,40 +65,54 @@ const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // ---------- cards ----------
 
-function renderChampion(payload) {
-  const champion = placeOf(payload, 'champion');
+const championDecided = (payload) => placeOf(payload, 'champion')?.state === 'decided';
+
+// What the green band says: the champion with the final's score, else the latest result, else the event alone. A level
+// result has no winner yet, so neither side is marked.
+function heroOf(payload) {
+  const { eventName } = btcBand(payload);
+  if (championDecided(payload)) {
+    const champion = placeOf(payload, 'champion');
+    const score = finalScoreLine(payload);
+    return {
+      eventName,
+      className: 'btc-phone-champion',
+      kicker: 'Champion',
+      lines: [{ name: withCountry(champion.teamName, champion.country), won: true }],
+      notes: [score ? el('p', { className: 'viewer-hero-note' }, [renderScoreLine(score)]) : null],
+    };
+  }
+  const latest = payload.recentResults?.[0];
+  if (!latest) return { eventName };
+  const lines = [...latest.teams]
+    .sort((a, b) => Number(Boolean(b.winner)) - Number(Boolean(a.winner)))
+    .map((team) => ({
+      name: withCountry(team.name, team.country),
+      score: team.total,
+      won: Boolean(team.winner),
+    }));
+  return {
+    eventName,
+    kicker: `Latest result, ${latest.roundLabel}`,
+    lines,
+    notes: [withTiebreak(outcomeLine(latest), latest.tiebreak)],
+  };
+}
+
+function renderPodium(payload) {
   const decided = decidedPodiumPlaces(payload);
-  const score = finalScoreLine(payload);
-  return [
+  if (!championDecided(payload) || decided.length === 0) return null;
+  return card([
+    heading('Podium'),
     el(
-      'section',
-      { className: 'btc-phone-champion' },
-      [
-        el('h2', { className: 'btc-phone-champion-title' }, [
-          el('span', { className: 'btc-phone-champion-label', text: 'Champion' }),
-          document.createTextNode(' '),
-          el('span', {
-            className: 'btc-phone-champion-name',
-            text: withCountry(champion.teamName, champion.country),
-          }),
-        ]),
-        score ? el('p', { className: 'stage-meta' }, [renderScoreLine(score)]) : null,
-      ].filter(Boolean),
+      'dl',
+      { className: 'btc-phone-podium' },
+      [placeOf(payload, 'champion'), ...decided].flatMap((place) => [
+        el('dt', { text: place.label }),
+        el('dd', { text: withCountry(place.teamName, place.country) }),
+      ]),
     ),
-    decided.length
-      ? card([
-          heading('Podium'),
-          el(
-            'dl',
-            { className: 'btc-phone-podium' },
-            [champion, ...decided].flatMap((place) => [
-              el('dt', { text: place.label }),
-              el('dd', { text: withCountry(place.teamName, place.country) }),
-            ]),
-          ),
-        ])
-      : null,
-  ].filter(Boolean);
+  ]);
 }
 
 function knockoutProgress(bracket) {
@@ -108,7 +123,7 @@ function knockoutProgress(bracket) {
 }
 
 function renderStatus(payload) {
-  const { eventName, sectionLabel } = btcBand(payload);
+  const { sectionLabel } = btcBand(payload);
   const progress =
     payload.phase === 'preliminary'
       ? matchesPlayedLine(payload.progress)
@@ -116,7 +131,6 @@ function renderStatus(payload) {
         ? knockoutProgress(payload.bracket)
         : null;
   const children = [
-    eventName ? meta(eventName) : null,
     sectionLabel ? heading(sectionLabel) : null,
     progress ? meta(progress) : null,
   ].filter(Boolean);
@@ -303,6 +317,7 @@ function renderRecent(results) {
 // something to show; it returns the cleanup the shell calls before its next rebuild and on unmount.
 // `countryChip` is for tests (both states of the country-pages switch); production uses the real chip builder.
 export function createBtcViewerBody({ countryChip = buildCountryChip } = {}) {
+  const buildHero = createViewerHero();
   let showAll = false;
   let toggle = null;
   let focusToggle = false;
@@ -326,14 +341,14 @@ export function createBtcViewerBody({ countryChip = buildCountryChip } = {}) {
     // The preliminary round is about the table; once there is a bracket that is what the room is following, and
     // the preliminary table is the record behind it.
     const cards = [
-      placeOf(payload, 'champion')?.state === 'decided' ? renderChampion(payload) : [],
+      renderPodium(payload),
       renderStatus(payload),
       payload.upNext ? renderUpNext(payload.upNext, payload.thenNext) : null,
       ...(bracket ? [bracket, recent, standings?.element] : [standings?.element, recent]),
     ]
       .flat()
       .filter(Boolean);
-    container.append(el('div', { className: 'btc-phone' }, cards));
+    container.append(buildHero(heroOf(payload)), el('div', { className: 'btc-phone' }, cards));
     if (focusToggle) {
       focusToggle = false;
       toggle?.focus();

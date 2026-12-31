@@ -103,7 +103,7 @@ describe('renderEntryForm', () => {
   it('shows a submit error when present', () => {
     const form = renderEntryForm(
       { name: '', guess: '', phone: '', instagram: '' },
-      { errors: {}, submitting: false, submitError: "Couldn't submit — check your connection." },
+      { errors: {}, submitting: false, submitError: "Couldn't submit. Check your connection." },
     );
     expect(form.textContent).toContain("Couldn't submit");
   });

@@ -38,6 +38,18 @@
   flex-direction: column;
 }
 
+/* "Updated 13:31" is for whoever runs the screen, so it goes under the footer; the "connection lost" bar stays on top. */
+.stage-surface .viewer-freshness-host:has(.viewer-freshness:not([data-kind='lost'])) {
+  order: 1;
+}
+
+/* At the foot, the overscan inset a TV needs is under the line, not above it (viewer-shell.css insets the top). */
+.stage-surface
+  .viewer-banner-host
+  ~ .viewer-freshness-host:has(.viewer-freshness:not([data-kind='lost'])):not(:empty) {
+  padding-block: 0 var(--space-4);
+}
+
 .stage-surface .viewer-holding-card {
   align-self: center;
   margin: auto;

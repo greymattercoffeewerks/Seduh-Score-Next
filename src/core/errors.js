@@ -47,7 +47,7 @@ export function describeError(err) {
   const gating = describeGatingError(err);
   if (gating) return gating.message;
   if (err instanceof Error && !err.code) return err.message;
-  return 'Something went wrong saving that — try again.';
+  return 'Something went wrong saving that. Try again.';
 }
 
 // Postgres unique-violation — a raw error code, not Cup-Taster vocabulary,

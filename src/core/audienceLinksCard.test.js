@@ -55,6 +55,21 @@ describe('buildAudienceLinksCard (T-TEN.D4)', () => {
     ]);
   });
 
+  it('is an accordion: every link closed, named by its summary, and one open at a time', () => {
+    const { card } = build();
+    const folds = [...card.querySelectorAll('.audience-links-item > details')];
+    expect(folds.map((d) => d.querySelector('summary h3').textContent)).toEqual([
+      'Phone view',
+      'Projector view',
+      'Splash screen',
+    ]);
+    expect(folds.some((d) => d.open)).toBe(false);
+    // The shared name is what makes the browser close the others.
+    expect(folds.map((d) => d.getAttribute('name'))).toEqual(Array(3).fill('audience-links'));
+    // The "link copied" line is outside every fold, so it is rendered (and announced) whatever is open.
+    expect(card.querySelector('.audience-links-status').closest('details')).toBeNull();
+  });
+
   it('is a list a screen reader announces as one, even where list-style: none removes the default', () => {
     const { card } = build();
     const list = card.querySelector('ul');

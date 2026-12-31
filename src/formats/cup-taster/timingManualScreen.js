@@ -287,7 +287,7 @@ export async function mountManualTimingScreen(
         pendingError = describeTimingConflict(ownDropError) ?? describeError(ownDropError);
       } else {
         pendingError =
-          "This cupper's time has not synced yet — it may still be waiting to sync. Try again in a moment.";
+          "This cupper's time has not synced yet. It may still be waiting to sync. Try again in a moment.";
       }
     }
 
@@ -307,7 +307,7 @@ export async function mountManualTimingScreen(
     if (checkForCompletionOnNextRender) {
       checkForCompletionOnNextRender = false;
       if (pendingSuccess && data.heat.status !== 'pending') {
-        pendingSuccess += ' Timing complete — every cupper has a final time.';
+        pendingSuccess += ' Timing complete. Every cupper has a final time.';
       }
     }
 
@@ -325,7 +325,7 @@ export async function mountManualTimingScreen(
       );
     }
 
-    container.appendChild(el('h1', { text: `Timing (manual) — Heat ${data.heat.heat_number}` }));
+    container.appendChild(el('h1', { text: `Timing by hand, heat ${data.heat.heat_number}` }));
 
     const feedback = el('div', {
       className: 'screen-feedback',

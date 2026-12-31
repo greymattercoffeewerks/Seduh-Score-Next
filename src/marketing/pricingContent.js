@@ -71,6 +71,16 @@ export const FEATURE_GROUPS = [
         'Team head-to-head: two prelim rounds, a seeded bracket and automatic advancement. Per-event and Annual only, with no competitor limit.',
         [no, yes, yes],
       ],
+      [
+        'Throwdown',
+        'One against one, decided by the judges’ votes, through a knockout bracket. Up to 8 competitors on Community.',
+        [yes, yes, yes],
+      ],
+      [
+        'Liga Seduh',
+        'A league in one event: blind groups of three, a live table, then a Final for the top three. Up to 8 brewers on Community.',
+        [yes, yes, yes],
+      ],
     ],
   },
   {
@@ -91,7 +101,7 @@ export const FEATURE_GROUPS = [
       // themselves. Built (live since 5.3.x), so Included on the two paid tiers.
       [
         'Event registration page',
-        'A public page where competitors register for your event, and their entries feed your roster. On Community, you manage registration yourself.',
+        'A public page where competitors register for your event, and their entries feed your roster. For Cup Taster, BTC and Throwdown. On Community, you manage registration yourself.',
         [no, yes, yes],
       ],
       [
@@ -99,8 +109,7 @@ export const FEATURE_GROUPS = [
         'Entries queue on the device and sync when the connection returns.',
         [yes, yes, yes],
       ],
-      // Owner, 2026-10-17 and 2026-10-23: Community has Cup Taster (and Throwdown, and Liga Seduh
-      // when it ships) limited to 8 participants, one active event at a time, and no BTC;
+      // Owner, 2026-10-17 and 2026-10-23: Community has Cup Taster (and Throwdown, and Liga Seduh) limited to 8 participants, one active event at a time, and no BTC;
       // Annual has full access; Per-event covers one event in one format, with no cap, BTC
       // included. Nothing enforces any of it yet: caps are decision D-G3 in
       // GATING-SPEC.md. The 5-day Per-event window (D-G15) is confirmed but deliberately not on
@@ -142,7 +151,7 @@ export const FEATURE_GROUPS = [
     rows: [
       [
         'Result listing',
-        'Cup Taster and BTC: the podium or full standings on a page anyone can open. On Community, the podium is published to the public archive automatically, about 24 hours after the event ends. On Per-event and Annual, listing is your choice, and an event that is not listed is still named in the archive.',
+        'Every format: the podium or full standings on a page anyone can open. On Community, the podium is published to the public archive automatically, about 24 hours after the event ends. On Per-event and Annual, listing is your choice, and an event that is not listed is still named in the archive.',
         [
           text('Compulsory: podium only, published about 24 hours after the event ends'),
           text('Optional (the event is always named)'),
@@ -218,6 +227,6 @@ export const FAQ = [
   {
     question: 'What about Liga Seduh?',
     answer:
-      'Liga Seduh is a planned format. Throwdown is live and follows the same rules as Cup Taster: up to 8 competitors on Community, one event at a time on Per-event, and included on Annual. Liga Seduh will follow them when it launches.',
+      'Liga Seduh is live. It follows the same rules as Cup Taster and Throwdown: up to 8 brewers on Community, one event at a time on Per-event, and included on Annual.',
   },
 ];

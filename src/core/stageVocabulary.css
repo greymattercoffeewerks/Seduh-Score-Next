@@ -12,10 +12,8 @@
 .stage-kicker {
   margin: 0 0 calc(0.81 * var(--stage-fit));
   color: var(--color-accent);
-  font-size: max(0.875rem, calc(3.53 * var(--stage-fit)));
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: max(1rem, calc(4.6 * var(--stage-fit)));
+  font-weight: var(--font-weight-semibold);
 }
 
 .stage-title {
@@ -26,7 +24,9 @@
 .stage-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: max(1.75rem, calc(10.89 * var(--stage-fit)));
+  font-size: max(1.75rem, min(calc(13 * var(--stage-fit)), 7vw));
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
   line-height: 1.05;
   overflow-wrap: anywhere;
 }
@@ -72,12 +72,13 @@
 
 .stage-standing-pos {
   width: 7vw;
-  color: var(--color-accent);
-  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+  font-family: var(--font-display);
 }
 
 .stage-standing-name {
   max-width: 0; /* lets the name cell shrink and truncate instead of widening the table */
+  font-family: var(--font-display);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -115,15 +116,15 @@
   color: var(--color-gold-contrast);
   font-size: max(1rem, calc(4.64 * var(--stage-fit)));
   font-weight: var(--font-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .stage-champion-name {
   margin: 0;
   text-align: center;
   font-family: var(--font-display);
-  font-size: max(2rem, calc(17.7 * var(--stage-fit)));
+  font-size: max(2rem, min(calc(21 * var(--stage-fit)), 7.4vw));
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
   line-height: 1.05;
   overflow-wrap: anywhere;
 }
@@ -134,6 +135,17 @@
   max-inline-size: 100%;
   font-size: max(2rem, calc(10.5 * var(--stage-fit)));
   text-wrap: balance;
+}
+
+/* The winner's line under the champion (`.win-line`, tokens/base.css). A snapshot rebuilds these nodes, so it is still
+   by default and draws only inside the one-time reveal below. */
+.stage-champion-line {
+  align-self: center;
+  width: min(34vw, 60%);
+  height: max(4px, calc(1.1 * var(--stage-fit)));
+  margin-top: calc(2.6 * var(--stage-fit));
+  transform-origin: 50% 50%;
+  animation: none;
 }
 
 .stage-champion-score {
@@ -232,6 +244,15 @@
 
   .stage-champion-reveal > :nth-child(4) {
     animation-delay: calc(3 * var(--dur-step));
+  }
+
+  .stage-champion-reveal > :nth-child(5) {
+    animation-delay: calc(4 * var(--dur-step));
+  }
+
+  .stage-champion-reveal > .stage-champion-line {
+    animation: win-line-draw var(--dur-draw) var(--ease-out) backwards;
+    animation-delay: var(--dur-step);
   }
 }
 

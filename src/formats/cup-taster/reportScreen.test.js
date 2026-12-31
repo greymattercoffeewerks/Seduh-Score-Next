@@ -2391,7 +2391,7 @@ describe('mountReportScreen', () => {
 
         expect(refused).toContain('don’t have access');
         expect(refused).not.toContain('get_dispute_pack');
-        expect(network).toContain('check your connection');
+        expect(network).toContain('Check your connection');
         expect(network).not.toContain('10.0.0.1');
         expect(network).not.toContain('saving');
         expect(refused).not.toBe(network);

@@ -76,6 +76,7 @@ import { applyBrandColors, normaliseBrand, renderBrandIdentity } from './brandSl
 import { renderPoweredBy } from './poweredBy.js';
 import { renderStageBand } from './stageBand.js';
 import { captureRankState, playRankMotion } from './rankMotion.js';
+import { holdingIcon } from './holdingIcons.js';
 import { renderSkeletonBoard } from './skeletonBoard.js';
 import { freshnessState, renderFreshness, HEARTBEAT_MS } from './freshness.js';
 
@@ -102,9 +103,9 @@ function safely(fn) {
 // Distinguishes each mount's realtime channel topic — see mountViewerShell.
 let mountSeq = 0;
 
-function holdingCard(icon, title, body) {
+function holdingCard(phase, title, body) {
   return el('div', { className: 'viewer-holding-card' }, [
-    el('div', { className: 'viewer-holding-icon', text: icon, attrs: { 'aria-hidden': 'true' } }),
+    el('div', { className: 'viewer-holding-icon' }, [holdingIcon(phase)]),
     el('div', { className: 'viewer-holding-title', text: title }),
     el('div', { className: 'viewer-holding-body', text: body }),
   ]);
@@ -124,28 +125,28 @@ function holdingCard(icon, title, body) {
 export function renderHoldingState(phase) {
   switch (phase) {
     case 'connecting':
-      return holdingCard('🕐', 'Connecting…', 'Waiting for the live session.');
+      return holdingCard('connecting', 'Connecting…', 'Waiting for the live session.');
     case 'noEvent':
       return holdingCard(
-        '📅',
+        'noEvent',
         'No event scheduled',
         'There’s nothing set up here yet. Check back once an event has been created.',
       );
     case 'notStarted':
       return holdingCard(
-        '📭',
+        'notStarted',
         'Waiting for the organiser',
         'This event will appear here as soon as it goes live.',
       );
     case 'pending':
       return holdingCard(
-        '⏳',
+        'pending',
         'Event not published yet',
         'The organiser has started the display but hasn’t published anything yet.',
       );
     case 'lost':
       return holdingCard(
-        '📡',
+        'lost',
         'Connection lost',
         'Trying to reconnect. This will reappear automatically.',
       );
@@ -200,7 +201,10 @@ export function renderChrome(session, connectionLost = false, brand = null) {
   // new "lastElementChild" and get treated as the badge instead. Found
   // missing entirely in a live production check — this whole surface (the
   // audience-facing identity band) was text-only, no mark.
-  return el('div', { className: 'viewer-chrome' }, [
+  // On the green band, joined to the body's own hero (core/viewerHero.js), except with an organiser's brand: their logo was
+  // made for a light page, so it keeps one.
+  const surface = branded ? {} : { 'data-surface': 'field' };
+  return el('div', { className: 'viewer-chrome', attrs: surface }, [
     el('h1', { className: 'viewer-chrome-name' }, [
       branded
         ? renderBrandIdentity(branded, { className: 'viewer-chrome-brand' })
@@ -296,7 +300,9 @@ export async function mountViewerShell(
   let hasEvent = false;
 
   root.innerHTML = '';
-  const container = el('div', { className: 'viewer-shell' });
+  const container = el('div', {
+    className: showChrome ? 'viewer-shell viewer-phone' : 'viewer-shell',
+  });
   // showChrome:false's own <h1> — see renderChrome()'s comment above for
   // why every render path needs one; this is the visually-hidden
   // equivalent for the surface (the projector) that never calls
@@ -322,7 +328,10 @@ export async function mountViewerShell(
     attrs: { role: 'status', 'aria-live': 'polite' },
   });
   // Under the TEST banner, above the results: "Updated HH:MM" while fresh, a clear "Connection lost" bar when not.
-  const freshnessHost = el('div', { className: 'viewer-freshness-host' });
+  const freshnessHost = el('div', {
+    className: 'viewer-freshness-host',
+    attrs: showChrome ? { 'data-surface': 'field' } : {},
+  });
   container.append(
     ...(hiddenHeading ? [hiddenHeading] : []),
     chromeHost,
@@ -374,6 +383,8 @@ export async function mountViewerShell(
       // Replace the heading's CHILDREN, never the heading: it may hold the screen reader's focus (see render()).
       const fresh = renderChrome(session, isLost(), brand);
       chromeEl.firstElementChild.replaceChildren(...fresh.firstElementChild.childNodes);
+      if (fresh.dataset.surface) chromeEl.dataset.surface = fresh.dataset.surface;
+      else delete chromeEl.dataset.surface;
     }
     const credit = brand ? renderPoweredBy('powered-by-footer') : null;
     if (credit) {
@@ -524,7 +535,7 @@ export async function mountViewerShell(
     if (!showChrome && brand) paintHoldingBand();
 
     // A lost connection does not blank a room that already has results on screen: they stay, labelled by the
-    // freshness bar ("Connection lost — showing results from HH:MM"), and the body is only redrawn once a read
+    // freshness bar ("Connection lost. Showing results from HH:MM"), and the body is only redrawn once a read
     // succeeds again. Before the first successful read there is nothing to keep, so the holding card shows.
     if (isLost() && bodyIsLive) {
       paintFreshness();

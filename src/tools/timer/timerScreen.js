@@ -171,6 +171,8 @@ export function mountTimer(root, { storage = window.localStorage, now = Date.now
   const chrome = buildCommunityToolChrome({
     toolId: 'timer',
     toolName: 'Competition Timer',
+    title: APP_TITLE,
+    lead: 'A free countdown for anything you time. It keeps going in the background, then blinks and beeps.',
     edition: 'Countdown edition',
   });
   const host = el('div', { className: 'timer-host' });
@@ -325,23 +327,10 @@ export function mountTimer(root, { storage = window.localStorage, now = Date.now
       );
     }
 
-    // Hidden once running/paused/expired (see .timer[data-mode='focus']
-    // .timer-heading in timer.css) — user feedback, 2026-09-13: with the
-    // countdown already claiming the screen, this heading was just taking up
-    // space the number could use instead. Still rendered (not removed) in
-    // idle/setup mode, where it identifies the page.
-    container.appendChild(el('h1', { className: 'timer-heading', text: APP_TITLE }));
-    // Only shown before a run starts (user feedback, 2026-09-12) — once
-    // there's a countdown on screen, the description has done its job and
-    // just pushes the number further down/adds noise to a view someone is
-    // now glancing at repeatedly, not reading.
-    if (status === 'idle') {
-      container.appendChild(
-        el('p', {
-          className: 'timer-tagline',
-          text: 'A free, general-purpose timer for anything you time — brewing, competitions, cupping rounds, anything. Runs in this tab, keeps counting through a tab switch or screen sleep, blinks and beeps when time is up.',
-        }),
-      );
+    // The page's name sits on the shared band, which is away while a countdown is up: the number has the screen then,
+    // so the heading stays here for assistive tech only.
+    if (status !== 'idle') {
+      container.appendChild(el('h1', { className: 'sr-only', text: APP_TITLE }));
     }
 
     if (state.title) {

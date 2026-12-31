@@ -227,12 +227,12 @@ export function describeConfirmError(err) {
   try {
     const detail = JSON.parse(err.details ?? err.detail ?? '{}');
     if (detail?.current_updated_at) {
-      return `This heat was changed elsewhere after you started scoring it (at ${detail.current_updated_at}) — reload the heat and re-check its scores before confirming again.`;
+      return `This heat was changed elsewhere after you started scoring it (at ${detail.current_updated_at}). Reload the heat and re-check its scores before confirming again.`;
     }
   } catch {
     // Malformed/missing DETAIL — fall through to the generic conflict
     // message below rather than letting a JSON.parse failure mask the
     // real conflict as an unrelated crash.
   }
-  return 'This heat was changed elsewhere after you started scoring it — reload the heat and re-check its scores before confirming again.';
+  return 'This heat was changed elsewhere after you started scoring it. Reload the heat and re-check its scores before confirming again.';
 }

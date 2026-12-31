@@ -108,10 +108,37 @@ describe('the community tool chrome', () => {
     expect(chrome.bottom.querySelector('h2').textContent).toBe('Running an event? These help too.');
   });
 
-  it('puts the header on the stage surface, whatever the tool page is', () => {
+  it('puts the header on the green band; the strip and footer follow the page', () => {
     const chrome = build();
-    expect(chrome.top.querySelector('.ct-header').getAttribute('data-surface')).toBe('stage');
-    expect(chrome.bottom.querySelector('.ct-strip').getAttribute('data-surface')).toBe('stage');
+    expect(chrome.top.getAttribute('data-surface')).toBe('field');
+    expect(chrome.top.classList.contains('field-band')).toBe(true);
+    expect(chrome.bottom.querySelector('[data-surface]')).toBeNull();
+  });
+
+  it("puts the tool's name on the band, and takes the band away while presenting", () => {
+    const chrome = buildCommunityToolChrome({
+      toolId: 'timer',
+      toolName: 'Timer',
+      title: 'Seduh Timer',
+      lead: 'A countdown.',
+    });
+    const intro = chrome.top.querySelector('.ct-intro');
+    expect(intro.querySelector('h1').textContent).toBe('Seduh Timer');
+    expect(intro.textContent).toContain('A countdown.');
+    expect(intro.hidden).toBe(false);
+    chrome.setPresenting(true);
+    expect(intro.hidden).toBe(true);
+    expect(chrome.top.hasAttribute('data-surface')).toBe(false);
+    expect(chrome.top.classList.contains('field-band')).toBe(false);
+    chrome.setPresenting(false);
+    expect(intro.hidden).toBe(false);
+    expect(chrome.top.getAttribute('data-surface')).toBe('field');
+  });
+
+  it('has no heading of its own when the tool names its own views', () => {
+    const chrome = build();
+    expect(chrome.top.querySelector('h1')).toBeNull();
+    expect(chrome.top.querySelector('.ct-intro').hidden).toBe(true);
   });
 
   it('hides everything but the controls while presenting, and shows it again after', () => {
@@ -202,10 +229,9 @@ describe('the tool entries that adopt the chrome', () => {
 describe('the community tool strip card', () => {
   const tool = COMMUNITY_TOOLS.find((t) => t.id === 'brew-planner');
 
-  it("writes the tool's eyebrow, name, pitch and address", () => {
+  it("writes the tool's name, pitch and address", () => {
     const card = communityToolStripCard(tool);
     expect(card.getAttribute('href')).toBe(tool.href);
-    expect(card.textContent).toContain(tool.eyebrow);
     expect(card.textContent).toContain(tool.title);
     expect(card.textContent).toContain(tool.body);
     expect(card.querySelector('.ct-tool-open').textContent).toBe(`Open ${tool.title} →`);
@@ -225,20 +251,20 @@ describe('night mode in the tool chrome', () => {
     localStorage.removeItem('seduh.consoleSurface');
   });
 
-  it('has one compact Night switch in the bar; it flips <html> and is hidden while presenting', () => {
+  it('has one compact Night switch in the header; it flips <html> and is hidden while presenting', () => {
     localStorage.removeItem('seduh.consoleSurface');
     const chrome = buildCommunityToolChrome({ toolId: 'timer', toolName: 'Timer' });
     document.body.append(chrome.top);
-    const toggles = chrome.top.querySelectorAll('.ct-bar .console-surface-switch');
+    const toggles = chrome.top.querySelectorAll('.console-surface-switch');
     expect(toggles).toHaveLength(1);
     expect(document.documentElement.hasAttribute('data-surface')).toBe(false);
     toggles[0].click();
     expect(document.documentElement.getAttribute('data-surface')).toBe('stage');
     expect(localStorage.getItem('seduh.consoleSurface')).toBe('night');
     chrome.setPresenting(true);
-    expect(chrome.top.querySelector('.ct-night').hidden).toBe(true);
+    expect(toggles[0].closest('[hidden]')).not.toBeNull();
     chrome.setPresenting(false);
-    expect(chrome.top.querySelector('.ct-night').hidden).toBe(false);
+    expect(toggles[0].closest('[hidden]')).toBeNull();
   });
 
   it('starts in night when this device chose night', () => {

@@ -169,9 +169,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border: var(--border-hairline) solid var(--color-border);
-  background: var(--color-surface);
+  padding-block: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
 }
 
 .sponsor-row-text {
@@ -192,8 +191,12 @@
   display: grid;
   gap: var(--space-3);
   margin: var(--space-4) 0;
-  padding: var(--space-4);
-  border: var(--border-hairline) solid var(--color-border);
+}
+
+@media (min-width: 640px) {
+  .form-fieldset > .btn {
+    justify-self: start;
+  }
 }
 
 .form-check {

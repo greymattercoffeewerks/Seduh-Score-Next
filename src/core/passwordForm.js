@@ -235,8 +235,8 @@ export function mountPasswordFormScreen(
       result = await save(password, current);
     } catch (err) {
       pendingError = err?.timedOut
-        ? 'This is taking longer than expected — check your connection and try again.'
-        : 'Could not save your password — check your connection and try again.';
+        ? 'This is taking longer than expected. Check your connection and try again.'
+        : 'Could not save your password. Check your connection and try again.';
       saving = false;
       render();
       return;

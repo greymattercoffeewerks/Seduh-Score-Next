@@ -72,7 +72,7 @@ export function describeRemoved(person) {
 
 // A request that timed out may still have reached the server: say so rather than "it failed".
 const NO_ANSWER_MESSAGE =
-  'No answer from the server. It may or may not have gone through — check the team and removed lists above, and use Reset password if someone needs a new one-time password.';
+  'No answer from the server. It may or may not have gone through. Check the team and removed lists above, and use Reset password if someone needs a new one-time password.';
 
 function roleLabel(role) {
   return role === 'owner' ? 'Owner' : 'Team member';
@@ -201,7 +201,7 @@ export async function mountTeamScreen(
     } catch (err) {
       notOwner = err?.status === 403;
       loadFailedMessage = err?.timedOut
-        ? 'This is taking longer than expected — check your connection and try Retry.'
+        ? 'This is taking longer than expected. Check your connection and try Retry.'
         : describeTeamError(err);
     }
     loading = false;
@@ -337,7 +337,7 @@ export async function mountTeamScreen(
       issued.kind === 'add'
         ? `Account created for ${issued.email}`
         : issued.kind === 'restore'
-          ? `${issued.email} is back on the team — new one-time password`
+          ? `${issued.email} is back on the team. New one-time password`
           : `New one-time password for ${issued.email}`;
     return oneTimePasswordCard({
       idPrefix: 'team',
@@ -351,11 +351,11 @@ export async function mountTeamScreen(
       },
       heading,
       password: issued.password,
-      copyFailedText: 'Could not copy — select the password and copy it yourself.',
+      copyFailedText: 'Could not copy. Select the password and copy it yourself.',
       paragraphs: [
         {
           id: 'team-issued-help',
-          text: 'Send this to them now — it is shown once and cannot be looked up again. They choose their own password when they first sign in. Press Done when you have passed it on; adding or changing anyone else waits until then.',
+          text: 'Send this to them now. It is shown once and cannot be looked up again. They choose their own password when they first sign in. Press Done when you have passed it on; adding or changing anyone else waits until then.',
           describes: true,
         },
         ...(issued.note ? [{ id: 'team-issued-note', text: issued.note }] : []),
@@ -592,7 +592,7 @@ export async function mountTeamScreen(
       issued = { kind: 'add', email: created.email ?? email, password: created.password };
       draft = { email: '' };
       const refreshed = await reloadAfterChange();
-      if (!refreshed) issued.note = 'Added, but the list could not refresh — reload to see it.';
+      if (!refreshed) issued.note = 'Added, but the list could not refresh. Reload to see it.';
       focusAfterRender = '#team-issued';
     } catch (err) {
       pendingError = err?.timedOut ? NO_ANSWER_MESSAGE : describeTeamError(err);
@@ -632,7 +632,7 @@ export async function mountTeamScreen(
       issued = { kind: 'reset', email: member.email, password: reset.password };
       confirming = null;
       const refreshed = await reloadAfterChange();
-      if (!refreshed) issued.note = 'Reset, but the list could not refresh — reload to see it.';
+      if (!refreshed) issued.note = 'Reset, but the list could not refresh. Reload to see it.';
       focusAfterRender = '#team-issued';
     } catch (err) {
       confirming = null;
@@ -659,7 +659,7 @@ export async function mountTeamScreen(
       // On the team now, whether or not the refresh below works: never keep offering Restore.
       removed = removed.filter((other) => other.userId !== person.userId);
       const refreshed = await reloadAfterChange();
-      if (!refreshed) issued.note = 'Restored, but the list could not refresh — reload to see it.';
+      if (!refreshed) issued.note = 'Restored, but the list could not refresh. Reload to see it.';
       focusAfterRender = '#team-issued';
     } catch (err) {
       confirming = null;
@@ -686,7 +686,7 @@ export async function mountTeamScreen(
       const refreshed = await reloadAfterChange();
       pendingSuccess = refreshed
         ? `${member.email} was removed from the team.`
-        : 'Removed, but the list could not refresh — reload to see it.';
+        : 'Removed, but the list could not refresh. Reload to see it.';
     } catch (err) {
       confirming = null;
       pendingError = err?.timedOut ? NO_ANSWER_MESSAGE : describeTeamError(err);

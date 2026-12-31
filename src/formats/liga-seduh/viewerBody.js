@@ -3,6 +3,7 @@
 // results. Reads only the live payload (liveSession.js): names, places and points, never vote counts. The TEST banner is the
 // shell's. Meaning is carried by words ("1st", "did not come", "level for the last Final place"), never colour alone.
 import { el } from '../../core/dom.js';
+import { createViewerHero } from '../../core/viewerHero.js';
 import { METHOD_WORDS, matchKindWords, placeWord } from './words.js';
 
 export function hasLigaPublicContent(payload) {
@@ -45,34 +46,45 @@ function card(title, children, extra = '') {
   ]);
 }
 
+// What the green band says: the champion, else the newest match's winner, else where the event has got to. Points, never
+// vote counts.
+function heroOf(payload) {
+  const base = { eventName: payload.eventName };
+  if (payload.champion) {
+    const { name, runnerUp, thirdPlace } = payload.champion;
+    return {
+      ...base,
+      className: 'liga-aud-champion',
+      kicker: 'Champion',
+      lines: [{ name, won: true }],
+      notes: [
+        runnerUp ? `Runner-up: ${runnerUp}` : null,
+        thirdPlace ? `3rd place: ${thirdPlace}` : null,
+      ],
+    };
+  }
+  if (payload.phase === 'setup') {
+    return {
+      ...base,
+      lines: [{ name: 'Starting soon' }],
+      notes: [`${payload.brewers ?? 0} brewers. The draw has not been made yet.`],
+    };
+  }
+  // a match that was played, not a walkover or a rest
+  const latest = payload.recent?.find((m) => m.kind === 'triad' || m.kind === 'duo');
+  const firsts = latest?.places?.filter((p) => p.place === 1) ?? [];
+  if (firsts.length !== 1) return base;
+  return {
+    ...base,
+    kicker: `Latest result, ${latest.round ? `round ${latest.round}, ` : ''}match ${latest.number}`,
+    lines: [{ name: firsts[0].name, score: plural(firsts[0].points, 'pt'), won: true }],
+  };
+}
+
 export function createLigaViewerBody() {
+  const buildHero = createViewerHero();
   function renderBody(container, payload) {
     const cards = [];
-    if (payload.champion) {
-      cards.push(
-        el(
-          'section',
-          { className: 'card liga-aud-champion', attrs: { 'aria-label': 'Champion' } },
-          [
-            el('p', { className: 'liga-aud-kicker', text: 'Champion' }),
-            el('p', { className: 'liga-aud-champion-name', text: payload.champion.name }),
-            payload.champion.runnerUp
-              ? el('p', { text: `Runner-up: ${payload.champion.runnerUp}` })
-              : null,
-            payload.champion.thirdPlace
-              ? el('p', { text: `3rd place: ${payload.champion.thirdPlace}` })
-              : null,
-          ].filter(Boolean),
-        ),
-      );
-    }
-    if (payload.phase === 'setup') {
-      cards.push(
-        card('Starting soon', [
-          el('p', { text: `${payload.brewers ?? 0} brewers. The draw has not been made yet.` }),
-        ]),
-      );
-    }
     if (payload.final && !payload.champion) {
       cards.push(
         card(
@@ -127,7 +139,7 @@ export function createLigaViewerBody() {
       );
     }
     if (payload.recent?.length) cards.push(card('Latest results', payload.recent.map(matchNode)));
-    container.append(el('div', { className: 'liga-aud-phone' }, cards));
+    container.append(buildHero(heroOf(payload)), el('div', { className: 'liga-aud-phone' }, cards));
   }
   return { hasContent: hasLigaPublicContent, renderBody };
 }

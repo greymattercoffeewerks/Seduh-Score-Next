@@ -863,15 +863,15 @@ export function mountAppShell(
       const stuckLabel = state.stuckOperation && operationLabels[state.stuckOperation.type];
       syncEl.textContent = state.stuckOperation
         ? `${lost} lost, not retried; ${stuckLabel ? `${stuckLabel} failed` : 'retrying failed'}`
-        : `${lost} lost — not saved and not retried`;
+        : `${lost} lost, not saved and not retried`;
       appendPlansLink(syncEl, state.lastFlushError);
       setChip('stuck', `${lost} lost`);
     } else if (state.stuckOperation) {
       syncEl.classList.add('app-shell-sync-stuck');
       const label = operationLabels[state.stuckOperation.type];
       syncEl.textContent = label
-        ? `Not synced — ${label} failed (${state.pendingCount} pending)`
-        : `Not synced — retrying failed (${state.pendingCount} pending)`;
+        ? `Not synced: ${label} failed (${state.pendingCount} pending)`
+        : `Not synced: retrying failed (${state.pendingCount} pending)`;
       setChip('stuck', `Sync failing (${state.pendingCount})`);
     } else if (state.pendingCount === 0) {
       // Nothing of this person's own is waiting: what is on the device belongs to someone else.

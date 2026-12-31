@@ -1,7 +1,6 @@
 // Liga Seduh's organiser screen: one hub for the whole event, like Throwdown's. Before the draw it holds the brewers, the
 // setup wizard (brewers, rounds, what will happen, start) and the demo loader; after it, the rounds (votes counted per cup),
-// the table, late arrivals and withdrawals, and the Final. The format is not offered when an organiser creates an event
-// (see main.js), so only an event made by hand or by the demo reaches this screen.
+// the table, late arrivals and withdrawals, and the Final.
 //
 // Every write goes through ./data.js (the shared outbox), so a tap made on a bad connection is kept and replayed; the
 // screen shows the server's counts with the queued taps laid over (withPending). The rules live in the pure modules
@@ -58,7 +57,7 @@ import { buildPublishCard } from './publishCard.js';
 import { buildLiveCard } from '../../core/liveCard.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
 
-import { SETUP_TOUR_ID, setupTourSteps } from './tours.js';
+import { PLAY_TOUR_ID, SETUP_TOUR_ID, playTourSteps, setupTourSteps } from './tours.js';
 import { buildSchedule, addLateBrewer as planLateBrewer } from './schedule.js';
 import { planSetup, planWords, playableRounds, MIN_BREWERS } from './plan.js';
 import {
@@ -74,6 +73,7 @@ import { pickFinalists, validateSettlement, SETTLEMENT_METHODS, finalField } fro
 import { resolveMatch } from './resolveMatch.js';
 import { renderMatchCard } from './matchCard.js';
 import { renderStandingsCard } from './standingsCard.js';
+import { stageArchiveSnapshotFor } from '../../core/archiveStaging.js';
 
 const TAKE_OVER_WAIT_MS = 8000;
 const NOT_SENT_MESSAGE =
@@ -176,6 +176,7 @@ export async function mountLigaEventScreen(
   let tapsInFlight = 0; // taps whose write is not yet queued and flushed (see tapAct)
   let tapChanges = 0; // counts every tap start and settle, so a reload can tell that a tap happened while it ran
 
+  let archiveStaged = false; // staged for the current decided state; reset when the result is undone
   async function refresh() {
     const changesAtStart = tapChanges;
     try {
@@ -207,6 +208,12 @@ export async function mountLigaEventScreen(
       state.event = event;
       state.data = data;
       state.loadError = null;
+      // A confirmed Final ends the event by itself: prepare the podium for the archive now, not when someone next opens the
+      // dashboard (best-effort and silent; never for a test event).
+      const decided =
+        handlers && !event.is_test && data.matches?.some((m) => m.isFinal && m.confirmed);
+      if (decided && !archiveStaged) void stageArchiveSnapshotFor(event, handlers);
+      archiveStaged = Boolean(decided);
       state.pending = pending.matches;
       state.startQueued = pending.startQueued;
     } catch (err) {
@@ -214,7 +221,7 @@ export async function mountLigaEventScreen(
         state.feedback = { tone: 'error', text: describeLigaError(err), error: err };
       } else {
         state.loadError = err.timedOut
-          ? 'This is taking longer than expected — check your connection and try Retry.'
+          ? 'This is taking longer than expected. Check your connection and try Retry.'
           : describeLigaError(err);
       }
     }
@@ -296,7 +303,7 @@ export async function mountLigaEventScreen(
   function button(
     label,
     onClick,
-    { className = 'btn btn-outline tap-target', key, disabled = false } = {},
+    { className = 'btn btn-outline tap-target', key, disabled = false, blocked = false } = {},
   ) {
     const b = el('button', {
       className,
@@ -304,6 +311,9 @@ export async function mountLigaEventScreen(
       attrs: { type: 'button', 'data-focus-key': key ?? label },
     });
     if (disabled || state.busy) setBusyDisabled(b, true);
+    // Not ready yet (something still to fill in) is not "busy": it must not show the busy line or tell a screen reader
+    // the button is working. It is just unavailable until the person finishes.
+    else if (blocked) b.setAttribute('aria-disabled', 'true');
     b.addEventListener('click', () => {
       if (b.getAttribute('aria-disabled') === 'true') return;
       onClick();
@@ -722,7 +732,10 @@ export async function mountLigaEventScreen(
       .sort((a, b) => a[0] - b[0])
       .map(([round, list]) => {
         const done = list.every((m) => m.confirmed || m.type === 'rest');
-        const details = el('details', { className: 'liga-card' });
+        const details = el('details', {
+          className: 'liga-card',
+          attrs: { 'data-tour': 'liga-round' },
+        });
         details.open = state.roundOpen.has(round) ? state.roundOpen.get(round) : round === open;
         details.addEventListener('toggle', () => state.roundOpen.set(round, details.open));
         details.append(
@@ -835,7 +848,10 @@ export async function mountLigaEventScreen(
       });
       const wrap = el(
         'section',
-        { className: 'liga-card', attrs: { 'aria-labelledby': 'liga-final-h' } },
+        {
+          className: 'liga-card',
+          attrs: { 'aria-labelledby': 'liga-final-h', 'data-tour': 'liga-final' },
+        },
         [
           el('h2', { id: 'liga-final-h', text: 'The Final' }),
           el('p', {
@@ -881,7 +897,10 @@ export async function mountLigaEventScreen(
     const fp = state.finalPick;
     const section = el(
       'section',
-      { className: 'liga-card', attrs: { 'aria-labelledby': 'liga-final-h' } },
+      {
+        className: 'liga-card',
+        attrs: { 'aria-labelledby': 'liga-final-h', 'data-tour': 'liga-final' },
+      },
       [
         el('h2', { id: 'liga-final-h', text: 'The Final' }),
         el('p', {
@@ -956,17 +975,26 @@ export async function mountLigaEventScreen(
     if (!fp.judge2) fp.judge2 = savedJudge(2);
     j1.value = fp.judge1;
     j2.value = fp.judge2;
-    j1.addEventListener('input', () => {
-      fp.judge1 = j1.value;
-    });
-    j2.addEventListener('input', () => {
-      fp.judge2 = j2.value;
-    });
     section.append(labeledField('External judge 1', j1), labeledField('External judge 2', j2));
     const problems = settlement ? validateSettlement(pick, settlement) : [];
     const field = finalField(rows, pick, settlement);
-    const ready =
-      problems.length === 0 && field.length >= 2 && fp.judge1.trim() && fp.judge2.trim();
+    const fieldReady = problems.length === 0 && field.length >= 2;
+    const ready = () => Boolean(fieldReady && fp.judge1.trim() && fp.judge2.trim());
+    let startButton = null;
+    // Typing must not redraw the screen (that would lose the caret), so the button is switched here as the names change.
+    const followNames = () => {
+      if (!startButton || state.busy) return;
+      if (ready()) setBusyDisabled(startButton, false);
+      else startButton.setAttribute('aria-disabled', 'true');
+    };
+    j1.addEventListener('input', () => {
+      fp.judge1 = j1.value;
+      followNames();
+    });
+    j2.addEventListener('input', () => {
+      fp.judge2 = j2.value;
+      followNames();
+    });
     if (pick.short)
       section.append(
         el('p', {
@@ -974,36 +1002,35 @@ export async function mountLigaEventScreen(
           text: 'Fewer than 3 brewers are left, so the Final is between two (4 votes; a 2-2 split goes to the tiebreaker judge).',
         }),
       );
-    section.append(
-      button(
-        'Start the Final',
-        () =>
-          act(async () => {
-            const named = await setFinalJudges(
-              { orgId: orgId(), eventId, judge1: fp.judge1.trim(), judge2: fp.judge2.trim() },
-              handlers,
-            );
-            if (droppedErrorFor(named.result, named.operationId)) return named; // do not start a Final with no judges named
-            return startFinal(
-              {
-                orgId: orgId(),
-                eventId,
-                entryIds: field,
-                settlement: settlement
-                  ? {
-                      method: settlement.method,
-                      tied_entry_ids: pick.contested,
-                      through_entry_ids: settlement.wentThrough,
-                      note: fp.note.trim() || null,
-                    }
-                  : null,
-              },
-              handlers,
-            );
-          }),
-        { className: 'btn btn-primary tap-target', key: 'liga-start-final', disabled: !ready },
-      ),
+    startButton = button(
+      'Start the Final',
+      () =>
+        act(async () => {
+          const named = await setFinalJudges(
+            { orgId: orgId(), eventId, judge1: fp.judge1.trim(), judge2: fp.judge2.trim() },
+            handlers,
+          );
+          if (droppedErrorFor(named.result, named.operationId)) return named; // do not start a Final with no judges named
+          return startFinal(
+            {
+              orgId: orgId(),
+              eventId,
+              entryIds: field,
+              settlement: settlement
+                ? {
+                    method: settlement.method,
+                    tied_entry_ids: pick.contested,
+                    through_entry_ids: settlement.wentThrough,
+                    note: fp.note.trim() || null,
+                  }
+                : null,
+            },
+            handlers,
+          );
+        }),
+      { className: 'btn btn-primary tap-target', key: 'liga-start-final', blocked: !ready() },
     );
+    section.append(startButton);
     return section;
   }
 
@@ -1044,12 +1071,14 @@ export async function mountLigaEventScreen(
       container.append(
         el('h1', { id: 'liga-heading', text: state.event.name, attrs: { tabindex: '-1' } }),
       );
-      if (!started())
-        container.append(
-          tourHelpButton({
-            onClick: () => startTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal }),
-          }),
-        );
+      container.append(
+        tourHelpButton({
+          onClick: () =>
+            started()
+              ? startTour({ id: PLAY_TOUR_ID, steps: playTourSteps, signal })
+              : startTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal }),
+        }),
+      );
       feedbackEl.textContent = state.feedback?.text ?? '';
       if (state.feedback?.tone) feedbackEl.dataset.tone = state.feedback.tone;
       else delete feedbackEl.dataset.tone;
@@ -1067,10 +1096,20 @@ export async function mountLigaEventScreen(
         const finalMatch = matches.find((m) => m.isFinal);
         container.append(...roundsSection(matches, Boolean(finalMatch)));
         container.append(
-          el('section', { className: 'liga-card', attrs: { 'aria-labelledby': 'liga-table-h' } }, [
-            el('h2', { id: 'liga-table-h', text: 'Standings' }),
-            renderStandingsCard(rows, { nameOf, contested: pick.settled ? null : pick.contested }),
-          ]),
+          el(
+            'section',
+            {
+              className: 'liga-card',
+              attrs: { 'aria-labelledby': 'liga-table-h', 'data-tour': 'liga-table' },
+            },
+            [
+              el('h2', { id: 'liga-table-h', text: 'Standings' }),
+              renderStandingsCard(rows, {
+                nameOf,
+                contested: pick.settled ? null : pick.contested,
+              }),
+            ],
+          ),
         );
         const fin = finalSection(matches, rows);
         if (fin) container.append(fin);
@@ -1087,6 +1126,7 @@ export async function mountLigaEventScreen(
         // Final is no longer decided); it is only dropped when nothing was ever published from it.
         if (state.publishCard) {
           state.publishCard.setData(state.data);
+          state.publishCard.card.dataset.tour = 'liga-publish';
           container.append(state.publishCard.card);
         }
         // Before anything is scored a newcomer or a change of rounds is a redraw (the database refuses a late arrival then);
@@ -1124,7 +1164,10 @@ export async function mountLigaEventScreen(
 
   render();
   await refresh();
-  if (state.data && !started()) scheduleTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal });
+  if (state.data) {
+    if (started()) scheduleTour({ id: PLAY_TOUR_ID, steps: playTourSteps, signal });
+    else scheduleTour({ id: SETUP_TOUR_ID, steps: setupTourSteps, signal });
+  }
   return {
     unmount() {
       globalThis.removeEventListener?.('online', onOnline);

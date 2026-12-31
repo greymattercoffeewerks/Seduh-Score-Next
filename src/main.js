@@ -60,6 +60,7 @@ import { mountBracketScreen as mountBtcBracketScreen } from './formats/btc/brack
 import { mountSignOffScreen as mountBtcSignOffScreen } from './formats/btc/signOffScreen.js';
 import { mountScoringScreen as mountBtcScoringScreen } from './formats/btc/scoringScreen.js';
 import { flushOutbox, listPendingOperations, setOutboxOwner } from './core/outbox.js';
+import { stageArchiveSnapshotFor } from './core/archiveStaging.js';
 import { btcOutboxHandlers, btcOperationLabels } from './formats/btc/outboxHandlers.js';
 import {
   cupTasterOutboxHandlers,
@@ -612,8 +613,7 @@ function mountEventHomeScreen(
       });
     }
     if (event.format === 'liga_seduh') {
-      // Not offered when an organiser creates an event (the new-event screen does not list it), so only an event made by
-      // hand or by the demo reaches here. The event home is the run-sheet dashboard; the console is /liga/matches.
+      // The event home is the run-sheet dashboard; the console is /liga/matches.
       return mountLigaEventDashboardScreen(outlet, {
         eventId,
         client,
@@ -966,6 +966,8 @@ export function buildRoutes({
               },
             ],
             describeEvent: describeEventForHome,
+            // Finishing prepares the podium the archive publishes 24 hours later, for every format (core/archiveStaging.js).
+            onEventFinished: (event) => stageArchiveSnapshotFor(event, allOutboxHandlers(client)),
             // Only Cup Taster has a manual publish (its report screen); other formats get no "Publish now" link.
             archivePublishHrefFor: (event) =>
               event.format === 'cup_taster' ? `#/events/${event.id}/report` : null,

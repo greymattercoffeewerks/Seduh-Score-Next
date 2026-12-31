@@ -43,31 +43,30 @@ body {
   flex: 1;
   margin: 0;
   text-align: center;
-  text-transform: uppercase;
-  color: var(--color-accent);
   font-family: var(--font-display);
   font-size: clamp(1.35rem, 3vw, 2.4rem);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
 }
 .gtb-display-brand,
 .gtb-display-pill,
 .gtb-display-eyebrow,
 .gtb-display-footer span {
-  font-family: var(--font-mono);
-  font-size: var(--text-3xs);
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  font-size: clamp(1rem, 2.2vh, 1.5rem);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-secondary);
 }
 .gtb-display-pill {
-  color: var(--color-success);
-  border: var(--border-hairline) solid var(--color-success);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
 }
-.gtb-display-pill.is-results {
-  color: var(--color-gold);
-  border-color: var(--color-gold);
+.gtb-display-pill .status-live-dot {
+  background: var(--color-gold);
+}
+.gtb-display-pill .status-live-dot[hidden] {
+  display: none;
 }
 .gtb-display-content {
   flex: 1;
@@ -106,17 +105,15 @@ body {
 .gtb-display-question,
 .gtb-display-number {
   display: block;
-  color: var(--color-accent);
+  color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(4rem, 11vh, 8rem);
+  font-weight: var(--font-weight-semibold);
+  font-size: clamp(4rem, 14vh, 11rem);
   line-height: 1;
 }
 .gtb-display-label {
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-size: var(--text-3xs);
+  font-size: clamp(1rem, 2.2vh, 1.5rem);
 }
 .gtb-display-winner {
   position: absolute;
@@ -129,28 +126,30 @@ body {
     transform var(--dur-stage) var(--ease-out);
   display: grid;
   text-align: center;
-  white-space: nowrap;
-  padding: var(--space-3) var(--space-5);
-  border: var(--border-hairline) solid var(--color-success);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  gap: var(--space-2);
+  max-width: 92%;
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-canvas);
 }
 .gtb-display-winner.is-on {
   opacity: 1;
   transform: translate(-50%, 0);
 }
 .gtb-display-winner small {
-  color: var(--color-success);
-  letter-spacing: 0.13em;
+  color: var(--color-text-secondary);
+  font-size: clamp(1rem, 2.2vh, 1.5rem);
 }
 .gtb-display-winner strong {
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 4vh, 2.6rem);
+  font-size: clamp(2rem, 8vh, 6rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-name);
+  overflow-wrap: anywhere;
 }
 .gtb-display-winner span {
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
+  font-size: clamp(1rem, 2.6vh, 1.75rem);
 }
 .gtb-display-panel {
   flex: 2 1 0;
@@ -180,12 +179,10 @@ body {
 .gtb-display-result {
   display: flex;
   gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-3);
-  margin-bottom: var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  align-items: baseline;
+  padding: var(--space-3) 0;
+  border-top: var(--border-hairline) solid var(--color-border);
+  font-size: clamp(1.125rem, 3.2vh, 2.25rem);
 }
 .gtb-display-feed strong,
 .gtb-display-result span {
@@ -202,11 +199,11 @@ body {
   white-space: nowrap;
 }
 .gtb-display-result em {
-  color: var(--color-gold);
-  font-family: var(--font-mono);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
 }
-.gtb-display-result.is-winner {
-  border-color: var(--color-success);
+.gtb-display-result.is-winner :is(strong, em) {
+  color: var(--color-gold);
 }
 .gtb-display-feed.is-new {
   animation: gtb-display-row-in var(--dur-stage) var(--ease-out) both;
@@ -228,7 +225,7 @@ body {
   line-height: 0;
   padding: var(--space-2);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--clr-white);
 }
 .gtb-display-qr svg {
   width: 100%;
@@ -244,9 +241,11 @@ body {
   text-align: right;
 }
 .gtb-display-count {
-  color: var(--color-accent);
-  font-family: var(--font-mono);
-  font-size: clamp(1.6rem, 4vh, 2.7rem);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  font-size: clamp(1.6rem, 6vh, 4rem);
 }
 .gtb-display-count.is-bump {
   animation: gtb-display-bump var(--dur-stage) var(--ease-out);
@@ -407,6 +406,5 @@ body {
   display: none;
 }
 .gtb-display[data-orientation='portrait'] .gtb-display-winner {
-  max-width: calc(100% - 2rem);
-  white-space: normal;
+  width: calc(100% - 2rem);
 }

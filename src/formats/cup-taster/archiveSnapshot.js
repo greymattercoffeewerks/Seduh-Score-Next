@@ -8,7 +8,11 @@
 import { findEvent } from '../../core/events.js';
 import { listEntriesByIds } from '../../core/registry.js';
 import { getSupabase } from '../../core/supabaseClient.js';
-import { archiveStagingHandler, submitArchiveStaging } from '../../core/archiveStaging.js';
+import {
+  archiveStagingDispatcher,
+  registerArchiveSnapshotBuilder,
+  submitArchiveStaging,
+} from '../../core/archiveStaging.js';
 import { listStagesForEvent } from './setup.js';
 import { isEventComplete, computeStageReport, computeEventSummary } from './analytics.js';
 import { buildResultsPayload, podiumRowsOf } from './resultsPublishing.js';
@@ -47,10 +51,10 @@ export async function buildArchiveSnapshot(intent, client = getSupabase()) {
   return payload.podium.length > MAX_PODIUM_ROWS ? null : payload;
 }
 
+registerArchiveSnapshotBuilder('cup_taster', buildArchiveSnapshot);
+
 export function archiveStagingHandlers(client) {
-  return {
-    stage_archive_payload: archiveStagingHandler(client, (i) => buildArchiveSnapshot(i, client)),
-  };
+  return { stage_archive_payload: archiveStagingDispatcher(client) };
 }
 
 // Enqueues the intent, then tries to flush. `event` is the caller's already-loaded event row (org_id, id, is_test).
@@ -59,7 +63,12 @@ export function archiveStagingHandlers(client) {
 export async function stageArchiveSnapshot(event, handlers) {
   try {
     await submitArchiveStaging(
-      { orgId: event.org_id, eventId: event.id, isTest: event.is_test === true },
+      {
+        orgId: event.org_id,
+        eventId: event.id,
+        isTest: event.is_test === true,
+        format: 'cup_taster',
+      },
       handlers,
     );
   } catch (error) {

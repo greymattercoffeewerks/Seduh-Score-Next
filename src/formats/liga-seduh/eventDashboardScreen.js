@@ -9,6 +9,7 @@ import { getSupabase } from '../../core/supabaseClient.js';
 import { el, withFocusPreservation } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
+import { buildDashboardBand, createPhaseFold } from '../../core/dashboardBand.js';
 import { buildRunSheet } from '../../core/runSheet.js';
 import { buildNeedsYou } from '../../core/needsYou.js';
 import { buildRunStrip } from '../../core/runStrip.js';
@@ -27,6 +28,7 @@ import {
 import { buildStandingsPreview } from './standingsPreview.js';
 import { buildPublishCard } from './publishCard.js';
 import { publishLigaLive } from './liveSession.js';
+import { stageArchiveSnapshotFor } from '../../core/archiveStaging.js';
 
 const TAKE_OVER_WAIT_MS = 8000;
 const NOT_SENT_MESSAGE =
@@ -97,6 +99,7 @@ export async function mountLigaEventDashboardScreen(
   let isLive = null;
   let updatedAt = null;
   let freshSlot = null;
+  const foldPhases = createPhaseFold();
   let publishCard = null;
 
   function paintFreshness() {
@@ -146,6 +149,15 @@ export async function mountLigaEventDashboardScreen(
         .then((activeId) => activeId === eventId)
         .catch(() => null);
       data = loaded;
+      // A decided Final prepares the podium the archive publishes 24 hours after the event ends (best-effort and silent; a test
+      // event is never staged).
+      if (
+        !loaded.event.is_test &&
+        loaded.matches?.some((m) => m.isFinal && m.confirmed) &&
+        handlers
+      ) {
+        void stageArchiveSnapshotFor(loaded.event, handlers);
+      }
       updatedAt = Date.now();
       loadFailedMessage = null;
       focusAfterRender = '#liga-event-dashboard-heading';
@@ -186,36 +198,23 @@ export async function mountLigaEventDashboardScreen(
     const links = ligaLinks(eventId);
 
     root.innerHTML = '';
-    const container = el('section', { className: 'screen-container liga-event-dashboard-screen' });
+    const container = el('section', {
+      className: 'screen-container ok-dash liga-event-dashboard-screen',
+    });
 
-    const band = renderStatusBand(event);
-    if (band) container.appendChild(band);
+    const statusBand = renderStatusBand(event);
+    if (statusBand) root.appendChild(statusBand);
 
     freshSlot = el('div', { className: 'liga-event-fresh' });
     paintFreshness();
-    container.appendChild(el('div', { className: 'liga-event-topbar' }, [freshSlot]));
-
-    container.appendChild(
-      el('header', { className: 'liga-event-head' }, [
-        el('p', {
-          className: 'eyebrow liga-event-meta',
-          text: metaLine(event, currentPhaseLabel(phases)),
-        }),
-        el('h1', {
-          id: 'liga-event-dashboard-heading',
-          text: event.name,
-          attrs: { tabindex: '-1' },
-        }),
-      ]),
-    );
 
     const champ = championCard(data);
     if (champ) container.appendChild(champ);
 
     const sheet = buildRunSheet(phases);
-    const [nextCard] = [...sheet.children];
+    const [nextCard, runSection] = [...sheet.children];
     // "Go to the Results card" points at this very page (the card is on it): scroll to the card instead of reloading.
-    nextCard.querySelectorAll(`a[href="${links.home}"]`).forEach((link) =>
+    sheet.querySelectorAll(`a[href="${links.home}"]`).forEach((link) =>
       link.addEventListener('click', (event) => {
         event.preventDefault();
         const heading = publishCard?.card.querySelector('h2');
@@ -224,9 +223,15 @@ export async function mountLigaEventDashboardScreen(
         heading?.focus();
       }),
     );
-    container.appendChild(nextCard);
-    const strip = buildRunStrip(phases);
-    if (strip) container.appendChild(strip);
+    root.appendChild(
+      buildDashboardBand({
+        heading: { id: 'liga-event-dashboard-heading', text: event.name },
+        meta: metaLine(event, currentPhaseLabel(phases)),
+        fresh: freshSlot,
+        next: nextCard,
+        strip: buildRunStrip(phases),
+      }),
+    );
 
     const liveCard = buildLiveCard({
       isLive,
@@ -259,6 +264,7 @@ export async function mountLigaEventDashboardScreen(
       ]),
     );
 
+    container.appendChild(foldPhases(runSection, phases));
     container.appendChild(
       el('nav', { className: 'liga-event-links', attrs: { 'aria-label': 'Event screens' } }, [
         el('a', {

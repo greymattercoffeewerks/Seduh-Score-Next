@@ -7,6 +7,7 @@ import {
   BADGES_WITHOUT_ART,
   bandWords,
   isRare,
+  tipTop,
   buildBadgesSection,
   copyFor,
   dateWords,
@@ -270,6 +271,29 @@ describe('badge description on hover, tap and Tab', () => {
       .querySelector('.ach-grid')
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(tip.hidden).toBe(true);
+  });
+
+  it('opens the description below the badge, or above it when the window has no room below', () => {
+    const tile = { top: 300, bottom: 360 };
+    expect(tipTop(tile, 80, 800)).toBe(362); // room below: under the badge
+    const low = { top: 700, bottom: 760 };
+    expect(tipTop(low, 80, 800)).toBe(700 - 2 - 80); // 780 + 80 > 800: above, so no line falls off the window
+    const tiny = { top: 20, bottom: 80 };
+    expect(tipTop(tiny, 90, 100)).toBeGreaterThanOrEqual(0); // no room either way: never above the window top
+  });
+
+  it('places the opened description above a badge that sits at the bottom of the window', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    root.append(buildBadgesSection(badges()));
+    const tip = root.querySelector('[role="tooltip"]');
+    Object.defineProperty(tip, 'offsetHeight', { configurable: true, value: 90 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    const tile = root.querySelector('.ach-tile');
+    tile.getBoundingClientRect = () => ({ top: 700, bottom: 760, left: 0, width: 60, height: 60 });
+    tile.querySelector('.ach-hit').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    // the rail is at 0 in jsdom, so inset = viewport top: 700 - 2 - 90
+    expect(tip.style.insetBlockStart).toBe('608px');
   });
 
   it('keeps every badge in ONE row, granted ones included', () => {

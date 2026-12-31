@@ -282,7 +282,7 @@ describe('mountSetPasswordScreen', () => {
     typeInto(root, 'confirmation', 'correct-horse');
     await submit(root);
     expect(feedback(root).textContent).toBe(
-      'Could not save your password — check your connection and try again.',
+      'Could not save your password. Check your connection and try again.',
     );
     expect(root.querySelector('button[type="submit"]').getAttribute('aria-disabled')).toBeNull();
     expect(onDone).not.toHaveBeenCalled();

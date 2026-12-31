@@ -649,7 +649,7 @@ describe('mountSetupScreen', () => {
     // Alpha is still shown — the delete failed, so the client-side list must
     // not have optimistically dropped it.
     expect(root.textContent).toContain('Alpha');
-    expect(root.textContent).toContain('Something went wrong saving that — try again.');
+    expect(root.textContent).toContain('Something went wrong saving that. Try again.');
 
     expect(publishBtcLive).not.toHaveBeenCalled();
   });

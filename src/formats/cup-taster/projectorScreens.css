@@ -48,7 +48,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(20vw, 1fr));
-  gap: calc(2.72 * var(--stage-fit)) 1.6vw;
+  gap: calc(2.72 * var(--stage-fit)) 2.4vw;
 }
 
 /* A title with station cards under it (the "up next" page) needs air between them. */
@@ -60,16 +60,14 @@
   display: flex;
   flex-direction: column;
   gap: calc(1.09 * var(--stage-fit));
-  padding: calc(3 * var(--stage-fit)) 1.4vw;
-  background: var(--color-surface);
-  border: var(--border-hairline) solid var(--color-border);
+  padding: calc(2.4 * var(--stage-fit)) 0 0;
+  border-top: calc(0.7 * var(--stage-fit)) solid var(--color-border);
   min-width: 0;
 }
 
 .projector-station-label {
-  color: var(--color-accent);
-  font-size: max(0.875rem, calc(3.53 * var(--stage-fit)));
-  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+  font-size: max(1rem, calc(4 * var(--stage-fit)));
 }
 
 .projector-station-name {
@@ -78,7 +76,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: max(1.25rem, calc(6.26 * var(--stage-fit)));
+  font-family: var(--font-display);
+  font-size: max(1.25rem, min(calc(8.6 * var(--stage-fit)), 3.4vw));
   font-weight: var(--font-weight-semibold);
   line-height: 1.15;
   overflow-wrap: break-word;
@@ -118,7 +117,7 @@
 }
 
 .projector-many .projector-station {
-  padding: calc(1.5 * var(--stage-fit)) 1.2vw;
+  padding: calc(1.5 * var(--stage-fit)) 0 0;
   gap: calc(0.5 * var(--stage-fit));
 }
 

@@ -1,863 +1,518 @@
-/* Public Tour: Cup Taster is deliberately full-contrast; planned formats are
-   visibly muted rather than pretending their legacy modules are live. */
-body {
-  min-width: 320px;
-}
-.tour-page {
-  min-height: 100vh;
-  /* Keep decorative grid/orbits from causing horizontal scroll without
-     becoming the sticky header's vertical scroll container. */
-  overflow-x: clip;
-  background: var(--color-canvas);
-  color: var(--color-text);
-}
-.tour-header,
-.tour-hero,
-.tour-compare,
-.tour-cup,
-.tour-shared,
-.tour-planned,
-.tour-community,
-.tour-footer {
-  width: min(100% - 2.5rem, 1160px);
-  margin-inline: auto;
-}
-.tour-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 5rem;
-  border-bottom: var(--border-hairline) solid var(--color-border);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-}
-.tour-brand,
-.tour-nav a,
-.tour-community-card,
-.tour-footer a {
-  color: inherit;
-  text-decoration: none;
-}
-.tour-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.tour-brand-mark {
-  width: 2rem;
-  height: 2rem;
-  color: var(--color-accent);
-}
-.tour-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-}
-.tour-nav a,
-.tour-footer {
-  color: var(--color-text-secondary);
-}
-.tour-nav a:hover,
-.tour-footer a:hover {
-  color: var(--color-accent);
-}
-/* The hero's spacing, headline, kicker, intro and grid are the shared .page-hero (tokens/base.css). */
-.tour-kicker,
-.tour-section-label,
-.tour-picker-head,
-.tour-board-label,
-.tour-family,
-.tour-modes-title,
-.tour-pick-kind,
-.tour-footer {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-}
-.tour-kicker {
-  margin: 0 0 var(--space-4);
-  color: var(--color-accent);
-}
-.tour-cup h2,
-.tour-compare h2,
-.tour-shared h2,
-.tour-shared h3,
-.tour-planned h2,
-.tour-community h2,
-.tour-planned h3,
-.tour-community h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-tight);
-  text-transform: uppercase;
-}
-.tour-section-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text-secondary);
-}
-/* The frame (accent edge, 3px corner, centred) is the shared .icon-frame (tokens/base.css); only the size is here. */
-.tour-section-label > span:first-child {
-  width: 2rem;
-  aspect-ratio: 1;
-}
-.tour-compare,
-.tour-cup,
-.tour-shared,
-.tour-planned,
-.tour-community {
-  border-top: var(--border-hairline) solid var(--color-border);
-}
-.tour-compare,
-.tour-cup,
-.tour-shared,
-.tour-planned,
-.tour-community {
-  padding-block: clamp(3.5rem, 8vw, 6.5rem);
-}
-.tour-cup-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(20rem, 1.18fr);
-  gap: clamp(2.5rem, 7vw, 7rem);
-  align-items: center;
-  margin-top: clamp(2.5rem, 5vw, 4.5rem);
-}
+/* The Formats page. The page frame, green band and headings are the shared pageBand.css; day and night come from the
+   tokens. The stages (formatStages.js) are small night-time screens in both. Gold appears only on a winner. */
 
-/* A single-column variant for a live-format section with no photo column (BTC's
-   own tourScreen.js section) — same top margin .tour-cup-grid gives its two-column
-   sibling, without reserving grid track space for a second column nothing fills. */
-.tour-cup-solo {
-  margin-top: clamp(2.5rem, 5vw, 4.5rem);
-}
-/* The frame is the shared .icon-frame (tokens/base.css); only the size and spacing are here. */
-.tour-icon {
-  width: 4rem;
-  aspect-ratio: 1;
-  margin-bottom: var(--space-6);
-}
-.tour-icon svg {
-  width: 2.25rem;
-  height: 2.25rem;
-}
-.tour-cup h2 {
-  font-size: clamp(3rem, 6vw, 5.75rem);
-}
-.tour-copy,
-.tour-note,
-.tour-lede,
-.tour-shared p,
-.tour-planned-card p,
-.tour-community-heading > p,
-.tour-community-card > p:not(.tour-kicker) {
-  color: var(--color-text-secondary);
-  line-height: var(--leading-relaxed);
-}
-.tour-copy {
-  max-width: 38rem;
-  margin: var(--space-5) 0 0;
-  font-size: var(--text-lg);
-}
-.tour-note {
-  margin: var(--space-4) 0 0;
-  font-size: var(--text-sm);
-}
-/* Shape, fill and hover are the shared .action .action-primary (tokens/base.css, set in tourScreen.js); the
-   layout and the mono small caps are this page's. */
-.tour-primary-link,
-.tour-community-link {
-  justify-content: space-between;
-  gap: var(--space-5);
-  margin-top: var(--space-6);
-  padding: var(--space-3) var(--space-4);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-}
-.tour-arrow {
-  font-size: var(--text-lg);
-  line-height: 1;
-}
-.tour-cup-media {
-  position: relative;
-  min-height: 28rem;
-  /* the edge and 6px corner are the shared .panel (tourScreen.js); the clip rounds the photo with it */
-  overflow: hidden;
-  background: var(--color-surface);
-}
-.tour-cup-media img {
-  width: 100%;
-  height: 100%;
-  min-height: 28rem;
-  object-fit: cover;
-  filter: saturate(0.8) contrast(1.04);
-}
-.tour-set-board {
-  position: absolute;
-  right: clamp(1rem, 3vw, 2rem);
-  bottom: clamp(1rem, 3vw, 2rem);
-  width: min(16rem, calc(100% - 2rem));
-  padding: var(--space-4);
-  /* shared .panel shape (tourScreen.js); the accent edge is this board's own */
-  border-color: var(--color-accent);
-  background: var(--color-canvas);
-  color: var(--color-text);
-}
-.tour-board-label {
-  display: block;
-  color: var(--color-accent);
-  font-size: var(--text-2xs);
-}
-.tour-set-cups {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-/* Each cup is a shared .icon-frame (set in tourScreen.js), recoloured through its two variables. */
-.tour-set-cups span {
-  --frame-edge: var(--color-border);
-  --frame-ink: var(--color-text);
-  aspect-ratio: 1;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-}
-.tour-set-cups span:nth-child(2) {
-  --frame-edge: var(--color-accent);
-  --frame-ink: var(--color-accent);
-}
-.tour-board-result {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-1) var(--space-3);
-  margin-top: var(--space-4);
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  text-transform: uppercase;
-}
-.tour-board-result strong {
-  color: var(--color-accent);
-  font-size: var(--text-lg);
-  line-height: 1;
-}
-.tour-board-result span:last-child {
-  grid-column: 1 / -1;
-}
-/* ---- hero picker: one card per public format, from the list (tourFormats.js). Auto-fill, so a fifth or sixth
-   format just wraps; the card is the shared .panel, the status the shared .tag recoloured by --tag-edge/--tag-ink. */
-.tour-picker-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: clamp(2.25rem, 5vw, 3.5rem);
-  color: var(--color-text-secondary);
-}
+/* ---- the picker, on the band: paper cards, the light things to press ---- */
 .tour-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.25rem), 1fr));
   gap: var(--space-3);
-  margin-top: var(--space-3);
+  padding-bottom: clamp(1.75rem, 4vw, 3rem);
 }
 .tour-pick {
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-  min-height: 8.25rem;
-  padding: var(--space-4);
-  background: var(--color-surface);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color var(--dur-fast) var(--ease-out);
-}
-.tour-pick:hover {
-  border-color: var(--color-accent);
-}
-.tour-pick-future {
-  border-style: dashed;
-  background: transparent;
-}
-.tour-pick-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--color-accent);
+  border-radius: var(--radius-box);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  text-decoration: none;
 }
-.tour-pick-kind {
-  color: var(--color-text-secondary);
+.tour-pick .format-shape {
+  margin-bottom: var(--space-4);
+  color: inherit;
 }
 .tour-pick-name {
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  line-height: 1;
-  text-transform: uppercase;
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
 }
-.tour-pick-future .tour-pick-name,
-.tour-pick-future small {
-  color: var(--color-text-secondary);
-}
-.tour-pick small {
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
+.tour-pick:hover .tour-pick-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 .tour-pick-modes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
   margin-top: auto;
   padding-top: var(--space-2);
+  font-weight: var(--font-weight-semibold);
 }
-/* Status colours for the shared .tag: live is .tag-solid, planned is .tag-dashed and muted. */
-.tour-state-testing {
-  --tag-edge: var(--color-gold);
-  --tag-ink: var(--color-gold);
+.tour-pick-future {
+  border-style: dashed;
+  border-radius: var(--radius-box);
+  border-color: var(--color-border-input);
+  background: none;
+  color: var(--color-text);
 }
-.tour-state-planned {
-  --tag-ink: var(--color-text-secondary);
+.tour-pick-state {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  font-weight: var(--font-weight-semibold);
 }
-@media (max-width: 420px) {
-  .tour-pick {
-    min-height: 0;
+@media (min-width: 900px) {
+  .tour-picker {
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+  .tour-pick .format-shape {
+    width: 4.5rem;
+    height: 4.5rem;
   }
 }
 
-/* ---- comparison table: the wrapper scrolls sideways at a phone width; the table keeps its semantics ---- */
-.tour-compare h2,
-.tour-shared h2 {
-  font-size: clamp(2.25rem, 5vw, 3.75rem);
+/* ---- comparison ---- */
+.tour-compare .site-note,
+.tour-community .site-note {
+  margin-top: var(--space-2);
 }
-.tour-compare h2,
-.tour-shared h2,
-.tour-planned h2 {
-  margin-top: var(--space-6);
-}
-.tour-lede {
-  max-width: 38rem;
-  margin: var(--space-4) 0 0;
-  font-size: var(--text-lg);
-}
-.tour-table-scroll {
-  background: var(--color-surface);
-  margin-top: var(--space-8);
-  overflow-x: auto;
+.tour-compare .table-search {
+  margin-top: var(--space-4);
 }
 .tour-table {
   width: 100%;
-  min-width: 45rem;
+  margin-top: var(--space-4);
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  table-layout: fixed;
 }
 .tour-table th,
 .tour-table td {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-5) var(--space-3) 0;
   border-bottom: var(--border-hairline) solid var(--color-border);
+  line-height: var(--leading-normal);
   text-align: left;
-  vertical-align: top;
+  vertical-align: baseline;
 }
 .tour-table thead th {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  text-transform: uppercase;
-}
-.tour-table thead th:first-child {
-  width: 22%;
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
+  border-bottom: 2px solid var(--color-border-strong);
 }
 .tour-table tbody th {
+  width: 12rem;
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
 }
-.tour-table tbody tr:last-child > * {
-  border-bottom: 0;
+.tour-col-name {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target-min);
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+@media (max-width: 899px) {
+  .tour-table,
+  .tour-table tbody,
+  .tour-table tbody th,
+  .tour-table tbody td {
+    display: block;
+    width: auto;
+  }
+  .tour-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tour-table tbody {
+    border-top: 2px solid var(--color-border-strong);
+  }
+  .tour-compare-row {
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-4);
+    border-bottom: var(--border-hairline) solid var(--color-border);
+  }
+  .tour-table tbody th,
+  .tour-table tbody td {
+    padding: 0;
+    border-bottom: 0;
+  }
+  .tour-table tbody th {
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+  }
+  /* The column's name in front of its value; the header row still names it for a screen reader. */
+  .tour-table tbody td::before {
+    content: attr(data-label) / '';
+    display: block;
+    color: var(--color-accent);
+    font-weight: var(--font-weight-semibold);
+  }
 }
 
-/* ---- format sections: what you get, ways to play, the flipped layout, the illustration boards ---- */
+/* ---- a section per live format ---- */
+.tour-formats {
+  padding-top: clamp(var(--space-6), 5vw, 4rem);
+}
+.tour-format {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: clamp(2.5rem, 6vw, 5.5rem);
+  border-top: var(--border-hairline) solid var(--color-border);
+}
+.tour-kicker {
+  margin: var(--space-2) 0 0;
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+.tour-copy {
+  margin-top: var(--space-3);
+}
 .tour-gets {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   max-width: 38rem;
-  margin: var(--space-6) 0 0;
+  margin: var(--space-5) 0 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 .tour-gets li {
-  display: grid;
-  grid-template-columns: 1.1rem minmax(0, 1fr);
-  gap: var(--space-2);
+  position: relative;
+  padding-left: 1.5rem;
 }
 .tour-gets li::before {
   content: '';
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-top: 0.45rem;
-  background: var(--color-accent);
+  position: absolute;
+  top: 0.7em;
+  left: 0;
+  width: 0.75rem;
+  border-top: 3px solid var(--color-accent);
 }
 .tour-modes {
-  display: grid;
-  gap: var(--space-2);
   max-width: 38rem;
   margin-top: var(--space-6);
 }
 .tour-modes-title {
-  color: var(--color-text-secondary);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
 }
 .tour-modes-list {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
 }
 .tour-mode {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-}
-.tour-mode-testing {
-  border-style: dashed;
-  background: transparent;
-}
-.tour-mode b {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  text-transform: uppercase;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-3);
+  border-top: var(--border-hairline) solid var(--color-border);
 }
 .tour-mode p {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: var(--text-sm);
 }
-.tour-flip .tour-cup-copy {
-  order: 2;
+.tour-mode-state,
+.tour-next-state,
+.tour-note,
+.tour-family {
+  color: var(--color-text-secondary);
 }
-.tour-cup-copy,
-.tour-fmt-media {
-  min-width: 0;
+.tour-note {
+  max-width: 38rem;
+  margin: var(--space-5) 0 0;
 }
-.tour-board {
+.tour-primary-link,
+.tour-community-link {
+  min-height: 3.25rem;
+  margin-top: var(--space-6);
+  padding-inline: var(--space-5);
+  font-family: inherit;
+  font-size: var(--text-md);
+}
+@media (min-width: 900px) {
+  .tour-format:not(.tour-format-solo) {
+    grid-template-columns: 1fr 1.1fr;
+    gap: clamp(3rem, 7vw, 5.5rem);
+    align-items: center;
+  }
+  .tour-flip .tour-format-copy {
+    order: 2;
+  }
+}
+
+/* ---- the stages ---- */
+.tour-stage {
   display: grid;
   gap: var(--space-4);
-  padding: clamp(1.1rem, 3vw, 1.75rem);
+  align-content: center;
+  min-width: 0;
+  min-height: 19rem;
+  padding: clamp(1.125rem, 3vw, 2rem);
+  border-radius: var(--radius-box);
   background: var(--color-surface);
+  color: var(--color-text);
 }
-.tour-board-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-3);
+.tour-stage-sample {
+  margin: 0;
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+}
+.tour-stage-says {
+  min-height: 3em;
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+}
+.tour-cups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+}
+.tour-cup-pick {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+}
+.tour-cup-pick svg {
+  display: block;
+  width: 100%;
+}
+.tour-cup-rim {
+  fill: var(--clr-petrol-700);
+  stroke: transparent;
+  stroke-width: 3;
+}
+.tour-cup-well {
+  fill: var(--clr-petrol-950);
+}
+.tour-cup-coffee {
+  fill: var(--clr-coffee-700);
+}
+.tour-cup-coffee-odd {
+  fill: var(--clr-coffee-500);
+}
+.tour-cup-shine {
+  fill: none;
+  stroke: var(--clr-petrol-50);
+  stroke-linecap: round;
+  stroke-width: 3.5;
+  opacity: 0.3;
+}
+.tour-cup-pick:hover .tour-cup-rim {
+  stroke: var(--color-border-input);
+}
+.tour-cup-pick[aria-pressed='true'] .tour-cup-rim {
+  stroke: var(--color-text);
+  stroke-dasharray: 5 6;
+}
+.tour-cup-pick.is-right .tour-cup-rim {
+  stroke: var(--color-gold);
+  stroke-dasharray: none;
 }
 .tour-teams {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: var(--space-3);
-  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
 }
 .tour-team {
   display: grid;
-  gap: var(--space-1);
 }
-.tour-team b {
-  font-family: var(--font-display);
-  font-size: clamp(1.1rem, 2.4vw, 1.5rem);
-  line-height: 1.05;
-  text-transform: uppercase;
-}
-.tour-team small {
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-}
-.tour-team-right {
+.tour-team:last-child {
   text-align: right;
 }
-.tour-score {
+.tour-team-score {
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 5vw, 3.25rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-bold);
+  font-size: clamp(2.75rem, 6vw, 4.75rem);
+  font-weight: var(--font-weight-semibold);
   line-height: 1;
 }
-.tour-score em {
-  padding-inline: var(--space-2);
-  color: var(--color-text-secondary);
-  font-style: normal;
-}
-.tour-cuprow {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-.tour-cupcell {
-  padding: var(--space-2) var(--space-1);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-selector);
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  text-align: center;
-}
-.tour-cupcell b {
-  display: block;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-}
-.tour-cupcell-a b {
+.tour-team:first-child .tour-team-score {
   color: var(--color-accent);
 }
-.tour-board-result-wide span:last-child {
-  grid-column: auto;
+.tour-tokens {
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  gap: clamp(3px, 0.6vw, 8px);
 }
-.tour-path {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.tour-tokens-cup {
+  display: grid;
+  gap: var(--space-1);
+  transition: opacity var(--dur-base) var(--ease-out);
 }
-.tour-path span {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-selector);
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+.tour-tokens-cup.is-waiting {
+  opacity: 0.15;
 }
-.tour-path .tour-path-on {
-  border-radius: var(--radius-selector);
+.tour-token-a,
+.tour-token-b {
+  aspect-ratio: 1;
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius-full);
+}
+.tour-token-a {
   border-color: var(--color-accent);
-  background: var(--color-accent-tint);
-  color: var(--color-accent-tint-text);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
 }
 .tour-bracket {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-  align-items: center;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: var(--font-weight-semibold);
 }
-.tour-col {
-  display: grid;
-  gap: var(--space-3);
+.tour-bracket-rail {
+  stroke: var(--color-border-input);
+  stroke-width: 1.5;
 }
-.tour-col-sf {
-  gap: 4rem;
+.tour-bracket-run {
+  stroke: var(--color-text);
+  stroke-dasharray: 1;
+  stroke-width: 2;
 }
-.tour-match {
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-selector);
-  font-size: var(--text-xs);
+.tour-bracket-won {
+  stroke: var(--color-gold);
+  stroke-width: 4;
+}
+.tour-bracket-name {
+  fill: var(--color-text);
+}
+.tour-bracket-out {
+  fill: var(--color-text-secondary);
+}
+.tour-bracket-winner {
+  fill: var(--color-gold);
+  font-size: 30px;
+}
+.is-waiting .tour-bracket-run {
+  stroke-dashoffset: 1;
+}
+.is-waiting .tour-bracket-late {
+  opacity: 0;
+}
+.is-playing .tour-bracket-run {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset calc(var(--dur-draw) * 1.6) var(--ease-out);
+}
+.is-playing .tour-bracket-late {
+  opacity: 1;
+  transition: opacity var(--dur-stage) var(--ease-out) var(--dur-stage);
+}
+.is-playing .tour-bracket-winner {
+  transition-delay: var(--dur-draw);
+}
+
+/* Every brewer has a row; the box shows the first five places, and a row moves when its place changes. */
+.tour-league {
+  --league-row: 2.75rem;
+  position: relative;
+  height: calc(var(--league-row) * 5);
   overflow: hidden;
 }
-.tour-match > div {
+.tour-league-row {
+  position: absolute;
+  inset: 0 0 auto;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
+  height: var(--league-row);
+  border-bottom: var(--border-hairline) solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  transform: translateY(calc(var(--place, 0) * 100%));
+  transition: transform var(--dur-stage) var(--ease-out);
 }
-.tour-match > div + div {
-  border-top: var(--border-hairline) solid var(--color-border);
-}
-.tour-match-w {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-bold);
-}
-.tour-match-l {
+.tour-league-row.is-out {
   color: var(--color-text-secondary);
 }
-.tour-match-final {
-  border-color: var(--color-gold);
+.tour-league-cut {
+  position: absolute;
+  inset: calc(var(--league-row) * 3 - 2px) 0 auto;
+  border-top: 3px solid var(--color-accent);
 }
-.tour-match-final .tour-match-w {
-  color: var(--color-gold);
+
+/* ---- four things in a row: what every format shares, the community tools ---- */
+.tour-four {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  margin-top: var(--space-5);
 }
-.tour-third {
+.tour-four-item {
+  padding-top: var(--space-3);
+  border-top: 3px solid var(--color-accent);
+  color: inherit;
+  text-decoration: none;
+}
+.tour-four-item h3,
+.tour-next h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+}
+.tour-four-item p {
+  margin: var(--space-1) 0 0;
   color: var(--color-text-secondary);
-  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
 }
-.tour-third::before {
-  content: '3rd ';
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono);
+.tour-four-link h3 {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
 }
-@media (max-width: 420px) {
-  .tour-bracket {
+.tour-four-link:hover h3 {
+  text-decoration-thickness: 2px;
+}
+@media (min-width: 700px) {
+  .tour-four {
     grid-template-columns: 1fr 1fr;
   }
-  .tour-col-qf {
-    display: none;
-  }
-  .tour-col-sf {
-    gap: var(--space-3);
+}
+@media (min-width: 1100px) {
+  .tour-four {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 
-/* ---- built for the room ---- */
-.tour-shared-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin-top: var(--space-8);
-}
-.tour-shared-grid article {
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-  padding-top: var(--space-4);
-  border-top: 2px solid var(--color-accent);
-}
-.tour-shared h3 {
-  font-size: var(--text-xl);
-}
-.tour-shared p {
-  margin: 0;
-  font-size: var(--text-sm);
-}
-
-/* ---- on the way: planned, in testing, live ---- */
-.tour-pipe {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-}
-.tour-pipe-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-  color: var(--color-text-secondary);
+/* ---- on the way ---- */
+.tour-next-list {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
 }
 .tour-next {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--space-4) var(--space-6);
-  align-items: center;
-  padding: var(--space-5);
-  border-style: dashed;
-  background: var(--color-surface);
+  grid-template-columns: 3.25rem 1fr;
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-5);
+  border-top: var(--border-hairline) solid var(--color-border);
 }
-.tour-next .tour-icon {
-  margin: 0;
-}
-.tour-planned h3 {
-  font-size: var(--text-2xl);
+.tour-next .format-shape {
+  color: var(--color-text-muted);
 }
 .tour-next p {
-  max-width: 38rem;
-  margin: var(--space-2) 0 0;
+  margin: var(--space-1) 0 0;
+  line-height: var(--leading-normal);
 }
-.tour-family {
-  display: block;
-  margin-bottom: var(--space-1);
-  color: var(--color-text-secondary);
+.tour-next-text {
+  max-width: 62ch;
 }
-.tour-icon-muted {
-  --frame-edge: var(--color-border);
-  --frame-ink: var(--color-text-secondary);
+.tour-next-state {
+  grid-column: 2;
+  font-weight: var(--font-weight-semibold);
 }
-
-/* ---- community ---- */
-.tour-community-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.75fr);
-  gap: clamp(1.5rem, 7vw, 7rem);
-  margin-top: clamp(2.5rem, 5vw, 4.5rem);
-}
-.tour-community-heading > p {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-.tour-community-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin-top: clamp(2.5rem, 5vw, 4.5rem);
-}
-.tour-community-card {
-  min-height: 19rem;
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-5);
-  background: var(--color-surface);
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
-}
-.tour-community-card h3 {
-  font-size: var(--text-xl);
-}
-.tour-community-card > p:not(.tour-kicker) {
-  margin: var(--space-3) 0 0;
-}
-.tour-community-card:hover {
-  border-color: var(--color-accent);
-  background: var(--color-surface-sunken);
-  transform: translateY(-0.25rem);
-}
-.tour-community-card .tour-icon {
-  margin: 0 0 auto;
-}
-.tour-community-card .tour-kicker {
-  margin-top: var(--space-6);
-}
-.tour-text-link {
-  margin-top: auto;
-  padding-top: var(--space-5);
-  color: var(--color-accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-bold);
-}
-.tour-community-link {
-  margin-top: var(--space-5);
-}
-.tour-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding-block: var(--space-6);
-  border-top: var(--border-hairline) solid var(--color-border);
-  font-size: var(--text-2xs);
-}
-@media (max-width: 960px) {
-  .tour-community-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .tour-shared-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-6) var(--space-4);
-  }
-}
-@media (max-width: 760px) {
-  .tour-header,
-  .tour-hero,
-  .tour-compare,
-  .tour-cup,
-  .tour-shared,
-  .tour-planned,
-  .tour-community,
-  .tour-footer {
-    width: min(100% - 1.5rem, 1160px);
-  }
-  .tour-nav {
-    gap: var(--space-3);
-    font-size: var(--text-2xs);
-  }
-  .tour-cup-grid,
-  .tour-community-heading {
-    grid-template-columns: 1fr;
-  }
-  .tour-flip .tour-cup-copy {
-    order: 0;
-  }
-  .tour-cup-media {
-    min-height: 0;
-  }
-  .tour-cup-media img {
-    min-height: 0;
-    aspect-ratio: 4 / 3;
-  }
-  .tour-set-board {
-    position: static;
-    width: auto;
-    margin: var(--space-3);
-  }
-}
-@media (max-width: 640px) {
+@media (min-width: 900px) {
   .tour-next {
-    grid-template-columns: 1fr;
+    grid-template-columns: 4.5rem 1fr auto;
   }
-}
-@media (max-width: 520px) {
-  .tour-header {
-    min-height: 4.5rem;
+  .tour-next-state {
+    grid-column: auto;
   }
-  .tour-brand {
-    font-size: 0.65rem;
-  }
-  .tour-nav a:first-child,
-  .tour-nav a:nth-child(2) {
-    display: none;
-  }
-  .tour-copy,
-  .tour-lede,
-  .tour-community-heading > p {
-    font-size: var(--text-base);
-  }
-  .tour-community-grid,
-  .tour-shared-grid {
-    grid-template-columns: 1fr;
-  }
-  .tour-community-card {
-    min-height: 0;
-  }
-  .tour-footer {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tour-community-card,
-  .tour-pick {
-    transition: none;
-  }
-  .tour-community-card:hover {
-    transform: none;
-  }
-}
-
-/* The format picker as a numbered index (matches the Pricing and Results index rows). */
-.tour-pick-ix {
-  color: var(--color-accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  margin-inline-end: var(--space-2);
-}
-
-/* Comparison column heads: the format name (a link to its section) over its kind. */
-.tour-col-name {
-  display: flex;
-  align-items: center;
-  min-block-size: var(--tap-target-min);
-  font-family: var(--font-display);
-  color: inherit;
-}
-.tour-col-kind {
-  display: block;
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-regular);
-  text-transform: uppercase;
-}
-
-/* Index layout: the comparison follows the picker closely. */
-.tour-compare {
-  margin-top: var(--space-5);
-  padding-block-start: var(--space-5);
 }

@@ -42,7 +42,7 @@ export function renderRosterFold(hydratedEntries) {
     el('summary', {
       id: 'roster-summary',
       className: 'roster-fold-summary tap-target',
-      text: `Roster — ${cupperCount(hydratedEntries.length)}`,
+      text: `Roster, ${cupperCount(hydratedEntries.length)}`,
     }),
     renderRosterList(hydratedEntries),
   ]);
@@ -385,7 +385,7 @@ export async function mountHeatGenerationScreen(
     }
 
     container.appendChild(
-      el('h1', { text: `Heat generation — ${stageKindLabel(data.stage.kind)}` }),
+      el('h1', { text: `Heat generation, ${stageKindLabel(data.stage.kind)}` }),
     );
     container.appendChild(
       el('p', {
@@ -594,7 +594,7 @@ export async function mountHeatGenerationScreen(
           el('div', { className: 'card' }, [
             el('h2', { text: 'Heat generation incomplete' }),
             el('p', {
-              text: `${placedEntryIds.size} of ${cupperCount(data.hydrated.length)} were assigned a heat before generation stopped — ${missing} still need one. Assign the rest below to finish, or continue in Studio.`,
+              text: `${placedEntryIds.size} of ${cupperCount(data.hydrated.length)} were assigned a heat before generation stopped. ${missing} still need one. Assign the rest below to finish, or continue in Studio.`,
             }),
           ]),
         );

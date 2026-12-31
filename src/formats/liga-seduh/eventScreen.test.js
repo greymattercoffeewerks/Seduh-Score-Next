@@ -7,6 +7,7 @@ import { endActiveTour } from '../../core/tour.js';
 import { mountLigaEventScreen } from './eventScreen.js';
 import { dataHandlers } from './data.js';
 import { LIGA_LIVE_OPERATION } from './liveSession.js';
+import { playTourSteps } from './tours.js';
 
 const EVENT = { id: 'ev', org_id: 'org', format: 'liga_seduh', name: 'Liga night', is_test: true };
 
@@ -337,6 +338,105 @@ describe('the Liga Seduh organiser screen: play', () => {
     const done = await mount(playing(true));
     expect(done.root.textContent).toContain('The Final');
     expect(done.root.textContent).toContain('Start the Final');
+  });
+  describe('naming the two external judges on a real (not demo) Liga', () => {
+    // three brewers, all played: no tie at the cut, so the only thing left to fill in is the two names
+    const noTie = () => ({ ...playing(true), liga_brewers: brewers.slice(0, 3) });
+    const startButton = (root) =>
+      [...root.querySelectorAll('button')].find((b) => b.textContent === 'Start the Final');
+    const type = (input, text) => {
+      input.focus();
+      input.value = text;
+      input.setSelectionRange?.(text.length, text.length);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    it('starts unavailable, and is not marked busy while it only waits for the names', async () => {
+      const { root } = await mount(noTie());
+      const start = startButton(root);
+      expect(start.getAttribute('aria-disabled')).toBe('true');
+      expect(start.hasAttribute('aria-busy')).toBe(false);
+    });
+    it('becomes available as soon as both names are typed, without a redraw or losing the cursor', async () => {
+      const { root, client } = await mount(noTie());
+      const start = startButton(root);
+      const j1 = root.querySelector('#liga-j1');
+      const j2 = root.querySelector('#liga-j2');
+      type(j1, 'Rina');
+      expect(startButton(root).getAttribute('aria-disabled')).toBe('true'); // one name is not enough
+      type(j2, 'Hadi');
+      // the same nodes: typing must not have rebuilt the screen
+      expect(startButton(root)).toBe(start);
+      expect(root.querySelector('#liga-j2')).toBe(j2);
+      expect(start.hasAttribute('aria-disabled')).toBe(false);
+      expect(start.hasAttribute('aria-busy')).toBe(false);
+      expect(document.activeElement).toBe(j2);
+      expect(j2.selectionStart).toBe(4);
+      start.click();
+      await waitUntil(() => client.calls.some(([n]) => n === 'liga_start_final'));
+      expect(client.calls.find(([n]) => n === 'liga_set_final_judges')[1]).toMatchObject({
+        p_judge_1: 'Rina',
+        p_judge_2: 'Hadi',
+      });
+    });
+    it('goes back to unavailable when a name is cleared again', async () => {
+      const { root } = await mount(noTie());
+      type(root.querySelector('#liga-j1'), 'Rina');
+      type(root.querySelector('#liga-j2'), 'Hadi');
+      type(root.querySelector('#liga-j2'), '  ');
+      expect(startButton(root).getAttribute('aria-disabled')).toBe('true');
+      expect(startButton(root).hasAttribute('aria-busy')).toBe(false);
+    });
+  });
+});
+
+describe('the Liga Seduh organiser screen: the guided tour', () => {
+  it('offers the setup tour before the draw and the play tour after it, each with its own button', async () => {
+    const tourTitle = async (tables) => {
+      const { root } = await mount(tables);
+      root.querySelector('[data-tour-help]').click();
+      const title = document.querySelector('.tour-title').textContent;
+      endActiveTour();
+      document.body.innerHTML = '';
+      return title;
+    };
+    expect(await tourTitle({ event_entries: entries })).toBe('Setting up a Liga');
+    expect(await tourTitle(playing(false))).toBe('Running the Liga');
+  });
+  const step = (title) => playTourSteps.find((st) => st.title === title).target;
+  it('the table, Final and rounds anchors are on the page once every match is in', async () => {
+    const { root } = await mount(playing(true));
+    for (const title of ['One round at a time', 'The league table', 'The Final'])
+      expect(root.querySelector(step(title)), title).not.toBeNull();
+  });
+  it('the vote step points at a counter inside an OPEN round, and finds none once the round is folded away', async () => {
+    const { root } = await mount(playing(false));
+    const counter = root.querySelector(step('Count the votes per cup'));
+    expect(counter).not.toBeNull();
+    expect(counter.closest('details').open).toBe(true);
+    // the organiser folds the round: the highlight must not land on a hidden counter (the tour skips the step instead)
+    const round = root.querySelector('[data-tour="liga-round"]');
+    round.open = false;
+    expect(root.querySelector(step('Count the votes per cup'))).toBeNull();
+    expect(root.querySelector(step('Someone did not come'))).toBeNull();
+  });
+  it('the tour names the classes the match card really uses for the vote counter and the no-show control', async () => {
+    const card = await import('./matchCard.js');
+    const { renderMatchCard } = card;
+    const triad = {
+      id: 'm9',
+      round: 1,
+      position: 1,
+      type: 'triad',
+      brewerIds: ['a', 'b', 'c'],
+      counts: {},
+      confirmed: false,
+    };
+    const el = renderMatchCard(triad, {
+      nameOf: (id) => id,
+      handlers: { setVotes() {}, pickJudge() {}, markAbsent() {}, confirmResult() {}, reopen() {} },
+    });
+    expect(el.querySelector('.liga-counter')).not.toBeNull();
+    expect(el.querySelector('.liga-absent')).not.toBeNull();
   });
 });
 

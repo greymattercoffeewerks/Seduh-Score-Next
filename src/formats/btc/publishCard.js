@@ -37,7 +37,7 @@ import {
 export { PREVIEW_KEY_PREFIX };
 
 // Reads everything fresh and builds the payload; the blocker (or null) comes back beside it.
-export async function loadBtcPayload(eventId, client = getSupabase()) {
+export async function loadBtcPayload(eventId, client = getSupabase(), scope = undefined) {
   const [event, teams, bracketEntries, seedingRows, extras] = await raceTimeout(
     Promise.all([
       findEvent(eventId, client),
@@ -59,6 +59,7 @@ export async function loadBtcPayload(eventId, client = getSupabase()) {
     ...extras,
     bracketEntries,
     bracketScores,
+    ...(scope ? { scope } : {}),
   });
   return { blocker: null, payload, event };
 }

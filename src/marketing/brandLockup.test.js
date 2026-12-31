@@ -87,10 +87,9 @@ describe('no surface restyles the lockup itself', () => {
     ['../core/appShell.css', ['.app-shell-brand']],
     ['../core/viewer-shell.css', ['.viewer-chrome-name']],
     ['./publicHeader.css', ['.public-header-brand']],
-    ['./landing.css', ['.petrol-brand']],
   ];
   const LOCKUPISH =
-    /brand-lockup|app-shell-(mark|name)|viewer-chrome-(mark|name-text)|public-header-brand-mark|petrol-brand-mark/;
+    /brand-lockup|app-shell-(mark|name)|viewer-chrome-(mark|name-text)|public-header-brand-mark/;
   // what a surface must never decide: the wordmark's face, weight, tracking, or the mark's geometry
   const FORBIDDEN = /(?:^|[;\s])(font[-\w]*|letter-spacing|gap|transform|width|height)\s*:/;
 
@@ -172,7 +171,7 @@ describe('every surface that shows the mark and the wordmark builds one shared l
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const root = document.createElement('div');
     mountLandingScreen(root);
-    const brand = root.querySelector('.petrol-brand');
+    const brand = root.querySelector('.public-header-brand');
     expect(brand.querySelectorAll('.brand-lockup')).toHaveLength(1);
     expect(brand.querySelectorAll('svg[aria-label="Seduh"]')).toHaveLength(1);
     expect(brand.querySelector('.brand-lockup-name').textContent).toBe('Seduh Score');

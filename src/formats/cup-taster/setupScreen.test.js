@@ -277,7 +277,7 @@ describe('renderStageRow', () => {
     const lockedHeading = lockedEl.querySelector('h2');
     expect(lockedHeading).not.toBeNull();
     expect(lockedHeading.className).toBe('stage-row-heading');
-    expect(lockedHeading.textContent).toBe('Stage 1 — Preliminary');
+    expect(lockedHeading.textContent).toBe('Stage 1: Preliminary');
   });
 
   it('disables the cutoff field on the terminal row, and Move up on the first row / Move down on the last', () => {
@@ -312,7 +312,7 @@ describe('renderStageRow', () => {
     expect(describedBy).toBeTruthy();
     const hint = el.querySelector(`#${describedBy}`);
     expect(hint).not.toBeNull();
-    expect(hint.textContent).toContain('terminal stage');
+    expect(hint.textContent).toContain('last stage');
   });
 
   it('renders no kind hint when no other row shares this kind', () => {

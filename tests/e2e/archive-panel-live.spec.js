@@ -413,7 +413,8 @@ test('the stub path: the organiser is told why, and the public list and sheet re
   page,
   browser,
 }) => {
-  // a Community event nobody opened the report for: the tick can only publish the name (no_snapshot)
+  // a Community event finished with no podium prepared (finished over the API, no screen ran): the tick can only publish
+  // the name (no_snapshot)
   const id = await newEvent(w.com, 'c2');
   await finishViaApi(w.tCom, w.com.orgId, id);
   runTick(floorNow());
@@ -424,9 +425,7 @@ test('the stub path: the organiser is told why, and the public list and sheet re
   await openEvents(page, w.com);
   const p = panel(page, id);
   await expect(p).toHaveAttribute('data-archive-state', 'listed_named_only');
-  await expect(p).toContainText(
-    'The podium was not prepared because the report or standings were not opened',
-  );
+  await expect(p).toContainText('The podium was not ready when it was due');
   await expect(page.locator(`#archive-publish-now-${id}`)).toBeVisible();
   await noHorizontalScroll(page);
 
