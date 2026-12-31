@@ -625,7 +625,7 @@ describe('mountManualTimingScreen', () => {
 
     const feedback = root.querySelector('.screen-feedback');
     expect(feedback.textContent).toBe(
-      "This cupper's time has not synced yet — it may still be waiting to sync. Try again in a moment.",
+      "This cupper's time has not synced yet. It may still be waiting to sync. Try again in a moment.",
     );
     expect(feedback.textContent).not.toContain('moved on');
     expect(client.calls.some(([, p]) => p.p_heat_entry_id === 'deleted-entry')).toBe(true);

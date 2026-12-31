@@ -191,7 +191,6 @@ const GTB = 'Guess the Bean float/bob/spin ambient loop (DESIGN.md motion except
 const GTB_CELEBRATION =
   'Guess the Bean celebration: pop, confetti, burst (DESIGN.md motion exceptions)';
 const SPLASH_INTRO = 'splash intro choreography (DESIGN.md motion exceptions)';
-const SPLASH_LOOP = 'splash glow ambient loop (DESIGN.md motion exceptions)';
 const ENTRY = 'src/community/guess-the-bean/entryScreen.css';
 const SPLASH = 'src/core/splashScreen.css';
 const SPLASH_INTRO_SELECTOR = `${NO_PREF}.splash-wordmark, .splash-eventline, .splash-subline, .splash-badge-host`;
@@ -205,12 +204,6 @@ const ALLOWLIST = [
     ['4s', 'ease'],
     "the live blip's 4s breathe (DESIGN.md motion exceptions)",
   ),
-  ...allow(SPLASH, 'motion', `${NO_PREF}.splash-glow`, ['11s'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', `${NO_PREF}.splash-glow-drift`, ['48s', 'ease'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', '@keyframes splash-glow-breathe > 0%', ['ease'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', '@keyframes splash-glow-breathe > 36%', ['linear'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', '@keyframes splash-glow-breathe > 45%', ['ease'], SPLASH_LOOP),
-  ...allow(SPLASH, 'motion', '@keyframes splash-glow-breathe > 91%', ['ease'], SPLASH_LOOP),
   ...allow(SPLASH, 'motion', SPLASH_INTRO_SELECTOR, ['0.8s', 'ease'], SPLASH_INTRO),
   ...allow(ENTRY, 'motion', `${NO_PREF}.gtb-hero-jar`, ['3.2s', 'ease'], GTB),
   ...allow(ENTRY, 'motion', `${NO_PREF}.gtb-hero-bean-1`, ['4s', 'ease'], GTB),
@@ -244,20 +237,6 @@ const ALLOWLIST = [
     '@media (prefers-reduced-motion: reduce) > *, *::before, *::after',
     ['0.01ms', '0.01ms'],
     'the reduced-motion reset: durations forced to ~0 so animations end instantly (same idiom as base.css)',
-  ),
-  ...allow(
-    'src/marketing/landing.css',
-    'motion',
-    `${NO_PREF}.petrol-hero-photo`,
-    ['1.1s', 'ease'],
-    'the 1.1s landing hero fade (DESIGN.md motion exceptions)',
-  ),
-  ...allow(
-    'src/marketing/landing.css',
-    'motion',
-    `${NO_PREF}.petrol-track`,
-    ['32s', 'linear'],
-    'landing marquee: a constant-speed ambient loop (DESIGN.md motion exceptions)',
   ),
   ...allow(
     'src/tools/random-selector/randomSelector.css',
@@ -409,46 +388,37 @@ const SQUARE = (file, kind, selectors, reason) =>
   selectors.map((selector) => ({ file, kind, selector, reason }));
 const BAND =
   'full-bleed page band or bar: touches both screen edges, stays square (DESIGN.md "Public pages")';
-const ROW =
-  'edge-to-edge row or divider inside a band, not a free-standing box (DESIGN.md "Public pages")';
 const PAGE_ROOT = 'the page root fills the viewport: a background, not a box';
 const DECOR = 'decorative or atmospheric fill, not a UI element (DESIGN.md "Public pages")';
 
 const LANDING = 'src/marketing/landing.css';
 const SQUARE_ALLOWLIST = [
-  ...SQUARE(LANDING, 'no-corner', ['.petrol-page'], PAGE_ROOT),
-  ...SQUARE('src/marketing/pricing.css', 'no-corner', ['.pricing-page'], PAGE_ROOT),
-  ...SQUARE('src/marketing/results.css', 'no-corner', ['.results-page'], PAGE_ROOT),
-  ...SQUARE('src/marketing/country.css', 'no-corner', ['.country-page'], PAGE_ROOT),
-  ...SQUARE('src/marketing/profile.css', 'no-corner', ['.profile-page'], PAGE_ROOT),
-  ...SQUARE('src/marketing/claim.css', 'no-corner', ['.claim-page'], PAGE_ROOT),
-  ...SQUARE('src/marketing/me.css', 'no-corner', ['.me-page'], PAGE_ROOT),
+  ...SQUARE(LANDING, 'no-corner', ['.home-page'], PAGE_ROOT),
+  ...SQUARE(
+    'src/marketing/eventDay.css',
+    'no-corner',
+    [
+      '.day-backdrop',
+      "[data-surface='stage'] .day-backdrop",
+      '.home-opening .day-green',
+      "[data-surface='stage'] .home-opening .day-green",
+    ],
+    DECOR,
+  ),
+  ...SQUARE('src/marketing/pageBand.css', 'no-corner', ['.site-page'], PAGE_ROOT),
+  ...SQUARE(
+    'src/marketing/previewSamples.css',
+    'no-corner',
+    ['.preview-samples-note'],
+    'a full-width strip above the page',
+  ),
   ...SQUARE(
     'src/marketing/country.css',
     'no-corner',
     ['.country-tile', '.country-tile-code'],
     'a flag tile and its code label: a fixed-proportion flag image, not a UI box (like the footer flag glyph)',
   ),
-  ...SQUARE('src/marketing/tour.css', 'no-corner', ['.tour-page'], PAGE_ROOT),
-  ...SQUARE('src/marketing/bts.css', 'no-corner', ['.bts'], PAGE_ROOT),
-  ...SQUARE('src/marketing/trust.css', 'no-corner', ['.trust-page'], PAGE_ROOT),
-  ...SQUARE('src/community/communityHub.css', 'no-corner', ['.community-hub'], PAGE_ROOT),
-  ...SQUARE(
-    LANDING,
-    'no-corner',
-    [
-      '.petrol-nav',
-      '.petrol-nav-mobile-panel',
-      '.petrol-ticker',
-      '.petrol-band',
-      '.petrol-live-bar',
-      '.petrol-cta-copy',
-      '@media (max-width: 640px) > .petrol-story-copy',
-    ],
-    BAND,
-  ),
-  ...SQUARE(LANDING, 'no-corner', ['.petrol-format-row-dimmed:nth-of-type(even)'], ROW),
-  ...SQUARE(LANDING, 'no-corner', ['.petrol-hero-scrim', '.petrol-cta-accent'], DECOR),
+  ...SQUARE('src/marketing/eventDay.css', 'no-corner', ['.day-clock'], BAND),
   ...SQUARE(
     'src/marketing/publicHeader.css',
     'no-corner',
@@ -456,6 +426,7 @@ const SQUARE_ALLOWLIST = [
       '.public-header',
       '.public-header-mobile-panel',
       '.public-header-themed',
+      '.public-header-field .public-header-mobile-panel',
       "[data-surface='stage'] .public-header-themed",
       '.public-header-themed .public-header-mobile-panel',
       "[data-surface='stage'] .public-header-themed .public-header-mobile-panel",
@@ -761,7 +732,6 @@ const LEFT_AS_IS = [
     'ok-live-status',
     'ok-records-status',
     'ok-signoff-status',
-    'petrol-format-status',
     'results-sheet-status',
     'results-sheet-status-title',
     'rs-board-status',
@@ -891,25 +861,21 @@ const LEGACY =
 const OWN_LOOK =
   'a standalone page with its own look that does not load components.css (the buttons and inputs here are 6px by design, which no role names)';
 const DIRECT_RADIUS = {
-  'src/admin/admin.css': [4, LEGACY],
-  'src/community/guess-the-bean/displayScreen.css': [4, OWN_LOOK],
-  'src/community/guess-the-bean/setupScreen.css': [1, OWN_LOOK],
-  'src/community/guess-the-bean/shared.css': [4, OWN_LOOK],
+  'src/admin/admin.css': [3, LEGACY],
+  'src/community/guess-the-bean/displayScreen.css': [1, OWN_LOOK],
+  'src/community/guess-the-bean/shared.css': [3, OWN_LOOK],
   'src/core/appShell.css': [8, LEGACY],
   'src/core/eventsScreen.css': [2, LEGACY],
   'src/core/oneTimePasswordCard.css': [1, LEGACY],
   'src/core/splashScreen.css': [2, LEGACY],
   'src/core/viewer-shell.css': [2, LEGACY],
-  'src/formats/btc/bracketScreen.css': [2, LEGACY],
-  'src/formats/btc/matchesScreen.css': [3, LEGACY],
-  'src/formats/btc/scoringScreen.css': [2, LEGACY],
-  'src/formats/btc/viewerBody.css': [1, LEGACY],
+  'src/formats/btc/bracketScreen.css': [1, LEGACY],
   'src/formats/cup-taster/heatsScreen.css': [1, LEGACY],
   'src/formats/cup-taster/reportScreen.css': [3, LEGACY],
-  'src/formats/cup-taster/timingScreen.css': [2, LEGACY],
-  'src/formats/cup-taster/viewerBody.css': [2, LEGACY],
+  'src/formats/cup-taster/timingScreen.css': [1, LEGACY],
+  'src/formats/cup-taster/viewerBody.css': [1, LEGACY],
   'src/marketing/bts.css': [
-    15,
+    2,
     'the public Behind the Seduh page: its own sheet, linked beside the tokens, not a console part',
   ],
   'src/marketing/results.css': [

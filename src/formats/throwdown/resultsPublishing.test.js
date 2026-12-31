@@ -360,6 +360,6 @@ describe('describePublishError', () => {
     expect(describePublishError({ message: 'publish_event_results: event x not found' })).toMatch(
       /could not be found/,
     );
-    expect(describePublishError({ message: 'boom' })).toMatch(/try again/);
+    expect(describePublishError({ message: 'boom' })).toMatch(/try again/i);
   });
 });

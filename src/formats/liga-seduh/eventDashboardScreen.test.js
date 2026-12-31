@@ -78,7 +78,7 @@ describe('mountLigaEventDashboardScreen', () => {
     const h1 = root.querySelector('h1');
     expect(h1.textContent).toBe('Liga Demo');
     expect(document.activeElement).toBe(h1);
-    const meta = root.querySelector('.liga-event-meta').textContent;
+    const meta = root.querySelector('.ok-band-meta').textContent;
     expect(meta).toContain('Round 2 of 2');
     expect(meta).toContain('Hall A');
   });

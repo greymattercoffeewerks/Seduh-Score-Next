@@ -74,7 +74,7 @@ describe('mountPricingScreen', () => {
   });
 
   it('shows all three tiers with their price and the call to action the content names', () => {
-    const cards = [...root.querySelectorAll('.pricing-head-tier')];
+    const cards = [...root.querySelectorAll('.site-band .pricing-tier')];
     expect(cards.map((card) => card.querySelector('.pricing-tier-name').textContent)).toEqual(
       TIERS.map((tier) => tier.name),
     );
@@ -202,18 +202,29 @@ describe('mountPricingScreen', () => {
   });
 
   it('names the formats a row supports (Cup Taster, and BTC where it has it) instead of implying every format', () => {
-    for (const name of [
-      'Result listing',
-      'Printable report and CSV export',
-      'Per-cupper and per-set analytics',
-    ]) {
+    // All four formats publish results; the other two rows are narrower.
+    expect(ALL_ROWS.find(([name]) => name === 'Result listing')[1]).toMatch(/^Every format:/);
+    for (const name of ['Printable report and CSV export', 'Per-cupper and per-set analytics']) {
       const [, description] = ALL_ROWS.find(([rowName]) => rowName === name);
       expect(description, name).toMatch(/^Cup Taster( and BTC)?:/);
     }
   });
 
+  it('makes one tier the main button, says each summary once, and repeats name and price in the table head', () => {
+    const buttons = [...root.querySelectorAll('.pricing-tier .pricing-cta')];
+    expect(buttons.map((b) => b.classList.contains('action-primary'))).toEqual(
+      TIERS.map((tier) => Boolean(tier.featured)),
+    );
+    expect([...root.querySelectorAll('.pricing-tier-summary')].map((p) => p.textContent)).toEqual(
+      TIERS.map((tier) => tier.summary),
+    );
+    expect([...root.querySelectorAll('.pricing-head-price')].map((p) => p.textContent)).toEqual(
+      TIERS.map((tier) => `${tier.price}${tier.suffix ? ` ${tier.suffix}` : ''}`),
+    );
+  });
+
   it('gives each tier call to action a distinct accessible name', () => {
-    const names = [...root.querySelectorAll('.pricing-head-tier a.pricing-cta')].map(
+    const names = [...root.querySelectorAll('.pricing-tier a.pricing-cta')].map(
       (link) => link.textContent,
     );
     expect(names).toHaveLength(TIERS.length);
@@ -224,11 +235,11 @@ describe('mountPricingScreen', () => {
     const headers = [...root.querySelectorAll('thead th')].map((th) => th.textContent);
     expect(headers[0]).toBe('Feature');
     expect(
-      [...root.querySelectorAll('thead .pricing-tier-name')].map((name) => name.textContent),
+      [...root.querySelectorAll('thead .pricing-head-name')].map((name) => name.textContent),
     ).toEqual(TIERS.map((tier) => tier.name));
-    // Every feature row, plus the three prose rows: "In a line", the founding rate and the archive rule.
+    // Every feature row, plus the archive rule.
     const rows = [...root.querySelectorAll('tbody .pricing-row')];
-    expect(rows).toHaveLength(ALL_ROWS.length + 3);
+    expect(rows).toHaveLength(ALL_ROWS.length + 1);
     for (const row of rows) {
       expect(row.querySelectorAll('th[scope="row"]')).toHaveLength(1);
       expect(row.querySelectorAll('td')).toHaveLength(TIERS.length);
@@ -236,7 +247,7 @@ describe('mountPricingScreen', () => {
   });
 
   it('puts the right word in every cell: each state in its own word, a symbol never alone', () => {
-    // Only the feature rows: the prose rows ("In a line", founding rate, archive rule) have no state words.
+    // Only the feature rows: the archive rule has no state words.
     const rows = [...root.querySelectorAll('.pricing-group[data-chip] .pricing-row')];
     expect(rows).toHaveLength(ALL_ROWS.length);
     rows.forEach((row, r) => {
@@ -301,17 +312,16 @@ describe('mountPricingScreen', () => {
 
 describe('the landing page and the pricing page agree on what each tier costs', () => {
   it("shows the landing page's three pricing columns with the pricing content's name, price and suffix", () => {
-    // Only the reduced-motion queries answer true: the landing page's carousel starts a
-    // timer when "no-preference" is true, and this test must not leave one running.
+    // Only the reduced-motion queries answer true, so the landing page's demo stays still and leaves no timer.
     vi.stubGlobal('matchMedia', (query) => ({ matches: query.includes('reduce') }));
     const landing = document.createElement('div');
     mountLandingScreen(landing);
 
-    const columns = [...landing.querySelectorAll('#pricing .petrol-plate-col')];
+    const columns = [...landing.querySelectorAll('#pricing .home-price')];
     const shown = columns.map((column) => [
-      column.querySelector('.petrol-tier-label').textContent,
-      column.querySelector('.petrol-tier-price').firstChild.textContent,
-      column.querySelector('.petrol-price-suffix')?.textContent ?? null,
+      column.querySelector('.home-price-name').textContent,
+      column.querySelector('.home-price-amount').textContent,
+      column.querySelector('.home-price-suffix')?.textContent.trim() ?? null,
     ]);
     expect(shown).toEqual(TIERS.map((tier) => [tier.name, tier.price, tier.suffix]));
   });
@@ -373,11 +383,12 @@ describe('group filter and search', () => {
     expect(root.querySelectorAll('[data-chip-hidden]')).toHaveLength(0);
   });
 
-  it('puts every tier price and the founding rate in the table', () => {
+  it('puts the founding rate beside the Annual price, and nowhere else', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     mountPricingScreen(root);
-    expect(root.querySelector('.pricing-tier-founding').textContent).toBe(TIERS[2].founding);
-    expect(root.querySelector('.index-stats').textContent).toContain('500');
+    const founding = [...root.querySelectorAll('.pricing-tier-founding')];
+    expect(founding.map((p) => p.textContent)).toEqual([TIERS[2].founding]);
+    expect(founding[0].closest('.pricing-tier').dataset.tier).toBe('annual');
   });
 });

@@ -1203,7 +1203,7 @@ describe('mountTimingScreen', () => {
 
     const feedback = root.querySelector('.screen-feedback');
     expect(feedback.textContent).toBe(
-      "Saved on this device, not synced yet. Don't tap again — it will sync automatically.",
+      "Saved on this device, not synced yet. Don't tap again. It will sync automatically.",
     );
     expect(feedback.textContent).not.toContain('moved on');
     // The leftover really was dropped, and the tap really is still queued.
@@ -1248,7 +1248,7 @@ describe('mountTimingScreen', () => {
 
     const feedback = root.querySelector('.screen-feedback');
     expect(feedback.textContent).toBe(
-      'This has not synced yet — it may still be waiting to sync. Try again in a moment.',
+      'This has not synced yet. It may still be waiting to sync. Try again in a moment.',
     );
     expect(feedback.textContent).not.toContain('moved on');
     expect(client.calls.some(([, p]) => p.p_heat_entry_id === 'deleted-entry')).toBe(true);
@@ -1297,7 +1297,7 @@ describe('mountTimingScreen', () => {
     });
 
     expect(root.querySelector('.screen-feedback').textContent).toBe(
-      "This cupper's time has not synced yet — it may still be waiting to sync. Try again in a moment.",
+      "This cupper's time has not synced yet. It may still be waiting to sync. Try again in a moment.",
     );
 
     document.body.removeChild(root);

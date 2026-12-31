@@ -466,7 +466,7 @@ describe('mountTeamScreen — adding someone', () => {
     q(root, '#team-copy').click();
     await until(() =>
       expect(q(root, '#team-copy-status').textContent).toBe(
-        'Could not copy — select the password and copy it yourself.',
+        'Could not copy. Select the password and copy it yourself.',
       ),
     );
   });
@@ -542,7 +542,7 @@ describe('mountTeamScreen — adding someone', () => {
     expect(q(root, '#team-password').textContent).toBe('k7mx-p3qa-9wdn');
     // the warning sits inside the panel that takes focus, not in a feedback line below the list
     expect(q(root, '#team-issued-note').textContent).toBe(
-      'Added, but the list could not refresh — reload to see it.',
+      'Added, but the list could not refresh. Reload to see it.',
     );
     expect(feedback(root).textContent).toBe('');
   });
@@ -748,7 +748,7 @@ describe('mountTeamScreen — removed members', () => {
       ['team-accounts', { action: 'restore', orgId: ORG, userId: MAY }],
     ]);
     expect(q(root, '#team-issued-heading').textContent).toBe(
-      'may@example.com is back on the team — new one-time password',
+      'may@example.com is back on the team. New one-time password',
     );
     expect(q(root, '#team-password').textContent).toBe('rest-ored-pass');
     // on the team, off the removed list, and the password panel has focus
@@ -1400,7 +1400,7 @@ describe('mountTeamScreen — what a disabled button cannot prove', () => {
     await until(() => expect(q(root, '#team-issued')).not.toBeNull());
     expect(q(root, '#team-password').textContent).toBe('aaaa-bbbb-cccc');
     expect(q(root, '#team-issued-note').textContent).toBe(
-      'Reset, but the list could not refresh — reload to see it.',
+      'Reset, but the list could not refresh. Reload to see it.',
     );
     expect(document.activeElement).toBe(q(root, '#team-issued'));
   });
@@ -1516,7 +1516,7 @@ describe('mountTeamScreen — what a disabled button cannot prove', () => {
     submitAdd(root);
     await until(() => expect(feedback(root)?.dataset.tone).toBe('error'));
     expect(feedback(root).textContent).toBe(
-      'Could not reach the server — check your connection and try again.',
+      'Could not reach the server. Check your connection and try again.',
     );
   });
 

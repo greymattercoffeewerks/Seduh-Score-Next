@@ -119,7 +119,7 @@ export function renderStageRow(
     return el('div', { className: 'card stage-row', attrs: { id: rowId, 'data-locked': 'true' } }, [
       el('h2', {
         className: 'stage-row-heading',
-        text: `${stageLabel} — ${stageKindLabel(row.kind)}`,
+        text: `${stageLabel}: ${stageKindLabel(row.kind)}`,
       }),
       el('p', {
         className: 'stage-meta',
@@ -226,7 +226,7 @@ export function renderStageRow(
     cutoffHint = el('p', {
       id: cutoffHintId,
       className: 'form-field-hint',
-      text: 'Not applicable — terminal stage, nobody advances past it.',
+      text: 'Not needed: this is the last stage, so nobody advances past it.',
     });
   } else {
     cutoffInput.value = row.cutoff == null ? '' : String(row.cutoff);
@@ -411,7 +411,7 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
       focusAfterRender = '#stage-plan-heading';
     } catch (err) {
       loadFailedMessage = err.timedOut
-        ? 'This is taking longer than expected — check your connection and try Retry.'
+        ? 'This is taking longer than expected. Check your connection and try Retry.'
         : describeError(err);
     }
     loading = false;
@@ -565,7 +565,7 @@ export async function mountSetupScreen(root, { eventId, client = getSupabase(), 
         // don't tell the organiser it failed when it may well have
         // succeeded (the next successful load self-corrects either way).
         pendingSuccess =
-          'Stage plan saved, but the screen could not refresh — reload to see the latest state.';
+          'Stage plan saved, but the screen could not refresh. Reload to see the latest state.';
       }
       focusAfterRender = '#stage-plan-heading';
     } catch (err) {

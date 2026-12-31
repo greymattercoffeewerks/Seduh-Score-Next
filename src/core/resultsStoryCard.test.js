@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawResultsStoryCard } from './resultsStoryCard.js';
+import { drawResultsStoryCard, paperStoryTheme } from './resultsStoryCard.js';
 import { STORY_HEIGHT, STORY_WIDTH } from './storyCard.js';
 
 function recordingContext() {
@@ -84,5 +84,25 @@ describe('drawResultsStoryCard', () => {
     const said = texts.map((t) => t.text);
     expect(said).not.toContain('VENUE');
     expect(said).not.toContain('DATE');
+  });
+});
+
+describe('paperStoryTheme', () => {
+  it('reads the light look on a page in night mode, and leaves the switch as it was', () => {
+    const style = document.createElement('style');
+    style.textContent =
+      ".story-root { --color-canvas: paper; } .story-root[data-surface='stage'] { --color-canvas: night; }";
+    const node = document.createElement('div');
+    node.className = 'story-root';
+    node.setAttribute('data-surface', 'stage');
+    document.body.append(style, node);
+    expect(getComputedStyle(node).getPropertyValue('--color-canvas').trim()).toBe('night');
+    expect(paperStoryTheme(node).background).toBe('paper');
+    expect(node.getAttribute('data-surface')).toBe('stage');
+    node.removeAttribute('data-surface');
+    paperStoryTheme(node);
+    expect(node.hasAttribute('data-surface')).toBe(false);
+    style.remove();
+    node.remove();
   });
 });

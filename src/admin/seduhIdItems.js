@@ -412,7 +412,7 @@ export function mountOpenItems(ctx, reload, { reviewPodiums } = {}) {
         body: wrong
           ? 'The roster entry is unlinked from this Seduh ID and the result stays off their profile for good.'
           : 'The result is recorded as theirs. It stays hidden until they choose to show it again.',
-        confirmLabel: wrong ? 'Unlink' : 'Confirm',
+        confirmLabel: wrong ? 'Unlink' : 'The result stands',
       });
       if (!sure || disposed) return;
       await change(

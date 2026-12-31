@@ -2,8 +2,8 @@
  * The two-sided match card every venue display shares (core/stageMatchCard.js): a "VS" row of two sides, each a label,
  * a name, an optional country line, points and chips. Extracted from BTC's projector screens when Throwdown became
  * the second format to need it. Token-only, sized from --stage-fit (1% of the screen AREA's height, see
- * stageDisplay.css) or a vw width. Meaning is carried by words, never by colour alone: the side that goes through
- * says so in its label and wears the heavy outline as emphasis only. Gold is a FILL (a chip with its contrast
+ * stageDisplay.css) or a vw width. Meaning is carried by words, never by colour alone: the side that won
+ * says so in its label and wears the gold line as emphasis only. Gold is a FILL (a chip with its contrast
  * colour), never a text colour (DESIGN.md). Link it with the other stage sheets, before a format's own.
  */
 
@@ -11,8 +11,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: stretch;
-  gap: 2vw;
-  margin-top: calc(3 * var(--stage-fit));
+  gap: 3vw;
+  margin-top: calc(5 * var(--stage-fit));
 }
 
 .stage-vs-mark {
@@ -20,30 +20,28 @@
   color: var(--color-text-secondary);
   font-family: var(--font-display);
   font-size: max(1.25rem, calc(6 * var(--stage-fit)));
-  letter-spacing: 0.06em;
+  text-transform: lowercase;
 }
 
+/* Open, not boxed: one rule along the top of each side. */
 .stage-side {
   display: flex;
   flex-direction: column;
   gap: calc(1.4 * var(--stage-fit));
-  padding: calc(3 * var(--stage-fit)) 1.6vw;
-  background: var(--color-surface);
-  border: var(--border-hairline) solid var(--color-border);
+  padding: calc(3 * var(--stage-fit)) 0 0;
+  border-top: calc(0.9 * var(--stage-fit)) solid var(--color-border);
   min-width: 0;
 }
 
-/* The side that goes through wears the heavy outline, and says so in words. */
+/* The side that won wears the gold line, and says so in words. */
 .stage-side[data-winner='true'] {
-  border: var(--border-strong) solid var(--color-accent);
+  border-top-color: var(--color-gold);
 }
 
 .stage-side-label {
   color: var(--color-accent);
-  font-size: max(0.875rem, calc(3.2 * var(--stage-fit)));
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: max(1rem, calc(4 * var(--stage-fit)));
+  font-weight: var(--font-weight-semibold);
 }
 
 .stage-side[data-winner='false'] .stage-side-label,
@@ -54,9 +52,7 @@
 .stage-side-country {
   display: block;
   font-family: var(--font-body);
-  font-size: max(1rem, calc(3.2 * var(--stage-fit)));
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  font-size: max(1rem, calc(4 * var(--stage-fit)));
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
@@ -64,9 +60,20 @@
 .stage-side-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: max(1.5rem, calc(8 * var(--stage-fit)));
+  font-size: max(1.5rem, min(calc(12 * var(--stage-fit)), 5vw));
+  letter-spacing: var(--tracking-tight);
   line-height: 1.05;
   overflow-wrap: anywhere;
+}
+
+/* Before the match there are no points to share the screen with, so the names take the room. */
+.stage-vs:not(:has(.stage-points)) .stage-side-name {
+  font-size: max(1.5rem, min(calc(17 * var(--stage-fit)), 5.6vw));
+}
+
+/* A side with a country line shares the screen with a title and the judges too, so its name steps down. */
+.stage-vs:not(:has(.stage-points)):has(.stage-side-country) .stage-side-name {
+  font-size: max(1.5rem, min(calc(13 * var(--stage-fit)), 4.6vw));
 }
 
 .stage-side[data-winner='false'] .stage-side-name {
@@ -76,7 +83,7 @@
 .stage-points {
   margin: 0;
   font-family: var(--font-display);
-  font-size: max(2.5rem, calc(19 * var(--stage-fit)));
+  font-size: max(2.5rem, calc(24 * var(--stage-fit)));
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -88,25 +95,27 @@
 .stage-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(1 * var(--stage-fit)) 0.8vw;
+  gap: calc(1 * var(--stage-fit)) 1.8vw;
 }
 
 .stage-chip {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
-  padding: calc(0.5 * var(--stage-fit)) 0.9vw;
-  border: var(--border-hairline) solid var(--color-border);
   color: var(--color-text-secondary);
-  font-size: max(0.875rem, calc(3.2 * var(--stage-fit)));
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: max(1rem, calc(3.6 * var(--stage-fit)));
 }
 
 /* The organiser's tie-break decision: a gold fill with its contrast colour, never gold text. */
 .stage-chip[data-kind='tiebreak'] {
+  padding: calc(0.4 * var(--stage-fit)) 0.9vw;
   background: var(--color-gold);
-  border-color: var(--color-gold);
   color: var(--color-gold-contrast);
+}
+
+/* Forced colours flatten the gold, so the winner's line is told by its weight. */
+@media (forced-colors: active) {
+  .stage-side:not([data-winner='true']) {
+    border-top-width: 1px;
+  }
 }

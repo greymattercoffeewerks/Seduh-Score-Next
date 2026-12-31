@@ -89,7 +89,7 @@ test('switch OFF: the hub offers nothing, the landing page has no search box, re
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('.petrol-find')).toHaveCount(0);
+  await expect(page.locator('.home-find')).toHaveCount(0);
   await expect(page.locator('a[href="/id/"]')).toHaveCount(0);
 
   await page.goto(`/results/?sheet=${withResult.eventId}`);
@@ -151,7 +151,7 @@ test('switch ON: the landing page shows Find a competitor and the box lands on t
   setSwitch(true);
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto('/');
-  const box = page.locator('.petrol-find');
+  const box = page.locator('.home-find');
   await expect(box.getByRole('heading', { name: 'Find a competitor' })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await box.getByLabel('Name, handle or café').fill(`${WORD} Shown`);

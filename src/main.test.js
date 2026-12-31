@@ -492,6 +492,7 @@ describe('mountApp routing', () => {
       ['cup_taster', 'Cup Taster'],
       ['btc', 'BTC'],
       ['throwdown', 'Throwdown'],
+      ['liga_seduh', 'Liga Seduh'],
       ['results_only', 'Results only'],
     ]);
     for (const option of props.formatOptions) expect(option.description).toBeTruthy();
@@ -532,6 +533,7 @@ describe('mountApp routing', () => {
       'cup_taster',
       'btc',
       'throwdown',
+      'liga_seduh',
     ]);
     expect(props.signal).toBeInstanceOf(AbortSignal);
   });
@@ -2090,7 +2092,7 @@ describe('sync-on-reconnect', () => {
     await vi.waitFor(
       () =>
         expect(root.querySelector('.app-shell-sync').textContent).toBe(
-          '1 write lost — not saved and not retried',
+          '1 write lost, not saved and not retried',
         ),
       { timeout: 3000 },
     );
@@ -2125,7 +2127,7 @@ describe('sync-on-reconnect', () => {
     await new Promise((resolve) => setTimeout(resolve, 600));
 
     expect(root.querySelector('.app-shell-sync').textContent).toBe(
-      '1 write lost — not saved and not retried',
+      '1 write lost, not saved and not retried',
     );
   });
 
@@ -2161,7 +2163,7 @@ describe('sync-on-reconnect', () => {
 
     expect(flushOutbox).toHaveBeenCalledTimes(2);
     expect(root.querySelector('.app-shell-sync').textContent).toBe(
-      '1 write lost — not saved and not retried',
+      '1 write lost, not saved and not retried',
     );
   });
 

@@ -97,7 +97,7 @@ describe('mountThrowdownEventDashboardScreen', () => {
     expect(h1.id).toBe('td-event-dashboard-heading');
     expect(h1.textContent).toBe('Throwdown Nov');
     expect(document.activeElement).toBe(h1);
-    const meta = root.querySelector('.td-event-meta').textContent;
+    const meta = root.querySelector('.ok-band-meta').textContent;
     expect(meta).toContain('Semi-finals');
     expect(meta).toContain('Hall A');
     expect(meta).toContain('Bandar');

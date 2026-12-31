@@ -119,7 +119,7 @@ export function mountBillingPanel(host, ctx) {
               ? 'Cancel this payment with the provider?'
               : 'Record this portal refund?',
             body: o.organisation + ' · ' + (voidOrder ? money(o.minor) : 'BND ' + amount.value),
-            confirmLabel: 'Confirm',
+            confirmLabel: voidOrder ? 'Yes, cancel the payment' : 'Record the refund',
             isTest: o.test,
           })) ||
           gone

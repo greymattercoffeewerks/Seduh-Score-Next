@@ -118,7 +118,7 @@ function subjectForm(subject, def, answers, status, { onSubmit, onDraft, onSave 
   });
   const submit = el('button', {
     className: 'btn btn-primary tap-target',
-    text: 'Submit',
+    text: 'Send my scores',
     attrs: { type: 'submit' },
   });
   function readAnswers() {

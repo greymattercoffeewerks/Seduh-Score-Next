@@ -481,10 +481,10 @@ describe('Change a role', () => {
     expect(ctx.callAdmin).not.toHaveBeenCalled();
   });
 
-  it('Confirm changes THIS member of THIS organisation to the other role, and reports it', async () => {
+  it('"Yes, make owner" changes THIS member of THIS organisation to the other role, and reports it', async () => {
     const { ctx, onChanged } = mount({ admin_set_role: ok() });
     buttonNamed('Make owner').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make owner').click();
     await flush();
     expect(ctx.callAdmin).toHaveBeenCalledWith('admin_set_role', {
       p_org_id: ORG,
@@ -497,7 +497,7 @@ describe('Change a role', () => {
   it('an owner is demoted to organiser', async () => {
     const { ctx } = mount({ admin_set_role: ok() }, member({ role: 'owner' }));
     buttonNamed('Make organiser').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make organiser').click();
     await flush();
     expect(ctx.callAdmin).toHaveBeenCalledWith(
       'admin_set_role',
@@ -514,7 +514,7 @@ describe('Change a role', () => {
         }),
     });
     buttonNamed('Make owner').click();
-    const confirm = buttonNamed('Confirm');
+    const confirm = buttonNamed('Yes, make owner');
     confirm.click();
     confirm.click();
     buttonNamed('Cancel').click();
@@ -531,12 +531,12 @@ describe('Change a role', () => {
       member({ role: 'owner' }),
     );
     buttonNamed('Make organiser').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make organiser').click();
     await flush();
     expect(text()).toContain(ADMIN_ERROR_COPY.last_owner);
     expect(onChanged).not.toHaveBeenCalled();
     // and it can be tried again, or cancelled
-    expect(buttonNamed('Confirm').getAttribute('aria-disabled')).not.toBe('true');
+    expect(buttonNamed('Yes, make organiser').getAttribute('aria-disabled')).not.toBe('true');
     // focus goes to the refusal itself, which is what the person needs to hear (not back to the button that failed)
     expect(document.activeElement).toBe(root.querySelector('.form-field-error'));
   });
@@ -550,7 +550,7 @@ describe('Change a role', () => {
     ]) {
       mount({ admin_set_role: refused(hint) });
       buttonNamed('Make owner').click();
-      buttonNamed('Confirm').click();
+      buttonNamed('Yes, make owner').click();
       await flush();
       expect(text(), hint).toContain(ADMIN_ERROR_COPY[hint]);
       root.remove();
@@ -560,7 +560,7 @@ describe('Change a role', () => {
   it('an error with no hint says the role may have changed, not that nothing did', async () => {
     mount({ admin_set_role: { data: null, error: { message: 'Failed to fetch' } } });
     buttonNamed('Make owner').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make owner').click();
     await flush();
     expect(text()).toContain(ROLE_STATE_UNKNOWN);
   });
@@ -569,7 +569,7 @@ describe('Change a role', () => {
     vi.useFakeTimers();
     mount({ admin_set_role: () => new Promise(() => {}) });
     buttonNamed('Make owner').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make owner').click();
     await vi.advanceTimersByTimeAsync(10001);
     expect(text()).toContain(ROLE_STATE_UNKNOWN);
   });
@@ -577,7 +577,7 @@ describe('Change a role', () => {
   it('a gate refusal is left to the console', async () => {
     const { onGateRefused, onChanged } = mount({ admin_set_role: refused('admin_session_ended') });
     buttonNamed('Make owner').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make owner').click();
     await flush();
     expect(onGateRefused).toHaveBeenCalledTimes(1);
     expect(onChanged).not.toHaveBeenCalled();
@@ -753,7 +753,7 @@ describe('Change a role: more of what it promises', () => {
   it('a hint this console has no words for says the role may have changed', async () => {
     mount({ admin_set_role: refused('something_new') });
     buttonNamed('Make owner').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make owner').click();
     await flush();
     expect(text()).toContain(ROLE_STATE_UNKNOWN);
   });
@@ -761,7 +761,7 @@ describe('Change a role: more of what it promises', () => {
   it('Cancel stops too while the request is out', async () => {
     mount({ admin_set_role: () => new Promise(() => {}) });
     buttonNamed('Make owner').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make owner').click();
     expect(buttonNamed('Cancel').getAttribute('aria-disabled')).toBe('true');
   });
 
@@ -770,7 +770,7 @@ describe('Change a role: more of what it promises', () => {
     document.body.appendChild(elsewhere);
     mount({ admin_set_role: refused('last_owner') }, { mayTakeFocus: () => false });
     buttonNamed('Make owner').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make owner').click();
     elsewhere.focus();
     await flush();
     expect(text()).toContain(ADMIN_ERROR_COPY.last_owner);
@@ -782,12 +782,12 @@ describe('Change a role: more of what it promises', () => {
     const writes = { begin: () => false, end: () => {} };
     const { ctx } = mount({ admin_set_role: ok() }, { writes });
     buttonNamed('Make owner').click();
-    buttonNamed('Confirm').click();
+    buttonNamed('Yes, make owner').click();
     await flush();
     expect(ctx.callAdmin).not.toHaveBeenCalled();
     expect(text()).toContain(WRITE_IN_FLIGHT);
     // and it can try again once the other is done
-    expect(buttonNamed('Confirm').getAttribute('aria-disabled')).not.toBe('true');
+    expect(buttonNamed('Yes, make owner').getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('two controls on one page share one write: the second waits for the first', async () => {

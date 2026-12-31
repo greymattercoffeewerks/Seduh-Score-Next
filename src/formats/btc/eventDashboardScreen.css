@@ -22,57 +22,6 @@
   }
 }
 
-/* Top strip: last load on the left, the night switch on the right. One step off the canvas (--color-chrome). */
-.btc-event-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-chrome);
-  border: var(--border-hairline) solid var(--color-border);
-  border-radius: var(--radius-box);
-}
-
-.btc-event-fresh {
-  min-width: 0;
-}
-
-/* Page head: a mono label over the event name. */
-.btc-event-head {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.btc-event-head-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.btc-event-meta {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.btc-event-dashboard-screen > .btc-event-head h1 {
-  font-size: var(--text-xl);
-}
-
-@media (min-width: 48rem) {
-  .btc-event-dashboard-screen > .btc-event-head h1 {
-    font-size: var(--text-2xl);
-  }
-}
-
 /* Two columns from wide screens: Needs you and Live now beside the standings; a second row for the records. */
 .btc-event-cols {
   display: grid;
@@ -92,33 +41,6 @@
   .btc-event-cols {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-}
-
-/* The folded phase cards. */
-.btc-event-allphases > summary {
-  padding: var(--space-2) 0;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text);
-}
-
-.btc-event-allphases[open] > summary {
-  margin-bottom: var(--space-3);
-}
-
-/* The freshness line is quiet; the lost bar is a bordered strip with the mark and the sentence (words and shape). */
-.btc-event-fresh .viewer-freshness-text {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.btc-event-fresh .viewer-freshness[data-kind='lost'] {
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-strong) solid var(--color-warning);
-  border-radius: var(--radius-box);
-  background: var(--color-surface-sunken);
 }
 
 .btc-dash-standings {
@@ -144,18 +66,6 @@
 .btc-dash-standings td:has(> .cutline) {
   padding: 0;
   border-bottom: 0;
-}
-
-/* Panels on this page: a hairline box edge and the box radius (the kit's 2px bright edge is for the tablet card
-   layout; at night it reads as white frames). The next step keeps its accent edge: that is what says "do this". */
-.btc-event-dashboard-screen .ok-card {
-  border: var(--border-hairline) solid var(--box-edge);
-  border-radius: var(--radius-box);
-}
-
-.btc-event-dashboard-screen .ok-next {
-  border-width: var(--border-strong);
-  border-radius: var(--radius-box);
 }
 
 .btc-event-dashboard-screen .ok-card-note {

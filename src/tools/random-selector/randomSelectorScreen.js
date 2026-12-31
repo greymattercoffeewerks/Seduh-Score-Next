@@ -242,6 +242,8 @@ export function mountRandomSelector(root, { storage = browserStorage() } = {}) {
   const chrome = buildCommunityToolChrome({
     toolId: 'random-selector',
     toolName: 'Random Selector',
+    title: 'Random Selector',
+    titleId: 'selector-heading',
     edition: 'Split-flap edition',
   });
   const ticker = createTicker();
@@ -403,9 +405,9 @@ export function mountRandomSelector(root, { storage = browserStorage() } = {}) {
       ]);
     });
     const head = el('div', { className: 'rs-weights-head', attrs: { 'aria-hidden': 'true' } }, [
-      el('span', { text: 'ENTRY' }),
-      el('span', { text: 'WEIGHT' }),
-      el('span', { text: 'ODDS' }),
+      el('span', { text: 'Entry' }),
+      el('span', { text: 'Weight' }),
+      el('span', { text: 'Odds' }),
     ]);
     container.replaceChildren(...(rows.length ? [head, ...rows] : []));
   }
@@ -878,7 +880,6 @@ export function mountRandomSelector(root, { storage = browserStorage() } = {}) {
         'section',
         { className: 'rs-picker', attrs: { 'aria-labelledby': 'selector-heading' } },
         [
-          el('h1', { id: 'selector-heading', className: 'rs-title', text: 'Random Selector' }),
           el('div', { className: 'rs-board-frame' }, [
             el('div', { className: 'rs-board-label' }, [
               el('span', { text: 'Seduh Score' }),
@@ -982,6 +983,8 @@ export function mountRandomSelector(root, { storage = browserStorage() } = {}) {
       }
       const workspace = el('div', { className: 'rs-workspace' }, [picker]);
       if (!state.presenting) workspace.append(buildSide());
+      // The band with the page's heading is away while presenting: keep one for assistive tech.
+      if (state.presenting) app.append(el('h1', { className: 'sr-only', text: 'Random Selector' }));
       app.append(workspace);
       ui.app = app;
       ui.flaps = [...app.querySelectorAll('.selector-flap')];

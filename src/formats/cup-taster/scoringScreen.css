@@ -73,8 +73,13 @@
   border-color: var(--color-danger);
 }
 
-.scoring-mark-wrong {
+.btn.scoring-mark-wrong {
   align-self: flex-start;
+  padding-inline: 0;
+  background: none;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* Two different reasons a toggle can be `disabled`, and they need different

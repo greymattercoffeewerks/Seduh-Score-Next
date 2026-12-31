@@ -1088,11 +1088,11 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
     // Its own wording: the shared describeError says "saving that", which is wrong for an export,
     // and a refusal ("not found") should not read like a network fault. Nothing internal is shown.
     function describePackError(err) {
-      if (err?.timedOut) return 'This is taking longer than expected — try again.';
+      if (err?.timedOut) return 'This is taking longer than expected. Try again.';
       if (/not found/i.test(err?.message ?? '')) {
         return 'You don’t have access to this event’s dispute pack.';
       }
-      return 'Could not prepare the dispute pack — check your connection and try again.';
+      return 'Could not prepare the dispute pack. Check your connection and try again.';
     }
 
     let busy = false;
@@ -1285,7 +1285,7 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
         publicNotice.textContent = PUBLISH_SCOPE_NOTICE[scope];
         pendingNote.textContent =
           published && scope !== publishedScope
-            ? 'Not applied yet — press “Update published results” to change what is public.'
+            ? 'Not applied yet. Press “Update published results” to change what is public.'
             : '';
       }
       const option = (value, label, hint) => {
@@ -1555,7 +1555,7 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
         published = false;
         setFeedback(
           err.timedOut
-            ? 'This is taking longer than expected — check your connection.'
+            ? 'This is taking longer than expected. Check your connection.'
             : describeError(err),
           'error',
         );
@@ -1581,7 +1581,7 @@ export async function mountReportScreen(root, { eventId, client = getSupabase(),
       container.appendChild(
         el('div', { className: 'card' }, [
           el('p', {
-            text: 'The report is not available yet — it surfaces once the competition is fully complete (the champion has been declared).',
+            text: 'The report is not available yet. It appears once the champion has been declared.',
           }),
         ]),
       );

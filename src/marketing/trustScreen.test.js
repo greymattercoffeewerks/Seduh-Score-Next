@@ -60,7 +60,7 @@ describe('mountTrustScreen', () => {
       const root = mount(slug);
       expect(root.querySelector('main.trust-article')).not.toBeNull();
       expect(root.querySelector('h1').textContent).toBe(page.name);
-      expect(root.querySelector('.trust-lede').textContent).toBe(page.lede);
+      expect(root.querySelector('.site-band-intro').textContent).toBe(page.lede);
       expect(document.title).toBe(page.title);
       expect(root.querySelectorAll('main h2')).toHaveLength(
         page.blocks.filter((block) => block.type === 'h2').length,
@@ -74,7 +74,7 @@ describe('mountTrustScreen', () => {
 
   it('never publishes a review marker or leftover markup, anywhere on any page', () => {
     for (const { slug } of TRUST_PAGES) {
-      const text = mount(slug).querySelector('main').textContent;
+      const text = mount(slug).textContent;
       // any [ALL CAPS NOTE] or [ALL CAPS: note], and the usual to-do words
       expect(text, slug).not.toMatch(/\[[A-Z][A-Z ]+[:\]]/);
       expect(text, slug).not.toMatch(/\b(TODO|FIXME|TBD|CONFIRM|VERIFY)\b/);
@@ -99,9 +99,9 @@ describe('mountTrustScreen', () => {
       }
       // and no other address appears as text, in headings and ledes included; scanned
       // per element because textContent of the whole page would run words together
-      const found = [...root.querySelectorAll('main h1, main h2, main p, main li')].flatMap(
-        (node) => node.textContent.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? [],
-      );
+      const found = [
+        ...root.querySelectorAll('h1, .site-band-intro, main h2, main p, main li'),
+      ].flatMap((node) => node.textContent.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []);
       for (const address of found) expect(address, slug).toBe(CONTACT_EMAIL);
     }
   });

@@ -6,7 +6,7 @@ than iterated from the legacy Seduh Score app. Live at
 
 **Current release:** v5.13.0, "Menglait" (see [`CHANGELOG.md`](CHANGELOG.md) for what each
 release shipped, and [`STATUS.md`](STATUS.md) for where things stand today). Cup Taster, BTC and
-Throwdown are live formats and have run real events.
+Throwdown are live formats and have run real events; Liga Seduh joins them with V6.
 
 ## What's in it
 
@@ -15,7 +15,7 @@ Throwdown are live formats and have run real events.
 | **Cup Taster**                                                                 | Live                  | `src/formats/cup-taster/`: roster to champion, timing, scoring, live surfaces                               |
 | **BTC** (Barista Team Championship)                                            | Live (2026-09-23)     | `src/formats/btc/`: setup, matches, standings, bracket                                                      |
 | **Throwdown**                                                                  | Live                  | `src/formats/throwdown/`: 1v1 knockout, judges' votes, redemption round, bracket plan                       |
-| Liga Seduh                                                                     | Planned, not started  | `src/formats/liga-seduh/`                                                                                   |
+| Liga Seduh                                                                     | Live (V6)             | `src/formats/liga-seduh/`                                                                                   |
 | **Seduh ID**                                                                   | Live                  | `/start/`                                                                                                   | Request access (organisers; accounts stay invite-only) |
 | `/id/`: a person's own record, public profile, country pages (behind a switch) |
 | **Guess the Bean**                                                             | Live (Community tool) | `src/community/guess-the-bean/`, plus an Android widget in `android/`                                       |
@@ -59,8 +59,8 @@ append-only scoring record.
 ## Design system
 
 The product has one design system, **Petrol (PDS)**: shared tokens for the console and the marketing pages, with
-light (paper) and dark (stage) surface modes. The proposed label for the current state is "Petrol RON 95 · ECU".
-Only "RON 95" (Petrol V2) is owner-confirmed; the codenames are proposals.
+light (paper) and dark (stage) surface modes and a green opening band (field). From release 6.0.0 it is "Petrol RON 98 · Cruise".
+"RON 95" (Petrol V2) and "RON 98 Cruise" (the V6 look) are owner-confirmed; the earlier codenames are proposals.
 
 - [`src/ui/tokens/DESIGN.md`](src/ui/tokens/DESIGN.md): the current spec.
 - [`docs/design-system/PDS-CHANGELOG.md`](docs/design-system/PDS-CHANGELOG.md): the history and the naming scheme.

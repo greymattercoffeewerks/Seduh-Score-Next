@@ -1646,7 +1646,7 @@ describe('mountRosterScreen — editing a cupper', () => {
     save(root).click();
     await vi.waitFor(() =>
       expect(q(root, '#roster-feedback').textContent).toBe(
-        'Saved, but the screen could not refresh — reload to see the roster.',
+        'Saved, but the screen could not refresh. Reload to see the roster.',
       ),
     );
     expect(q(root, '#roster-feedback').dataset.tone).toBe('success');

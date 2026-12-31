@@ -613,8 +613,7 @@ function mountEventHomeScreen(
       });
     }
     if (event.format === 'liga_seduh') {
-      // Not offered when an organiser creates an event (the new-event screen does not list it), so only an event made by
-      // hand or by the demo reaches here. The event home is the run-sheet dashboard; the console is /liga/matches.
+      // The event home is the run-sheet dashboard; the console is /liga/matches.
       return mountLigaEventDashboardScreen(outlet, {
         eventId,
         client,

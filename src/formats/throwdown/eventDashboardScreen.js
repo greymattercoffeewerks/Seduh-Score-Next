@@ -1,5 +1,6 @@
-// Throwdown per-event dashboard: the organiser's run sheet. One next-step card on top, then a card per phase, with a
-// right-hand rail holding what needs attention, whether the event is live and the match log to download. Built on the
+// Throwdown per-event dashboard: the organiser's run sheet. The green band holds the event, the one next step and the
+// phases as a line; under it, what needs attention and whether the event is live, with the match log in a
+// rail beside them and the phase cards folded at the bottom. Built on the
 // format-agnostic organiser kit in `core/`; what a phase IS and when it is done is `runSheet.js`, derived on every
 // load, never stored. The Matches and Results links stay as a secondary row at the bottom.
 //
@@ -10,7 +11,9 @@ import { el, withFocusKeptInPlace } from '../../core/dom.js';
 import { describeError } from '../../core/errors.js';
 import { buildHomepageListingCard } from '../../core/homepageListingCard.js';
 import { findActiveLiveEventId } from '../../core/publish.js';
+import { buildDashboardBand, createPhaseFold } from '../../core/dashboardBand.js';
 import { buildRunSheet } from '../../core/runSheet.js';
+import { buildRunStrip } from '../../core/runStrip.js';
 import { buildEventWarnings } from '../../core/eventWarnings.js';
 import { buildLiveCard } from '../../core/liveCard.js';
 import { buildRecordsCard } from '../../core/recordsCard.js';
@@ -25,6 +28,7 @@ import {
 } from './runSheet.js';
 import { matchLogCsv, matchLogFilename } from './recordsExport.js';
 import { publishThrowdownLive } from './liveSession.js';
+import { buildDashboardMatches } from './dashboardMatches.js';
 import { createBracketPreviewCard } from './bracketPreviewCard.js';
 import { scheduleTour, startTour, tourHelpButton } from '../../core/tour.js';
 import { DASHBOARD_TOUR_ID, dashboardTourSteps } from './tours.js';
@@ -76,6 +80,7 @@ export async function mountThrowdownEventDashboardScreen(
   let loading = false;
   let focusAfterRender = null;
   let data = null;
+  const foldPhases = createPhaseFold();
   let isLive = null;
   // The planner's what-if (never saved); the same shape the Matches page keeps.
   let plan = { open: false, entrants: null, thirdPlace: null, redemption: null };
@@ -208,36 +213,30 @@ export async function mountThrowdownEventDashboardScreen(
 
   function paint(event, phases, warnings, links) {
     root.innerHTML = '';
-    const container = el('section', { className: 'screen-container td-event-dashboard-screen' });
+    const container = el('section', {
+      className: 'screen-container ok-dash td-event-dashboard-screen',
+    });
 
-    const band = renderStatusBand(event);
-    if (band) container.appendChild(band);
+    const statusBand = renderStatusBand(event);
+    if (statusBand) root.appendChild(statusBand);
 
-    container.appendChild(
-      el('h1', {
-        id: 'td-event-dashboard-heading',
-        text: event.name,
-        attrs: { tabindex: '-1' },
-      }),
-    );
-    container.appendChild(
-      el('p', {
-        className: 'stage-meta td-event-meta',
-        text: metaLine(event, currentPhaseLabel(phases)),
-      }),
-    );
-
-    if (!data.bracket.started) {
-      container.appendChild(
-        tourHelpButton({
-          onClick: () => startTour({ id: DASHBOARD_TOUR_ID, steps: dashboardTourSteps, signal }),
-        }),
-      );
-    }
     const sheet = buildRunSheet(phases);
     const [nextCard, runSection] = [...sheet.children];
     nextCard.setAttribute('data-tour', 'td-next');
-    container.appendChild(nextCard);
+    root.appendChild(
+      buildDashboardBand({
+        heading: { id: 'td-event-dashboard-heading', text: event.name },
+        meta: metaLine(event, currentPhaseLabel(phases)),
+        aside: data.bracket.started
+          ? null
+          : tourHelpButton({
+              onClick: () =>
+                startTour({ id: DASHBOARD_TOUR_ID, steps: dashboardTourSteps, signal }),
+            }),
+        next: nextCard,
+        strip: buildRunStrip(phases),
+      }),
+    );
     const planner = plannerCard();
     if (planner) {
       container.appendChild(planner);
@@ -269,16 +268,26 @@ export async function mountThrowdownEventDashboardScreen(
     container.appendChild(
       el('div', { className: 'ok-dashboard' }, [
         el('div', { className: 'ok-dashboard-main' }, [
-          runSection,
-          buildHomepageListingCard(event, { client }),
+          ...(data.bracket.started
+            ? [
+                buildDashboardMatches({
+                  bracket: data.bracket,
+                  settings: data.settings,
+                  href: links.matches,
+                }),
+              ]
+            : []),
+          buildEventWarnings(warnings),
+          ...(data.bracket.started ? [] : [liveCard.element]),
         ]),
         el('div', { className: 'ok-dashboard-rail' }, [
-          buildEventWarnings(warnings),
-          liveCard.element,
+          ...(data.bracket.started ? [liveCard.element] : []),
           buildRecordsCard(records),
+          buildHomepageListingCard(event, { client }),
         ]),
       ]),
     );
+    container.appendChild(foldPhases(runSection, phases));
     container.appendChild(linksRow(links));
     root.appendChild(container);
 

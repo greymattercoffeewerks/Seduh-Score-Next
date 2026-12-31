@@ -14,10 +14,6 @@
   gap: var(--space-4);
 }
 
-.stage-row[data-locked='true'] {
-  background: var(--color-surface-sunken);
-}
-
 /* A real <h2> now (Phase 6 cross-screen a11y pass — this screen's per-row
    heading used to be an <h3> with no intervening <h2>, a heading-level
    skip past this screen's own <h1>). Named by class, not by the bare

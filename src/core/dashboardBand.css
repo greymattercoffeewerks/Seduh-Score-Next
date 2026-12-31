@@ -1,0 +1,227 @@
+/* The event dashboards' shared look (core/dashboardBand.js), after components.css and vocabulary.css, which draw the parts. */
+/* ---- The dashboard's green band (core/dashboardBand.js): the event, the one next step, the run sheet as a line. ---- */
+.ok-band-inner {
+  display: grid;
+  gap: var(--space-5);
+  max-width: var(--max-width-content);
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+.ok-band-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.ok-band-names {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ok-band-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(var(--text-xl), 4vw, 2.75rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  overflow-wrap: anywhere;
+}
+
+.ok-band-title:focus {
+  outline: none; /* focus is moved here after a load; nobody tabs to it */
+}
+
+.ok-band-meta,
+.ok-band-fresh .viewer-freshness-text {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.ok-band-fresh .viewer-freshness-text {
+  font-size: var(--text-sm);
+}
+
+.ok-band-fresh .viewer-freshness {
+  justify-content: flex-start;
+  padding: 0;
+  text-align: start;
+}
+
+.ok-band-fresh .viewer-freshness[data-kind='lost'] {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-strong) solid var(--color-warning);
+  border-radius: var(--radius-box);
+  background: var(--color-surface-sunken);
+}
+
+/* The next step loses its box here: the band is the box. Words on the left, the one button on the right. */
+.ok-band .ok-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1) var(--space-5);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.ok-band .ok-next-kicker {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
+.ok-band .ok-next-title {
+  font-size: clamp(var(--text-xl), 3vw, var(--text-2xl));
+  font-weight: var(--font-weight-semibold);
+}
+
+.ok-band .ok-next-detail {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+}
+
+.ok-band .ok-next-action {
+  margin-top: var(--space-3);
+  text-decoration: none;
+}
+
+@media (min-width: 48rem) {
+  .ok-band .ok-next:has(> .ok-next-action) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ok-band .ok-next > :not(.ok-next-action) {
+    grid-column: 1;
+  }
+  .ok-band .ok-next-action {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: end;
+    margin-top: 0;
+  }
+}
+
+/* The run strip as a line: a bar per phase, filled as far as it has got, its words under it. */
+.ok-band .runsheet {
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: var(--space-4) var(--space-2);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.ok-band .runsheet > li,
+.ok-band .runsheet > li[aria-current='step'] {
+  gap: var(--space-1);
+  padding: 0;
+  background: none;
+}
+
+.ok-band .runsheet > li:not(:has(> .meter))::before,
+.ok-band .runsheet .meter {
+  order: -1;
+  box-sizing: border-box;
+  block-size: 0.375rem;
+  margin-bottom: var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-border);
+}
+
+.ok-band .runsheet > li:not(:has(> .meter))::before {
+  content: '';
+}
+
+.ok-band .runsheet > li[data-state='done']:not(:has(> .meter))::before {
+  background: var(--color-accent);
+}
+
+.ok-band .runsheet .eyebrow,
+.ok-band .runsheet > li[aria-current='step'] .eyebrow,
+.ok-band .runsheet-detail {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
+.ok-band .runsheet > li[data-state='upcoming'] .runsheet-title {
+  color: var(--color-text);
+}
+
+/* A phone has no room for every phase's words, and the next step above already says where you are: bars only (the words
+   are still read aloud, and each phase has its card below). */
+@media (max-width: 47.99rem) {
+  .ok-band .runsheet {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .ok-band .runsheet > li {
+    position: relative;
+  }
+  .ok-band .runsheet > li > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (forced-colors: active) {
+  .ok-band .runsheet > li {
+    border: 0;
+  }
+  .ok-band .runsheet > li::before,
+  .ok-band .runsheet .meter {
+    border: var(--border-hairline) solid CanvasText;
+  }
+  .ok-band .runsheet > li[data-state='done']:not(:has(> .meter))::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+/* Under the band, sections are ruled, not boxed. */
+.ok-dash :is(.ok-card, .card) {
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: var(--border-hairline) solid var(--box-edge);
+  border-radius: 0;
+  background: none;
+}
+
+.ok-allphases > summary {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-top: var(--border-hairline) solid var(--box-edge);
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+}
+
+.ok-allphases[open] > summary {
+  margin-bottom: var(--space-3);
+}
+
+:is(.ok-dash, .ok-band) a.btn {
+  text-decoration: none;
+}
+
+.ok-dash .eyebrow {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  letter-spacing: normal;
+  text-transform: none;
+}

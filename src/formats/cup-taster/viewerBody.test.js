@@ -107,7 +107,7 @@ describe('mountViewerBody — standings', () => {
       stage: { kind: 'finals', setCount: 5 },
       standings: [{ position: 1, displayName: 'Alex', numCorrect: 5, totalElapsedSecs: 200 }],
     });
-    expect(container.querySelector('h2').textContent).toBe('Finals standings');
+    expect(container.querySelector('.viewer-body-main h2').textContent).toBe('Finals standings');
   });
 
   it('renders standings without a heading, and a bare correct-count, when the payload has no stage', () => {
@@ -115,7 +115,7 @@ describe('mountViewerBody — standings', () => {
     mountViewerBody(container, {
       standings: [{ position: 1, displayName: 'Alex', numCorrect: 5, totalElapsedSecs: 200 }],
     });
-    expect(container.querySelector('h2')).toBeNull();
+    expect(container.querySelector('.viewer-body-main h2')).toBeNull();
     expect(container.querySelector('table')).not.toBeNull();
     expect(container.querySelector('tbody tr').textContent).toContain('5');
     expect(container.querySelector('tbody tr').textContent).not.toContain('undefined');
@@ -153,7 +153,31 @@ describe('mountViewerBody — standings', () => {
     expect(rows[2].textContent).not.toContain('(advancing)');
   });
 
-  it('shows a decorative medal for 1st/2nd/3rd place, on top of the numeral (never instead of it) — nothing for 4th and below', () => {
+  it('ranks nobody before the first score: no places, medals, "tied" or 0/4, on the phone', () => {
+    const container = document.createElement('div');
+    const row = (displayName) => ({
+      position: 1,
+      displayName,
+      numCorrect: 0,
+      totalElapsedSecs: null,
+      tieStatus: 'tied',
+    });
+    const stage = { kind: 'finals', setCount: 4 };
+    mountViewerBody(container, { stage, standings: [row('Alex'), row('Jordan')] });
+    const first = container.querySelector('tbody tr');
+    expect([...first.cells].map((cell) => cell.textContent)).toEqual(['—', 'Alex', '—', '—']);
+    expect(first.dataset.status).toBeUndefined();
+
+    // One cupper timed with nothing right is a result: the places come back.
+    container.replaceChildren();
+    mountViewerBody(container, {
+      stage,
+      standings: [{ ...row('Alex'), totalElapsedSecs: 200, tieStatus: null }, row('Jordan')],
+    });
+    expect(container.querySelector('tbody tr').textContent).toContain('0/4');
+  });
+
+  it('shows every place as its numeral, with no medal: nobody has won yet', () => {
     const container = document.createElement('div');
     mountViewerBody(container, {
       standings: [
@@ -164,16 +188,7 @@ describe('mountViewerBody — standings', () => {
       ],
     });
     const posCells = [...container.querySelectorAll('[data-label="Pos"]')];
-    expect(posCells[0].querySelector('span[aria-hidden="true"]').textContent).toBe('🥇');
-    expect(posCells[0].textContent).toBe('🥇 1');
-    expect(posCells[1].querySelector('span[aria-hidden="true"]').textContent).toBe('🥈');
-    expect(posCells[2].querySelector('span[aria-hidden="true"]').textContent).toBe('🥉');
-    // 4th place: the numeral alone, no medal span at all — not just an
-    // empty/hidden one, since a screen reader with no visual medal to
-    // reinforce shouldn't have an aria-hidden span left dangling for no
-    // reason either.
-    expect(posCells[3].querySelector('span[aria-hidden="true"]')).toBeNull();
-    expect(posCells[3].textContent).toBe('4');
+    expect(posCells.map((cell) => cell.textContent)).toEqual(['1', '2', '3', '4']);
   });
 });
 
@@ -187,7 +202,40 @@ describe('mountViewerBody — champion hero', () => {
     expect(container.querySelector('.viewer-champion-hero')).toBeNull();
   });
 
-  it("renders the champion's name in a hero card, with a trophy emoji, ABOVE the standings table — not instead of it", () => {
+  it('names who is in front before the end, never as a winner; level at the top names nobody', () => {
+    const row = (position, displayName) => ({
+      position,
+      displayName,
+      numCorrect: 4,
+      totalElapsedSecs: 200,
+    });
+    const container = document.createElement('div');
+    const stage = { kind: 'prelims', setCount: 5 };
+    mountViewerBody(container, {
+      eventName: 'Cup',
+      stage,
+      standings: [row(1, 'Alex'), row(2, 'B')],
+    });
+    const lead = container.querySelector('.viewer-hero h2');
+    expect(lead.textContent).toMatch(/^In front, .+ Alex4\/5$/);
+    expect(lead.dataset.won).toBeUndefined();
+    expect(container.querySelector('.viewer-hero .win-line')).toBeNull();
+    container.replaceChildren();
+    mountViewerBody(container, {
+      eventName: 'Cup',
+      stage,
+      standings: [row(1, 'Alex'), row(1, 'B')],
+    });
+    expect(container.querySelector('.viewer-hero h2')).toBeNull();
+    expect(container.querySelector('.viewer-hero').textContent).toBe('Cup');
+    // timed but not scored yet: ranked on time alone, so nobody is in front
+    container.replaceChildren();
+    const unscored = { ...row(1, 'Alex'), numCorrect: 0 };
+    mountViewerBody(container, { eventName: 'Cup', stage, standings: [unscored] });
+    expect(container.querySelector('.viewer-hero').textContent).toBe('Cup');
+  });
+
+  it("renders the champion's name in the green band, as the winner, ABOVE the standings table — not instead of it", () => {
     const container = document.createElement('div');
     mountViewerBody(container, {
       champion: 'Alex',
@@ -199,11 +247,9 @@ describe('mountViewerBody — champion hero', () => {
     });
     const hero = container.querySelector('.viewer-champion-hero');
     expect(hero).not.toBeNull();
-    expect(hero.querySelector('.viewer-champion-label').textContent).toBe('Champion');
-    const nameEl = hero.querySelector('.viewer-champion-name');
-    expect(nameEl.textContent).toBe('🏆 Alex');
-    expect(nameEl.querySelector('span[aria-hidden="true"]').textContent).toBe('🏆');
-    // The full final standings (with medals) are still there underneath —
+    expect(hero.querySelector('h2').textContent).toBe('Champion Winner: Alex');
+    expect(hero.querySelector('h2').dataset.won).toBe('true');
+    // The full final standings are still there underneath —
     // this is an addition, not a replacement.
     expect(container.querySelector('.standings-table')).not.toBeNull();
     expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
@@ -211,9 +257,7 @@ describe('mountViewerBody — champion hero', () => {
     // screen" (the user's own framing for this feature). Sections sit inside
     // the layout-only groups (display: contents off the projector), so the
     // order that matters is the order across the groups' children.
-    const sections = [...container.children].flatMap((group) => [...group.children]);
-    expect(sections[0]).toBe(hero);
-    expect(hero.parentElement.className).toBe('viewer-body-main');
+    expect(container.firstElementChild).toBe(hero);
   });
 });
 
@@ -314,7 +358,7 @@ describe('mountViewerBody — active heat', () => {
         cuppers: [baseCupper({ displayName: 'Alex', station: 'A' })],
       },
     });
-    expect(container.textContent).toContain('Manual heat — not yet started.');
+    expect(container.textContent).toContain('Manual heat, not started yet.');
     // Still shows the cupper roster (name/station/finished-or-not) — the
     // AC's own "not a blank" requirement — just with no timer anywhere.
     expect(container.querySelector('.viewer-heat-chip').textContent).toContain('Alex · A');
@@ -634,11 +678,9 @@ describe('mountViewerBody — section composition', () => {
     });
     // Two layout groups, main (standings) then side (heats): display:
     // contents on the phone, side-by-side columns on the projector.
-    expect([...container.children].map((g) => g.className)).toEqual([
-      'viewer-body-main',
-      'viewer-body-side',
-    ]);
-    const sections = [...container.children].flatMap((group) => [...group.children]);
+    const groups = [...container.children].slice(1); // after the band
+    expect(groups.map((g) => g.className)).toEqual(['viewer-body-main', 'viewer-body-side']);
+    const sections = groups.flatMap((group) => [...group.children]);
     const sectionOrder = sections.map((node) =>
       node.matches('h2, .viewer-active-heat, .viewer-recent-heats, table')
         ? node.className || node.tagName.toLowerCase()

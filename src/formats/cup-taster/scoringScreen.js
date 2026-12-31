@@ -328,7 +328,7 @@ export async function mountScoringScreen(
       );
     }
 
-    container.appendChild(el('h1', { text: `Scoring — Heat ${data.heat.heat_number}` }));
+    container.appendChild(el('h1', { text: `Scoring, heat ${data.heat.heat_number}` }));
 
     const feedback = el('div', {
       className: 'screen-feedback',
@@ -368,7 +368,7 @@ export async function mountScoringScreen(
       container.appendChild(
         el('div', { className: 'card' }, [
           el('p', {
-            text: `This heat is status "${data.heat.status}" — not ready for scoring yet. Timing must finish first.`,
+            text: `This heat is status "${data.heat.status}", so it is not ready for scoring yet. Timing must finish first.`,
           }),
         ]),
       );
@@ -500,7 +500,7 @@ export async function mountScoringScreen(
           const freshHeat = await findHeatById(heatId, client).catch(() => null);
           if (freshHeat === null) {
             pendingError =
-              'Could not confirm whether this went through — check the heat again in a moment before retrying.';
+              'Could not confirm whether this went through. Check the heat again in a moment before retrying.';
           } else if (freshHeat.status === 'confirmed') {
             await clearDraft(heatId);
             pendingSuccess = 'Heat confirmed.';
@@ -534,7 +534,7 @@ export async function mountScoringScreen(
             pendingError = describeConfirmError(result.error) ?? describeError(result.error);
           } else {
             pendingError =
-              'This heat has not been confirmed yet — it may still be waiting to sync. Try again in a moment.';
+              'This heat has not been confirmed yet. It may still be waiting to sync. Try again in a moment.';
           }
         } catch (err) {
           pendingError = describeConfirmError(err) ?? describeError(err);
@@ -548,10 +548,10 @@ export async function mountScoringScreen(
             className: 'form-field-hint',
             text: [
               correctionQueued
-                ? 'A time correction is still waiting to sync — Confirm unlocks once it has.'
+                ? 'A time correction is still waiting to sync. Confirm unlocks once it has.'
                 : null,
               !complete
-                ? 'Confirm unlocks once every cupper has every set scored — a set left blank (—) still needs a tap before this heat can close.'
+                ? 'Confirm unlocks once every cupper has every set scored. A set left blank (—) still needs a tap before this heat can close.'
                 : null,
             ]
               .filter(Boolean)

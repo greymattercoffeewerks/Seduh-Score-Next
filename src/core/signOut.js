@@ -5,9 +5,9 @@ import { raceTimeout, DEFAULT_LOAD_TIMEOUT_MS } from './timeout.js';
 import { signOutRequest } from './signOutRequest.js';
 import { listAccountOperations } from './outbox.js';
 
-export const SIGN_OUT_FAILED_MESSAGE = 'Could not sign out — check your connection and try again.';
+export const SIGN_OUT_FAILED_MESSAGE = 'Could not sign out. Check your connection and try again.';
 export const SIGN_OUT_SLOW_MESSAGE =
-  'Signing out is taking longer than expected — check your connection and try again.';
+  'Signing out is taking longer than expected. Check your connection and try again.';
 
 // Signs out, racing the shared timeout (signOutRequest.js, shared with the admin console) so a stalled
 // connection cannot leave the button stuck.

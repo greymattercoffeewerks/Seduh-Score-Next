@@ -1,24 +1,32 @@
-import { mountStartSurface } from './startSurface.js';
 import { createClient } from '@supabase/supabase-js';
+import { sweepArches } from '../core/arches.js';
 import { el } from '../core/dom.js';
 import { invokeEdgeFunction } from '../core/edgeFunction.js';
 import { getTurnstileSiteKey } from '../core/config.js';
 import { loadTurnstileScript } from '../core/turnstile.js';
-import { buildPublicHeader } from './publicHeader.js';
+import { buildPageBand } from './pageBand.js';
+import { buildPublicFooter } from './publicFooter.js';
 
-const form = el('form', { className: 'claim-card panel', attrs: { method: 'post' } });
-const main = el('main', { className: 'claim-body' }, [
-  el('div', { className: 'claim-hero page-hero' }, [
-    el('h1', { text: 'Request access' }),
-    el('p', { text: 'Start on Community. We will reply within 2 working days.' }),
-  ]),
-  form,
-]);
-const page = el('div', { className: 'claim-page' }, [buildPublicHeader({}), main]);
-page.querySelector('header').dataset.surface = 'stage';
-const unmountSurface = mountStartSurface(main.querySelector('.claim-hero'));
-if (import.meta.hot) import.meta.hot.dispose(unmountSurface);
-document.querySelector('#app').append(page);
+const form = el('form', { className: 'claim-card', attrs: { method: 'post' } });
+const band = buildPageBand({
+  title: 'Request access',
+  intro: 'Start on Community. We will reply within 2 working days.',
+});
+// The organisation's name writes itself onto the band as it is typed. Hidden from assistive tech: the field says it.
+const bandName = el('p', { className: 'start-name', attrs: { 'aria-hidden': 'true' } });
+function showName(name) {
+  bandName.textContent = name.trim() || 'Your organisation';
+  bandName.classList.toggle('is-waiting', !name.trim());
+}
+document
+  .querySelector('#app')
+  .append(
+    el('div', { className: 'site-page' }, [
+      band,
+      el('main', { className: 'claim-body site-wrap' }, [form]),
+      buildPublicFooter({ companionHref: '/pricing/', companionText: 'Compare plans →' }),
+    ]),
+  );
 const sitekey = getTurnstileSiteKey();
 if (!sitekey || !import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
   form.textContent = 'Requests are unavailable right now. Please try again later.';
@@ -41,7 +49,10 @@ function mount(client) {
     form.append(el('label', { className: 'claim-field claim-label', text: label }, [control]));
     return control;
   }
-  field('org_name', 'Organisation name');
+  const orgName = field('org_name', 'Organisation name');
+  orgName.addEventListener('input', () => showName(orgName.value));
+  showName('');
+  band.querySelector('.site-band-head').append(bandName);
   field('display_name', 'Name to show publicly');
   const slug = field('slug', 'Wanted web address (slug)', {
     maxlength: 40,
@@ -75,8 +86,10 @@ function mount(client) {
   field('contact_name', 'Your name');
   const email = field('email', 'Owner email', { type: 'email', maxlength: 254 });
   field('country', 'Country');
-  const formats = el('fieldset', {}, [el('legend', { text: 'What do you run?' })]);
-  for (const value of ['Cup Taster', 'BTC', 'Throwdown', 'Not sure']) {
+  const formats = el('fieldset', { className: 'start-formats' }, [
+    el('legend', { text: 'What do you run?' }),
+  ]);
+  for (const value of ['Cup Taster', 'BTC', 'Throwdown', 'Liga Seduh', 'Not sure']) {
     formats.append(
       el('label', { className: 'claim-link' }, [
         el('input', { attrs: { type: 'checkbox', name: 'formats', value } }),
@@ -202,12 +215,14 @@ function mount(client) {
       }
     } else {
       const done = el('h2', {
+        className: 'site-heading',
         text:
           'Request received. We will reply within 2 working days.' +
           (data.sent ? '' : ' Your confirmation email could not be sent.'),
         attrs: { tabindex: -1 },
       });
       form.replaceChildren(done);
+      sweepArches(band.querySelector('.arches'));
       done.focus();
     }
     updateButtons();

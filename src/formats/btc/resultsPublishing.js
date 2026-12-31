@@ -223,5 +223,5 @@ export function describePublishError(err) {
     return 'This is a test event, and test events are never published. Create a real event to publish results.';
   }
   if (/not found/i.test(text)) return 'That event could not be found for publishing.';
-  return 'Something went wrong publishing that — check your connection and try again.';
+  return 'Something went wrong publishing that. Check your connection and try again.';
 }

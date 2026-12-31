@@ -13,7 +13,7 @@
 // feature), so nothing ever pre-empts the loop or a champion except news (a moment).
 import { el } from '../../core/dom.js';
 import { renderScreenFrame } from '../../core/stageDisplay.js';
-import { revealChampion } from '../../core/stageChampionReveal.js';
+import { drawChampion, revealChampion } from '../../core/stageChampionReveal.js';
 import { renderSide, renderVs } from '../../core/stageMatchCard.js';
 import { paginate, pageRange } from '../../core/pageRotator.js';
 import { createStagePageLoop } from '../../core/stagePageLoop.js';
@@ -309,13 +309,14 @@ const championScreen = {
   urgent: false,
   minDwellMs: CHAMPION_MIN_DWELL_MS,
   mount(host, payload) {
-    const frame = renderScreenFrame();
+    const frame = renderScreenFrame({ arches: true });
     host.append(frame.el);
     function paint(next) {
       const champion = placeOf(next, 'champion');
       const score = finalScoreLine(next);
-      frame.main.replaceChildren(
-        ...renderChampion({
+      drawChampion(
+        frame.main,
+        renderChampion({
           name: champion ? withCountry(champion.teamName, champion.country) : '',
           scoreLine: score ? renderScoreLine(score) : null,
           podiumLine: podiumLine(next),

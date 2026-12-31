@@ -5,6 +5,18 @@
 // Format-agnostic. Used by the Formats and Pricing indexes.
 import { el } from './dom.js';
 
+/** Marks which side of a sideways `row` has more, on its `.filter-bar-wrap`, so the fade shows only there. */
+export function watchEdges(wrap, row) {
+  function update() {
+    const max = row.scrollWidth - row.clientWidth;
+    wrap.classList.toggle('has-more-start', row.scrollLeft > 1);
+    wrap.classList.toggle('has-more-end', row.scrollLeft < max - 1);
+  }
+  row.addEventListener('scroll', update, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(update).observe(row);
+  queueMicrotask(update);
+}
+
 /**
  * @param {{ scope: HTMLElement, label: string, chips: { value: string, label: string }[], allLabel?: string }} options
  * @returns {HTMLElement}
@@ -38,14 +50,7 @@ export function buildChipFilter({ scope, label, chips, allLabel = 'All' }) {
   );
   // On a phone the chips are one sideways row (no scroll bar); a fade marks the side that has more.
   const wrap = el('div', { className: 'filter-bar-wrap' }, [bar]);
-  function update() {
-    const max = bar.scrollWidth - bar.clientWidth;
-    wrap.classList.toggle('has-more-start', bar.scrollLeft > 1);
-    wrap.classList.toggle('has-more-end', bar.scrollLeft < max - 1);
-  }
-  bar.addEventListener('scroll', update, { passive: true });
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(update).observe(bar);
-  queueMicrotask(update);
+  watchEdges(wrap, bar);
   // A focused chip scrolls into view, so a keyboard user never loses it off the edge.
   bar.addEventListener('focusin', (event) =>
     event.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }),

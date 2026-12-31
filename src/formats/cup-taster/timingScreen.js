@@ -323,7 +323,7 @@ export function renderTimingRows(
     // the reason as time_note); show why, on screen as well as in the log.
     const correctionNote =
       entry.elapsed_secs != null && entry.time_source === 'manual' && entry.time_note
-        ? el('p', { className: 'timing-row-note', text: `Corrected — ${entry.time_note}` })
+        ? el('p', { className: 'timing-row-note', text: `Corrected: ${entry.time_note}` })
         : null;
 
     return el(
@@ -612,13 +612,13 @@ export async function mountTimingScreen(
       } else if (expect === 'past-timing' && data.heat.status !== 'timing') {
         pendingSuccess =
           stillRunningCount > 0
-            ? `Time's up — ${stillRunningCount} cupper${stillRunningCount === 1 ? '' : 's'} automatically maxed.`
-            : "Time's up — every cupper already had a final time.";
+            ? `Time's up. ${stillRunningCount} cupper${stillRunningCount === 1 ? '' : 's'} automatically maxed.`
+            : "Time's up. Every cupper already had a final time.";
       } else if (ownDropError) {
         pendingError = describeTimingConflict(ownDropError) ?? describeError(ownDropError);
       } else {
         pendingError =
-          'This has not synced yet — it may still be waiting to sync. Try again in a moment.';
+          'This has not synced yet. It may still be waiting to sync. Try again in a moment.';
       }
     }
     if (pendingEntryCheck) {
@@ -645,8 +645,8 @@ export async function mountTimingScreen(
         // manual save uses 'overwrite', so saving again is harmless.
         pendingError =
           source === 'tap'
-            ? "Saved on this device, not synced yet. Don't tap again — it will sync automatically."
-            : "This cupper's time has not synced yet — it may still be waiting to sync. Try again in a moment.";
+            ? "Saved on this device, not synced yet. Don't tap again. It will sync automatically."
+            : "This cupper's time has not synced yet. It may still be waiting to sync. Try again in a moment.";
       }
     }
 
@@ -678,7 +678,7 @@ export async function mountTimingScreen(
       );
     }
 
-    container.appendChild(el('h1', { text: `Timing — Heat ${data.heat.heat_number}` }));
+    container.appendChild(el('h1', { text: `Timing, heat ${data.heat.heat_number}` }));
 
     const feedback = el('div', {
       className: 'screen-feedback',

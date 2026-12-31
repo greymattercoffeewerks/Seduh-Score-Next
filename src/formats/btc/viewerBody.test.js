@@ -59,7 +59,7 @@ const text = (host, selector) => host.querySelector(selector)?.textContent ?? nu
 const all = (host, selector) => [...host.querySelectorAll(selector)].map((n) => n.textContent);
 // A heading that carries its own context has the title in a span; the others are plain text.
 const headings = (host) =>
-  [...host.querySelectorAll('h2')].map(
+  [...host.querySelectorAll('.btc-phone h2')].map(
     (h) => h.querySelector('.btc-phone-title')?.textContent ?? h.textContent,
   );
 // The rows a reader can see (the rest are `hidden` until asked for).
@@ -85,7 +85,12 @@ describe('the cards', () => {
       'Recent results',
     ]);
     const first = container.querySelector('.card');
-    expect(all(first, 'p')).toEqual(['BTC demo rehearsal', '12 of 28 matches played']);
+    expect(all(first, 'p')).toEqual(['12 of 28 matches played']);
+    expect(text(container, '.viewer-hero-event')).toBe('BTC demo rehearsal');
+    // the band leads with the newest result: the winner first, in gold, with the word
+    const lead = container.querySelector('.viewer-hero h2');
+    expect(lead.dataset.won).toBe('true');
+    expect(lead.textContent).toMatch(/^Latest result, .+ Winner: /);
     expect(all(container.querySelectorAll('.card')[1], 'p')).toEqual([
       'Judges: Judge 1 · Judge 2 · Judge 3',
       'Then: Preliminary · Crema Crew vs Drip Society',
@@ -403,24 +408,22 @@ describe('the champion', () => {
   it('comes first, with the final score and the decided podium places', () => {
     const payload = knockoutPayload({ results: FULL_RESULTS });
     const { container } = mounted(payload);
-    expect(text(container, '.btc-phone-champion-label')).toBe('Champion');
-    expect(text(container, '.btc-phone-champion-name')).toBe(
+    expect(text(container, '.btc-phone-champion .viewer-hero-kicker')).toBe('Champion');
+    expect(text(container, '.btc-phone-champion .viewer-hero-name')).toBe(
       `Brunei · ${payload.podium.places[0].teamName}`,
     );
-    expect(text(container, '.btc-phone-champion .stage-meta')).toBe(
+    expect(text(container, '.btc-phone-champion .viewer-hero-note')).toBe(
       finalScoreLine(payload).visible,
     );
-    expect(text(container, '.btc-phone-champion .stage-meta')).toMatch(/^Final \d+ – \d+$/);
+    expect(text(container, '.btc-phone-champion .viewer-hero-note')).toMatch(/^Final \d+ – \d+$/);
     expect(
       container.querySelector('.btc-phone-champion .btc-score-line').getAttribute('aria-label'),
     ).toMatch(/^Final \d+ to \d+$/);
     // the heading carries both words, so heading navigation says who the champion is
     expect(text(container, '.btc-phone-champion h2')).toBe(
-      `Champion Brunei · ${payload.podium.places[0].teamName}`,
+      `Champion Winner: Brunei · ${payload.podium.places[0].teamName}`,
     );
-    expect(container.querySelector('.btc-phone').firstElementChild.className).toBe(
-      'btc-phone-champion',
-    );
+    expect(container.firstElementChild.matches('.btc-phone-champion')).toBe(true);
     expect(all(container, '.btc-phone-podium dt')).toEqual([
       'Champion',
       '1st runner-up',
@@ -441,7 +444,9 @@ describe('the champion', () => {
         },
       }),
     );
-    expect(text(container, '.btc-phone-champion .stage-meta')).toMatch(/, decided by tie-break$/);
+    expect(text(container, '.btc-phone-champion .viewer-hero-note')).toMatch(
+      /, decided by tie-break$/,
+    );
   });
 
   it('lists only the podium places that are decided', () => {

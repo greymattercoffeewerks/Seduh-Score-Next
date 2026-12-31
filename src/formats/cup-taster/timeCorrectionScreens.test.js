@@ -258,7 +258,7 @@ describe('timing screen — heat still timing', () => {
     });
     expect(rowOf('Cupper One').querySelector('.timing-row-result').textContent).toBe('3:12');
     expect(rowOf('Cupper One').querySelector('.timing-row-note').textContent).toBe(
-      'Corrected — Missed the stop',
+      'Corrected: Missed the stop',
     );
     expect(client.db.ct_heats[0].status).toBe('timing');
     expect(client.db.ct_heat_entries[1].elapsed_secs).toBeNull();
@@ -283,7 +283,7 @@ describe('timing screen — heat still timing', () => {
       .map(([, p]) => p.p_expected_elapsed_secs);
     expect(sent).toEqual([200, 192]);
     expect(rowOf('Cupper One').querySelector('.timing-row-note').textContent).toBe(
-      'Corrected — Wrong cupper',
+      'Corrected: Wrong cupper',
     );
   });
 
@@ -488,7 +488,7 @@ describe('timing screen — timing complete (heat in scoring)', () => {
     expect(toggleOf('e2')).toBeNull();
     expect(root.querySelector('.time-correction-panel')).toBeNull();
     expect(rowOf('Cupper One').querySelector('.timing-row-note').textContent).toBe(
-      'Corrected — Missed the stop',
+      'Corrected: Missed the stop',
     );
     expect(rowOf('Cupper Two').querySelector('.timing-row-note')).toBeNull();
   });
@@ -686,7 +686,7 @@ describe('scoring screen', () => {
     );
     expect(timesCard.textContent).toContain('Times are locked once a heat is confirmed.');
     expect(timesCard.textContent).toContain('3:12');
-    expect(timesCard.textContent).toContain('Corrected — Missed the stop');
+    expect(timesCard.textContent).toContain('Corrected: Missed the stop');
     expect(root.querySelector('.time-correction-panel')).toBeNull();
   });
 
@@ -938,7 +938,7 @@ describe('Confirm waits for a correction that is still queued', () => {
     expect(toggleOf('e2').textContent).toBe('Edit time');
     const hint = root.querySelector(`#${confirmBtn().getAttribute('aria-describedby')}`);
     expect(hint.textContent).toBe(
-      'A time correction is still waiting to sync — Confirm unlocks once it has.',
+      'A time correction is still waiting to sync. Confirm unlocks once it has.',
     );
   });
 
@@ -1099,7 +1099,7 @@ describe('the "Corrected —" note', () => {
     const client = buildClient({ heat: manualHeat('scoring'), entries: [handEntered, stopped2] });
     screen = await mountManualTimingScreen(root, { eventId: 'ev1', heatId: 'h1', client });
     expect(root.querySelector('.timing-row-note')).toBeNull();
-    expect(root.textContent).not.toContain('Corrected —');
+    expect(root.textContent).not.toContain('Corrected:');
   });
 
   it('is not shown for a tapped time that happens to carry a note', async () => {

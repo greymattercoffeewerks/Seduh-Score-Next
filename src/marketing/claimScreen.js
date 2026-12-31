@@ -14,7 +14,8 @@ import { countryOptions, HOME_COUNTRY } from '../core/country.js';
 import { getTurnstileSiteKey } from '../core/config.js';
 import { loadTurnstileScript } from '../core/turnstile.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { themedPage } from './idSurface.js';
+import { setBandHead, themedPage } from './idSurface.js';
+import { buildBandHead } from './pageBand.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
   HANDLE_CHECK_TEXT,
@@ -65,24 +66,18 @@ export function mountClaimScreen(
 
   function hero({ title, intro }) {
     const label = stepLabel(step);
-    return el(
-      'section',
-      { className: 'claim-hero page-hero', attrs: { 'aria-labelledby': 'claim-title' } },
-      [
-        el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
-        el('p', {
-          className: 'page-hero-kicker',
-          text: label ? `Seduh ID · ${label}` : 'Seduh ID',
-        }),
-        el('h1', { id: 'claim-title', text: title, attrs: { tabindex: '-1' } }),
-        intro ? el('p', { className: 'page-hero-intro', text: intro }) : null,
-      ].filter(Boolean),
-    );
+    return buildBandHead({
+      title,
+      titleId: 'claim-title',
+      intro,
+      kicker: label ? `Seduh ID · ${label}` : 'Seduh ID',
+      focusable: true,
+    });
   }
 
   function body(children) {
-    return el('section', { className: 'claim-body' }, [
-      el('div', { className: 'claim-card panel' }, children),
+    return el('section', { className: 'claim-body site-wrap' }, [
+      el('div', { className: 'claim-card' }, children),
     ]);
   }
 
@@ -134,10 +129,12 @@ export function mountClaimScreen(
     if (text && buttons[0]) buttons[0].textContent = text;
   }
 
-  function show(children, focus = '#claim-title') {
+  // The first child is the step's heading (hero), which lives in the band; the rest is the page.
+  function show([head, ...children], focus = '#claim-title') {
     if (destroyed) return;
+    setBandHead(page, head);
     main.replaceChildren(...children);
-    main.querySelector(focus)?.focus();
+    page.querySelector(focus)?.focus();
   }
 
   // ---- states that end the flow ----
@@ -269,11 +266,25 @@ export function mountClaimScreen(
     (turnstile ? Promise.resolve(turnstile) : loadTurnstileScript())
       .then((t) => {
         if (destroyed || step !== 'email') return;
+        let failed = false;
         t.render(box, {
           sitekey: siteKey,
           size: 'compact',
           callback: (value) => {
             challenge = value;
+            // Cloudflare retries by itself: a later success takes our message back
+            if (failed) setStatus(statusNode, '');
+            failed = false;
+            onChange();
+          },
+          'error-callback': () => {
+            challenge = null;
+            failed = true;
+            setStatus(
+              statusNode,
+              'The robot check did not work. Wait a moment, or refresh the page to try again.',
+              'error',
+            );
             onChange();
           },
           'expired-callback': () => {
@@ -569,23 +580,42 @@ export function mountClaimScreen(
       }, checkDelayMs);
     });
 
+    // An error about ONE field goes when that field changes. Nothing else is cleared: the "may already have gone
+    // through" warning and the in-progress line must stay.
+    let errorField = null;
+    form.addEventListener('input', (event) => {
+      if (event.target !== errorField) return;
+      errorField = null;
+      event.target.removeAttribute('aria-invalid');
+      setStatus(formStatus, '');
+    });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      errorField = null;
       const handle = normaliseHandle(handleInput.value);
+      // checked in the order the fields are on the screen
+      if (joining && nameInput.value.trim() === '') {
+        setStatus(formStatus, describeClaimHint('bad_name'), 'error');
+        errorField = nameInput;
+        nameInput.focus();
+        return;
+      }
       if (!isHandleShape(handle)) {
-        setStatus(formStatus, describeClaimHint('handle_invalid'), 'error');
+        setStatus(
+          formStatus,
+          handle === '' ? 'Choose a handle.' : describeClaimHint('handle_invalid'),
+          'error',
+        );
+        errorField = handleInput;
         handleInput.setAttribute('aria-invalid', 'true');
         handleInput.focus();
         return;
       }
       if (!adult.checked) {
         setStatus(formStatus, describeClaimHint('adult_required'), 'error');
+        errorField = adult;
         adult.focus();
-        return;
-      }
-      if (joining && nameInput.value.trim() === '') {
-        setStatus(formStatus, describeClaimHint('bad_name'), 'error');
-        nameInput.focus();
         return;
       }
       handleInput.removeAttribute('aria-invalid');
@@ -618,7 +648,9 @@ export function mountClaimScreen(
           : ' Your claim may already have gone through. If it says the link was used, it did.';
       }
       setStatus(formStatus, words, 'error');
+      if (result.hint === 'bad_name' && joining) errorField = nameInput;
       if (result.hint?.startsWith('handle_')) {
+        errorField = handleInput;
         handleInput.setAttribute('aria-invalid', 'true');
         handleInput.focus();
       } else {

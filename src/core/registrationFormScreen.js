@@ -6,6 +6,7 @@
 //
 // Seduh Score takes no payment: a fee, if there is one, is the organiser's, and the page says so.
 import { el, setFeedback, setBusyDisabled, brandLockup } from './dom.js';
+import { buildArches, sweepArches } from './arches.js';
 import { applyConsoleSurface, resolvePublicSurface, buildSurfaceSwitch } from './consoleSurface.js';
 import { getSupabase } from './supabaseClient.js';
 import { getTurnstileSiteKey } from './config.js';
@@ -111,16 +112,26 @@ export async function mountRegistrationForm(
   // colour-scheme), so it never flashes light on a dark device. It sits outside the console's shell (main.js). The surface is
   // NOT restored on unmount: the next screen's mount has already set its own (the router mounts before it unmounts).
   applyConsoleSurface(root, resolvePublicSurface());
-  const page = el('main', { className: 'screen-container reg-form' });
+  // The green band holds what the page is about (event, places, closing time, then the reference number); `main` holds
+  // what there is to read or fill in.
+  const strip = el('div', { className: 'reg-strip' });
+  const bandBody = el('div', { className: 'reg-wrap reg-band-body' });
+  const page = el('main', { className: 'reg-wrap reg-form' });
+  const arches = buildArches();
   const surfaceSwitch = buildSurfaceSwitch({
     target: root,
     initial: root.getAttribute('data-surface') === 'stage' ? 'night' : 'day',
   });
   root.appendChild(
     el('div', { className: 'reg-page' }, [
-      el('header', { className: 'reg-page-head' }, [
-        el('span', { className: 'reg-page-brand' }, [brandLockup()]),
-        surfaceSwitch,
+      strip,
+      el('header', { className: 'field-band reg-band', attrs: { 'data-surface': 'field' } }, [
+        arches,
+        el('div', { className: 'reg-wrap reg-page-head' }, [
+          el('span', { className: 'reg-page-brand' }, [brandLockup()]),
+          surfaceSwitch,
+        ]),
+        bandBody,
       ]),
       page,
     ]),
@@ -131,52 +142,61 @@ export async function mountRegistrationForm(
   // The Turnstile script or widget could not run: no token will ever come, so refreshing is the only way on.
   let challengeFailed = false;
 
-  const frame = (...children) => page.replaceChildren(...children.filter(Boolean));
-  const heading = (text) => el('h1', { text, attrs: { tabindex: '-1' } });
+  const frame = ({ isTest = false, band, body }) => {
+    strip.replaceChildren(...[testStrip(isTest)].filter(Boolean));
+    bandBody.replaceChildren(...band.filter(Boolean));
+    page.replaceChildren(...body.filter(Boolean));
+  };
+  const heading = (text) => el('h1', { className: 'page-title', text, attrs: { tabindex: '-1' } });
+  const kicker = (text) => el('p', { className: 'reg-kicker', text });
 
-  frame(el('p', { text: 'Loading the form…', attrs: { role: 'status' } }));
+  frame({ band: [], body: [el('p', { text: 'Loading the form…', attrs: { role: 'status' } })] });
 
   let info;
   try {
     info = await loadRegistrationForm(client, orgSlug, eventId);
   } catch {
-    frame(
-      heading('Registration'),
-      el('p', {
-        className: 'screen-feedback',
-        text: 'We could not load this form. Check your connection and refresh.',
-        attrs: { role: 'alert' },
-      }),
-    );
+    frame({
+      band: [heading('Registration')],
+      body: [
+        el('p', {
+          className: 'screen-feedback',
+          text: 'We could not load this form. Check your connection and refresh.',
+          attrs: { role: 'alert' },
+        }),
+      ],
+    });
     return { unmount() {} };
   }
   if (signal?.aborted) return { unmount() {} };
   const spec = info ? specFor?.(info.format) : null;
   if (!info || !spec) {
-    frame(
-      heading('Registration'),
-      el('p', {
-        text: 'This registration form could not be found. Check the link you were given.',
-      }),
-    );
+    frame({
+      band: [heading('Registration')],
+      body: [
+        el('p', {
+          text: 'This registration form could not be found. Check the link you were given.',
+        }),
+      ],
+    });
     return { unmount() {} };
   }
   if (info.closed_reason) {
-    frame(
-      testStrip(info.is_test),
-      el('p', { className: 'reg-kicker', text: info.org_name }),
-      heading(info.event_name),
-      el('p', { text: CLOSED_WORDS[info.closed_reason] ?? 'Registration is not available.' }),
-    );
+    frame({
+      isTest: info.is_test,
+      band: [kicker(info.org_name), heading(info.event_name)],
+      body: [
+        el('p', { text: CLOSED_WORDS[info.closed_reason] ?? 'Registration is not available.' }),
+      ],
+    });
     return { unmount() {} };
   }
   if (!siteKey) {
-    frame(
-      testStrip(info.is_test),
-      el('p', { className: 'reg-kicker', text: info.org_name }),
-      heading(info.event_name),
-      el('p', { text: 'Registration is not available right now. Please try again later.' }),
-    );
+    frame({
+      isTest: info.is_test,
+      band: [kicker(info.org_name), heading(info.event_name)],
+      body: [el('p', { text: 'Registration is not available right now. Please try again later.' })],
+    });
     return { unmount() {} };
   }
 
@@ -349,19 +369,43 @@ export async function mountRegistrationForm(
           ].filter(Boolean),
         );
 
-  frame(
-    testStrip(info.is_test),
-    el('p', { className: 'reg-kicker', text: `${info.org_name} · Registration` }),
-    heading(`Register for ${info.event_name}`),
+  // The entry line: the name being typed appears on the band as it will stand on the entry list. An echo of the first
+  // box, so it is hidden from assistive tech.
+  const entryField = spec.contact[0];
+  const entryName = () => (draft.contact[entryField.key] ?? '').trim();
+  const entryText = el('span', { className: 'reg-entry-text' });
+  const entry = el('p', { className: 'reg-entry', attrs: { 'aria-hidden': 'true' } }, [entryText]);
+  const paintEntry = () => {
+    const typed = entryName();
+    entryText.textContent = typed || `${entryField.label} goes here`;
+    entry.classList.toggle('is-waiting', !typed);
+  };
+  paintEntry();
+  form.addEventListener('input', paintEntry);
+
+  const places =
     info.places_left != null
-      ? el('p', {
-          text: `${info.places_left} ${info.places_left === 1 ? 'place' : 'places'} left.`,
-        })
-      : null,
-    info.closes_at ? el('p', { text: `Closes ${formatWhen(info.closes_at)}.` }) : null,
-    feeBox,
-    form,
-  );
+      ? `${info.places_left} ${info.places_left === 1 ? 'place' : 'places'} left.`
+      : null;
+  frame({
+    isTest: info.is_test,
+    band: [
+      el(
+        'div',
+        {},
+        [
+          kicker(info.org_name),
+          heading(`Register for ${info.event_name}`),
+          places ? el('p', { className: 'reg-places', text: places }) : null,
+          info.closes_at
+            ? el('p', { className: 'reg-closes', text: `Closes ${formatWhen(info.closes_at)}.` })
+            : null,
+        ].filter(Boolean),
+      ),
+      entry,
+    ],
+    body: [feeBox, form],
+  });
 
   const CHALLENGE_FAILED =
     'We could not load the check that you are a person. Refresh the page and try again.';
@@ -420,20 +464,22 @@ export async function mountRegistrationForm(
     let emailLine = el('p', {
       text:
         emailState === 'sent'
-          ? 'We have emailed this to you. Keep it.'
-          : 'We could not send the email yet. Your reference is above; you can ask for it again below.',
+          ? 'We have emailed your reference number to you. Keep it.'
+          : 'We could not send the email yet. Your reference number is at the top of this page; you can ask for it again below.',
     });
-    const children = [
-      testStrip(registration.is_test),
-      el('p', { className: 'reg-kicker', text: 'You are registered' }),
-      heading(`Thank you for registering for ${registration.event_name}`),
-      el('div', { className: 'card reg-ref' }, [
-        el('p', { text: 'Your reference number' }),
+    const band = [
+      el('div', {}, [
+        el('h1', {
+          className: 'reg-done-title',
+          text: `Thank you for registering for ${registration.event_name}`,
+          attrs: { tabindex: '-1' },
+        }),
+        el('p', { className: 'reg-ref-label', text: 'Your reference number' }),
         el('p', { className: 'reg-ref-code', text: registration.reference }),
       ]),
-      emailLine,
-      seduhIdLine,
+      entry,
     ];
+    const children = [el('h2', { text: 'What happens now' }), emailLine, seduhIdLine];
     const f = registration.fee;
     if (f && f.mode !== 'none') {
       children.push(
@@ -476,8 +522,16 @@ export async function mountRegistrationForm(
       });
       children.push(again, note);
     }
-    frame(...children);
-    page.querySelector('h1')?.focus();
+    // One column of reading, not the form's two.
+    frame({
+      isTest: registration.is_test,
+      band,
+      body: [el('div', { className: 'reg-next' }, children)],
+    });
+    bandBody.querySelector('h1').focus({ preventScroll: true });
+    // The whole band, Test strip included, not just the focused heading: they pressed Register far down the page.
+    root.scrollIntoView?.();
+    sweepArches(arches);
   }
 
   form.addEventListener('submit', async (event) => {

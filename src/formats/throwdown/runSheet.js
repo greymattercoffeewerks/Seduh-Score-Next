@@ -14,6 +14,7 @@
 //   - A read that failed is `null` (`queuedCount`), and its warning stays silent.
 import { leadOf, tallyVotes } from './votes.js';
 import { matchTitle } from './words.js';
+import { matchProgress } from './dashboardMatches.js';
 
 export function throwdownLinks(eventId) {
   const home = `#/events/${encodeURIComponent(eventId)}`;
@@ -84,7 +85,7 @@ function drawPhase(data, links) {
   };
 }
 
-function roundPhase(round, links) {
+function roundPhase(round, links, settings) {
   const decided = round.matches.filter((m) => m.decided).length;
   const active = round.matches.filter((m) => !m.decided && totalVotes(m) > 0).length;
   const total = round.matches.length;
@@ -96,7 +97,15 @@ function roundPhase(round, links) {
     status: open === 0 ? 'done' : 'in_progress',
     count: `${decided} of ${total} ${round.phase === 'redemption' ? 'groups ' : ''}decided`,
     progress: { done: decided, active, total },
-    nextAction: open === 0 || !next ? null : { label: 'Open matches', href: links.matches },
+    nextAction:
+      open === 0 || !next
+        ? null
+        : {
+            label: 'Open matches',
+            href: links.matches,
+            subject: matchTitle(next),
+            detail: `${round.label}. ${matchProgress(next, settings)}`,
+          },
     blockedReason: null,
   };
 }
@@ -122,7 +131,7 @@ function roundsToComePhase(rounds, waitingOn = null) {
 function thirdPlacePhase(data, links, rounds) {
   const { bracket } = data;
   const third = bracket.rounds.find((r) => r.phase === 'third_place');
-  if (third) return { ...roundPhase(third, links), id: 'third-place' };
+  if (third) return { ...roundPhase(third, links, data.settings), id: 'third-place' };
   const base = { id: 'third-place', label: '3rd place' };
   const last = rounds[rounds.length - 1];
   if (last && last.matches.length === 1) {
@@ -180,7 +189,9 @@ export function deriveThrowdownPhases(data) {
   const playedRounds = data.bracket.rounds.filter(
     (r) => r.phase === 'main' || r.phase === 'redemption',
   );
-  for (const round of playedRounds) phases.push(roundPhase(round, links));
+  for (const round of playedRounds) {
+    phases.push(roundPhase(round, links, data.settings));
+  }
   if (!finalExists) {
     const lastPlayed = playedRounds[playedRounds.length - 1];
     const toCome = roundsToComePhase(

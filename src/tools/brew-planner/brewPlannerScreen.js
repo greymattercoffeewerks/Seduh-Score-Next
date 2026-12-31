@@ -164,6 +164,8 @@ export function mountBrewPlanner(root, { storage } = {}) {
   const chrome = buildCommunityToolChrome({
     toolId: 'brew-planner',
     toolName: 'Brew Planner',
+    title: APP_TITLE,
+    lead: 'Plan batch brews for triangulation heats: how much coffee, which machine, and when to start, so every heat is poured on time.',
     edition: 'Batch-brew edition',
   });
   const host = el('div', { className: 'bp-host' });
@@ -1193,13 +1195,6 @@ export function mountBrewPlanner(root, { storage } = {}) {
       const body = state.step < 4 ? builders[state.step]() : cheatSheet();
       host.replaceChildren(
         el('main', { className: 'bp' }, [
-          el('header', { className: 'bp-header' }, [
-            el('h1', { text: APP_TITLE }),
-            el('p', {
-              className: 'bp-intro',
-              text: 'Plan batch brews for triangulation heats: how much coffee, which machine, and when to start, so every heat is poured on time.',
-            }),
-          ]),
           stepper(),
           ...body,
           state.step < 4 ? navigation() : el('span'),

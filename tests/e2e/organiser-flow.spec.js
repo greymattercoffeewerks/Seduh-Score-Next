@@ -93,7 +93,7 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
       .getByRole('navigation', { name: 'Sections', exact: true })
       .getByRole('link', { name: 'Event home' })
       .click();
-    await expect(page.getByText(/1st .* Preliminary/)).toBeVisible();
+    await expect(page.getByText(/1st: Preliminary/)).toBeVisible();
     const generateHeatsLink = page.getByRole('link', { name: 'Generate heats' });
     await expect(generateHeatsLink).toBeVisible();
 
@@ -128,7 +128,7 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
     const timingLink = page.getByRole('link', { name: 'Time this heat' });
     await expect(timingLink).toBeVisible();
     await timingLink.click();
-    await expect(page.getByRole('heading', { name: /^Timing — Heat 1$/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Timing, heat 1$/ })).toBeVisible();
     // Proves timingRouteScreen.js's dispatch actually ran (not a dead
     // route/blank outlet) — the app-mode timing screen renders the full
     // roster it was handed, same as the manual QA pass this test mirrors.
@@ -202,7 +202,7 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
     await page.getByRole('button', { name: 'Generate heats (random)' }).click();
     await expect(page.getByRole('heading', { name: 'Heat 1' })).toBeVisible();
     await page.getByRole('link', { name: 'Time this heat' }).click();
-    await expect(page.getByRole('heading', { name: /^Timing — Heat 1$/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Timing, heat 1$/ })).toBeVisible();
     const startButton = page.getByRole('button', { name: 'Start heat' });
     await expect(startButton).toBeVisible();
 
@@ -236,7 +236,7 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
     // actually matters here — the write queued and is retryable, not
     // silently dropped or falsely reported as successful — is what the
     // next two assertions prove directly against the outbox's own state.
-    await expect(page.getByText('Something went wrong saving that — try again.')).toBeVisible({
+    await expect(page.getByText('Something went wrong saving that. Try again.')).toBeVisible({
       timeout: 20000,
     });
     // Names the stuck operation type ("starting a heat"), not the generic
@@ -253,7 +253,7 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
     // primary write. start_heat is the one actually named here, not
     // publish_live_session — it's first in FIFO order, and the outbox halts
     // on the first failure, so it's the one the flush actually attempted.
-    await expect(syncPanel).toHaveText('Not synced — starting a heat failed (2 pending)', {
+    await expect(syncPanel).toHaveText('Not synced: starting a heat failed (2 pending)', {
       timeout: 10000,
     });
     // The visible chip is the short form, the header has not moved, and tapping the chip opens
@@ -296,7 +296,7 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
     // just that the panel LOOKS synced — the queued start_heat operation
     // must have actually landed once flushed.
     await page.reload();
-    await expect(page.getByRole('heading', { name: /^Timing — Heat 1$/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Timing, heat 1$/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start heat' })).not.toBeVisible();
     await expect(page.getByRole('button', { name: /Stop/ }).first()).toBeVisible();
   });
@@ -384,7 +384,7 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
     await page.getByRole('button', { name: 'Generate heats (random)' }).click();
     await expect(page.getByRole('heading', { name: 'Heat 1' })).toBeVisible();
     await page.getByRole('link', { name: 'Time this heat' }).click();
-    await expect(page.getByRole('heading', { name: /^Timing — Heat 1$/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Timing, heat 1$/ })).toBeVisible();
 
     // Said up front, naming the event that is on the screens.
     await expect(page.locator('.take-over-warning')).toContainText(
@@ -512,7 +512,8 @@ test.describe('organiser flow (real app, real local Supabase)', () => {
     ]);
     // Absolute, so it can be pasted into a message: the page the organiser is on, plus the hash.
     expect(urls[0].startsWith(new URL(page.url()).origin)).toBe(true);
-    // The QR is a drawn picture, not an empty frame, and the card never overflows a phone.
+    // The links are a closed accordion. Open, the QR is a drawn picture, not an empty frame, and the card never overflows a phone.
+    await card.locator('summary', { hasText: 'Phone view' }).click();
     await expect(card.locator('.audience-links-qr svg')).toBeVisible({ timeout: 15000 });
     await page.setViewportSize({ width: 360, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

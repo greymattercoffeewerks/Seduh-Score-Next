@@ -269,9 +269,9 @@ export function describeCorrectionError(err) {
     return 'This heat has already been confirmed, so its times are locked.';
   }
   if (!status && Number.isInteger(detail?.current_elapsed_secs)) {
-    return `This cupper's time was changed elsewhere — it is now ${formatDuration(detail.current_elapsed_secs)}. Refresh this page, then edit it again if it is still wrong.`;
+    return `This cupper's time was changed elsewhere. It is now ${formatDuration(detail.current_elapsed_secs)}. Refresh this page, then edit it again if it is still wrong.`;
   }
-  return 'This heat has moved on since this screen loaded — refresh this page before trying again.';
+  return 'This heat has moved on since this screen loaded. Refresh this page before trying again.';
 }
 
 // Ground truth over the outbox flush's own bookkeeping — the shape every
@@ -296,7 +296,7 @@ export function resolveCorrection(check, hydratedEntries) {
       // so, since the typed figure is not what is stored.
       message: `${name}'s time corrected to ${formatDuration(expectedElapsedSecs)}.${
         fresh.maxed
-          ? " That is the heat's maximum time — anything longer is recorded as the max."
+          ? " That is the heat's maximum time. Anything longer is recorded as the max."
           : ''
       }`,
       // The roster id the editors are keyed by, so a screen can leave this
@@ -316,6 +316,6 @@ export function resolveCorrection(check, hydratedEntries) {
     // Reached only when the correction is NOT in the outbox, was not refused by its own
     // flush, and the reload does not show it — it may have landed and been changed since,
     // or been dropped by another tab's flush. Don't promise a sync that may not be coming.
-    message: `Couldn't confirm ${name}'s correction — reload the page and check the time.`,
+    message: `Couldn't confirm ${name}'s correction. Reload the page and check the time.`,
   };
 }

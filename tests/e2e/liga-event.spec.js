@@ -134,7 +134,7 @@ test.describe('Liga Seduh, demo to a finished Final (real app, real local Supaba
     await projector.goto(`/app/#/live/${tenant.slug}/projector`);
     await expect(phone.locator('.liga-aud-champion')).toContainText(champion);
     await expect(phone.locator('.liga-aud-phone')).toContainText('The table');
-    await expect(phone.locator('.liga-aud-phone')).not.toContainText(/vote/i);
+    await expect(phone.locator('.viewer-shell-body')).not.toContainText(/vote/i);
     await expect(phone.locator('.is-test-banner')).toBeVisible();
     await expect(projector.locator('.stage-champion-name')).toContainText(champion);
     await expect(projector.locator('.is-test-banner')).toBeVisible();

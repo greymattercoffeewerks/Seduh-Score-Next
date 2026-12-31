@@ -663,7 +663,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
       focusAfterRender = '#roster-heading';
     } catch (err) {
       loadFailedMessage = err.timedOut
-        ? 'This is taking longer than expected — check your connection and try Retry.'
+        ? 'This is taking longer than expected. Check your connection and try Retry.'
         : describeError(err);
     }
     loading = false;
@@ -808,7 +808,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
         // hedge setupScreen.js/scoringScreen.js use for their own
         // post-write re-fetch: don't tell the organiser it failed when it
         // may well have succeeded (the next successful load self-corrects).
-        pendingSuccess = 'Registered, but the screen could not refresh — reload to see the roster.';
+        pendingSuccess = 'Registered, but the screen could not refresh. Reload to see the roster.';
         draft = blankDraft();
       }
     } catch (err) {
@@ -832,7 +832,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
         applyPersisted(await loadPersisted());
         pendingSuccess = successText(reply);
       } catch {
-        pendingSuccess = 'Done, but the screen could not refresh — reload to see the roster.';
+        pendingSuccess = 'Done, but the screen could not refresh. Reload to see the roster.';
       }
     } catch (err) {
       pendingError = { message: describeDemoDataError(err), error: err };
@@ -893,7 +893,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
         applyPersisted(await loadPersisted());
         pendingSuccess = `${entry.display_name} ${wasWithdrawn ? 'reinstated' : 'withdrawn'}.`;
       } catch {
-        pendingSuccess = 'Saved, but the screen could not refresh — reload to see the roster.';
+        pendingSuccess = 'Saved, but the screen could not refresh. Reload to see the roster.';
       }
       focusAfterRender = `#roster-toggle-${entry.id}`;
     } catch (err) {
@@ -997,7 +997,7 @@ export async function mountRosterScreen(root, { eventId, client = getSupabase(),
         focusAfterRender = `#roster-saved-${entry.id}`;
       } else {
         // No fresh row to attach a note to: the feedback line carries it (and takes focus).
-        pendingSuccess = 'Saved, but the screen could not refresh — reload to see the roster.';
+        pendingSuccess = 'Saved, but the screen could not refresh. Reload to see the roster.';
       }
       editing = null;
     } catch (err) {

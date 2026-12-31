@@ -236,7 +236,12 @@ for (const [mode, perEvent, action] of [
     await page
       .getByText(action === 'void' ? 'Cancel same-day payment' : 'Record manual refund')
       .click();
-    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await page
+      .getByRole('button', {
+        name: action === 'void' ? 'Yes, cancel the payment' : 'Record the refund',
+        exact: true,
+      })
+      .click();
     await expect(page.locator('summary')).toContainText('refunded');
   });
 }

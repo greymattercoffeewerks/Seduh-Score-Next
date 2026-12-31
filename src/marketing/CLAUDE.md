@@ -48,6 +48,24 @@ registration in it. Do not widen what is read without checking the Privacy page.
 nothing is edge-cached today; the cost is bounded by one cheap query per page view (see the migration header);
 add a short Cloudflare cache only if traffic ever calls for it.
 
+## The page today: V6, "Petrol RON 98" (2026-12-24)
+
+Read this first; the identity history below explains how it got here and describes files as they were then.
+
+- `eventDay.js` is the sample day as pure data (`roomAt(now, held)`: what the tablet knows against what the crowd knows);
+  `eventDayDemo.js` draws it and owns the clock; `eventDay.css` styles it. Invented names only, always labelled a sample.
+- `landingScreen.js` is the page: status line, shared header (`onField`), title, demo, search, proof, formats, prices.
+- The band's pieces carry `data-surface="field"` one by one, never the band, so the tablet and phone inside keep the
+  page's day or night surface.
+- **Day and night:** `theme-init.js` in the head plus the Night pill, applied to `<html>`. This replaces "No day/night
+  toggle" below.
+- **The status line is always there** and only its words change (live, else newest result, else a fixed line), so a late
+  answer never moves the page. What was the "live now" bar and the proof card's latest block below are now this line and
+  the first `.home-record`; the reads, timeouts and field limits described above are unchanged.
+- The demo is illustrative AND interactive, so it is labelled a sample and is not `aria-hidden`; the "`aria-hidden` on every
+  illustrative element" rule further down is for pictures, not for this.
+- Gold means won (bracket line, champion) or live (the status line's blip). Nothing else.
+
 ## Identity history — four attempts, real lessons each time
 
 "Editorial" (2026-09-07) and "Cherry" (2026-09-11) both got the same user-testing
@@ -150,11 +168,6 @@ system already guarantees.
   system, plus a handful of raw `--clr-petrol-*` ramp steps for this page's own
   "one step lighter than canvas" band surfaces (see the file's header comment for
   exactly which, and why those aren't hand-picked hex).
-- `src/core/scrollReveal.js` — the fade-up-on-scroll `IntersectionObserver` helper this
-  page's Problem/Formats/Proof/Pricing/CTA sections use. Lives in `core/`, not here,
-  because it's genuinely format/surface-agnostic (nothing in it assumes marketing-page
-  specifics) — any future screen wanting the same "reveal once, never revert" behavior
-  reuses it rather than hand-rolling a second observer.
 
 Petrol has no page-specific font files of its own — Chakra Petch and Hanken Grotesk
 live in the shared `src/ui/tokens/fonts/`, since they're now the whole app's own
@@ -176,8 +189,8 @@ just an empty `alt` or a hopeful `aria-label`.
 `tour/index.html` is a second public entry in this module, composed by `tourMain.js` and
 `tourScreen.js` with `tour.css`. It is a static, link-out page: it must not import the app
 router, auth, Supabase, or a competition implementation. It uses the legacy tour only as
-historical reference while stating the current truth: Cup Taster, BTC and Throwdown are live;
-Liga Seduh is planned; Community is a separate final section.
+historical reference while stating the current truth: Cup Taster, BTC, Throwdown and Liga Seduh are live
+(Liga went live on the public pages with the Liga launch PR, 2026-12); Community is a separate final section.
 
 **Refresh (2026-11-13).** The Tour's format data is one list in `tourFormats.js` (pure, no DOM). Picker, comparison
 table, live sections, "Ways to play", "On the way" and numbering all read it; `tourScreen.js` takes
@@ -197,7 +210,7 @@ and the shared header's Pricing link. It is static like the Tour: no router, aut
   or `text`). Prices are the landing page's. `soon` means not built yet and the page says "Planned" in
   words; never mark a feature `yes` before it exists (the "Known placeholders" rule above).
 - **The matrix is confirmed by the owner (2026-10-17) but not enforced by the product.** Community is
-  limited to 8 competitors for Cup Taster (and Throwdown, and Liga Seduh when it ships), one active event
+  limited to 8 competitors for Cup Taster (and Throwdown, and Liga Seduh), one active event
   at a time, and has **no BTC** (owner, 2026-10-23, reversing the first confirmation: BTC is Per-event and
   Annual only, uncapped; the spec is GATING-SPEC section 6d, key `btc_format`, min tier `per_event`); Per-event is one event in one format; Annual has full access; "Result listing" is Compulsory /
   Optional / Optional. The tentative 5-day Per-event window is deliberately not on the page. Gating (`Handoffs and Specs/GATING-SPEC.md`, D-G2/D-G3)
@@ -347,10 +360,10 @@ permission covers the Board presentation only. Every entry point (the header "Re
 rows on the audience phone view and `/results/`, a QR code on the BTC splash and the printed BTC results sheet) reads the
 one constant `COUNTRY_PAGES_PUBLIC` in `core/countryPages.js`, false until the owner decides (spec CP4);
 `countryPages.test.js` fails if anything else reads it, or if it is true. The pages are not in the prerender list or the
-sitemap, on purpose. "Share to story" uses `core/storyCard.js` (reusable; Layer 2 will pass a person spec). Public pages
-stay dark (`stage`).
+sitemap, on purpose. "Share to story" uses `core/storyCard.js` (reusable; Layer 2 will pass a person spec). Since the V6
+look (2026-12-25) they use the shared band (`themedPage`, `buildBandHead`) and follow day and night, the share picture too.
 
-**Night/Day on Seduh ID pages (23 Dec 2026).** The four Seduh ID pages build their root with `idSurface.js` `themedPage` (surface on the root, Night pill in the header via `buildPublicHeader({ surfaceSwitch })`); first visit is night, a saved choice wins. Never hardcode `data-surface='stage'` on these roots again, and use tokens, not `--clr-*`, in their CSS (the header and the Latest unlock card were the two that were not). Country, Results and the rest stay dark with no pill.
+**Night/Day on Seduh ID pages (23 Dec 2026).** The four Seduh ID pages build their root with `idSurface.js` `themedPage` (surface on the root, Night pill in the header via `buildPublicHeader({ surfaceSwitch })`); first visit is night, a saved choice wins. Never hardcode `data-surface='stage'` on these roots again, and use tokens, not `--clr-*`, in their CSS (the header and the Latest unlock card were the two that were not). Since the V6 look every public page follows day and night.
 
 ## Seduh ID person pages: how `/id/<handle>/` is served (2026-11-15, Layer 2 task A1)
 
@@ -521,7 +534,7 @@ claim to this page.
 
 A public page that sets `og:title` also sets an `og:image` on `https://www.seduhscore.com/`, with `og:image:width`/`height`
 (together or not at all, and matching the file) and `twitter:image`. Without one, WhatsApp and others upscale the 32x32
-favicon into a blotchy thumbnail (the Random Selector report). Use `public/share-mark.png` (1200x1200) unless the page has
+favicon into a blotchy thumbnail (the Random Selector report). Use `public/share-seduh.jpg` (1200x630, the V6 band) unless the page has
 its own image. `src/marketing/shareImages.test.js` enforces this for every such page, so a new public page fails CI until
 it has the tags. The root `apple-touch-icon.png` (180x180) is linked by the tool and Community pages.
 
@@ -549,6 +562,13 @@ genuine, unlike the handoff's own placeholder photo of the same subject.
 Petrol V2 tokens. It tells the version history, so **any question about versions or place names goes to
 [`docs/versioning.md`](../../docs/versioning.md)** first, which also lists what to change on the page when the place
 moves. `btsPage.test.js` fails when the page's current place or major version disagrees with `src/core/version.js`.
-How to add a chapter is in the comment at the top of `bts/index.html`.
+How to add a chapter is in the comment at the top of `bts/index.html`. V6 look: `btsFrame.js` puts the shared header and
+arches in the static green band and draws the first live run from the figures on the page (gold is the champion only);
+the page follows day and night. The words belong to the page's own thread: a restyle never edits them.
 
 **Courses and certificates (T-ID2.C6a/C6b, 4.19.0).** The person page draws a "Courses and certificates" sub-section INSIDE the Record section (`profileScreen.js` `coursesBlock`; own count, expired rows muted, every row labelled self-reported); `core/seduhProfile.js` `courseEntry` / `cardCourse` rebuild the door's `courses` list, separate from `entries` so no stat counts them. My Seduh ID has a "Courses" tab (`meScreen.js` `coursesPanel`, `meFlow.js` `validateCourseForm`) and `vis_courses` in `SETTINGS`. The story card's "Certified: ..." line is `profileStory.js` `certifiedLine`, drawn in the card's existing `tagline` slot. See CONVENTIONS.md, "Seduh ID: courses and certificates".
+
+**The shared page frame (V6 look, 2026-12-24).** Every public sub page opens with `buildPageBand()` (`pageBand.js`): header, h1, one
+line, and the page's own first content as `children`. Its HTML entry must link `theme-init.js`, `consoleSurface.css` and
+`pageBand.css` (a test checks). The band also asks once whether Seduh ID search is open; the build-time prerender never asks.
+Seduh ID pages use `themedPage` (`idSurface.js`) instead, because they open in night mode by the owner's rule.

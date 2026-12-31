@@ -21,7 +21,8 @@ test('any /id/<handle>/ path serves the person-page shell with 200 and noindex',
   }
   // A person page makes ONE data call, to the profile door; the bare /id/ is the discovery hub (T-ID2.C5), whose only call is
   // the countries door (cross-origin, to the project's own API). Everything else is this origin's page, bundle or icons
-  // (no same-origin API path). Each door is allowed only on its own page.
+  // (no same-origin API path). Each door is allowed only on its own page. The shared header asks one more thing everywhere:
+  // whether Seduh ID search is open (it carries nothing about the person).
   const origin = new URL(baseURL).origin;
   const DOOR = {
     person: '/rest/v1/rpc/public_seduh_profile',
@@ -29,6 +30,7 @@ test('any /id/<handle>/ path serves the person-page shell with 200 and noindex',
   };
   const stray = calls.filter(({ path, url: u }) => {
     if (u.pathname === (path === '/id/' ? DOOR.hub : DOOR.person)) return false;
+    if (u.pathname === '/rest/v1/rpc/seduh_discovery_open') return false;
     return (
       u.origin !== origin ||
       !(

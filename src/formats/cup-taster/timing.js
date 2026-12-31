@@ -224,9 +224,9 @@ export async function recordTap(
 export function describeTimingConflict(err) {
   if (err?.code !== 'P0002') return null;
   if (err.message?.includes('already has a recorded time')) {
-    return "This cupper's time was already recorded — refresh this page to see the current value.";
+    return "This cupper's time was already recorded. Refresh this page to see the current value.";
   }
-  return 'This heat has moved on since this screen last loaded — refresh this page before trying again.';
+  return 'This heat has moved on since this screen last loaded. Refresh this page before trying again.';
 }
 
 // Returns { operationId, flushResult } — see submitTimingOperation.

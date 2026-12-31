@@ -18,7 +18,7 @@ import {
 export const LINK_INVALID_MESSAGE =
   'This link has expired or was already used. Request a new one to continue.';
 export const LINK_UNREACHABLE_MESSAGE =
-  'Could not check your link — check your connection and try again.';
+  'Could not check your link. Check your connection and try again.';
 
 export function mountRecoveryScreen(root, { flow, onFinished, signal }) {
   let unmounted = false;

@@ -48,7 +48,7 @@ let signingIn = false;
       authHandle.unmount();
       mountSetupScreen(host).catch((err) => {
         host.innerHTML =
-          '<section class="gtb-screen"><p class="form-field-error">Something went wrong loading your sessions — try reloading the page.</p></section>';
+          '<section class="gtb-screen"><p class="form-field-error">Something went wrong loading your sessions. Try reloading the page.</p></section>';
         console.error(err);
       });
     },

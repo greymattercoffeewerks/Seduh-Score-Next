@@ -67,7 +67,7 @@ export function buildHomepageListingCard(event, { client, load, save } = {}) {
     className: 'homepage-listing-status',
     attrs: { role: 'status', 'aria-live': 'polite' },
   });
-  const slow = 'This is taking longer than expected — check your connection and try again.';
+  const slow = 'This is taking longer than expected. Check your connection and try again.';
   input.addEventListener('change', async () => {
     if (busy) {
       input.checked = stored;

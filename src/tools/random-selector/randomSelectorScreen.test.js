@@ -775,7 +775,7 @@ describe('random selector weights list', () => {
     expect(declarationsOf('.rs-weights')['scroll-padding-top']).toBe(
       declarationsOf('.rs-weights-head').height,
     );
-    expect(declarationsOf('.rs-board-label')['font-size']).toBe('var(--text-2xs)');
+    expect(declarationsOf('.rs-weights-head')['font-size']).toBe('var(--text-sm)');
     expect(declarationsOf('.rs-section-summary')['font-size']).toBe('var(--text-xs)');
   });
 
@@ -793,7 +793,7 @@ describe('random selector weights list', () => {
     mount();
     const list = root.querySelector('.rs-weights');
     const head = list.querySelector('.rs-weights-head');
-    expect(head.textContent).toBe('ENTRYWEIGHTODDS');
+    expect(head.textContent).toBe('EntryWeightOdds');
     expect(head.getAttribute('aria-hidden')).toBe('true');
     expect(list.querySelectorAll('.rs-weights-head')).toHaveLength(1);
     expect(list.querySelectorAll('.rs-weight-row')).toHaveLength(3);
@@ -1413,7 +1413,6 @@ describe('random selector stylesheet rules from the Tier 1 design', () => {
   });
 
   it('sets the winner and the headings in the display face and the rest in the body face', () => {
-    expect(declarationsOf('.rs-title')['font-family']).toBe('var(--font-display)');
     expect(declarationsOf('.rs-reveal h2')['font-family']).toBe('var(--font-display)');
     expect(declarationsOf('body')['font-family']).toBe('var(--font-body)');
     expect(declarationsOf('.rs-textarea')['font-family']).toBe('var(--font-body)');

@@ -13,7 +13,8 @@
 import { countryOptions, HOME_COUNTRY, countryName } from '../core/country.js';
 import { el } from '../core/dom.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { themedPage } from './idSurface.js';
+import { setBandHead, themedPage } from './idSurface.js';
+import { buildBandHead } from './pageBand.js';
 import { CONTACT_EMAIL } from './trustContent.js';
 import {
   COUNTRY_LISTING,
@@ -71,31 +72,20 @@ export function mountMeScreen(
   let email = '';
 
   const main = el('main', { attrs: { id: 'me-main' } });
-  root.replaceChildren(
-    themedPage('me-page', [
-      main,
-      buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
-    ]),
-  );
+  const page = themedPage('me-page', [
+    main,
+    buildPublicFooter({ companionHref: '/', companionText: 'Back to Seduh Score →' }),
+  ]);
+  root.replaceChildren(page);
 
   // ---- small pieces ----
 
-  const hero = ({ title, intro, kicker = 'Seduh ID', extra = [] }) =>
-    el(
-      'section',
-      { className: 'me-hero page-hero', attrs: { 'aria-labelledby': 'me-title' } },
-      [
-        el('div', { className: 'page-hero-grid', attrs: { 'aria-hidden': 'true' } }),
-        el('p', { className: 'page-hero-kicker', text: kicker }),
-        el('h1', { id: 'me-title', text: title, attrs: { tabindex: '-1' } }),
-        intro ? el('p', { className: 'page-hero-intro', text: intro }) : null,
-        ...extra,
-      ].filter(Boolean),
-    );
+  const hero = ({ title, intro, kicker = 'Seduh ID', extra }) =>
+    buildBandHead({ title, titleId: 'me-title', intro, kicker, extra, focusable: true });
 
   const card = (children, className = '') =>
-    el('section', { className: 'me-body' }, [
-      el('div', { className: `claim-card panel ${className}`.trim() }, children),
+    el('section', { className: 'me-body site-wrap' }, [
+      el('div', { className: `claim-card ${className}`.trim() }, children),
     ]);
 
   const statusLine = (id) =>
@@ -153,10 +143,12 @@ export function mountMeScreen(
     );
   }
 
-  function show(children, focus = '#me-title') {
+  // The first child is the heading (hero), which lives in the band; the rest is the page.
+  function show([head, ...children], focus = '#me-title') {
     if (destroyed) return;
+    setBandHead(page, head);
     main.replaceChildren(...children);
-    main.querySelector(focus)?.focus();
+    page.querySelector(focus)?.focus();
   }
 
   // ---- loading, failure ----
@@ -1912,21 +1904,21 @@ export function mountMeScreen(
         title: record.account.displayName ?? record.account.handle,
         kicker: founding ? `My Seduh ID · ${founding}` : 'My Seduh ID',
         extra: [
-          el('p', { className: 'page-hero-intro me-hero-links' }, [
+          el('div', { className: 'me-hero-actions' }, [
             el('a', {
               className: 'claim-link',
               id: 'me-public-link',
               text: `seduhscore.com/id/${record.account.handle}`,
               attrs: { href: `/id/${record.account.handle}/` },
             }),
+            signOut,
           ]),
-          el('div', { className: 'me-hero-actions' }, [signOut]),
         ],
       }),
-      el('section', { className: 'me-body' }, [
+      el('section', { className: 'me-body site-wrap' }, [
         el('nav', { className: 'me-tabs', attrs: { 'aria-label': 'My Seduh ID' } }, tabButtons),
         live,
-        el('div', { className: 'claim-card panel' }, [panel]),
+        el('div', { className: 'claim-card' }, [panel]),
       ]),
     ]);
     draw();

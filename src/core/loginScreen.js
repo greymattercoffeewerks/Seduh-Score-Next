@@ -151,9 +151,9 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
       // with its own wording; without a result for it a stalled connection left the form disabled and
       // "Signing in…" forever, with no way to even correct a typo and retry.
       if (result.kind === 'timeout') {
-        pendingError = 'This is taking longer than expected — check your connection and try again.';
+        pendingError = 'This is taking longer than expected. Check your connection and try again.';
       } else if (result.kind === 'transport') {
-        pendingError = 'Could not sign in — check your connection and try again.';
+        pendingError = 'Could not sign in. Check your connection and try again.';
       } else {
         // Supabase Auth's own error messages (e.g. "Invalid login credentials") are already meant to
         // be shown to a user verbatim — unlike core/errors.js's describeError(), which guards against

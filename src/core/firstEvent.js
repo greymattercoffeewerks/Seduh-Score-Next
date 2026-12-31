@@ -28,7 +28,7 @@ export async function firstEvent(host, orgId, client, newEventHref) {
   }
   step('Add your logo and colour', '#/branding', branding?.logoPath && branding?.accentHex);
   step('Choose a format', newEventHref);
-  step('Make a test event — tick “This is test data”', newEventHref);
+  step('Make a test event: tick “This is test data”', newEventHref);
   step('Invite a team member', '#/team', team?.length > 1);
   const dismiss = el('button', { className: 'btn btn-outline tap-target', text: 'Dismiss' });
   const status = el('p', { attrs: { role: 'status' } });

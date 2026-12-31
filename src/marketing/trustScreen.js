@@ -1,9 +1,9 @@
-// The public trust pages: About, Contact, Privacy, Terms, Neutrality. Static,
-// text-only, no auth or Supabase — same posture as the Tour. The wording lives
+// The public trust pages: About, Contact, Privacy, Terms, Neutrality. Static text under the shared green band
+// (pageBand.js), no auth. The wording lives
 // in trustContent.js; this module only renders it.
 import { el } from '../core/dom.js';
 import { buildPublicFooter } from './publicFooter.js';
-import { buildPublicHeader } from './publicHeader.js';
+import { buildPageBand } from './pageBand.js';
 import { TRUST_PAGES } from './trustContent.js';
 
 // Only same-site paths and mailto: links are rendered as links. Content is
@@ -53,21 +53,15 @@ export function mountTrustScreen(root, slug) {
   if (!page) throw new Error(`mountTrustScreen: unknown trust page "${slug}"`);
   document.title = page.title;
 
-  const header = [
-    el('h1', { className: 'trust-title', text: page.name }),
-    el('p', { className: 'trust-lede', text: page.lede }),
-  ];
-  if (page.updated) {
-    header.push(el('p', { className: 'trust-updated', text: `Last updated ${page.updated}` }));
-  }
-
   root.replaceChildren(
     // The page wrapper is a div, not <main>: the header and footer must stay outside
     // <main> to keep their banner/contentinfo landmark roles.
-    el('div', { className: 'trust-page', attrs: { 'data-surface': 'stage' } }, [
-      buildPublicHeader({ active: `trust-${slug}` }),
+    el('div', { className: 'trust-page site-page' }, [
+      buildPageBand({ active: `trust-${slug}`, title: page.name, intro: page.lede }),
       el('main', { className: 'trust-article' }, [
-        el('header', { className: 'trust-header' }, header),
+        ...(page.updated
+          ? [el('p', { className: 'trust-updated', text: `Last updated ${page.updated}` })]
+          : []),
         ...page.blocks.map(renderBlock),
       ]),
       buildPublicFooter({

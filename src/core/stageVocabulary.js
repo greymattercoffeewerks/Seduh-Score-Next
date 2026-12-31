@@ -99,6 +99,7 @@ export function renderChampion({ label = 'Champion', name, scoreLine = null, pod
       text: name,
       attrs: longName ? { 'data-long-name': 'true' } : undefined,
     }),
+    el('div', { className: 'win-line stage-champion-line', attrs: { 'aria-hidden': 'true' } }),
     scoreLine
       ? typeof scoreLine === 'string'
         ? el('p', { className: 'stage-champion-score', text: scoreLine })
