@@ -7,6 +7,12 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 6.0.1, patch · 2026-12-31
+
+New Year confetti on the public landing page for 1 to 5 January 2027, Brunei time (owner request, PR 853). One burst of about 2.8 seconds, 0.6 seconds after the page has loaded, once per visitor per day (localStorage; blocked storage plays once per load). It reads the day in Asia/Brunei (UTC+8) and switches itself off after 5 January, so nothing has to be removed; `src/marketing/newYearConfetti.js` and its call in `src/marketing/main.js` can be deleted afterwards. One canvas, about 70 pieces, colours from the gold and teal tokens, no library. Not played for reduced motion or in the prerender; the canvas ignores taps and scrolling. No migration, no cloud step.
+
+**Tested:** unit tests for the window edges, once a day, reduced motion and blocked storage; full unit suite, lint and Prettier clean; the PC run passed; looked at mid-burst on a phone and a desktop. **Reviews:** none of the gated reviewers apply (no RLS, scoring or sync); the change is marketing-only. Owner wants a yearly tradition (Hari Raya, Chinese New Year, Brunei National Day, International Coffee Day), each at most 5 days; screen suggestions after 10 January.
+
 ## Release 6.0.0 (Muara), major · prepared 2026-12-25, for 1 January 2027
 
 The new look on every screen of the site, and Liga Seduh as the fourth live format. A major under `docs/versioning.md` (a whole new format); the place moves from Menglait to Muara. Carries PR 825 (the redesign, with PR 789's Liga launch pages inside it) and PRs 826, 829 and 830 from `dev`, on top of the live 5.23.1 (open Seduh ID sign-up, PRs 836 and 838). The entries below say what changed. Emails and the Android widget keep the old look until January.
