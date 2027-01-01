@@ -97,10 +97,12 @@ export function enhanceBts(root, win = root.ownerDocument.defaultView) {
   function reveal(list, item) {
     if (!item || !list) return;
     const inset = 4;
+    // The site header stays over the top of the screen; the page's own scroll padding says how much of it.
+    const covered = parseFloat(win.getComputedStyle(doc.documentElement).scrollPaddingTop) || 0;
     const bounds = item.getBoundingClientRect();
     if (
       item === doc.activeElement &&
-      (bounds.top < inset || bounds.bottom > win.innerHeight - inset)
+      (bounds.top < covered + inset || bounds.bottom > win.innerHeight - inset)
     ) {
       item.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     }

@@ -7,6 +7,24 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 6.0.2, patch · 2027-01-01
+
+The public menu stays at the top again (PR 855; no migration, no cloud step). Owner request: V6 put the public pages' menu inside the green band, so it scrolled away with it. It now stays at the top of
+the screen on every page with that header (main page, sub pages, Behind the Seduh, the free tools, Guess the Bean). Look only.
+
+- **How:** the bar sticks inside its band, then `keepOnScreen` (`publicHeader.js`) pins it with a solid green fill once the
+  page scrolls under it. Nothing below moves, and there is no scroll listener.
+- **With it:** links that jump down a page and controls reached by Tab stop clear of the bar (`scroll-padding-top`); the open
+  phone menu scrolls inside itself on a short screen; very large text lets the bar scroll away instead of covering the page;
+  it never prints on every sheet.
+
+**Tested:** the full unit suite, lint, Prettier, `check:docs` and the build. In Chromium against the production build: thirteen
+public pages at 360px (day) and 1280px (night), at rest, scrolled and back; the phone menu, also in landscape; the search
+link; 320px; 200% text; layout shift unchanged. The browser suite runs on GitHub, on the release PR. **Reviews:** `code-reviewer`
+one 🔴, fixed (with enlarged text the open phone menu ran off the screen); `ui-accessibility-reviewer` one nit, fixed (the bar's
+edge in forced colours), and one pre-existing (no skip link on most public pages), logged here; `test-auditor` two nits, fixed;
+`module-boundary-checker` clean.
+
 ## Release 6.0.1, patch · 2026-12-31
 
 New Year confetti on the public landing page for 1 to 5 January 2027, Brunei time (owner request, PR 853). One burst of about 2.8 seconds, 0.6 seconds after the page has loaded, once per visitor per day (localStorage; blocked storage plays once per load). It reads the day in Asia/Brunei (UTC+8) and switches itself off after 5 January, so nothing has to be removed; `src/marketing/newYearConfetti.js` and its call in `src/marketing/main.js` can be deleted afterwards. One canvas, about 70 pieces, colours from the gold and teal tokens, no library. Not played for reduced motion or in the prerender; the canvas ignores taps and scrolling. No migration, no cloud step.

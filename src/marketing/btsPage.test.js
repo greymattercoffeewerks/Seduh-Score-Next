@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_VERSION, NAMEPLATE } from '../core/version.js';
 import { enhanceBts, TOPICS } from './bts.js';
 
@@ -252,6 +252,21 @@ describe('Behind the Seduh: the reader', () => {
     current.focus();
     expect(rail.scrollLeft).toBeLessThanOrEqual(right - 70);
     expect(current.getAttribute('aria-current')).toBe('true');
+  });
+  it('scrolls a focused chapter out from under the site header', () => {
+    const button = root.querySelector('.bts-toc-list button');
+    button.scrollIntoView = vi.fn();
+    button.getBoundingClientRect = () => ({ top: 40, bottom: 84, left: 0, right: 100 });
+    button.focus();
+    expect(button.scrollIntoView).not.toHaveBeenCalled();
+    button.blur();
+    document.documentElement.style.scrollPaddingTop = '68px';
+    try {
+      button.focus();
+      expect(button.scrollIntoView).toHaveBeenCalledOnce();
+    } finally {
+      document.documentElement.removeAttribute('style');
+    }
   });
   it('associates each receipt button with its own text and entry through both states', () => {
     const folded = root.querySelectorAll('.bts-ship-v.is-folded');
