@@ -7,13 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Sign-in dead ends closed (Guess the Bean, Seduh ID) · 2027-01-01
+## Release 6.0.4, patch · 2027-01-01
 
-Found after a wrong login got stuck on the Sessions host page; the other sign-in surfaces were read for the same trap. The console (`/app/`), `/me`, `/claim` and the admin console already had a way out on every screen.
+Sign-in dead ends closed (PRs 858 and 859; no migration, no RLS change, no cloud step). Found when a wrong login got stuck on the live Sessions host page with no way out; the other sign-in surfaces were read for the same trap.
 
-- **Guess the Bean organiser page:** a "Signed in as … Sign out" strip (`src/core/accountStrip.js`) sits outside every screen, so a wrong email can be swapped from any screen, including the failed-load one. Signing out returns to the sign-in form.
-- **`/me`:** the "could not load" screen now has Sign out beside Try again.
-- **Reviews:** `code-reviewer` not run in this session; tests and lint pass. No migration, no RLS change.
+- **Sessions host page (PR 858):** every host screen now has "Signed in as …", Sign out (back to the sign-in form, so a wrong login can be swapped) and Back to Seduh; the sign-in form, the no-organisation message and the create form sit under a Sessions band (rust, the round table) in day and night. The Night switch moved into the band (no strip of its own) and to the foot of guest pages; the projector has none. Host page only; the sign-in form is still core's.
+- **Guess the Bean organiser page and `/me` (PR 859):** a "Signed in as … Sign out" strip (`src/core/accountStrip.js`) outside every Guess the Bean screen, and Sign out beside Try again on `/me`'s could-not-load screen. The console, `/claim` and the admin console already had a way out.
+
+**Tested:** full unit suite, lint, Prettier, `check:docs`, build; the browser suite on GitHub with both PRs combined; Sessions screens checked in Chromium at 360 and 1280px in day and night. Real phone: owed. **Reviews:** see each PR; `code-reviewer` not run; Graphify's four real findings on PR 859 fixed. Handbook: no change needed.
 
 ## Release 6.0.3, patch · 2027-01-01
 
