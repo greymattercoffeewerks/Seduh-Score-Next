@@ -1,0 +1,100 @@
+/* The host's page in the Sessions look. The sign-in form is core's; these rules only dress it, scoped to .host-page,
+   so the console's sign-in screens are untouched. Tokens only: the colours are the page's own roles (look.css). */
+.host-band:empty {
+  display: none;
+}
+.host-band .host-lede {
+  margin: var(--space-2) 0 0;
+  max-width: 34rem;
+  font-size: var(--text-md);
+}
+/* who is signed in, Sign out and the way back: the last row of the band, in the band's own colours */
+.host-band .host-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+}
+.host-band .host-bar:empty {
+  display: none;
+}
+.host-band .host-bar .muted,
+.host-band .host-bar .error {
+  color: inherit;
+}
+.host-band .host-bar .error {
+  font-weight: var(--font-weight-semibold);
+}
+.host-band .brandrow {
+  align-items: center;
+}
+.page-foot {
+  padding: var(--space-4);
+}
+
+/* the sign-in form: an open block under an accent rule, no box */
+.host-page .login-screen {
+  width: 100%;
+  max-width: 26rem;
+  margin: 0;
+  padding: 0 var(--space-2);
+  gap: var(--space-4);
+}
+.host-page .login-screen > h1 {
+  font-size: var(--text-xl);
+  border-top: 2px solid var(--accent);
+  padding-top: var(--space-3);
+}
+.host-page .login-screen .card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.host-page .form-field-label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.host-page .field-input {
+  min-height: var(--tap-target-min);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--color-border-input);
+  background: var(--color-field-bg);
+  color: var(--ink);
+}
+.host-page .login-screen .btn {
+  min-height: var(--tap-target-min);
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--bevel-lg) var(--radius-field) var(--bevel-lg) var(--radius-field);
+}
+.host-page .login-screen .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.host-page .login-secondary-link {
+  color: var(--ink);
+}
+
+/* the screens under the band: the band names the page, so the form's own heading steps down */
+.host-page .view {
+  padding-top: var(--space-5);
+}
+.host-page .host.live h1 {
+  font-size: var(--text-xl);
+  border-top: 2px solid var(--accent);
+  padding-top: var(--space-3);
+}
+.host-page .host-note {
+  width: calc(100% - 2 * var(--space-2));
+  max-width: 26rem;
+  margin-inline: var(--space-2);
+}
+.host-band .brandrow .brand {
+  font-size: var(--text-md);
+}
