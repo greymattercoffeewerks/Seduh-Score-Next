@@ -321,9 +321,18 @@ describe('a host who is stuck can get out', () => {
     const out = [...bar.querySelectorAll('button')].find((b) => b.textContent === 'Sign out');
     out.click();
     await vi.waitFor(() => expect(client.auth.signOut).toHaveBeenCalled());
-    // back at the login screen, with the strip cleared and no kept session for the next login
+    // back at the login screen, with the strip reduced to the way back and no kept session for the next login
     await vi.waitFor(() => expect(root.querySelector('input[type="password"]')).not.toBeNull());
-    expect(bar.textContent).toBe('');
+    expect(bar.textContent).toBe('Back to Seduh');
+  });
+  it('the login screen also has a way back to Seduh', async () => {
+    const client = signedIn([]);
+    client.auth.getSession = async () => ({ data: { session: null } });
+    const root = document.body.appendChild(document.createElement('div'));
+    const bar = document.body.appendChild(document.createElement('div'));
+    await mountHost(root, { client, storage: mem(), bar });
+    expect(bar.querySelector('a[href="/app/"]')).not.toBeNull();
+    expect(bar.textContent).not.toMatch(/Sign out/);
   });
   it('a failed sign-out says so and keeps the button', async () => {
     const client = signedIn([]);

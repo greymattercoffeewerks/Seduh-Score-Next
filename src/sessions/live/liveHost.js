@@ -80,6 +80,8 @@ export async function mountHost(
   bar?.replaceChildren();
   const { data } = await client.auth.getSession();
   if (!data?.session) {
+    // not signed in: the only way out is back to Seduh
+    bar?.replaceChildren(el('a', { attrs: { href: '/app/' }, text: 'Back to Seduh' }));
     root.replaceChildren();
     await mountLoginScreen(root, {
       client,
@@ -101,9 +103,8 @@ export async function mountHost(
   if (!org) {
     root.replaceChildren(
       el('p', {
-        text: 'This login does not belong to an organisation, so it cannot host a session.',
+        text: 'This login does not belong to an organisation, so it cannot host a session. Sign out above and use your organiser login instead.',
       }),
-      el('p', { className: 'muted', text: 'Sign out above and use your organiser login instead.' }),
     );
     return;
   }
