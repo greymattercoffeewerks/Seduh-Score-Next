@@ -371,6 +371,8 @@ describe('step 4, handle, 18+ and claim', () => {
     m.root.querySelector('#claim-adult').checked = true;
     type(m.root, '#claim-handle', 'abcdef');
     await submit(m.root);
+    expect(m.api.claim).toHaveBeenCalledWith(TOKEN, 'abcdef', true);
+    expect(m.root.querySelector('#claim-pending-message')).not.toBeNull();
     expect(m.api.setCountry).not.toHaveBeenCalled();
   });
 

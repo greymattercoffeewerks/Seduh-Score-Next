@@ -701,7 +701,7 @@ export function mountMeScreen(
           else setStatus(status, describeMeHint(result.hint), 'error');
           return;
         }
-        say(select.value ? 'Country saved.' : 'Country removed.');
+        say(select.value ? 'Country saved.' : current ? 'Country removed.' : 'No country set.');
         if (await refresh()) document.getElementById('me-country')?.focus();
       });
       return el(

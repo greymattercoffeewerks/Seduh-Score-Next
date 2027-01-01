@@ -257,6 +257,18 @@ describe('my country', () => {
     expect(root.querySelector('.me-country').classList.contains('me-nudge')).toBe(true);
   });
 
+  it('saving "Not set" when none was set does not claim anything was removed', async () => {
+    const f = fakeApi();
+    f.state.raw = empty();
+    const root = document.createElement('div');
+    document.body.append(root);
+    mountMeScreen(root, { api: f.api, thisYear: 2026 });
+    await settle();
+    await send(root, '');
+    expect(root.querySelector('#me-status').textContent).toContain('No country set.');
+    expect(root.querySelector('#me-status').textContent).not.toContain('removed');
+  });
+
   it('says a refusal in words and keeps what is stored', async () => {
     const { root, api } = await mount({
       setCountry: vi.fn(async () => ({ ok: false, hint: 'bad_country' })),
