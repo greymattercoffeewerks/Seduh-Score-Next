@@ -316,6 +316,16 @@ describe('signed in: the header', () => {
     expect(ended.root.querySelector('input[type="email"]')).not.toBeNull();
   });
 
+  it('a failed read also offers Sign out, which returns to the email step', async () => {
+    const failing = await mount({
+      loadRecord: vi.fn(async () => ({ ok: false, hint: 'offline' })),
+    });
+    click(byText(failing.root, 'button', 'Sign out'));
+    await settle();
+    expect(failing.api.signOut).toHaveBeenCalled();
+    expect(failing.root.querySelector('input[type="email"]')).not.toBeNull();
+  });
+
   it('has five sections and marks the current one', async () => {
     const { root } = await mount();
     const tabs = [...root.querySelectorAll('.me-tab')].filter((t) => !t.hidden);

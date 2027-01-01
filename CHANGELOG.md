@@ -7,6 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Sign-in dead ends closed (Guess the Bean, Seduh ID) · 2027-01-01
+
+Found after a wrong login got stuck on the Sessions host page; the other sign-in surfaces were read for the same trap. The console (`/app/`), `/me`, `/claim` and the admin console already had a way out on every screen.
+
+- **Guess the Bean organiser page:** a "Signed in as … Sign out" strip (`src/core/accountStrip.js`) sits outside every screen, so a wrong email can be swapped from any screen, including the failed-load one. Signing out returns to the sign-in form.
+- **`/me`:** the "could not load" screen now has Sign out beside Try again.
+- **Reviews:** `code-reviewer` not run in this session; tests and lint pass. No migration, no RLS change.
+
 ## Release 6.0.3, patch · 2027-01-01
 
 Seduh Sessions groundwork (PR 851, draft until now): a live-session tool for tastings, with its own screens, logic and database part. **Unlinked and noindex: nothing on the site or in the organiser screens points to it, and no paid tier can be switched on except by owner SQL.** A patch under `docs/versioning.md` ("groundwork nobody can use yet"); the public launch is the minor, Sessions 1.0 Penyaram.
