@@ -17,11 +17,13 @@ const surface = buildSurfaceSwitch({
   target: document.documentElement,
   initial: initConsoleSurface(document),
 });
+const hostBar = el('div', { className: 'tab-row host-bar' });
 app.append(
   el('div', { className: 'tab-row' }, [
     el('span', { className: 'muted', text: 'Seduh Sessions' }),
     surface,
   ]),
+  hostBar,
   view,
 );
 
@@ -30,11 +32,12 @@ let current = null;
 function route() {
   current?.stop?.();
   current = null;
+  hostBar.replaceChildren();
   const [, kind, rawCode] =
     (location.hash || '').match(/^#\/(join|screen|host)(?:\/([A-Za-z0-9]+))?/) ?? [];
   const code = rawCode?.toUpperCase();
   if (kind === 'host') {
-    mountHost(view);
+    mountHost(view, { bar: hostBar });
     return;
   }
   if ((kind === 'join' || kind === 'screen') && code) {

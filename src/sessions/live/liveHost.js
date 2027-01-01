@@ -3,6 +3,7 @@
 import { el } from '../../core/dom.js';
 import { getSupabase } from '../../core/supabaseClient.js';
 import { mountLoginScreen } from '../../core/loginScreen.js';
+import { signOutWithTimeout } from '../../core/signOut.js';
 import { buildQrBlock } from '../../core/qrBlock.js';
 import { sessionsApi } from '../api.js';
 import { normaliseResults } from '../rows.js';
@@ -43,20 +44,58 @@ const select = (label, options, value) => {
   return [s, field(label, s)];
 };
 
+// The host's way out: who is signed in, Sign out (back to the login screen, so a wrong login can be swapped), and a
+// link back to Seduh. It lives in its own strip above the screens, so no screen can lose it, and it is shown on
+// every host screen including the "no organisation" dead end.
+function renderAccountBar(bar, { client, email, onSignedOut }) {
+  if (!bar) return;
+  const msg = el('span', { className: 'error', attrs: { role: 'alert' } });
+  const out = el('button', { className: 'act', attrs: { type: 'button' }, text: 'Sign out' });
+  out.addEventListener('click', async () => {
+    out.disabled = true;
+    out.textContent = 'Signing out…';
+    const failure = await signOutWithTimeout(client);
+    if (failure) {
+      msg.textContent = failure;
+      out.disabled = false;
+      out.textContent = 'Sign out';
+      return;
+    }
+    bar.replaceChildren();
+    onSignedOut();
+  });
+  bar.replaceChildren(
+    el('span', { className: 'muted', text: email ? `Signed in as ${email}` : 'Signed in' }),
+    out,
+    el('a', { attrs: { href: '/app/' }, text: 'Back to Seduh' }),
+    msg,
+  );
+}
+
 export async function mountHost(
   root,
-  { client = getSupabase(), storage = globalThis.sessionStorage } = {},
+  { client = getSupabase(), storage = globalThis.sessionStorage, bar = null } = {},
 ) {
   root.replaceChildren(el('p', { className: 'muted', text: 'Loading…' }));
+  bar?.replaceChildren();
   const { data } = await client.auth.getSession();
   if (!data?.session) {
     root.replaceChildren();
     await mountLoginScreen(root, {
       client,
-      onSignedIn: () => mountHost(root, { client, storage }),
+      onSignedIn: () => mountHost(root, { client, storage, bar }),
     });
     return;
   }
+  // a session the tab kept for another login must not be offered to this one
+  renderAccountBar(bar, {
+    client,
+    email: data.session.user?.email,
+    onSignedOut: () => {
+      storage?.removeItem(LAST);
+      mountHost(root, { client, storage, bar });
+    },
+  });
   const orgs = await client.rpc('my_orgs');
   const org = Array.isArray(orgs.data) ? orgs.data[0] : null;
   if (!org) {
@@ -64,6 +103,7 @@ export async function mountHost(
       el('p', {
         text: 'This login does not belong to an organisation, so it cannot host a session.',
       }),
+      el('p', { className: 'muted', text: 'Sign out above and use your organiser login instead.' }),
     );
     return;
   }
