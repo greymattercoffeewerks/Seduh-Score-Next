@@ -1,5 +1,5 @@
--- Seduh Score Next · Seduh Sessions, database part 1 (draft PR 851). NOT APPLIED TO THE CLOUD. Written in a container with
--- no Docker; the owner's PC has since run it (pgTAP 183 and the rollback block, local database only, 29 Dec to 31 Dec).
+-- Seduh Score Next · Seduh Sessions, database part 1 (PR 851). Run on the owner's PC first (pgTAP 183 and the rollback block,
+-- local database, 29 Dec to 31 Dec), then applied to the cloud project with the Supabase MCP (1 Jan 2027).
 --
 -- WHAT THIS ADDS  (a "tasting session": guests join by QR, taste, react; one host org runs it)
 --   * Four tables in `app` (no API grant, RLS on, no policy, like every Seduh ID table): tasting_sessions, tasting_samples,
