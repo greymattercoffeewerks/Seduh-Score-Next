@@ -1,0 +1,29 @@
+/* Seduh Sessions palette: "Ember". A sibling of Petrol, not a replacement: the neutrals (petrol), the gold (live or won)
+   and the type all stay the same, only the opening band's hue changes, from Score's teal to a warm rust. Loaded by the
+   Sessions pages only (not by index.css), so nothing in Score can pick it up. Promote it into colors.css after review. */
+:root {
+  --clr-ember-50: #fbefe7;
+  --clr-ember-100: #f6dccb;
+  --clr-ember-300: #f0a979;
+  --clr-ember-500: #c9622a;
+  --clr-ember-600: #a9501f;
+  --clr-ember-700: #8a3d17;
+  --clr-ember-800: #6f2f11;
+  --clr-ember-900: #4d210c;
+  --clr-ember-950: #2a130a;
+}
+
+/* Roles for Sessions, per surface (day by default, night under data-surface='stage', as the console does). A paid host
+   may set --host-band, --host-accent and --host-accent-night; they replace the Ember defaults and nothing else. */
+:root {
+  --color-band: var(--clr-ember-700);
+  --color-band-contrast: var(--clr-white);
+  --session-accent: var(--clr-ember-700);
+  --session-accent-contrast: var(--clr-white);
+}
+[data-surface='stage'] {
+  --color-band: var(--clr-ember-900);
+  --color-band-contrast: var(--clr-white);
+  --session-accent: var(--clr-ember-300);
+  --session-accent-contrast: var(--clr-ember-950);
+}

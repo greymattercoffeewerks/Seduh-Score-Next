@@ -1,0 +1,80 @@
+/* Landing page (draft). Shared look: ../look.css. */
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+.hero {
+  padding: 16px 0 44px;
+}
+.hero .kicker {
+  margin: 40px 0 8px;
+  font-size: var(--text-sm);
+  opacity: 0.85;
+}
+.hero h1 {
+  font-size: var(--text-3xl);
+  max-width: 14em;
+}
+.hero .lead {
+  max-width: 38rem;
+  font-size: var(--text-md);
+  margin: 16px 0 24px;
+}
+.cta {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.small {
+  font-size: var(--text-sm);
+  opacity: 0.85;
+}
+main section {
+  padding: 40px 0 8px;
+}
+main h2 {
+  font-size: var(--text-2xl);
+  margin-bottom: 16px;
+}
+.tiers {
+  display: grid;
+  gap: 28px;
+  border-top: 2px solid var(--accent);
+  padding-top: 20px;
+  margin-bottom: 12px;
+}
+.tiers p {
+  margin: 8px 0 0;
+  max-width: 28rem;
+}
+@media (max-width: 47.99rem) {
+  /* on a phone the table sits low and faint so the intro text stays clear of it */
+  .band .table-motif {
+    right: -260px;
+    bottom: -330px;
+    opacity: 0.1;
+  }
+}
+@media (min-width: 48rem) {
+  .hero h1 {
+    font-size: var(--text-4xl);
+  }
+  .tiers {
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+  }
+  .band .table-motif {
+    right: -60px;
+    bottom: -240px;
+    width: 720px;
+    height: 720px;
+  }
+}
+.foot {
+  padding-top: 48px;
+  padding-bottom: 32px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

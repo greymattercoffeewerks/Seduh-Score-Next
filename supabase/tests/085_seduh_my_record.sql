@@ -455,6 +455,7 @@ drop function if exists public.seduh_add_cafe(text, text); -- 20270123100000
 drop function if exists public.seduh_my_cafes(); -- 20270123100000
 drop function if exists app.seduh_cafe_pilot_account(uuid); -- 20270123100000
 drop function if exists app.seduh_cafe_link_json(app.seduh_cafe_links); -- 20270123100000
+drop function if exists app.tasting_by_code(text); drop table if exists app.tasting_answers; drop table if exists app.tasting_guests; drop table if exists app.tasting_samples; drop table if exists app.tasting_sessions; -- 20270213100000 (their text rules use seduh_text_ok)
 drop table if exists app.seduh_cafe_links; -- 20270123100000 (it holds a check that uses seduh_text_ok)
 drop table if exists app.seduh_cafe_pilot; -- 20270123100000
 drop function if exists app.seduh_course_json(app.seduh_courses); -- 20261126110000

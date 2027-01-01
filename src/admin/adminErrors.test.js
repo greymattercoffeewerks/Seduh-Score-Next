@@ -329,6 +329,19 @@ const NOT_FOR_THE_CONSOLE = {
   unit_invalid: 'multi-device judging (judge phone and organiser panel)',
   unit_not_found: 'multi-device judging (judge phone and organiser panel)',
   unit_not_open: 'multi-device judging (judge phone and organiser panel)',
+  // Seduh Sessions (20270213100000): the host's Sessions screens and the guest's phone, not the admin console.
+  bad_buy: 'Seduh Sessions (host screens and guest phone)',
+  bad_samples: 'Seduh Sessions (host screens and guest phone)',
+  bad_score: 'Seduh Sessions (host screens and guest phone)',
+  bad_tier: 'Seduh Sessions (host screens and guest phone)',
+  code_clash: 'Seduh Sessions (host screens and guest phone)',
+  nickname_required: 'Seduh Sessions (host screens and guest phone)',
+  not_in_tier: 'Seduh Sessions (host screens and guest phone)',
+  sample_not_open: 'Seduh Sessions (host screens and guest phone)',
+  session_ended: 'Seduh Sessions (host screens and guest phone)',
+  session_full: 'Seduh Sessions (host screens and guest phone)',
+  too_fast: 'Seduh Sessions (host screens and guest phone)',
+  wrong_phase: 'Seduh Sessions (host screens and guest phone)',
   // owner SQL only: granting a hand-picked Seduh ID badge
   badge_not_manual: 'Seduh ID badges (owner SQL grants, never the console)',
 };

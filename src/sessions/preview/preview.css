@@ -1,0 +1,633 @@
+/* Sessions preview. The shared look is ../look.css; this file is only what the three screens add. A free session
+   gets the plain Ember look; a paid one swaps the band and accent for the host's own (main.js sets them). */
+html .tabs {
+  background: none;
+  border: 0;
+  display: flex;
+  gap: 4px;
+  padding: 12px 12px 0;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.tabs .tab {
+  min-height: var(--tap-target-min);
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+.tabs .tab[aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+.view {
+  padding: 16px 12px 48px;
+  display: flex;
+  justify-content: center;
+}
+.error {
+  color: var(--color-danger);
+  min-height: 1.2em;
+  margin: 0;
+}
+.logo.big {
+  width: 64px;
+  height: 64px;
+}
+
+/* phone: a band, then an open body */
+.phone {
+  width: min(100%, 390px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-box);
+  background: var(--paper);
+  overflow: hidden;
+  min-height: 640px;
+  display: flex;
+  flex-direction: column;
+}
+.phone-banner {
+  padding: 20px 18px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 96px;
+}
+.phone-title {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+.phone-banner .muted,
+.stage-top .muted {
+  color: var(--on-band);
+  opacity: 0.85;
+}
+.phone-body {
+  padding: 18px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+}
+.cup {
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent);
+  line-height: 1;
+}
+.box {
+  border-top: 2px solid var(--accent);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.box.accent {
+  border-top-width: 4px;
+}
+.reveal-name {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-lg);
+}
+.choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.choice {
+  min-height: var(--tap-target-min);
+  flex: 1 1 0;
+  min-width: var(--tap-target-min);
+  padding: 0 10px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.choice.on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: var(--font-weight-bold);
+}
+.choice.num {
+  flex: 0 0 calc(20% - 7px);
+}
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.choice.word {
+  flex: 0 0 auto;
+  padding: 0 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.field.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+input[type='text'],
+input[type='email'],
+select {
+  min-height: var(--tap-target-min);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--color-border-input);
+  background: var(--color-field-bg);
+  color: var(--ink);
+  font: inherit;
+  padding: 0 10px;
+}
+.tickrow {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: var(--text-sm);
+}
+.tickrow input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* projector: a dark stage that scales with its width, so it fills a TV or a laptop alike */
+.stage-wrap {
+  --u: 1cqw; /* one unit of stage size: the stage width over 100 */
+  width: min(100%, 1100px);
+  container-type: inline-size;
+}
+/* The live big screen fills the whole display. The unit is the smaller of width/100 and height/56.25, so a 16:9 screen
+   uses its full width and a squarer or wider one still fits everything. */
+.projector-full .stage-wrap {
+  --u: min(1cqw, 1.7778cqh);
+  position: fixed;
+  inset: 0;
+  width: auto;
+  container-type: size;
+  z-index: 10;
+  background: var(--paper);
+}
+.projector-full .stage {
+  aspect-ratio: auto;
+  min-height: 0;
+  height: 100%;
+  border-radius: 0;
+}
+.stage {
+  --line: var(--clr-ember-800);
+  aspect-ratio: 16/9;
+  min-height: 360px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-box);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 40rem) {
+  /* 16:9 with a 360px minimum height is 640px wide: on a phone let the height follow the content instead */
+  .stage {
+    aspect-ratio: auto;
+  }
+}
+.stage-top {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  padding: calc(1.6 * var(--u)) calc(3 * var(--u));
+}
+.stage-title {
+  font-family: var(--font-display);
+  font-size: max(18px, calc(3 * var(--u)));
+  font-weight: var(--font-weight-semibold);
+}
+.stage-right {
+  margin-left: auto;
+  font-size: max(14px, calc(1.8 * var(--u)));
+  font-weight: var(--font-weight-semibold);
+}
+.stage-main {
+  flex: 1;
+  padding: calc(2.4 * var(--u)) calc(3 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.4 * var(--u));
+  overflow: hidden;
+}
+.stage-h {
+  font-family: var(--font-display);
+  font-size: max(20px, calc(3.4 * var(--u)));
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent);
+}
+.stage-sub {
+  font-size: max(13px, calc(1.6 * var(--u)));
+  color: var(--muted);
+}
+.stage-foot {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  font-size: max(11px, calc(1.2 * var(--u)));
+  padding: calc(0.8 * var(--u)) calc(3 * var(--u));
+}
+.lobby {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(3 * var(--u));
+  align-items: flex-start;
+}
+.qr {
+  width: calc(20 * var(--u));
+  min-width: 120px;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0/16% 16%;
+  border: 6px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-bold);
+  color: var(--on-accent);
+}
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.8 * var(--u)) calc(1.6 * var(--u));
+  margin-top: calc(1 * var(--u));
+}
+.guest-name {
+  border-bottom: 1px solid var(--muted);
+  padding: calc(0.2 * var(--u)) 0;
+  font-size: max(12px, calc(1.5 * var(--u)));
+}
+.cups {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: calc(1.6 * var(--u));
+}
+.cupcard {
+  flex: 1;
+  border-top: 2px solid var(--line);
+  padding: calc(1.2 * var(--u)) 0 0;
+}
+.cupcard .stage-sub:not(:last-child) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.cups-dense .cupletter {
+  font-size: max(22px, calc(3.4 * var(--u)));
+}
+.cups-denser .cupletter {
+  font-size: max(18px, calc(2.6 * var(--u)));
+}
+.cups-dense .stage-sub,
+.cups-denser .stage-sub {
+  font-size: max(11px, calc(1.25 * var(--u)));
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* Long details are cut with an ellipsis on a crowded stage (guests still see them in full on their phones). */
+.cups-dense .cupcard .stage-sub:not(:last-child),
+.cups-denser .cupcard .stage-sub:not(:last-child) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.cups-denser .cupcard .stage-sub:not(:last-child) {
+  -webkit-line-clamp: 2;
+}
+.cups-dense .cupcard,
+.cups-denser .cupcard {
+  padding-top: calc(0.8 * var(--u));
+}
+.cupcard.now {
+  border-top: 4px solid var(--accent);
+}
+.cupcard.later {
+  opacity: 0.6;
+}
+.cupletter {
+  font-family: var(--font-display);
+  font-size: max(30px, calc(6 * var(--u)));
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+.ranks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--rank-cols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rank-rows, 1), auto);
+  column-gap: calc(3 * var(--u));
+}
+/* Four cups is the free tier's limit, so it is the common case, and it has spare height: the text stays as large as the
+   stage allows, because it is read from across a room. */
+.ranks-roomy .rank {
+  padding: calc(0.8 * var(--u)) 0;
+  gap: calc(1.6 * var(--u));
+}
+.ranks-roomy .rank-n {
+  font-size: max(20px, calc(3.4 * var(--u)));
+  width: calc(3.4 * var(--u));
+}
+.ranks-roomy .rank-name {
+  font-size: max(16px, calc(2.4 * var(--u)));
+  line-height: 1.2;
+}
+.ranks-roomy .rank-score {
+  font-size: max(16px, calc(2.8 * var(--u)));
+}
+.ranks-roomy .rank-buy {
+  font-size: max(12px, calc(1.5 * var(--u)));
+}
+.ranks-roomy .stage-sub {
+  font-size: max(12px, calc(1.5 * var(--u)));
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.ranks-dense .rank,
+.ranks-denser .rank {
+  padding: calc(0.5 * var(--u)) 0;
+  gap: calc(1.2 * var(--u));
+}
+.ranks-dense .rank-n,
+.ranks-denser .rank-n {
+  font-size: max(18px, calc(2.6 * var(--u)));
+  width: calc(2.6 * var(--u));
+}
+.ranks-dense .rank-name,
+.ranks-denser .rank-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: max(15px, calc(1.8 * var(--u)));
+}
+.ranks-dense .rank-score,
+.ranks-denser .rank-score {
+  font-size: max(15px, calc(2 * var(--u)));
+}
+.ranks-denser .rank-name {
+  font-size: max(13px, calc(1.4 * var(--u)));
+}
+.ranks-denser .rank-score {
+  font-size: max(13px, calc(1.5 * var(--u)));
+}
+.ranks-dense .stage-sub,
+.ranks-denser .stage-sub {
+  font-size: max(11px, calc(1.1 * var(--u)));
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+.reveal-dense {
+  gap: calc(0.6 * var(--u));
+}
+.reveal-dense > .stage-h {
+  font-size: max(20px, calc(2.6 * var(--u)));
+}
+.ranks-dense .rank-name,
+.ranks-denser .rank-name {
+  line-height: 1.2;
+}
+.rank {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  border-top: 1px solid var(--line);
+  padding: calc(1 * var(--u)) 0;
+}
+.rank.first {
+  border-top: 3px solid var(--live);
+}
+.rank-n {
+  font-family: var(--font-display);
+  font-size: max(24px, calc(4 * var(--u)));
+  font-weight: var(--font-weight-semibold);
+  width: calc(4 * var(--u));
+  min-width: 28px;
+  color: var(--accent);
+}
+.rank.first .rank-n {
+  color: var(--live);
+}
+.rank-end {
+  text-align: right;
+  flex: none;
+}
+.ranks-denser .rank-buy {
+  font-size: max(10px, calc(1 * var(--u)));
+  line-height: 1.1;
+}
+.ranks-denser .rank {
+  padding: calc(0.3 * var(--u)) 0;
+}
+.rank-buy {
+  font-size: max(12px, calc(1.2 * var(--u)));
+  white-space: nowrap;
+  color: var(--muted);
+}
+.rank-body {
+  min-width: 0;
+  flex: 1;
+}
+.rank-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: max(16px, calc(2.2 * var(--u)));
+  font-weight: var(--font-weight-semibold);
+}
+.rank-score {
+  font-family: var(--font-display);
+  font-size: max(18px, calc(3 * var(--u)));
+  font-weight: var(--font-weight-semibold);
+}
+
+/* host: a band, then open sections */
+.host {
+  width: min(100%, 1000px);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.host-band {
+  padding: 24px 20px 28px;
+}
+.host-band h1 {
+  font-size: var(--text-2xl);
+  margin-top: 28px;
+}
+.block {
+  border-top: 2px solid var(--accent);
+  padding-top: 12px;
+}
+.block h2 {
+  margin: 0 0 12px;
+  font-size: var(--text-xl);
+}
+.block h3 {
+  margin: 20px 0 6px;
+  font-size: var(--text-md);
+}
+.row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.kpis {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.kpi {
+  flex: 1 1 140px;
+}
+.kpi-n {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.1;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-sm);
+}
+th {
+  text-align: left;
+  padding: 8px 8px 8px 0;
+  border-bottom: 2px solid var(--line);
+  color: var(--muted);
+  font-weight: var(--font-weight-semibold);
+}
+td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.info {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+.tab-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.field.inline {
+  flex-wrap: wrap;
+}
+.field select {
+  max-width: 100%;
+  min-width: 0;
+}
+.cups-form {
+  display: grid;
+  gap: 16px;
+}
+.cup-fields {
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px 0 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.cup-fields legend {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  padding-right: 8px;
+}
+.cup-fields input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* The join code on the big screen. Sized from the stage width so it scans from a few metres; the corner one sits
+   in its own column so it never covers a cup. */
+.stage .qr-block-code svg {
+  inline-size: max(140px, calc(18 * var(--u)));
+}
+.stage .qr-block-caption {
+  font-size: max(14px, calc(1.6 * var(--u)));
+}
+.stage .qr-block-url {
+  font-size: max(11px, calc(1.1 * var(--u)));
+}
+.stage-main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.stage-main.has-corner-qr {
+  padding-right: calc(calc(3 * var(--u)) + max(116px, calc(15 * var(--u))));
+}
+.qr-corner {
+  position: absolute;
+  top: calc(2.4 * var(--u));
+  right: calc(3 * var(--u));
+  inline-size: max(
+    116px,
+    calc(15 * var(--u))
+  ); /* the same column the text keeps clear of; the address wraps inside it */
+}
+.qr-corner .qr-block {
+  margin-top: 0;
+}
+.qr-corner .qr-block-code svg {
+  inline-size: max(100px, calc(14 * var(--u)));
+}
+@media (max-width: 40rem) {
+  .qr-corner {
+    position: static;
+    margin-top: 12px;
+  }
+  .stage-main.has-corner-qr {
+    padding-right: calc(3 * var(--u));
+  }
+}

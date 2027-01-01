@@ -7,6 +7,19 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 6.0.3, patch · 2027-01-01
+
+Seduh Sessions groundwork (PR 851, draft until now): a live-session tool for tastings, with its own screens, logic and database part. **Unlinked and noindex: nothing on the site or in the organiser screens points to it, and no paid tier can be switched on except by owner SQL.** A patch under `docs/versioning.md` ("groundwork nobody can use yet"); the public launch is the minor, Sessions 1.0 Penyaram.
+
+- **What exists:** `src/sessions/` (pure logic: limits, scales, descriptors, sample details, places), three pages (`/sessions-live/` on the real database, `/sessions-preview/` on sample data, `/sessions-landing/` a draft), the Ember palette (`sessions.css`, nothing in Score loads it), and migration `20270213100000_tasting_sessions.sql`: four tables and one owner-only paid list in `app`, eight doors (`tasting_create`, `_set_phase`, `_host_view` for organisation members; `_join`, `_answer`, `_guest_view`, `_projector_view` for anyone with the code).
+- **Limits:** free 20 guests and 4 samples; paid 60 and 12 (paid only by an owner row in `app.tasting_paid_orgs`, no billing yet). Blind sessions send no sample detail or result to a guest or the projector before the reveal; only a guest who ticked the share box has an email the host can see.
+- **Cloud step (separate from the merge):** apply `20270213100000_tasting_sessions` with its rollback block ready; pgTAP 183, run from scratch and on the owner's PC; nothing else changes.
+- **Not built yet:** saving a night to Seduh ID, registration and event pages, host colours and logo in the live host form, an Admin World Sessions area, billing, a delete door.
+
+**Tested:** full unit suite, lint, Prettier, `check:docs`, build; database 8,742 tests and the migration's rollback on the owner's PC (seven runs, last at d886536); the browser suite incl. every cup count 1 to 12 and 20 at 1280 and 1920. Real phones and a real projector: owed. **Reviews:** `security-reviewer` and `schema-guardian` ran on the first draft (by reading); the full review round before this release: owed, see STATUS. Handbook: no change needed.
+
+---
+
 ## Release 6.0.2, patch · 2027-01-01
 
 The public menu stays at the top again (PR 855; no migration, no cloud step). Owner request: V6 put the public pages' menu inside the green band, so it scrolled away with it. It now stays at the top of
