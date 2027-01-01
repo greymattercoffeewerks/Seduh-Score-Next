@@ -9,7 +9,7 @@ import { sessionsApi } from '../api.js';
 import { renderGuest } from '../preview/guestScreen.js';
 import { renderProjector } from '../preview/projectorScreen.js';
 import { createLiveStore } from './liveStore.js';
-import { mountHost } from './liveHost.js';
+import { buildHostChrome, mountHostPage } from './hostPage.js';
 
 const app = document.getElementById('app');
 const view = el('main', { className: 'view' });
@@ -17,12 +17,13 @@ const surface = buildSurfaceSwitch({
   target: document.documentElement,
   initial: initConsoleSurface(document),
 });
-const hostBar = el('div', { className: 'tab-row host-bar' });
+const { band: hostBand, bar: hostBar } = buildHostChrome();
 app.append(
   el('div', { className: 'tab-row' }, [
     el('span', { className: 'muted', text: 'Seduh Sessions' }),
     surface,
   ]),
+  hostBand,
   hostBar,
   view,
 );
@@ -33,11 +34,14 @@ function route() {
   current?.stop?.();
   current = null;
   hostBar.replaceChildren();
+  hostBand.replaceChildren();
+  app.classList.remove('host-page');
   const [, kind, rawCode] =
     (location.hash || '').match(/^#\/(join|screen|host)(?:\/([A-Za-z0-9]+))?/) ?? [];
   const code = rawCode?.toUpperCase();
   if (kind === 'host') {
-    mountHost(view, { bar: hostBar });
+    app.classList.add('host-page');
+    mountHostPage({ band: hostBand, bar: hostBar, view });
     return;
   }
   if ((kind === 'join' || kind === 'screen') && code) {

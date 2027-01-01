@@ -102,9 +102,12 @@ export async function mountHost(
   const org = Array.isArray(orgs.data) ? orgs.data[0] : null;
   if (!org) {
     root.replaceChildren(
-      el('p', {
-        text: 'This login does not belong to an organisation, so it cannot host a session. Sign out above and use your organiser login instead.',
-      }),
+      el('div', { className: 'block host-note' }, [
+        el('h2', { text: 'This login cannot host a session' }),
+        el('p', {
+          text: 'This login does not belong to an organisation, so it cannot host a session. Sign out above and use your organiser login instead.',
+        }),
+      ]),
     );
     return;
   }
