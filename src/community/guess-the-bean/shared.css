@@ -152,3 +152,20 @@ input[type='checkbox'][aria-disabled='true'] {
   font-weight: var(--font-weight-semibold);
   z-index: 200;
 }
+
+/* "Signed in as … Sign out" (core/accountStrip.js), between the frame's header and the screens. */
+.gtb-account-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 0.5rem) var(--space-3, 1rem);
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--space-2, 0.5rem) var(--space-4, 1rem);
+}
+.gtb-account-strip[hidden] {
+  display: none;
+}
+.gtb-account-strip .account-strip-who {
+  overflow-wrap: anywhere;
+}

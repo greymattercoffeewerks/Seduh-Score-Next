@@ -287,3 +287,63 @@ describe('a poll never rebuilds the join form', () => {
     expect(root.querySelector('[data-field="nick"]').value).toBe('Han');
   });
 });
+
+describe('a host who is stuck can get out', () => {
+  const mem = () => {
+    const m = new Map();
+    return {
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => m.set(k, v),
+      removeItem: (k) => m.delete(k),
+    };
+  };
+  const signedIn = (orgs) => {
+    let session = { user: { email: 'test@example.com' } };
+    return {
+      auth: {
+        getSession: async () => ({ data: { session } }),
+        signOut: vi.fn(async () => {
+          session = null;
+          return { error: null };
+        }),
+      },
+      rpc: vi.fn(async () => ({ data: orgs, error: null })),
+    };
+  };
+  it('a login with no organisation sees who it is, a Sign out button and a way back', async () => {
+    const client = signedIn([]);
+    const root = document.body.appendChild(document.createElement('div'));
+    const bar = document.body.appendChild(document.createElement('div'));
+    await mountHost(root, { client, storage: mem(), bar });
+    expect(root.textContent).toMatch(/does not belong to an organisation/);
+    expect(bar.textContent).toMatch(/Signed in as test@example.com/);
+    expect(bar.querySelector('a[href="/app/"]')).not.toBeNull();
+    const out = [...bar.querySelectorAll('button')].find((b) => b.textContent === 'Sign out');
+    out.click();
+    await vi.waitFor(() => expect(client.auth.signOut).toHaveBeenCalled());
+    // back at the login screen, with the strip reduced to the way back and no kept session for the next login
+    await vi.waitFor(() => expect(root.querySelector('input[type="password"]')).not.toBeNull());
+    expect(bar.textContent).toBe('Back to Seduh');
+  });
+  it('the login screen also has a way back to Seduh', async () => {
+    const client = signedIn([]);
+    client.auth.getSession = async () => ({ data: { session: null } });
+    const root = document.body.appendChild(document.createElement('div'));
+    const bar = document.body.appendChild(document.createElement('div'));
+    await mountHost(root, { client, storage: mem(), bar });
+    expect(bar.querySelector('a[href="/app/"]')).not.toBeNull();
+    expect(bar.textContent).not.toMatch(/Sign out/);
+  });
+  it('a failed sign-out says so and keeps the button', async () => {
+    const client = signedIn([]);
+    client.auth.signOut = vi.fn(async () => ({ error: { message: 'x' } }));
+    const root = document.body.appendChild(document.createElement('div'));
+    const bar = document.body.appendChild(document.createElement('div'));
+    await mountHost(root, { client, storage: mem(), bar });
+    [...bar.querySelectorAll('button')].find((b) => b.textContent === 'Sign out').click();
+    await vi.waitFor(() => expect(bar.textContent).toMatch(/Could not sign out/));
+    expect([...bar.querySelectorAll('button')].some((b) => b.textContent === 'Sign out')).toBe(
+      true,
+    );
+  });
+});
