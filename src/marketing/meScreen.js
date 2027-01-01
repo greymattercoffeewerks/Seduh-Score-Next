@@ -171,6 +171,8 @@ export function mountMeScreen(
         }),
         el('div', { className: 'claim-actions' }, [
           button('Try again', { primary: true, onClick: () => start() }),
+          // Someone who cannot load their record can still leave and use a different email.
+          button('Sign out', { onClick: () => signedOut() }),
         ]),
       ]),
     ]);
