@@ -165,6 +165,10 @@ function fakeApi(over = {}) {
     deleteCourse: vi.fn(async () => ok(null)),
     setCardCourse: vi.fn(async () => ok(null)),
     setSettings: vi.fn(async (s) => ok({ ...state.raw.settings, ...s })),
+    setCountry: vi.fn(async (code) => {
+      state.raw.account.country_code = code || null;
+      return ok({ country_code: code || null });
+    }),
     disputeResult: vi.fn(async () => ok({})),
     withdrawDispute: vi.fn(async () => ok({})),
     ...over,
@@ -198,6 +202,80 @@ async function tab(root, label) {
   click(byText(root, '.me-tab', label));
   await settle();
 }
+
+describe('my country', () => {
+  const empty = () => {
+    const r = rawRecord();
+    r.account.country_code = null;
+    return r;
+  };
+  const send = async (root, code) => {
+    root.querySelector('#me-country').value = code;
+    submit(root.querySelector('.me-country form'));
+    await settle();
+  };
+
+  it('with no country it asks plainly, above the entries, and starts on "Not set"', async () => {
+    const f = fakeApi();
+    f.state.raw = empty();
+    const root = document.createElement('div');
+    document.body.append(root);
+    mountMeScreen(root, { api: f.api, thisYear: 2026 });
+    await settle();
+    const card = root.querySelector('.me-country');
+    expect(card.classList.contains('me-nudge')).toBe(true);
+    expect(card.querySelector('h2').textContent).toBe('Add your country');
+    expect(root.querySelector('#me-country').value).toBe('');
+    expect(
+      card.compareDocumentPosition(root.querySelector('#me-record-title')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('saves the chosen country through the door, reloads, and the nudge goes', async () => {
+    const f = fakeApi();
+    f.state.raw = empty();
+    const root = document.createElement('div');
+    document.body.append(root);
+    mountMeScreen(root, { api: f.api, thisYear: 2026 });
+    await settle();
+    await send(root, 'ID');
+    expect(f.api.setCountry).toHaveBeenCalledWith('ID');
+    expect(root.querySelector('#me-status').textContent).toContain('Country saved.');
+    expect(root.querySelector('.me-country').classList.contains('me-nudge')).toBe(false);
+    expect(root.querySelector('.me-country h2').textContent).toBe('My country');
+    expect(root.querySelector('#me-country').value).toBe('ID');
+  });
+
+  it('a person who has one sees it and can remove it with "Not set"', async () => {
+    const { root, api } = await mount();
+    expect(root.querySelector('#me-country').value).toBe('BN');
+    expect(root.querySelector('.me-country').classList.contains('me-nudge')).toBe(false);
+    await send(root, '');
+    expect(api.setCountry).toHaveBeenCalledWith('');
+    expect(root.querySelector('#me-status').textContent).toContain('Country removed.');
+    expect(root.querySelector('.me-country').classList.contains('me-nudge')).toBe(true);
+  });
+
+  it('says a refusal in words and keeps what is stored', async () => {
+    const { root, api } = await mount({
+      setCountry: vi.fn(async () => ({ ok: false, hint: 'bad_country' })),
+    });
+    await send(root, 'ID');
+    expect(root.querySelector('#me-country-status').textContent).toContain(
+      'That country is not valid',
+    );
+    expect(api.loadRecord).toHaveBeenCalledTimes(1);
+  });
+
+  it('a session that has ended sends the person back to sign in', async () => {
+    const { root } = await mount({
+      setCountry: vi.fn(async () => ({ ok: false, hint: 'no_account' })),
+    });
+    await send(root, 'ID');
+    expect(root.querySelector('input[type="email"]')).not.toBeNull();
+  });
+});
 
 describe('signed out', () => {
   it('a visit with no session shows the email step and calls no door', async () => {
