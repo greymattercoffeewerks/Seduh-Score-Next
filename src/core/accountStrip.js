@@ -12,46 +12,43 @@ export function mountAccountStrip(
   let unmounted = false;
   let signingOut = false;
 
+  // One message and one button for the life of the strip, so a re-render while a sign-out is pending
+  // (a token refresh) cannot leave a failure written into an element nobody sees.
+  const who = el('span', { className: 'account-strip-who' });
+  const message = el('span', { className: 'account-strip-message', attrs: { role: 'alert' } });
+  const button = el('button', {
+    className: buttonClass,
+    text: 'Sign out',
+    attrs: { type: 'button' },
+  });
+  button.addEventListener('click', async () => {
+    if (signingOut) return;
+    signingOut = true;
+    message.textContent = '';
+    button.disabled = true;
+    const failure = await signOutWithTimeout(client);
+    signingOut = false;
+    if (unmounted) return;
+    if (failure) {
+      message.textContent = failure;
+      button.disabled = false;
+      return;
+    }
+    render(null);
+    onSignedOut?.();
+  });
+  node.replaceChildren(who, button, message);
+
   function render(session) {
     if (unmounted) return;
     if (!session) {
       node.hidden = true;
-      node.replaceChildren();
+      who.textContent = '';
+      message.textContent = '';
       return;
     }
-    const message = el('span', {
-      className: 'account-strip-message',
-      attrs: { role: 'alert' },
-    });
-    const button = el('button', {
-      className: buttonClass,
-      text: 'Sign out',
-      attrs: { type: 'button' },
-    });
-    button.addEventListener('click', async () => {
-      if (signingOut) return;
-      signingOut = true;
-      button.disabled = true;
-      const failure = await signOutWithTimeout(client);
-      signingOut = false;
-      if (unmounted) return;
-      if (failure) {
-        message.textContent = failure;
-        button.disabled = false;
-        return;
-      }
-      render(null);
-      onSignedOut?.();
-    });
     node.hidden = false;
-    node.replaceChildren(
-      el('span', {
-        className: 'account-strip-who',
-        text: session.user?.email ? `Signed in as ${session.user.email}` : 'Signed in',
-      }),
-      button,
-      message,
-    );
+    who.textContent = session.user?.email ? `Signed in as ${session.user.email}` : 'Signed in';
   }
 
   const {

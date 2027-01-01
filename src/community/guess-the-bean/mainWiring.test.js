@@ -72,6 +72,15 @@ describe('Guess the Bean organiser page wiring', () => {
     expect(mountSetupScreen).toHaveBeenCalledTimes(2);
   });
 
+  it('signing out while sessions are still loading stops that screen drawing over sign-in', async () => {
+    mountSetupScreen.mockResolvedValue({ unmount: vi.fn() });
+    auth.onSignedIn();
+    const signal = mountSetupScreen.mock.calls[0][1].signal;
+    expect(signal.aborted).toBe(false);
+    strip.onSignedOut();
+    expect(signal.aborted).toBe(true);
+  });
+
   it('shows a failed setup load in the host and keeps the frame', async () => {
     mountSetupScreen.mockRejectedValue(new Error('boom'));
     auth.onSignedIn();

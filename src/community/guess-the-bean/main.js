@@ -45,28 +45,46 @@ app.replaceChildren(chrome.top, accountNode, host, chrome.bottom);
 let signingIn = false;
 let authHandle = null;
 let setupHandle = null;
+// Aborted on sign-out: a sessions screen still loading then must not draw over the sign-in form.
+let setupAbort = null;
+
+function leaveSetup() {
+  setupAbort?.abort();
+  setupAbort = null;
+  setupHandle?.unmount?.();
+  setupHandle = null;
+}
 
 async function showAuth() {
   signingIn = false;
-  setupHandle?.unmount?.();
-  setupHandle = null;
-  authHandle = await mountAuthScreen(host, {
-    onSignedIn: () => {
-      if (signingIn) return;
-      signingIn = true;
-      authHandle?.unmount();
-      authHandle = null;
-      mountSetupScreen(host)
-        .then((handle) => {
-          setupHandle = handle;
-        })
-        .catch((err) => {
-          host.innerHTML =
-            '<section class="gtb-screen"><p class="form-field-error">Something went wrong loading your sessions. Try reloading the page, or sign out above to use a different email.</p></section>';
-          console.error(err);
-        });
-    },
-  });
+  leaveSetup();
+  try {
+    authHandle = await mountAuthScreen(host, {
+      onSignedIn: () => {
+        if (signingIn) return;
+        signingIn = true;
+        authHandle?.unmount();
+        authHandle = null;
+        const abort = new AbortController();
+        setupAbort = abort;
+        mountSetupScreen(host, { signal: abort.signal })
+          .then((handle) => {
+            if (abort.signal.aborted) handle?.unmount?.();
+            else setupHandle = handle;
+          })
+          .catch((err) => {
+            if (abort.signal.aborted) return;
+            host.innerHTML =
+              '<section class="gtb-screen"><p class="form-field-error">Something went wrong loading your sessions. Try reloading the page, or sign out above to use a different email.</p></section>';
+            console.error(err);
+          });
+      },
+    });
+  } catch (err) {
+    host.innerHTML =
+      '<section class="gtb-screen"><p class="form-field-error">Something went wrong loading the sign-in form. Try reloading the page.</p></section>';
+    console.error(err);
+  }
 }
 
 mountAccountStrip(accountNode, {

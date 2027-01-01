@@ -58,4 +58,19 @@ describe('mountAccountStrip', () => {
     expect(node.querySelector('button').disabled).toBe(false);
     expect(onSignedOut).not.toHaveBeenCalled();
   });
+
+  it('a failed sign-out still shows its message when a token refresh re-renders meanwhile', async () => {
+    let fail;
+    const client = makeClient({
+      signOut: () => new Promise((resolve) => (fail = () => resolve({ error: { message: 'x' } }))),
+    });
+    const node = document.createElement('div');
+    mountAccountStrip(node, { client });
+    await flush();
+    node.querySelector('button').click();
+    client.emit('TOKEN_REFRESHED', { user: { email: 'wrong@example.com' } });
+    fail();
+    await flush();
+    expect(node.textContent).toContain(SIGN_OUT_FAILED_MESSAGE);
+  });
 });
