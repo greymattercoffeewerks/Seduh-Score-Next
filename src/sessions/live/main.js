@@ -18,15 +18,10 @@ const surface = buildSurfaceSwitch({
   initial: initConsoleSurface(document),
 });
 const { band: hostBand, bar: hostBar } = buildHostChrome();
-app.append(
-  el('div', { className: 'tab-row' }, [
-    el('span', { className: 'muted', text: 'Seduh Sessions' }),
-    surface,
-  ]),
-  hostBand,
-  hostBar,
-  view,
-);
+// Where the night switch lives: in the host's band (hostPage.js); at the foot of a guest page; nowhere on the
+// projector, whose stage is dark in both modes. There is no strip of its own above the page.
+const foot = el('footer', { className: 'tab-row page-foot' });
+app.append(hostBand, view, foot);
 
 let current = null;
 
@@ -35,13 +30,14 @@ function route() {
   current = null;
   hostBar.replaceChildren();
   hostBand.replaceChildren();
+  foot.replaceChildren();
   app.classList.remove('host-page');
   const [, kind, rawCode] =
     (location.hash || '').match(/^#\/(join|screen|host)(?:\/([A-Za-z0-9]+))?/) ?? [];
   const code = rawCode?.toUpperCase();
   if (kind === 'host') {
     app.classList.add('host-page');
-    mountHostPage({ band: hostBand, bar: hostBar, view });
+    mountHostPage({ band: hostBand, bar: hostBar, view, surface });
     return;
   }
   if ((kind === 'join' || kind === 'screen') && code) {
@@ -51,6 +47,7 @@ function route() {
       role: kind === 'join' ? 'guest' : 'projector',
       joinUrl: `${location.origin}${location.pathname}#/join/${code}`,
     });
+    if (kind === 'join') foot.append(surface);
     const ui = {};
     const draw = () =>
       kind === 'join' ? renderGuest(store, view, ui) : renderProjector(store, view, { full: true });
@@ -60,6 +57,7 @@ function route() {
     current = store;
     return;
   }
+  foot.append(surface);
   const input = el('input', {
     attrs: {
       type: 'text',

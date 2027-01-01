@@ -8,8 +8,29 @@
   max-width: 34rem;
   font-size: var(--text-md);
 }
-.host-page .host-bar {
-  padding-block: var(--space-3);
+/* who is signed in, Sign out and the way back: the last row of the band, in the band's own colours */
+.host-band .host-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+}
+.host-band .host-bar:empty {
+  display: none;
+}
+.host-band .host-bar .muted,
+.host-band .host-bar .error {
+  color: inherit;
+}
+.host-band .host-bar .error {
+  font-weight: var(--font-weight-semibold);
+}
+.host-band .brandrow {
+  align-items: center;
+}
+.page-foot {
+  padding: var(--space-4);
 }
 
 /* the sign-in form: an open block under an accent rule, no box */
@@ -73,4 +94,7 @@
   width: calc(100% - 2 * var(--space-2));
   max-width: 26rem;
   margin-inline: var(--space-2);
+}
+.host-band .brandrow .brand {
+  font-size: var(--text-md);
 }

@@ -138,10 +138,6 @@ html .tabs {
   flex-direction: column;
   gap: 4px;
 }
-.host-bar {
-  padding: var(--space-2) var(--space-3) 0;
-  text-align: center;
-}
 .field.inline {
   flex-direction: row;
   align-items: center;

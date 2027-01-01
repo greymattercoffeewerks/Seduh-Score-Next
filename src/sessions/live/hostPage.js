@@ -9,19 +9,23 @@ import { mountHost } from './liveHost.js';
 export function buildHostChrome() {
   return {
     band: el('header', { className: 'host-band band' }),
-    bar: el('div', { className: 'tab-row host-bar' }),
+    bar: el('div', { className: 'host-bar' }),
   };
 }
 
-export function mountHostPage({ band, bar, view }, options = {}) {
+export function mountHostPage({ band, bar, view, surface }, options = {}) {
   band.replaceChildren(
     buildTable(12, 0),
-    el('div', { className: 'brand', text: 'Seduh Sessions · Host' }),
+    el('div', { className: 'brandrow' }, [
+      el('div', { className: 'brand', text: 'Seduh Sessions · Host' }),
+      ...(surface ? [surface] : []),
+    ]),
     el('h1', { text: 'Host a session' }),
     el('p', {
       className: 'host-lede',
       text: 'Start a tasting night, open the cups, and see the room react.',
     }),
+    bar,
   );
   return mountHost(view, { ...options, bar });
 }
