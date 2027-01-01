@@ -701,6 +701,7 @@ export function mountMeScreen(
           else setStatus(status, describeMeHint(result.hint), 'error');
           return;
         }
+        setStatus(status, ''); // the save worked: never leave "Saving…" up, whatever the reload does next
         say(select.value ? 'Country saved.' : current ? 'Country removed.' : 'No country set.');
         if (await refresh()) document.getElementById('me-country')?.focus();
       });

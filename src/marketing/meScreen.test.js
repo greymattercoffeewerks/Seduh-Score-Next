@@ -269,6 +269,23 @@ describe('my country', () => {
     expect(root.querySelector('#me-status').textContent).not.toContain('removed');
   });
 
+  it('clears "Saving…" after a good save even when the reload that follows fails', async () => {
+    const f = fakeApi();
+    f.state.raw = empty();
+    let loads = 0;
+    const realLoad = f.api.loadRecord;
+    f.api.loadRecord = vi.fn(async () =>
+      loads++ === 0 ? realLoad() : { ok: false, hint: 'server_error' },
+    );
+    const root = document.createElement('div');
+    document.body.append(root);
+    mountMeScreen(root, { api: f.api, thisYear: 2026 });
+    await settle();
+    await send(root, 'ID');
+    expect(f.api.setCountry).toHaveBeenCalledWith('ID');
+    expect(root.querySelector('#me-country-status').textContent).not.toContain('Saving');
+  });
+
   it('says a refusal in words and keeps what is stored', async () => {
     const { root, api } = await mount({
       setCountry: vi.fn(async () => ({ ok: false, hint: 'bad_country' })),
