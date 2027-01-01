@@ -1,11 +1,11 @@
 # Status — read this first
 
-_As of 2027-01-01, live 6.0.1 Muara; this branch 6.0.2 (sticky menu). One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2027-01-01, live 6.0.2 Muara; this branch 6.0.3 (Sessions groundwork, unlinked). One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
 
-- **6.0.2** (PR 855): sticky menu. **6.0.1**: confetti to 5 Jan (then delete `newYearConfetti.js`). **6.0.0 Muara** live 1 Jan 2027 (PR 825): V6 look, Liga Seduh public, automatic podiums, All-Rounder. Launch order: CHANGELOG.
+- **6.0.3** (PR 851) Sessions groundwork (unlinked); migration `20270213100000` is a separate cloud step. **6.0.2** (PR 855): sticky menu. **6.0.1**: confetti to 5 Jan (then delete `newYearConfetti.js`). **6.0.0 Muara** live 1 Jan 2027 (PR 825): V6 look, Liga Seduh public, automatic podiums, All-Rounder. Launch order: CHANGELOG.
 - **Organiser recovery** D-PW1 shipped. D-PW4 awaits security review and the hosted email template.
 - **Request access** live. **Billing** (5.11.0, fake provider): in cloud; reviews owed. **USD estimate** live. **Throwdown Final ends the event** (5.11.1).
 - **Organiser branding** (5.5.0 to 5.6.0): logo, colour, banners, sponsors, printed sheet; in the cloud. Owed: two plan keys; a print check.
@@ -13,9 +13,9 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Results pipeline** (5.7.0 BTC sheet and card; 5.9.0 shared placing rule and card kit): standard for Cup Taster, BTC and Throwdown.
 - **Seduh ID Approve button** (4.37.0): behind the Cloudflare Access edge gate; the owner reports (29 Nov) `console_actions` is now on. Owed: a first real Approve and audit row. **Admin queue and People tidy-up** (4.36.0, reviews incomplete): Reject on the queue. **Throwdown Bracket Planner** (4.35.0, Community card 06) is live too.
 - **Throwdown bracket preview** (4.34.0; on the dashboard since 4.34.2): "Plan the event" card, redemption included. Owed: 360px check.
-- **Throwdown redemption** (4.33.0), **story share** (4.32.0, phone check owed), **phone results**, **left menu** and **demo people** (4.31.x) are live.
+- **Throwdown redemption** (4.33.0), **story share** (4.32.0), **phone results**, **left menu**, **demo people** (4.31.x) live.
 - **Throwdown solo round** (4.39.0, #604 merged to dev): migration in the cloud. pgTAP 096 now plays solo cases (PC run owed).
-- **Results-only hosting** live since 5.14.0 (organisers submit, the owner reviews).
+- **Results-only hosting** live since 5.14.0.
 - **Phases 0 to 6 done.** Cup Taster, BTC and Throwdown (TD.1 core knockout) are live formats; Liga Seduh opens with V6 (1 January 2027).
 - **Tenancy** (many organisations, one database) done 2026-10-14. **Admin console** live in the cloud since 2026-10-17.
 - **Gating:** three keys enforced for the Brunei organisation since 2026-11-02 (`cup_taster_participants`, `events_open`,
@@ -27,8 +27,7 @@ task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this
 - **Throwdown scoresheet rounds** (Final and 3rd place from paper sheets typed in; scores never shown to the audience): **4.23.0** (#524, #525) for the 27 Nov event.
 - **Throwdown joins Seduh ID** (**4.24.0**, #527 to #529). Owed: the owner to confirm that "This isn't
   mine" on a Throwdown result also hides that event's matches; on 27 Nov, publish after the final and approve the feed queue.
-- **Throwdown competitor Edit** (4.25.0), **projector on the shared kit** (4.26.0), **dashboard B and C** (4.28.0): tablet and TV checks owed.
-- **Throwdown undo and offline vote screen** (4.27.0): in the cloud. Owed: the owner's tablet check.
+- **Throwdown** competitor Edit (4.25.0), shared-kit projector (4.26.0), undo and offline vote (4.27.0), dashboard B and C (4.28.0): tablet and TV checks owed.
 
 ## In flight: the March 2027 Board and a beta run
 

@@ -87,6 +87,11 @@ export default defineConfig({
         // /judge/ (multi-device judging): a judge's phone, opened from the personal QR link. Noindexed, no app rail.
         judge: fileURLToPath(new URL('./judge/index.html', import.meta.url)),
         pricing: fileURLToPath(new URL('./pricing/index.html', import.meta.url)),
+        // /sessions-preview/ (2026-12-29): tap-through preview of Seduh Sessions on sample data. noindex, no auth, no Supabase.
+        // /sessions-landing/ (2026-12-29): DRAFT landing page for Seduh Sessions; unlinked, noindex, not live.
+        sessionsLanding: fileURLToPath(new URL('./sessions-landing/index.html', import.meta.url)),
+        sessionsPreview: fileURLToPath(new URL('./sessions-preview/index.html', import.meta.url)),
+        sessionsLive: fileURLToPath(new URL('./sessions-live/index.html', import.meta.url)),
         // /results/ (2026-09-17) — the public results archive. Reads real
         // data via core/publicResults.js (an organiser publishes via
         // src/formats/cup-taster/reportScreen.js's "Public results" card).
