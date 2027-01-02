@@ -511,14 +511,15 @@ export function mountClaimScreen(
           },
         })
       : null;
-    const countrySelect = joining
-      ? el(
-          'select',
-          { className: 'claim-input', attrs: { name: 'country' } },
-          countryOptions().map((c) => el('option', { text: c.name, attrs: { value: c.iso } })),
-        )
-      : null;
-    if (countrySelect) countrySelect.value = HOME_COUNTRY;
+    // Sign-up asks for a country (Brunei first). A claim from an organiser's link asks too, but it is optional and starts empty: the
+    // archive rarely holds a country for a person, and search and the country list need one. It is saved after the claim, best effort.
+    const countrySelect = el('select', { className: 'claim-input', attrs: { name: 'country' } }, [
+      ...(joining
+        ? []
+        : [el('option', { text: 'Choose your country (optional)', attrs: { value: '' } })]),
+      ...countryOptions().map((c) => el('option', { text: c.name, attrs: { value: c.iso } })),
+    ]);
+    countrySelect.value = joining ? HOME_COUNTRY : '';
     const submit = button(joining ? 'Create my Seduh ID' : 'Claim my Seduh ID', {
       primary: true,
       type: 'submit',
@@ -536,9 +537,14 @@ export function mountClaimScreen(
               input: nameInput,
             })
           : null,
-        countrySelect
-          ? field({ id: 'claim-country', label: 'Your country', input: countrySelect })
-          : null,
+        field({
+          id: 'claim-country',
+          label: joining ? 'Your country' : 'Your country (optional)',
+          hint: joining
+            ? null
+            : 'Shown on your public page with your name. Search by country uses it. You can change it later in My Seduh ID.',
+          input: countrySelect,
+        }),
         field({
           id: 'claim-handle',
           label: 'Your handle',
@@ -627,7 +633,11 @@ export function mountClaimScreen(
         : await api.claim(token, handle, true);
       if (destroyed) return;
       if (result.ok) {
+        // still signed in here: a country chosen on a claim is saved now (best effort; My Seduh ID asks again if it did not take)
+        if (!joining && countrySelect.value && !result.pending)
+          await api.setCountry?.(countrySelect.value);
         await api.leave();
+        if (destroyed) return;
         if (result.pending) showPending(result);
         else showDone(result);
         return;

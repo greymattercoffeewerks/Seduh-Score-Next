@@ -11,6 +11,7 @@ function fakeApi(overrides = {}) {
     verifyCode: vi.fn(async () => ({ ok: true })),
     handleAvailability: vi.fn(async () => 'available'),
     claim: vi.fn(async (_t, handle) => ({ ok: true, handle, foundingNumber: 42 })),
+    setCountry: vi.fn(async () => ({ ok: true })),
     leave: vi.fn(async () => {}),
     ...overrides,
   };
@@ -321,6 +322,60 @@ describe('step 4, handle, 18+ and claim', () => {
     expect(m.root.querySelector('main').textContent).toMatch(/hello@seduhscore\.com/);
     expect(m.root.querySelector('form')).toBeNull();
   });
+  it('offers an optional country on a claim, empty to start, and saves a chosen one before signing out', async () => {
+    const m = mount(fakeApi());
+    await toHandle(m);
+    const select = m.root.querySelector('#claim-country');
+    expect(select).not.toBeNull();
+    expect(select.value).toBe('');
+    expect(m.root.querySelector('label[for="claim-country"]').textContent).toMatch(/optional/);
+    select.value = 'ID';
+    m.root.querySelector('#claim-adult').checked = true;
+    type(m.root, '#claim-handle', 'aisha-r');
+    await submit(m.root);
+    expect(m.api.claim).toHaveBeenCalledWith(TOKEN, 'aisha-r', true);
+    expect(m.api.setCountry).toHaveBeenCalledWith('ID');
+    expect(m.api.setCountry.mock.invocationCallOrder[0]).toBeLessThan(
+      m.api.leave.mock.invocationCallOrder[0],
+    );
+    expect(h1(m.root)).toBe('Seduh ID #0042');
+  });
+
+  it('saves no country when none was chosen, and a failed save never blocks the claim', async () => {
+    const none = mount(fakeApi());
+    await toHandle(none);
+    none.root.querySelector('#claim-adult').checked = true;
+    type(none.root, '#claim-handle', 'aisha-r');
+    await submit(none.root);
+    expect(none.api.setCountry).not.toHaveBeenCalled();
+    expect(h1(none.root)).toBe('Seduh ID #0042');
+    document.body.replaceChildren();
+    const failing = mount(
+      fakeApi({ setCountry: vi.fn(async () => ({ ok: false, hint: 'offline' })) }),
+    );
+    await toHandle(failing);
+    failing.root.querySelector('#claim-country').value = 'BN';
+    failing.root.querySelector('#claim-adult').checked = true;
+    type(failing.root, '#claim-handle', 'aisha-r');
+    await submit(failing.root);
+    expect(failing.api.setCountry).toHaveBeenCalledWith('BN');
+    expect(h1(failing.root)).toBe('Seduh ID #0042');
+  });
+
+  it('does not try to save a country while the claim waits for approval (there is no open account yet)', async () => {
+    const m = mount(
+      fakeApi({ claim: vi.fn(async (_t, handle) => ({ ok: true, pending: true, handle })) }),
+    );
+    await toHandle(m);
+    m.root.querySelector('#claim-country').value = 'BN';
+    m.root.querySelector('#claim-adult').checked = true;
+    type(m.root, '#claim-handle', 'abcdef');
+    await submit(m.root);
+    expect(m.api.claim).toHaveBeenCalledWith(TOKEN, 'abcdef', true);
+    expect(m.root.querySelector('#claim-pending-message')).not.toBeNull();
+    expect(m.api.setCountry).not.toHaveBeenCalled();
+  });
+
   it('keeps the person on the form for a handle refusal, and the box and handle they typed', async () => {
     for (const hint of ['handle_taken', 'handle_reserved', 'handle_invalid']) {
       const m = mount(fakeApi({ claim: vi.fn(async () => ({ ok: false, hint })) }));

@@ -258,3 +258,31 @@ describe('the competitor client keeps its own session', () => {
     expect(client.auth.detectSessionInUrl).toBe(false);
   });
 });
+
+describe('setCountry (after a claim, while signed in)', () => {
+  it('calls only the person’s own country door, with null for none', async () => {
+    const rpc = vi.fn(async () => ({ data: { country_code: 'ID' }, error: null }));
+    const api = createClaimApi({ client: { rpc } });
+    expect(await api.setCountry('ID')).toEqual({ ok: true });
+    await api.setCountry('');
+    expect(rpc.mock.calls).toEqual([
+      ['seduh_set_my_country', { p_country_code: 'ID' }],
+      ['seduh_set_my_country', { p_country_code: null }],
+    ]);
+  });
+
+  it('answers with the door’s hint on a refusal and never throws', async () => {
+    const refused = createClaimApi({
+      client: { rpc: async () => ({ data: null, error: { hint: 'no_account', code: '42501' } }) },
+    });
+    expect(await refused.setCountry('ID')).toEqual({ ok: false, hint: 'no_account' });
+    const down = createClaimApi({
+      client: {
+        rpc: async () => {
+          throw new Error('network');
+        },
+      },
+    });
+    expect((await down.setCountry('ID')).ok).toBe(false);
+  });
+});
