@@ -425,8 +425,8 @@ select is(
         'reset_guess_session_data(uuid)', 'session_bean_count(uuid)', 'session_display_guesses(uuid)',
         'submit_guess(uuid,text,integer,text,text)',
         'public_registration_form(text,uuid)', 'public_event_branding(uuid,uuid)', 'branding_can_promote(uuid,text,uuid)',
-        -- Seduh Sessions host doors: 151 runs their cross-organisation cases (a member of ANOTHER org is refused on all three).
-        'tasting_create(uuid,text,text,text,boolean,text,text,jsonb,text[],boolean)', 'tasting_set_phase(uuid,text)', 'tasting_host_view(uuid)',
+        -- Seduh Sessions host doors: 183 (and 185 for the list) run their cross-organisation cases (a member of ANOTHER org is refused on all of them).
+        'tasting_create(uuid,text,text,text,boolean,text,text,jsonb,text[],boolean)', 'tasting_set_phase(uuid,text)', 'tasting_host_view(uuid)', 'tasting_my_sessions(uuid)',
         -- Platform requests have no tenant parent (112).
         'admin_billing_code(uuid,timestamp with time zone)', 'admin_billing_refund(uuid,boolean,integer,date,text,text)',
         'admin_signup_requests_list(text)', 'admin_signup_prepare(uuid,text)', 'admin_signup_request_approve(uuid,text,text)', 'admin_signup_request_reject(uuid,text)',

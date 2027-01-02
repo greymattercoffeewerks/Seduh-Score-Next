@@ -37,7 +37,7 @@ function route() {
   const code = rawCode?.toUpperCase();
   if (kind === 'host') {
     app.classList.add('host-page');
-    mountHostPage({ band: hostBand, bar: hostBar, view, surface });
+    current = mountHostPage({ band: hostBand, bar: hostBar, view, surface });
     return;
   }
   if ((kind === 'join' || kind === 'screen') && code) {

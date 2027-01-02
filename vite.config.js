@@ -88,7 +88,9 @@ export default defineConfig({
         judge: fileURLToPath(new URL('./judge/index.html', import.meta.url)),
         pricing: fileURLToPath(new URL('./pricing/index.html', import.meta.url)),
         // /sessions-preview/ (2026-12-29): tap-through preview of Seduh Sessions on sample data. noindex, no auth, no Supabase.
-        // /sessions-landing/ (2026-12-29): DRAFT landing page for Seduh Sessions; unlinked, noindex, not live.
+        // /sessions/ (2 Jan 2027): the Seduh Sessions landing page; noindex and linked from nowhere on the site yet.
+        // /sessions-landing/ (its old draft address) only redirects here.
+        sessions: fileURLToPath(new URL('./sessions/index.html', import.meta.url)),
         sessionsLanding: fileURLToPath(new URL('./sessions-landing/index.html', import.meta.url)),
         sessionsPreview: fileURLToPath(new URL('./sessions-preview/index.html', import.meta.url)),
         sessionsLive: fileURLToPath(new URL('./sessions-live/index.html', import.meta.url)),

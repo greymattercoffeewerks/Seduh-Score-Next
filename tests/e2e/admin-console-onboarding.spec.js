@@ -54,24 +54,17 @@ test('verified request, owner decision, recovery and checklist', async ({ page }
       });
     });
     await page.goto('/start/');
-    for (const [name, value] of Object.entries({
-      org_name: slug,
-      display_name: slug,
-      slug,
-      contact_name: 'Example',
-      email: slug + '@example.test',
-      country: 'BN',
-      events: '2',
-      size: '10–20',
-    }))
-      await page.locator('[name="' + name + '"]').fill(value);
-    await page.getByLabel('Cup Taster').check();
-    await page.getByLabel('I am 18').check();
+    // The short form: email and robot check, then a code, then name, address and one tick. Instant sign-up is
+    // OFF here (the switch ships off), so the request is queued for the owner exactly as before.
+    await page.locator('[name="email"]').fill(slug + '@example.test');
     await page.getByText('Email me a code').click();
-    await expect(page.locator('[name=code]')).toBeEnabled();
+    await expect(page.locator('[name=code]')).toBeVisible();
     await page.locator('[name=code]').fill(messages[0].match(/\d{6}/)[0]);
-    await page.getByText('Submit request').click();
-    await expect(page.getByText(/Request received/)).toBeVisible();
+    await page.locator('[name="org_name"]').fill(slug);
+    await page.locator('[name="slug"]').fill(slug);
+    await page.getByLabel('I am 18').check();
+    await page.getByText('Create my organisation').click();
+    await expect(page.getByText(/We will review your request/)).toBeVisible();
     await signIn(page, admin);
     await enrol(page);
     await openRail(page);

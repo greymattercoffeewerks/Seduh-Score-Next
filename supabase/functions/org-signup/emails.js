@@ -85,3 +85,19 @@ export const welcomeEmail = (slug, href) =>
     ],
     why: 'You received this because your organiser request was approved.',
   });
+
+export const readyEmail = (slug) =>
+  build({
+    subject: 'Your Seduh Score organisation is ready',
+    preheader: 'Sign in any time with an emailed code.',
+    title: 'You are in',
+    paras: [
+      'Your organisation is ready on the free Community plan.',
+      'Your permanent web address name is ' +
+        slug +
+        '. It can never be changed, because it appears in printed and QR links.',
+      'To come back, open the organiser console and choose "Email me a code". You can set a password later in the console if you prefer one.',
+    ],
+    link: { label: 'Open the console', href: 'https://www.seduhscore.com/app/' },
+    why: 'You received this because this address was used to start an organisation at seduhscore.com.',
+  });
