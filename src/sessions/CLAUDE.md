@@ -33,3 +33,7 @@ schema-guardian): fixed the rollback signature, `037` anon door list, `041` exem
 independent check of the reviews' findings; the guest and tier limits in SQL duplicate `limits.js` (keep them in step).
 Owed, not done: JS-to-SQL wiring (the preview still runs on sample data), a host form for sample details, rate limits on
 the anonymous join door, cloud push (needs the owner's OK).
+
+## My sessions (2 Jan 2027, draft)
+
+The host page (`#/host`) opens on a list from `tasting_my_sessions`; the address names the screen (`liveHost.js`, `parseHostRoute`), nothing is kept in the browser. `summary.js` is pure and builds both the one-page sheet and the CSV from the host's own view (sheet: no guest details; CSV: shared contacts only, guest text made formula-safe). PDF = browser Print against `hostSessions.css`. Any async step in the host page must check it is still current (`mountSeq`, `gone`) before drawing.

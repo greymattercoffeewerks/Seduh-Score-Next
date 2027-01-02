@@ -23,7 +23,7 @@ describe('src/sessions boundary', () => {
     }
   });
   it('the pure logic has no DOM, network or storage', () => {
-    for (const n of ['limits', 'scales', 'descriptors', 'session', 'tally']) {
+    for (const n of ['limits', 'scales', 'descriptors', 'session', 'tally', 'summary']) {
       const text = readFileSync(join(ROOT, `${n}.js`), 'utf8');
       expect(text, n).not.toMatch(
         /\bdocument\b|\bwindow\b|\bfetch\s*\(|localStorage|sessionStorage|indexedDB|supabase/,

@@ -12,8 +12,13 @@ mark.removeAttribute('class');
 mark.setAttribute('viewBox', '0 0 640 640');
 brand.prepend(mark);
 
-document
-  .querySelector('.brandrow')
-  .append(
-    buildSurfaceSwitch({ target: document.documentElement, initial: initConsoleSurface(document) }),
-  );
+// The host link and the Night switch sit together at the right of the brand row.
+const row = document.querySelector('.brandrow');
+const hostLink = row.querySelector('a.act');
+const tools = document.createElement('div');
+tools.className = 'brand-tools';
+tools.append(
+  hostLink,
+  buildSurfaceSwitch({ target: document.documentElement, initial: initConsoleSurface(document) }),
+);
+row.append(tools);

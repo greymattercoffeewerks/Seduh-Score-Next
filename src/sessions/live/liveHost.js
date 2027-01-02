@@ -9,8 +9,37 @@ import { sessionsApi } from '../api.js';
 import { normaliseResults } from '../rows.js';
 import { DETAIL_FIELDS } from '../sampleInfo.js';
 import { DEFAULT_DESCRIPTORS } from '../descriptors.js';
+import { limitsFor } from '../limits.js';
+import { cupList, cupRow, facts, setupFields, setupGrid, stepHead } from '../setupLayout.js';
+import { isSummarisable } from '../summary.js';
+import { showMySessions } from './mySessions.js';
+import { showSummary } from './summaryPage.js';
 
-const LAST = 'seduh.sessions.host.last';
+// Where the host is, in the address (so a refresh or a shared link lands in the same place):
+//   #/host                       My sessions
+//   #/host/new                   start a session
+//   #/host/session/<id>          one session: run it, or read its results again
+//   #/host/session/<id>/summary  the one-page sheet and the downloads
+export function parseHostRoute(hash) {
+  const m = String(hash || '').match(
+    /^#\/host(?:\/(?:(new)|session\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/summary)?))?\/?$/i,
+  );
+  if (!m) return { name: 'list' };
+  if (m[1]) return { name: 'new' };
+  if (m[2]) return { name: m[3] ? 'summary' : 'session', id: m[2].toLowerCase() };
+  return { name: 'list' };
+}
+
+// the running session's poll, so leaving the page (or another route) can stop it
+let stopLive = null;
+// each mount takes a number; leaving the host page (or mounting again) bumps it, so a mount that was still waiting on
+// the network finds it is out of date and draws nothing
+let mountSeq = 0;
+export function stopHost() {
+  mountSeq += 1;
+  stopLive?.();
+  stopLive = null;
+}
 const POLL_MS = 2500;
 const MESSAGES = {
   not_available:
@@ -76,9 +105,13 @@ export async function mountHost(
   root,
   { client = getSupabase(), storage = globalThis.sessionStorage, bar = null } = {},
 ) {
+  stopHost();
+  const seq = mountSeq;
+  const stale = () => seq !== mountSeq;
   root.replaceChildren(el('p', { className: 'muted', text: 'Loading…' }));
   bar?.replaceChildren();
   const { data } = await client.auth.getSession();
+  if (stale()) return;
   if (!data?.session) {
     // not signed in: the only way out is back to Seduh
     bar?.replaceChildren(el('a', { attrs: { href: '/app/' }, text: 'Back to Seduh' }));
@@ -89,16 +122,16 @@ export async function mountHost(
     });
     return;
   }
-  // a session the tab kept for another login must not be offered to this one
   renderAccountBar(bar, {
     client,
     email: data.session.user?.email,
     onSignedOut: () => {
-      storage?.removeItem(LAST);
+      stopHost();
       mountHost(root, { client, storage, bar });
     },
   });
   const orgs = await client.rpc('my_orgs');
+  if (stale()) return;
   const org = Array.isArray(orgs.data) ? orgs.data[0] : null;
   if (!org) {
     root.replaceChildren(
@@ -112,9 +145,12 @@ export async function mountHost(
     return;
   }
   const api = sessionsApi(client);
-  const last = storage?.getItem(LAST);
-  if (last) return showSession(root, api, last, { client, storage, org });
-  return showCreate(root, api, { client, storage, org });
+  const ctx = { client, storage, org };
+  const route = parseHostRoute(location.hash);
+  if (route.name === 'new') return showCreate(root, api, ctx);
+  if (route.name === 'session') return showSession(root, api, route.id);
+  if (route.name === 'summary') return showSummary(root, api, route.id, ctx);
+  return showMySessions(root, api, ctx);
 }
 
 function showCreate(root, api, ctx) {
@@ -124,7 +160,7 @@ function showCreate(root, api, ctx) {
       type: 'text',
       'aria-label': 'Session name',
       maxlength: '60',
-      placeholder: 'Session name',
+      placeholder: 'For example, Kopi Lorong blind cupping night',
     },
   });
   const [tier, tierField] = select(
@@ -167,42 +203,61 @@ function showCreate(root, api, ctx) {
     ],
     'blind',
   );
-  const cupsBox = el('div', { className: 'cups-form' });
+  const cupsBox = cupList([]);
   const cups = [];
+  const limits = () => limitsFor(tier.value);
   const addCup = () => {
     const i = cups.length;
+    const letter = String.fromCharCode(65 + i);
+    const input = (label) =>
+      el('input', {
+        attrs: { type: 'text', 'aria-label': `Cup ${letter}: ${label}`, maxlength: '80' },
+      });
     const row = {
-      name: el('input', {
-        attrs: {
-          type: 'text',
-          'aria-label': `Cup ${String.fromCharCode(65 + i)}: Name`,
-          maxlength: '80',
-        },
-      }),
-      details: Object.fromEntries(
-        DETAIL_FIELDS.map(({ key, label }) => [
-          key,
-          el('input', {
-            attrs: {
-              type: 'text',
-              'aria-label': `Cup ${String.fromCharCode(65 + i)}: ${label}`,
-              maxlength: '80',
-            },
-          }),
-        ]),
-      ),
+      name: input('Name'),
+      details: Object.fromEntries(DETAIL_FIELDS.map(({ key, label }) => [key, input(label)])),
     };
     cups.push(row);
     cupsBox.append(
-      el('fieldset', { className: 'cup-fields' }, [
-        el('legend', { text: `Cup ${String.fromCharCode(65 + i)}` }),
-        field('Name (optional)', row.name),
-        ...DETAIL_FIELDS.map(({ key, label }) => field(`${label} (optional)`, row.details[key])),
-      ]),
+      cupRow(
+        letter,
+        field('Name', row.name),
+        DETAIL_FIELDS.map(({ key, label }) => field(label, row.details[key])),
+      ),
     );
   };
   addCup();
-  const more = btn('Add a cup', () => addCup(), 'quiet');
+  const more = btn(
+    'Add a cup',
+    () => {
+      addCup();
+      refresh();
+    },
+    'quiet',
+  );
+  const summary = el('div');
+  const status = el('p', { className: 'muted' });
+  const refresh = () => {
+    const l = limits();
+    more.disabled = cups.length >= l.samples;
+    summary.replaceChildren(
+      facts([
+        ['Plan', tier.value === 'session' ? 'Paid session' : 'Community (free)'],
+        ['Guests up to', String(l.guests)],
+        ['Cups', `${cups.length} of ${l.samples}`],
+        ['Scoring', scale.value === 'ten' ? '1 to 10' : 'Like / Neutral / Not for me'],
+        ['Cup order', pace.value === 'open' ? 'All open at once' : 'You open them one by one'],
+        ['Cup details', mode.value === 'open' ? 'Shown while tasting' : 'Hidden until the reveal'],
+      ]),
+    );
+    status.textContent = name.value.trim()
+      ? 'Next: create the session. You get the join code and the screen link.'
+      : 'Next: give the session a name.';
+  };
+  for (const c of [name, tier, scale, buy, pace, mode]) {
+    c.addEventListener('input', refresh);
+    c.addEventListener('change', refresh);
+  }
   const create = btn(
     'Create the session',
     async () => {
@@ -226,31 +281,56 @@ function showCreate(root, api, ctx) {
         msg.textContent = say(r.error);
         return;
       }
-      ctx.storage?.setItem(LAST, r.data.id);
-      showSession(root, api, r.data.id, ctx);
+      // the address names the session, so a closed tab or a refresh comes back to it (and the list finds it too)
+      location.hash = `#/host/session/${r.data.id}`;
     },
     'primary',
   );
+  refresh();
   root.replaceChildren(
-    el('main', { className: 'host live' }, [
-      el('h1', { text: 'New tasting session' }),
-      el('p', { className: 'muted', text: `Hosting for ${ctx.org.name}` }),
-      field('Session name', name),
-      tierField,
-      scaleField,
-      buyField,
-      paceField,
-      modeField,
-      el('h3', { text: 'Your cups' }),
-      cupsBox,
-      more,
-      msg,
-      create,
+    el('main', { className: 'host live setup' }, [
+      el('div', { className: 'page-head' }, [
+        el('a', { className: 'act quiet', text: '← My sessions', attrs: { href: '#/host' } }),
+        el('h1', { text: 'New tasting session' }),
+        el('p', { className: 'muted', text: `Hosting for ${ctx.org.name}` }),
+      ]),
+      setupGrid(
+        [
+          el('section', {}, [
+            stepHead(
+              1,
+              'Set up the night',
+              'How guests score, and what they see while they taste.',
+            ),
+            setupFields([
+              el('div', { className: 'wide' }, [field('Session name', name)]),
+              tierField,
+              scaleField,
+              buyField,
+              paceField,
+              el('div', { className: 'wide' }, [modeField]),
+            ]),
+          ]),
+          el('section', {}, [
+            stepHead(
+              2,
+              'Your cups',
+              'Every detail is optional. A blank one is never shown to guests.',
+            ),
+            cupsBox,
+            more,
+          ]),
+        ],
+        [
+          el('section', {}, [stepHead(3, 'Start'), summary, status, msg]),
+          el('div', { className: 'rail-actions' }, [create]),
+        ],
+      ),
     ]),
   );
 }
 
-function showSession(root, api, sessionId, ctx) {
+function showSession(root, api, sessionId) {
   let timer = null;
   let gone = false;
   const base = `${location.origin}${location.pathname}`;
@@ -274,22 +354,38 @@ function showSession(root, api, sessionId, ctx) {
     const shared = v.guests.filter((g) => g.shareContact);
     root.replaceChildren(
       el('main', { className: 'host live' }, [
+        el('p', {}, [
+          el('a', { className: 'act quiet', text: '← My sessions', attrs: { href: '#/host' } }),
+        ]),
         el('h1', { text: v.name }),
+        ...(v.isTest
+          ? [
+              el('p', {
+                className: 'test-note',
+                text: 'Test session: not a real tasting',
+                attrs: { role: 'note' },
+              }),
+            ]
+          : []),
         el('p', {
           className: 'muted',
-          text: `${v.phase} · ${v.guests.length} of ${v.maxGuests} guests · code ${v.joinCode}`,
+          text: `${v.phase} · ${v.guests.length} of ${v.maxGuests} guests${v.phase === 'ended' ? '' : ` · code ${v.joinCode}`}`,
         }),
-        buildQrBlock({
-          url: guestUrl,
-          caption: 'Guests scan to join',
-          label: guestUrl.replace(/^https?:\/\//, ''),
-        }),
-        el('p', {}, [
-          el('a', {
-            text: 'Open the projector screen',
-            attrs: { href: screenUrl, target: '_blank', rel: 'noopener' },
-          }),
-        ]),
+        ...(v.phase === 'ended'
+          ? []
+          : [
+              buildQrBlock({
+                url: guestUrl,
+                caption: 'Guests scan to join',
+                label: guestUrl.replace(/^https?:\/\//, ''),
+              }),
+              el('p', {}, [
+                el('a', {
+                  text: 'Open the projector screen',
+                  attrs: { href: screenUrl, target: '_blank', rel: 'noopener' },
+                }),
+              ]),
+            ]),
         el('div', { className: 'controls' }, controls),
         el('p', { className: 'error', attrs: { role: 'alert', id: 'live-msg' } }),
         el('h3', { text: 'Results' }),
@@ -318,15 +414,25 @@ function showSession(root, api, sessionId, ctx) {
               { className: 'rules' },
               shared.map((g) => el('li', { text: `${g.nickname}: ${g.contact}` })),
             ),
-        btn(
-          'Start a different session',
-          () => {
-            ctx.storage?.removeItem(LAST);
-            stop();
-            showCreate(root, api, ctx);
-          },
-          'quiet',
-        ),
+        ...(isSummarisable(v)
+          ? [
+              el('p', {}, [
+                el('a', {
+                  className: 'act primary',
+                  text: 'Summary and downloads',
+                  attrs: { href: `#/host/session/${v.id}/summary` },
+                }),
+              ]),
+            ]
+          : []),
+        el('p', { className: 'page-links' }, [
+          el('a', { className: 'act quiet', text: 'My sessions', attrs: { href: '#/host' } }),
+          el('a', {
+            className: 'act quiet',
+            text: 'Start a new session',
+            attrs: { href: '#/host/new' },
+          }),
+        ]),
       ]),
     );
   };
@@ -334,6 +440,7 @@ function showSession(root, api, sessionId, ctx) {
     gone = true;
     if (timer) clearTimeout(timer);
   };
+  stopLive = stop;
   async function step(action) {
     const r = await api.setPhase(sessionId, action);
     if (r.error) {
@@ -347,14 +454,16 @@ function showSession(root, api, sessionId, ctx) {
   async function tick(loop = true) {
     if (gone) return;
     const r = await api.hostView(sessionId);
+    if (gone) return; // the host left this page while the answer was on its way
     const note = document.getElementById('live-msg');
     if (r.error === 'not_found') {
       // Only the database saying "no such session for you" forgets it. A dropped connection must never lose a
       // running session: keep it, say so, and try again.
-      ctx.storage?.removeItem(LAST);
       root.replaceChildren(
-        el('p', { text: say(r.error) }),
-        btn('Start a new session', () => showCreate(root, api, ctx), 'primary'),
+        el('main', { className: 'host live' }, [
+          el('p', { text: say(r.error) }),
+          el('a', { className: 'act primary', text: 'My sessions', attrs: { href: '#/host' } }),
+        ]),
       );
       return;
     }
@@ -376,7 +485,8 @@ function showSession(root, api, sessionId, ctx) {
       if (fresh && kept) fresh.textContent = kept;
       if (y > 0) window.scrollTo(0, y);
     }
-    if (loop) timer = setTimeout(tick, POLL_MS);
+    // an ended session cannot change any more: no need to keep asking, and it stays readable
+    if (loop && r.data.phase !== 'ended') timer = setTimeout(tick, POLL_MS);
   }
   tick();
 }

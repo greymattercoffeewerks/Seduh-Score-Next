@@ -4,13 +4,23 @@
 // what this file hands back as `error`; nothing here ever throws on a refused call.
 const hintOf = (error) => (error ? error.hint || error.code || 'failed' : null);
 
+const TIMEOUT_MS = 15000; // a connection that never answers is an error the screen can show, not a page stuck on Loading
+
 async function call(client, name, args) {
+  let timer;
   try {
-    const { data, error } = await client.rpc(name, args);
+    const { data, error } = await Promise.race([
+      client.rpc(name, args),
+      new Promise((_, no) => {
+        timer = setTimeout(() => no(new Error('timeout')), TIMEOUT_MS);
+      }),
+    ]);
     if (error) return { data: null, error: hintOf(error) };
     return { data, error: null };
   } catch {
     return { data: null, error: 'offline' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -31,6 +41,7 @@ export const sessionsApi = (client) => ({
     }),
   setPhase: (sessionId, action) =>
     call(client, 'tasting_set_phase', { p_session_id: sessionId, p_action: action }),
+  mySessions: (orgId) => call(client, 'tasting_my_sessions', { p_org_id: orgId }),
   hostView: (sessionId) => call(client, 'tasting_host_view', { p_session_id: sessionId }),
   // guests and the projector (no login)
   join: (code, nickname, share, contact) =>

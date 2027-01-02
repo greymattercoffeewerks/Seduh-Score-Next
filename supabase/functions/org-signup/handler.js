@@ -1,5 +1,5 @@
 import { FROM, RESEND_URL } from '../_shared/registrationEmail.js';
-import { codeEmail, receivedEmail, declinedEmail, welcomeEmail } from './emails.js';
+import { codeEmail, receivedEmail, declinedEmail, welcomeEmail, readyEmail } from './emails.js';
 
 const headers = {
   'Access-Control-Allow-Origin': '*',
@@ -44,6 +44,18 @@ export function validForm(f) {
     f.message.length <= 1500
   );
 }
+// The short form: the mailbox, the code, a name and an address. Everything else is asked inside the app.
+export function validInstant(f) {
+  return (
+    validEmail(f.email) &&
+    f.consent === true &&
+    ['org_name', 'slug'].every(
+      (k) => typeof f[k] === 'string' && f[k].trim() && f[k].length <= 80 && !/\p{Cc}/u.test(f[k]),
+    ) &&
+    typeof f.code === 'string' &&
+    /^\d{6}$/.test(f.code)
+  );
+}
 async function mail(deps, to, { subject, text, html }) {
   try {
     const res = await deps.fetch(RESEND_URL, {
@@ -79,7 +91,8 @@ export async function handleRequest(req, d) {
       const { data, error } = await d.service.rpc('org_slug_available', { slug: f.slug });
       return error ? fail('server_error', 500) : reply(data);
     }
-    if (!validEmail(f.email) || !['code', 'submit'].includes(f.action)) return fail('bad_request');
+    if (!validEmail(f.email) || !['code', 'submit', 'instant'].includes(f.action))
+      return fail('bad_request');
     const email = f.email.toLowerCase();
     // A failed challenge can consume only the source IP's budget. Both actions use
     // single-use tokens, so a direct submit cannot exhaust another mailbox's attempts.
@@ -103,6 +116,7 @@ export async function handleRequest(req, d) {
       if (error || !(await mail(d, email, codeEmail(code)))) return fail('email_failed', 502);
       return reply({ ok: true });
     }
+    if (f.action === 'instant') return await instant(d, f, email, digest);
     if (!validForm(f) || typeof f.code !== 'string' || !/^\d{6}$/.test(f.code))
       return fail('bad_request');
     const { code, ...form } = f;
@@ -120,6 +134,46 @@ export async function handleRequest(req, d) {
   } catch {
     return fail('server_error', 500);
   }
+}
+
+// Instant Community sign-up. The database decides whether this request may be approved at once
+// (switch, name checks, daily cap). Anything it does not approve, or any step here that fails, leaves
+// the request in the owner's queue, and the person is told it will be reviewed.
+async function instant(d, f, email, digest) {
+  if (!validInstant(f)) return fail('bad_request');
+  const queued = async () =>
+    reply({ ok: true, mode: 'queued', sent: await mail(d, email, receivedEmail()) });
+  const { data, error } = await d.service.rpc('instant_org_signup', {
+    p_form: { email, org_name: f.org_name, slug: f.slug },
+    p_digest: await digest(f.code),
+  });
+  if (error) return fail(error.hint || 'server_error');
+  if (!data?.auto) return queued();
+  const admin = d.service.auth.admin;
+  const created = await admin.createUser({
+    email,
+    email_confirm: true,
+    app_metadata: { signup_request: data.id },
+  });
+  if (created.error) return queued();
+  const done = await d.service.rpc('signup_auto_approve', { p_id: data.id });
+  if (done.error) return queued();
+  // A one-time token the page exchanges for a session, so the person lands signed in. Never sent by email.
+  let tokenHash = null;
+  try {
+    const link = await admin.generateLink({ type: 'magiclink', email });
+    if (link.data?.user?.id === done.data.owner_id)
+      tokenHash = link.data.properties?.hashed_token ?? null;
+  } catch {
+    /* the page then offers the emailed code instead */
+  }
+  return reply({
+    ok: true,
+    mode: 'instant',
+    slug: done.data.slug,
+    tokenHash,
+    sent: await mail(d, email, readyEmail(done.data.slug)),
+  });
 }
 
 async function decide(d, f) {

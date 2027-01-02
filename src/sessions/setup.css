@@ -1,0 +1,182 @@
+/* The host's setup page (setupLayout.js). Desktop: the night on the left in two steps, a rail on the right with the
+   plan and the one thing to press, the same two-column proportion as Score's event dashboards. A phone stacks it.
+   Each column has one left edge; gaps come from the spacing scale; numbers are right-aligned in the rail. */
+.setup-grid {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+.setup-main,
+.setup-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .setup-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    column-gap: 3.5rem;
+  }
+  .setup-rail {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+/* a step: a rule, its number and title on one line, the hint under it */
+.step-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-3);
+  align-items: baseline;
+  border-top: 2px solid var(--accent);
+  padding-top: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.step-head h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1.5rem;
+  letter-spacing: var(--tracking-tight);
+}
+.step-head.plain {
+  grid-template-columns: 1fr;
+}
+.step-head.plain .muted {
+  grid-column: 1;
+}
+.step-head .muted {
+  grid-column: 2;
+  margin: var(--space-1) 0 0;
+}
+.step-n {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent);
+  min-width: 1.25rem;
+}
+
+/* the night's choices: two columns from a wide screen, label over control, every control the full width of its cell */
+.setup-fields {
+  display: grid;
+  gap: var(--space-4) var(--space-5);
+}
+@media (min-width: 40rem) {
+  .setup-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .setup-fields .wide {
+    grid-column: 1 / -1;
+  }
+}
+.setup-fields .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.setup-fields input,
+.setup-fields select,
+.cup-body input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* the cups: a ruled list, each cup with its letter in a gutter of its own, so one cup ends and the next begins
+   where the eye can see it */
+.cup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cup-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  column-gap: var(--space-3);
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.cup-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.cup-mark {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  color: var(--accent);
+}
+.cup-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+/* the screen-reader name of the cup; the big letter already says it to everyone else */
+.cup-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cup-body .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.cup-body > .field input {
+  font-size: var(--text-md);
+}
+.cup-details {
+  display: grid;
+  gap: var(--space-3);
+}
+@media (min-width: 40rem) {
+  .cup-details {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.8fr);
+  }
+}
+
+/* the rail: plan facts in a ruled list, values right-aligned with steady figures */
+.facts {
+  margin: 0;
+  padding: 0;
+}
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.fact dt,
+.fact dd {
+  margin: 0;
+}
+.fact dd {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+}
+.rail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+.rail-actions .act.primary {
+  justify-content: center;
+}
+
+/* the setup page has its own steps: its title needs no rule of its own above the first one */
+.host-page .host.setup > .page-head h1,
+.host.setup > .page-head h1 {
+  border-top: 0;
+  padding-top: 0;
+}
