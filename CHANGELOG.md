@@ -7,6 +7,20 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Unreleased · 2027-01-02 — Instant Community sign-up (step 1)
+
+A new organiser joins the free Community plan in minutes instead of waiting up to 2 working days. Owner decisions 2 Jan 2027 (plan: five recommendations accepted). **Nothing is live:** the switch ships OFF (`app.org_signup_config.instant = false`), so every request still waits for review until the owner turns it on.
+
+- **`/start/`** is now: email and robot check, a six-digit code, organisation name, web address (suggested from the name, checked live), one 18+ and terms tick. An instant join signs the person in and opens `/app/`, or the Sessions host page when they came from Sessions (`/start/?from=sessions`; only that fixed word is read, never a path).
+- **Checks that fall back to review** (never a refusal): switch off, daily cap (20 in 24 hours, 0 to 200), a name or address on the Seduh ID handle watch list, a watched brand as whole words (ABTC, ACF, ASEAN, SCA, WBC and others), a throwaway email domain. An email that already has a login is refused until the one-email change (draft PR 845) ships.
+- **Sign-in with no password:** the console login gets "Email me a code instead" (`src/core/codeSignIn.js`); it only signs in an existing login and answers the same for any address.
+- **Admin:** Requests shows "Joined instantly" (switch state, cap, 24-hour count, the reason for each held request) and a Pause button (owner only, audited). Pausing a BAD ACCOUNT is owner SQL: the console cannot disable anything (runbook `docs/runbooks/instant-signup.md`).
+- **Database:** migration `20270216100000_instant_org_signup` (tables `org_signup_config`, `org_signup_watch`; doors `instant_org_signup` and `signup_auto_approve` service-role only; `admin_signup_recent`, `admin_signup_pause`). Edge Function `org-signup` gained the `instant` action (deploy it BEFORE the frontend).
+- **Plan locks (owner SQL, not in the migration):** `registration_page` and `audience_branding` enforcement. Checked read-only: no existing organisation loses anything; the March BTC organisation's Annual grant ends 2027-03-31 16:00 UTC, so renew it after the run.
+- **Tested:** unit suites (org-signup handler, start flow, code sign-in, login screen, admin errors), lint, Prettier. pgTAP `186` and the pinned lists in `047` and `050` NOT run here (no database in the cloud session): the PC run decides.
+
+---
+
 ## Release 6.1.0, minor · 2027-01-01
 
 Found when the Seduh ID search was switched on: 11 of the 14 people it lists had no country, because `seduh_identities.country_code` was added empty and only the open sign-up form ever wrote it (claim links and the archive never did, and `/me` could not edit it). No stored data holds a reliable country for them (`people.country` and the older free-text `country` are empty), so the person says it. New door `public.seduh_set_my_country(text)` (authenticated; the caller's own identity only; migration `20270214100000`, **not yet in the cloud**; pgTAP `184`). `/id/me/` My record: a "My country" card, shown as "Add your country" while empty. The claim step: an optional country, saved right after the claim while the person is still signed in (best effort; skipped while a claim awaits approval). No code path changes existing data. Separately, on 1 Jan the owner confirmed 11 listed people's countries (10 BN, 1 ID, from phone prefixes) and they were set in the cloud by SQL, only where empty.

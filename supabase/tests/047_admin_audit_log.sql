@@ -216,8 +216,8 @@ select is(
       and p.prokind in ('f', 'p')
       and p.prorettype <> 'trigger'::regtype      -- the refusal trigger names the table in its message; it writes nothing
       and p.prosrc ~* 'admin_audit_log'),
-  'app.admin_audit, app.billing_apply_event, app.billing_record, public.admin_list_audit, public.admin_record_account_create',
-  'exactly five functions in app or public mention the table: the writer, the one reader, and the service-role-only account.create writer');
+  'app.admin_audit, app.billing_apply_event, app.billing_record, public.admin_list_audit, public.admin_record_account_create, public.signup_auto_approve',
+  'exactly six functions in app or public mention the table: the writer, the one reader, the service-role-only account.create writer, the billing writers and the service-role-only instant sign-up approval (signup.auto_approve)');
 
 -- ============ append-only, even for the owner (the role this test runs as) ============
 
