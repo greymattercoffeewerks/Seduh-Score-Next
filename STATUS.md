@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2027-01-01, live 6.0.4 Muara; 6.1.0 (own country, PR 862) awaits migration `20270214100000`, then release. One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2027-01-02, live 6.1.0 Muara (own country, PR 862; migration `20270214100000` applied to the cloud). One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
