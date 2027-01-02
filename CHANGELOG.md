@@ -15,9 +15,9 @@ A new organiser joins the free Community plan in minutes instead of waiting up t
 - **Checks that fall back to review** (never a refusal): switch off, daily cap (20 in 24 hours, 0 to 200), a name or address on the Seduh ID handle watch list, a watched brand as whole words (ABTC, ACF, ASEAN, SCA, WBC and others), a throwaway email domain. An email that already has a login is refused until the one-email change (draft PR 845) ships.
 - **Sign-in with no password:** the console login gets "Email me a code instead" (`src/core/codeSignIn.js`); it only signs in an existing login and answers the same for any address.
 - **Admin:** Requests shows "Joined instantly" (switch state, cap, 24-hour count, the reason for each held request) and a Pause button (owner only, audited). Pausing a BAD ACCOUNT is owner SQL: the console cannot disable anything (runbook `docs/runbooks/instant-signup.md`).
-- **Database:** migration `20270215100000_instant_org_signup` (tables `org_signup_config`, `org_signup_watch`; doors `instant_org_signup` and `signup_auto_approve` service-role only; `admin_signup_recent`, `admin_signup_pause`). Edge Function `org-signup` gained the `instant` action (deploy it BEFORE the frontend).
+- **Database:** migration `20270216100000_instant_org_signup` (tables `org_signup_config`, `org_signup_watch`; doors `instant_org_signup` and `signup_auto_approve` service-role only; `admin_signup_recent`, `admin_signup_pause`). Edge Function `org-signup` gained the `instant` action (deploy it BEFORE the frontend).
 - **Plan locks (owner SQL, not in the migration):** `registration_page` and `audience_branding` enforcement. Checked read-only: no existing organisation loses anything; the March BTC organisation's Annual grant ends 2027-03-31 16:00 UTC, so renew it after the run.
-- **Tested:** unit suites (org-signup handler, start flow, code sign-in, login screen, admin errors), lint, Prettier. pgTAP `185` and the pinned lists in `047` and `050` NOT run here (no database in the cloud session): the PC run decides.
+- **Tested:** unit suites (org-signup handler, start flow, code sign-in, login screen, admin errors), lint, Prettier. pgTAP `186` and the pinned lists in `047` and `050` NOT run here (no database in the cloud session): the PC run decides.
 
 ---
 

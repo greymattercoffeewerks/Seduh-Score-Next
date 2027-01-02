@@ -4,7 +4,7 @@ What it is: a person on `/start/` confirms their email with a six-digit code, na
 address and ticks one box. If nothing trips a check they are signed in to a new Community organisation within seconds. If
 something does, the request waits in the Requests queue exactly as before (up to 2 working days).
 
-Built January 2027. Database: `20270215100000_instant_org_signup.sql`. Edge Function: `org-signup` (`instant` action).
+Built January 2027. Database: `20270216100000_instant_org_signup.sql`. Edge Function: `org-signup` (`instant` action).
 Page: `/start/` (`src/marketing/startMain.js`, `startFlow.js`). Console sign-in by emailed code: `src/core/codeSignIn.js`.
 
 ## The switch (owner SQL; off until the owner says)
@@ -73,6 +73,6 @@ renew it after the March run, and BSRC is effectively Community. A registration 
 
 ## Tests
 
-pgTAP `185_instant_org_signup.sql` (switch, cap, flags, single-use code, attach only the login made for that request,
+pgTAP `186_instant_org_signup.sql` (switch, cap, flags, single-use code, attach only the login made for that request,
 privileges, list and pause), `org-signup/handler.test.js`, `startFlow.test.js`, `codeSignIn.test.js`,
 `loginScreen.test.js`. The pinned lists in `047` and `050` include the new functions and tables.
