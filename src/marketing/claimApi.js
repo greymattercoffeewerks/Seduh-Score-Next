@@ -86,6 +86,19 @@ export function createClaimApi({ client } = {}) {
       }
     },
 
+    // The person's own country, set right after a claim while they are still signed in. Best effort: the caller never blocks on it.
+    async setCountry(country) {
+      try {
+        const { error } = await raceTimeout(
+          getClient().rpc('seduh_set_my_country', { p_country_code: country || null }),
+          CALL_TIMEOUT_MS,
+        );
+        return error ? { ok: false, hint: hintFromRpcError(error) } : { ok: true };
+      } catch (thrown) {
+        return { ok: false, hint: thrown?.timedOut ? 'timeout' : 'offline' };
+      }
+    },
+
     async verifyCode(email, code) {
       try {
         const { error } = await raceTimeout(

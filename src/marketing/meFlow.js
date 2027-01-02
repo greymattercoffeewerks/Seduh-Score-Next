@@ -128,6 +128,7 @@ const TEXT = {
   not_available: 'This is not available for your account yet.',
   too_many_links: `You have reached the limit of ${TEAM_LINK_LIMIT} team links. Remove one to add another.`,
   bad_input: 'That country is not valid. Choose one from the list.',
+  bad_country: 'That country is not valid. Choose one from the list.',
   // the photo
   photo_not_image: 'That file is not a picture we can use. Choose a JPEG, PNG or WebP photo.',
   photo_input_too_big: 'That file is larger than 10 MB. Choose a smaller photo.',

@@ -229,6 +229,11 @@ export function createMeApi({ client, minRequestCodeMs = MIN_REQUEST_CODE_MS } =
       return door('seduh_remove_my_photo');
     },
 
+    /** The person's own country (two letters), or null to clear it. The door writes only the caller's own identity. */
+    async setCountry(code) {
+      return door('seduh_set_my_country', { p_country_code: code || null });
+    },
+
     async setSettings(settings) {
       const answer = await door('seduh_set_my_settings', { p_settings: settings });
       return answer;
