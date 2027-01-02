@@ -128,6 +128,17 @@ describe('the doors', () => {
     expect(result.record.account.handle).toBe('mine');
   });
 
+  it('saves the country through its own door, a null for none, and nothing else', async () => {
+    const client = fakeClient();
+    const a = api(client);
+    await a.setCountry('ID');
+    await a.setCountry('');
+    expect(client.rpc.mock.calls).toEqual([
+      ['seduh_set_my_country', { p_country_code: 'ID' }],
+      ['seduh_set_my_country', { p_country_code: null }],
+    ]);
+  });
+
   it('every call sends only the arguments the contract names, and never an account or identity id', async () => {
     const client = fakeClient();
     const a = api(client);

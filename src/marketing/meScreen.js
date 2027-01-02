@@ -666,6 +666,63 @@ export function mountMeScreen(
       return row;
     }
 
+    // Your country: the person's own, shown on their page and used by search and the country list. Empty for many older people, so an
+    // empty one shows a plain "Add your country" nudge above the entries. The door writes only the caller's own identity.
+    function countryCard() {
+      const current = record.account.countryCode;
+      const select = el('select', { className: 'claim-input', attrs: { name: 'my-country' } }, [
+        el('option', { text: 'Not set', attrs: { value: '' } }),
+        ...countryOptions().map((c) => el('option', { text: c.name, attrs: { value: c.iso } })),
+      ]);
+      select.value = current ?? '';
+      const status = statusLine('me-country-status');
+      const save = button('Save country', { primary: true, id: 'me-country-save' });
+      const form = el('form', { className: 'claim-form', attrs: { novalidate: '' } }, [
+        field({
+          id: 'me-country',
+          label: 'Your country',
+          hint: current
+            ? 'Shown on your public page while your name is public. Choose “Not set” to remove it.'
+            : 'Shown on your public page while your name is public, and used when people search or browse by country. You can change or remove it at any time.',
+          input: select,
+          status,
+        }),
+        el('div', { className: 'claim-actions' }, [save]),
+      ]);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        busy([save], true);
+        setStatus(status, 'Saving…');
+        const result = await api.setCountry(select.value);
+        if (destroyed) return;
+        busy([save], false);
+        if (!result.ok) {
+          if (isSignedOutHint(result.hint)) failed(result);
+          else setStatus(status, describeMeHint(result.hint), 'error');
+          return;
+        }
+        setStatus(status, ''); // the save worked: never leave "Saving…" up, whatever the reload does next
+        say(select.value ? 'Country saved.' : current ? 'Country removed.' : 'No country set.');
+        if (await refresh()) document.getElementById('me-country')?.focus();
+      });
+      return el(
+        'section',
+        {
+          className: current ? 'me-country' : 'me-country me-nudge',
+          attrs: { 'aria-labelledby': 'me-country-title' },
+        },
+        [
+          el('h2', {
+            id: 'me-country-title',
+            className: 'claim-h2',
+            text: current ? 'My country' : 'Add your country',
+            attrs: { tabindex: '-1' },
+          }),
+          form,
+        ],
+      );
+    }
+
     function recordPanel() {
       const count = record.entries.length;
       const formHost = el('div', { className: 'me-form-host' });
@@ -690,6 +747,7 @@ export function mountMeScreen(
         'section',
         { className: 'me-section', attrs: { 'aria-labelledby': 'me-record-title' } },
         [
+          countryCard(),
           el('h2', {
             id: 'me-record-title',
             className: 'claim-h2',

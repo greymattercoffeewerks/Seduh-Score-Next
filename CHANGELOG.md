@@ -7,6 +7,14 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Release 6.1.0, minor · 2027-01-01
+
+Found when the Seduh ID search was switched on: 11 of the 14 people it lists had no country, because `seduh_identities.country_code` was added empty and only the open sign-up form ever wrote it (claim links and the archive never did, and `/me` could not edit it). No stored data holds a reliable country for them (`people.country` and the older free-text `country` are empty), so the person says it. New door `public.seduh_set_my_country(text)` (authenticated; the caller's own identity only; migration `20270214100000`, **not yet in the cloud**; pgTAP `184`). `/id/me/` My record: a "My country" card, shown as "Add your country" while empty. The claim step: an optional country, saved right after the claim while the person is still signed in (best effort; skipped while a claim awaits approval). No code path changes existing data. Separately, on 1 Jan the owner confirmed 11 listed people's countries (10 BN, 1 ID, from phone prefixes) and they were set in the cloud by SQL, only where empty.
+**Live order:** apply the migration first (additive, nothing live calls it), then release; no Edge Function redeploy (`seduh-claim` unchanged).
+**Tested:** unit suites for the claim and My Seduh ID screens and APIs, lint, Prettier; screens checked in Chromium at 360 and 1280px. pgTAP `184` NOT run here (no database in the cloud session): CI and the owner's PC run it. **Reviews:** `security-reviewer` ran by reading: clean (no database available; the pgTAP run is the second check).
+
+---
+
 ## Release 6.0.4, patch · 2027-01-01
 
 Sign-in dead ends closed (PRs 858 and 859; no migration, no RLS change, no cloud step). Found when a wrong login got stuck on the live Sessions host page with no way out; the other sign-in surfaces were read for the same trap.

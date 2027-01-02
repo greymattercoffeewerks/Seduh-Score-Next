@@ -73,6 +73,23 @@
   font-family: var(--font-display);
   font-size: var(--text-lg);
 }
+.me-country {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--box-edge);
+}
+.me-country .claim-form {
+  max-inline-size: 28rem;
+}
+/* An empty country asks plainly: a heavy rule on the start edge, no colour alone (the heading says it too). */
+.me-nudge {
+  padding: var(--space-4);
+  border: var(--border-hairline) solid var(--box-edge);
+  border-inline-start: 0.3rem solid var(--color-gold);
+  border-radius: var(--radius-box);
+  margin-block-end: var(--space-3);
+}
 .me-count {
   margin: 0;
   color: var(--color-text-secondary);
