@@ -43,11 +43,13 @@ export async function showMySessions(root, api, ctx) {
   root.replaceChildren(el('p', { className: 'muted', text: 'Loading your sessions…' }));
   const r = await api.mySessions(ctx.org.org_id);
   const head = (...more) => [
-    el('h1', { text: 'My sessions' }),
-    el('p', {
-      className: 'muted',
-      text: `Run by ${ctx.org.name}. Only people in your organisation can see this page.`,
-    }),
+    el('div', { className: 'page-head' }, [
+      el('h1', { text: 'My sessions' }),
+      el('p', {
+        className: 'muted',
+        text: `Run by ${ctx.org.name}. Only people in your organisation can see this page.`,
+      }),
+    ]),
     link('Start a new session', '#/host/new', 'primary'),
     ...more,
   ];

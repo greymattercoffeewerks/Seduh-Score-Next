@@ -127,11 +127,13 @@ export async function showSummary(root, api, sessionId, ctx) {
   root.replaceChildren(
     el('main', { className: 'host live summary-page' }, [
       el('div', { className: 'no-print' }, [
-        el('h1', { text: 'Summary and downloads' }),
-        el('p', {
-          className: 'muted',
-          text: 'The PDF is one page to share and has no guest details. The spreadsheet is for your own records and lists the guests who chose to share theirs.',
-        }),
+        el('div', { className: 'page-head' }, [
+          el('h1', { text: 'Summary and downloads' }),
+          el('p', {
+            className: 'muted',
+            text: 'The PDF is a short sheet to share and has no guest details. The spreadsheet is for your own records and lists the guests who chose to share theirs.',
+          }),
+        ]),
         el('div', { className: 'controls' }, [print, csv]),
         el('p', { className: 'page-links' }, [
           back(sessionId),

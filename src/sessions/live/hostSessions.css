@@ -14,6 +14,21 @@
   padding-top: var(--space-3);
 }
 
+/* a heading and its intro line sit close together; the page's own gap separates the blocks */
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.page-head > * {
+  margin: 0;
+}
+.host .controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 /* the list: open ruled rows, no boxes */
 .session-list {
   list-style: none;
@@ -183,4 +198,34 @@
   .sheet-table tr {
     break-inside: avoid;
   }
+  /* a full session (up to 20 cups, long names) still has to fit one sheet: tighter type and rows on paper only */
+  .summary-sheet {
+    gap: var(--space-2);
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+  .summary-sheet h2 {
+    font-size: var(--text-lg);
+  }
+  .summary-sheet .sheet-meta,
+  .summary-sheet .sheet-foot,
+  .summary-sheet .sheet-sub,
+  .sheet-table th {
+    font-size: 0.72rem;
+  }
+  .sheet-table th,
+  .sheet-table td {
+    padding-block: 3px;
+  }
+  .sheet-test {
+    padding-block: 2px;
+  }
+}
+.summary-page > .no-print {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.summary-page > .no-print > * {
+  margin: 0;
 }
