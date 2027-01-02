@@ -7,7 +7,15 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Unreleased, My sessions for Sessions hosts (draft PR; migration `20270215100000`, not in the cloud)
+## Release 6.2.0, minor · 2027-01-02
+
+Three pieces ship together (PRs 864, 866, 868). A minor: hosts get a page they could not use before (My sessions), and organisers get a new way in (instant sign-up, **switched off** until the owner turns it on). Migrations `20270215100000` (My sessions) then `20270216100000` (instant sign-up); deploy the `org-signup` function BEFORE the frontend.
+
+### Sessions landing page at `/sessions/` (PR 864, plus the move)
+
+The Seduh Sessions landing page is served at **`/sessions/`** in its finished form: no "draft" bar, every row's Live or Coming label true for this release ("Your sessions, saved" is Live because My sessions ships here), the host link goes to `/sessions-live/#/host` and the sign-up link to `/start/?from=sessions`. `/sessions-landing/` (its old draft address) only redirects. Still `noindex`, not in the sitemap, and linked from nowhere else on the site; no new route clashes (`sessions-live` and `sessions-preview` are separate folders). The owner points `sessions.seduhscore.com` at it in Cloudflare.
+
+### My sessions for Sessions hosts (PR 866)
 
 Hosts could only reach a session from the same browser tab; closing it lost the way back, even mid-tasting. The host page now opens on **My sessions**: the organisation's sessions newest first, running ones on top with Carry on, finished ones with See results and **Summary and downloads**. The summary is a one-page sheet (browser Print, Save as PDF, like every other printed sheet here; no guest names or contacts on it) and a spreadsheet (CSV) that also lists guests who ticked "share my details". Test sessions are tagged everywhere, the file name starts `TEST-`. Free for every host (owner, 2 Jan 2027).
 
@@ -15,6 +23,18 @@ Hosts could only reach a session from the same browser tab; closing it lost the 
 - **Page:** address routes `#/host`, `#/host/new`, `#/host/session/<id>`, `#/host/session/<id>/summary`; the sessionStorage "last session" memory is gone. Spreadsheet cells from guest text get a leading apostrophe against formula injection. An ended session no longer polls or shows the join code.
 - **Fixed on the way:** a late poll answer or a still-loading mount could paint over a page the host had left.
 - **Reviews:** security-reviewer (one ACL mismatch with test 185, fixed: also revoked from `service_role`), ui-accessibility-reviewer (no blocking; tap targets and a load timeout fixed), code-reviewer (one stale-paint race, fixed, two tests). Owed: real pgTAP run, a 20-cup sheet print check, a real-phone check.
+
+### Instant Community sign-up, step 1 (PR 868, switch OFF)
+
+A new organiser joins the free Community plan in minutes instead of waiting up to 2 working days. Owner decisions 2 Jan 2027 (plan: five recommendations accepted). **Nothing is live:** the switch ships OFF (`app.org_signup_config.instant = false`), so every request still waits for review until the owner turns it on.
+
+- **`/start/`** is now: email and robot check, a six-digit code, organisation name, web address (suggested from the name, checked live), one 18+ and terms tick. An instant join signs the person in and opens `/app/`, or the Sessions host page when they came from Sessions (`/start/?from=sessions`; only that fixed word is read, never a path).
+- **Checks that fall back to review** (never a refusal): switch off, daily cap (20 in 24 hours, 0 to 200), a name or address on the Seduh ID handle watch list, a watched brand as whole words (ABTC, ACF, ASEAN, SCA, WBC and others), a throwaway email domain. An email that already has a login is refused until the one-email change (draft PR 845) ships.
+- **Sign-in with no password:** the console login gets "Email me a code instead" (`src/core/codeSignIn.js`); it only signs in an existing login and answers the same for any address.
+- **Admin:** Requests shows "Joined instantly" (switch state, cap, 24-hour count, the reason for each held request) and a Pause button (owner only, audited). Pausing a BAD ACCOUNT is owner SQL: the console cannot disable anything (runbook `docs/runbooks/instant-signup.md`).
+- **Database:** migration `20270216100000_instant_org_signup` (tables `org_signup_config`, `org_signup_watch`; doors `instant_org_signup` and `signup_auto_approve` service-role only; `admin_signup_recent`, `admin_signup_pause`). Edge Function `org-signup` gained the `instant` action (deploy it BEFORE the frontend).
+- **Plan locks (owner SQL, not in the migration):** `registration_page` and `audience_branding` enforcement. Checked read-only: no existing organisation loses anything; the March BTC organisation's Annual grant ends 2027-03-31 16:00 UTC, so renew it after the run.
+- **Tested:** unit suites (org-signup handler, start flow, code sign-in, login screen, admin errors), lint, Prettier. pgTAP `186` and the pinned lists in `047` and `050` NOT run here (no database in the cloud session): the PC run decides.
 
 ---
 

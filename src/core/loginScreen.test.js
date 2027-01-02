@@ -757,3 +757,123 @@ describe('mountLoginScreen — forgot password (D-PW1)', () => {
     expect(link.classList.contains('tap-target')).toBe(true);
   });
 });
+
+describe('signing in by emailed code', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const type = (root, field, value) => {
+    const input = root.querySelector(`[data-field="${field}"]`);
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const submit = async (root) => {
+    root
+      .querySelector('form')
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await settle();
+  };
+  const codeClient = (over = {}) => ({
+    auth: {
+      signInWithOtp: vi.fn().mockResolvedValue({ error: null }),
+      verifyOtp: vi.fn().mockResolvedValue({ error: null }),
+      ...over,
+    },
+  });
+
+  it('offers the code option under the password form, and a way back', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    await mountLoginScreen(root, { client: codeClient() });
+    const link = () => root.querySelector('[data-focus-key="switch-mode"]');
+    expect(link().textContent).toBe('Email me a code instead');
+    link().click();
+    expect(root.querySelector('input[type="password"]')).toBeNull();
+    expect(link().textContent).toBe('Use a password instead');
+    link().click();
+    expect(root.querySelector('input[type="password"]')).not.toBeNull();
+  });
+
+  it('asks for a code, then signs in with it and calls onSignedIn', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const client = codeClient();
+    const onSignedIn = vi.fn();
+    await mountLoginScreen(root, { client, onSignedIn });
+    root.querySelector('[data-focus-key="switch-mode"]').click();
+    type(root, 'email', ' owner@cafe.test ');
+    await submit(root);
+    expect(client.auth.signInWithOtp).toHaveBeenCalledWith({
+      email: 'owner@cafe.test',
+      options: { shouldCreateUser: false },
+    });
+    type(root, 'code', '123456');
+    await submit(root);
+    expect(client.auth.verifyOtp).toHaveBeenCalledWith({
+      email: 'owner@cafe.test',
+      token: '123456',
+      type: 'email',
+    });
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('never calls the server for a blank email or a code that is not six digits', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const client = codeClient();
+    await mountLoginScreen(root, { client });
+    root.querySelector('[data-focus-key="switch-mode"]').click();
+    await submit(root);
+    expect(client.auth.signInWithOtp).not.toHaveBeenCalled();
+    type(root, 'email', 'a@b.test');
+    await submit(root);
+    type(root, 'code', '12ab');
+    await submit(root);
+    expect(client.auth.verifyOtp).not.toHaveBeenCalled();
+    expect(root.querySelector('.screen-feedback').dataset.tone).toBe('error');
+  });
+
+  it('a wrong code shows an error and does not sign in', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const onSignedIn = vi.fn();
+    const client = codeClient({ verifyOtp: vi.fn().mockResolvedValue({ error: { status: 403 } }) });
+    await mountLoginScreen(root, { client, onSignedIn });
+    root.querySelector('[data-focus-key="switch-mode"]').click();
+    type(root, 'email', 'a@b.test');
+    await submit(root);
+    type(root, 'code', '000000');
+    await submit(root);
+    expect(onSignedIn).not.toHaveBeenCalled();
+    expect(root.querySelector('.screen-feedback').textContent).toMatch(/did not work/);
+  });
+
+  it('keeps the typed code after a wrong one, and ignores an answer that arrives after going back to the password form', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const client = codeClient({ verifyOtp: vi.fn().mockResolvedValue({ error: { status: 403 } }) });
+    await mountLoginScreen(root, { client });
+    root.querySelector('[data-focus-key="switch-mode"]').click();
+    type(root, 'email', 'a@b.test');
+    await submit(root);
+    type(root, 'code', '000000');
+    await submit(root);
+    expect(root.querySelector('[data-field="code"]').value).toBe('000000');
+
+    const slow = document.createElement('div');
+    document.body.appendChild(slow);
+    let release;
+    const slowClient = codeClient({
+      signInWithOtp: vi.fn(() => new Promise((resolve) => (release = resolve))),
+    });
+    await mountLoginScreen(slow, { client: slowClient });
+    slow.querySelector('[data-focus-key="switch-mode"]').click();
+    type(slow, 'email', 'a@b.test');
+    slow
+      .querySelector('form')
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    slow.querySelector('[data-focus-key="switch-mode"]').click(); // busy: ignored
+    expect(slow.querySelector('[data-field="code"]')).toBeNull();
+    release({ error: null });
+    await settle();
+    expect(slow.querySelector('[data-field="code"]')).not.toBeNull();
+  });
+});
