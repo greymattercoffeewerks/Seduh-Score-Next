@@ -6,6 +6,7 @@ import { infoText, DETAIL_FIELDS } from '../sampleInfo.js';
 import { sampleResults, namedBuyers, lockedCounts } from '../tally.js';
 import { SCALES } from '../scales.js';
 import { MAX_SAMPLES_SETTING } from '../limits.js';
+import { cupList, cupRow, facts, setupFields, setupGrid, stepHead } from '../setupLayout.js';
 
 function btn(text, onClick, className = '', disabled = false) {
   const b = el('button', { className: `act ${className}`.trim(), text, attrs: { type: 'button' } });
@@ -25,13 +26,10 @@ function select(label, value, options, onChange) {
     }),
   );
   s.addEventListener('change', () => onChange(s.value));
-  return el('label', { className: 'field inline' }, [
-    el('span', { className: 'muted', text: label }),
-    s,
-  ]);
+  return el('label', { className: 'field' }, [el('span', { className: 'muted', text: label }), s]);
 }
 
-function cupList(state) {
+function cupInfoList(state) {
   return el(
     'ul',
     { className: 'info' },
@@ -39,8 +37,8 @@ function cupList(state) {
   );
 }
 
-// One small group of optional fields per cup. Saved when the field loses focus (not on every key, which would
-// redraw the screen under the host's cursor). Everything here is optional: leave it blank and it is never shown.
+// One row per cup. Saved when the field loses focus (not on every key, which would redraw the screen under the host's
+// cursor). Everything here is optional: leave it blank and it is never shown.
 function cupForm(store, state) {
   const field = (sample, label, value, onSave) => {
     const input = el('input', {
@@ -57,19 +55,17 @@ function cupForm(store, state) {
       input,
     ]);
   };
-  return el(
-    'div',
-    { className: 'cups-form' },
+  return cupList(
     state.samples.map((s) =>
-      el('fieldset', { className: 'cup-fields' }, [
-        el('legend', { text: `Cup ${s.id}` }),
+      cupRow(
+        s.id,
         field(s, 'Name', s.revealName, (v) => store.editSample(s.id, { revealName: v })),
-        ...DETAIL_FIELDS.map(({ key, label }) =>
+        DETAIL_FIELDS.map(({ key, label }) =>
           field(s, label, s.details?.[key], (v) =>
             store.editSample(s.id, { details: { [key]: v } }),
           ),
         ),
-      ]),
+      ),
     ),
   );
 }
@@ -88,67 +84,14 @@ export function renderHost(store, root) {
     ]),
   );
 
-  wrap.append(
-    el('div', { className: 'block' }, [
-      el('h2', { text: 'Session setup (preview)' }),
-      el('div', { className: 'row' }, [
-        select(
-          'Plan',
-          host.tier,
-          [
-            ['community', 'Community (free)'],
-            ['session', 'Paid session'],
-          ],
-          (v) => store.configure({ tier: v }),
-        ),
-        select(
-          'Scoring',
-          host.scale,
-          Object.values(SCALES).map((s) => [s.id, s.label]),
-          (v) => store.configure({ scale: v }),
-        ),
-        select(
-          'Samples',
-          host.sampleCount,
-          [1, 2, 3, 4, 6, 8, 12, MAX_SAMPLES_SETTING].map((n) => [n, String(n)]),
-          (v) => store.configure({ sampleCount: Number(v) }),
-        ),
-        select(
-          'Cup details',
-          host.mode,
-          [
-            ['blind', 'Blind: hidden until the reveal'],
-            ['open', 'Open: guests see them while tasting'],
-          ],
-          (v) => store.configure({ mode: v }),
-        ),
-        select(
-          'Cup order',
-          host.pace,
-          [
-            ['guided', 'Host opens cups one by one'],
-            ['open', 'All cups open at once'],
-          ],
-          (v) => store.configure({ pace: v }),
-        ),
-        select(
-          'Buying question',
-          host.askBuy ? 'on' : 'off',
-          [
-            ['on', 'On'],
-            ['off', 'Off'],
-          ],
-          (v) => store.configure({ askBuy: v === 'on' }),
-        ),
-      ]),
-      el('p', {
-        className: 'muted',
-        text: `Limits for this plan: ${state.limits.guests} guests, ${state.limits.samples} samples. ${state.limits.ownLook ? 'Own look is on.' : 'Free sessions show a name only, no logo or colours.'}`,
-      }),
-    ]),
-  );
-
-  const controls = el('div', { className: 'block' }, [el('h2', { text: 'Run the night' })]);
+  const cupsNote = el('p', {
+    className: 'muted',
+    text:
+      state.mode === 'open'
+        ? 'Open: guests see these details while they taste. A blank detail is simply not shown.'
+        : 'Blind: guests and the projector see none of this until the reveal. A blank detail is simply not shown.',
+  });
+  const controls = el('div', {}, [stepHead(3, 'Run the night')]);
   const row = el('div', { className: 'row' });
   row.append(
     btn('Start tasting', () => store.start(), 'primary', state.phase !== 'lobby'),
@@ -189,18 +132,85 @@ export function renderHost(store, root) {
       }),
     );
   }
-  controls.append(
-    el('h3', { text: 'Your cups' }),
-    state.phase === 'lobby' ? cupForm(store, state) : cupList(state),
-    el('p', {
-      className: 'muted',
-      text:
-        state.mode === 'open'
-          ? 'Open: guests see these details while they taste. A blank detail is simply not shown.'
-          : 'Blind: guests and the projector see none of this until the reveal. A blank detail is simply not shown.',
-    }),
+  const planFacts = facts([
+    ['Plan', host.tier === 'session' ? 'Paid session' : 'Community (free)'],
+    ['Guests up to', String(state.limits.guests)],
+    ['Cups', `${state.samples.length} of ${state.limits.samples}`],
+    ['Own look', state.limits.ownLook ? 'On' : 'Name only'],
+  ]);
+  wrap.append(
+    setupGrid(
+      [
+        el('section', {}, [
+          stepHead(
+            1,
+            'Set up the night (preview)',
+            'How guests score, and what they see while they taste.',
+          ),
+          setupFields([
+            select(
+              'Plan',
+              host.tier,
+              [
+                ['community', 'Community (free)'],
+                ['session', 'Paid session'],
+              ],
+              (v) => store.configure({ tier: v }),
+            ),
+            select(
+              'Scoring',
+              host.scale,
+              Object.values(SCALES).map((s) => [s.id, s.label]),
+              (v) => store.configure({ scale: v }),
+            ),
+            select(
+              'Samples',
+              host.sampleCount,
+              [1, 2, 3, 4, 6, 8, 12, MAX_SAMPLES_SETTING].map((n) => [n, String(n)]),
+              (v) => store.configure({ sampleCount: Number(v) }),
+            ),
+            select(
+              'Cup details',
+              host.mode,
+              [
+                ['blind', 'Blind: hidden until the reveal'],
+                ['open', 'Open: guests see them while tasting'],
+              ],
+              (v) => store.configure({ mode: v }),
+            ),
+            select(
+              'Cup order',
+              host.pace,
+              [
+                ['guided', 'Host opens cups one by one'],
+                ['open', 'All cups open at once'],
+              ],
+              (v) => store.configure({ pace: v }),
+            ),
+            select(
+              'Buying question',
+              host.askBuy ? 'on' : 'off',
+              [
+                ['on', 'On'],
+                ['off', 'Off'],
+              ],
+              (v) => store.configure({ askBuy: v === 'on' }),
+            ),
+          ]),
+        ]),
+        el('section', {}, [
+          stepHead(
+            2,
+            'Your cups',
+            'Every detail is optional. A blank one is never shown to guests.',
+          ),
+          state.phase === 'lobby' ? cupForm(store, state) : cupInfoList(state),
+          cupsNote,
+        ]),
+      ],
+      [el('section', {}, [stepHead(null, 'Plan'), planFacts]), controls],
+    ),
   );
-  wrap.append(controls);
   if (state.phase === 'revealed' || state.phase === 'ended') wrap.append(dashboard(state));
 }
 
