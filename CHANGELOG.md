@@ -7,9 +7,9 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
-## Release 6.2.1, patch · 2027-01-02
+## Release 6.3.0, minor · 2027-01-02
 
-Sessions host setup page, in two columns (PR 871; no migration, no RLS change, no cloud step). The real "New tasting session" page and the sample page's Host tab share one layout (`src/sessions/setupLayout.js`, `setup.css`), in the shape of Score's organiser dashboards: numbered steps on the left ("Set up the night", "Your cups"), a sticky rail on the right with the plan's facts, the next step and the one primary button. Each cup is a ruled row with its letter in its own gutter, so one cup no longer runs into the next; the band's words share a left edge with the page under it. **A patch:** nothing here is a new capability (hosts could already create a session); the layout of a page they already use changed, so this is polish. Not a visible redesign in the versioning table's sense.
+Sessions host setup page, in two columns (PR 871; no migration, no RLS change, no cloud step). The real "New tasting session" page and the sample page's Host tab share one layout (`src/sessions/setupLayout.js`, `setup.css`), in the shape of Score's organiser dashboards: numbered steps on the left ("Set up the night", "Your cups"), a sticky rail on the right with the plan's facts, the next step and the one primary button. Each cup is a ruled row with its letter in its own gutter, so one cup no longer runs into the next; the band's words share a left edge with the page under it. **A minor:** a visible redesign of a screen hosts use (`docs/versioning.md` lists a visible redesign under minor); no new capability and no database change.
 
 **Tested:** `src/sessions` and token tests (232), lint, Prettier, `check:docs`; Chromium at 360 and 1280px in day and night (no sideways scroll, no console errors). Real phone and the signed-in live page: owed. **Reviews:** none run on the draft; the browser suite runs on GitHub for this PR into `main`.
 
