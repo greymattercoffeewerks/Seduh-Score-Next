@@ -104,10 +104,11 @@ update app.org_signup_config set daily_cap = 20;
 
 -- ======== auto-approval only attaches the login made for THIS request ========
 select set_config('test.rid', (select id::text from app.org_signup_requests where contact_email = 'ok@example.test'), true);
+select set_config('test.offid', (select id::text from app.org_signup_requests where contact_email = 'off@example.test'), true);
 set local role service_role;
 select throws_ok($$select public.signup_auto_approve(current_setting('test.rid')::uuid)$$, 'P0001', 'Login changed', 'no login yet: nothing is created');
 select is((select count(*)::int from public.orgs where slug = 'good-cafe-186'), 0, 'no organisation exists yet');
-select throws_ok($$select public.signup_auto_approve((select id from app.org_signup_requests where contact_email = 'off@example.test'))$$,
+select throws_ok($$select public.signup_auto_approve(current_setting('test.offid')::uuid)$$,
   'P0001', 'Closed', 'a request that was NOT marked auto can never be auto-approved');
 reset role;
 insert into auth.users(id, email, email_confirmed_at, raw_app_meta_data)
