@@ -1,4 +1,4 @@
-import { el } from '../core/dom.js';
+import { el, setBusyDisabled } from '../core/dom.js';
 import { ask } from './panelRequest.js';
 import { describeAdminError } from './adminErrors.js';
 
@@ -21,7 +21,15 @@ export function mountRequestsPanel(host, ctx) {
     const { data } = await ask(ctx, 'admin_signup_recent');
     if (gone) return;
     joined.replaceChildren();
-    if (!data || !Array.isArray(data.rows)) return;
+    if (!data || !Array.isArray(data.rows)) {
+      joined.append(
+        el('p', {
+          attrs: { role: 'status' },
+          text: 'Could not load instant sign-ups, so the switch state is unknown. Try Refresh.',
+        }),
+      );
+      return;
+    }
     const pause = el('button', {
       className: 'btn btn-outline tap-target',
       text: 'Pause instant sign-up',
@@ -42,13 +50,19 @@ export function mountRequestsPanel(host, ctx) {
     if (data.instant) joined.append(pause);
     joined.append(note);
     pause.onclick = async () => {
-      pause.disabled = true;
+      if (pause.getAttribute('aria-busy')) return;
+      setBusyDisabled(pause, true);
+      note.textContent = 'Pausing…';
       const { error } = await ask(ctx, 'admin_signup_pause');
       if (gone) return;
       if (error) {
         note.textContent = describeAdminError(error);
-        pause.disabled = false;
-      } else await loadJoined();
+        setBusyDisabled(pause, false);
+      } else {
+        await loadJoined();
+        status.textContent = 'Instant sign-up is paused.';
+        status.focus();
+      }
     };
     if (!data.rows.length) joined.append(el('p', { text: 'Nobody yet.' }));
     for (const r of data.rows)

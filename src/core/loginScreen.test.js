@@ -845,4 +845,35 @@ describe('signing in by emailed code', () => {
     expect(onSignedIn).not.toHaveBeenCalled();
     expect(root.querySelector('.screen-feedback').textContent).toMatch(/did not work/);
   });
+
+  it('keeps the typed code after a wrong one, and ignores an answer that arrives after going back to the password form', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const client = codeClient({ verifyOtp: vi.fn().mockResolvedValue({ error: { status: 403 } }) });
+    await mountLoginScreen(root, { client });
+    root.querySelector('[data-focus-key="switch-mode"]').click();
+    type(root, 'email', 'a@b.test');
+    await submit(root);
+    type(root, 'code', '000000');
+    await submit(root);
+    expect(root.querySelector('[data-field="code"]').value).toBe('000000');
+
+    const slow = document.createElement('div');
+    document.body.appendChild(slow);
+    let release;
+    const slowClient = codeClient({
+      signInWithOtp: vi.fn(() => new Promise((resolve) => (release = resolve))),
+    });
+    await mountLoginScreen(slow, { client: slowClient });
+    slow.querySelector('[data-focus-key="switch-mode"]').click();
+    type(slow, 'email', 'a@b.test');
+    slow
+      .querySelector('form')
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    slow.querySelector('[data-focus-key="switch-mode"]').click(); // busy: ignored
+    expect(slow.querySelector('[data-field="code"]')).toBeNull();
+    release({ error: null });
+    await settle();
+    expect(slow.querySelector('[data-field="code"]')).not.toBeNull();
+  });
 });

@@ -64,12 +64,16 @@ select is((select t185.join('ok@example.test', 'Good Cafe', 'good-cafe-185'))->>
 select throws_ok($$select public.instant_org_signup('{"email":"ok@example.test","org_name":"Again","slug":"again-185"}', 'd-ok@example.test')$$,
   'P0001', 'Invalid code', 'a code works once');
 select throws_ok($$select t185.join('taken185@example.test', 'Taken Cafe', 'taken-cafe-185')$$, 'P0001', 'Existing login', 'an address that already has a login is refused');
-select throws_ok($$select t185.join('dup@example.test', 'Dup', 'good-cafe-185')$$, 'P0001', 'Unavailable', 'a slug in use is refused');
+select throws_ok($$select t185.join('dup@example.test', 'Dup', 'good-cafe-185')$$, 'P0001', 'Unavailable', 'an address someone else is waiting on is refused');
 select throws_ok($$select t185.join('res@example.test', 'Reserved', 'admin')$$, 'P0001', 'Unavailable', 'a reserved slug is refused');
 select throws_ok($$select t185.join('long@example.test', repeat('x', 81), 'long-185')$$, 'P0001', 'Bad name', 'a name over 80 characters is refused');
 select throws_ok($$select t185.join('ctl@example.test', E'Bad\x01name', 'ctl-185')$$, 'P0001', 'Bad name', 'a name with a control character is refused');
--- the seeded brand words may ALSO be on the handle watch list (which wins), so the exact reason is tested with a term of our own
-select ok((select t185.join('brand@example.test', 'ABTC Brunei Chapter', 'abtc-bn-185'))->>'reason' in ('watch_list', 'brand_name'), 'a name that says ABTC waits for review');
+-- a term of our own, so the whole-word rule is tested against a name the handle watch list cannot know
+reset role;
+insert into app.org_signup_codes(email, digest, expires_at) values ('stale@example.test', 'd-stale', now() - interval '1 minute');
+set local role service_role;
+select throws_ok($$select public.instant_org_signup('{"email":"stale@example.test","org_name":"Stale","slug":"stale-185"}', 'd-stale')$$, 'P0001', 'Invalid code', 'an expired code is refused');
+select is((select t185.join('brand@example.test', 'ABTC Brunei Chapter', 'abtc-bn-185'))->>'reason', 'brand_name', 'a name that says ABTC waits for review');
 reset role;
 insert into app.org_signup_watch(kind, term) values ('name', 'zzqx'), ('name', 'zzqx roasters');
 set local role service_role;
@@ -80,6 +84,10 @@ reset role;
 select is((select count(*)::int from app.org_signup_requests where auto_approved and created_at > now() - interval '24 hours'), 2, 'two joined at once so far');
 
 -- ======== the daily cap ========
+reset role;
+select throws_ok('update app.org_signup_config set daily_cap = 201', '23514', null, 'a cap above 200 is refused');
+select throws_ok('insert into app.org_signup_config(id) values (false)', '23514', null, 'there is only ever one config row');
+select is((select count(*)::int from app.org_signup_requests where auto_approved and created_at > now() - interval '24 hours'), 2, 'still two joined at once');
 update app.org_signup_config set daily_cap = 2;
 set local role service_role;
 select is((select t185.join('cap@example.test', 'Cap Cafe', 'cap-cafe-185'))->>'reason', 'daily_cap', 'at the cap the next one waits');
@@ -98,6 +106,7 @@ update app.org_signup_config set daily_cap = 20;
 select set_config('test.rid', (select id::text from app.org_signup_requests where contact_email = 'ok@example.test'), true);
 set local role service_role;
 select throws_ok($$select public.signup_auto_approve(current_setting('test.rid')::uuid)$$, 'P0001', 'Login changed', 'no login yet: nothing is created');
+select is((select count(*)::int from public.orgs where slug = 'good-cafe-185'), 0, 'no organisation exists yet');
 select throws_ok($$select public.signup_auto_approve((select id from app.org_signup_requests where contact_email = 'off@example.test'))$$,
   'P0001', 'Closed', 'a request that was NOT marked auto can never be auto-approved');
 reset role;
@@ -125,7 +134,7 @@ select is(t185.refusal('select public.admin_signup_recent()'), '42501|admin_requ
 select is(t185.refusal('select public.admin_signup_pause()'), '42501|admin_required', 'an organiser cannot pause');
 select t185.claim(2);
 select is((select public.admin_signup_recent()->>'used_24h')::int, 3, 'a platform admin sees how many joined in 24 hours');
-select ok(jsonb_array_length(public.admin_signup_recent()->'rows') >= 5, 'and the joined and held requests');
+select is(jsonb_array_length(public.admin_signup_recent()->'rows'), 10, 'and the joined and held requests');
 select is((select (public.admin_signup_recent()->'rows'->0) ? 'contact_email'), true, 'with the email');
 select is((select (public.admin_signup_recent()->'rows'->0) ? 'contact_name'), false, 'but nothing else about the person');
 select is(t185.refusal('select public.admin_signup_pause()'), '42501|signup_owner_required', 'a platform admin who is not the owner cannot pause');

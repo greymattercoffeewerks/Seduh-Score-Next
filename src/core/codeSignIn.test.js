@@ -20,6 +20,13 @@ describe('requestLoginCode', () => {
       ok: true,
     });
   });
+  it('says so when the server is rate limiting, instead of claiming a code was sent', async () => {
+    const limited = vi.fn().mockResolvedValue({ error: { status: 429 } });
+    expect(await requestLoginCode(client({ signInWithOtp: limited }), 'a@b.test')).toEqual({
+      ok: false,
+      kind: 'rate_limit',
+    });
+  });
   it('reports only a request that never reached the server', async () => {
     const down = vi.fn().mockRejectedValue(new TypeError('fetch failed'));
     expect(await requestLoginCode(client({ signInWithOtp: down }), 'a@b.test')).toEqual({

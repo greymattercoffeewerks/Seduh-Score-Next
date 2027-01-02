@@ -136,7 +136,7 @@ it.each([true, false])(
   },
 );
 
-it.each(['code', 'submit'])(
+it.each(['code', 'submit', 'instant'])(
   'charges the email limit only after successful Turnstile on %s',
   async (action) => {
     const calls = [];
@@ -223,7 +223,7 @@ it('creates the login and the organisation only when the database says so, then 
     email_confirm: true,
     app_metadata: { signup_request: 'req-1' },
   });
-  expect(rpc.mock.calls.map(([name]) => name)).toContain('signup_auto_approve');
+  expect(rpc).toHaveBeenCalledWith('signup_auto_approve', { p_id: 'req-1' });
 });
 it('leaves a request the database did not approve in the queue, and creates no login', async () => {
   const admin = { createUser: vi.fn(), generateLink: vi.fn() };

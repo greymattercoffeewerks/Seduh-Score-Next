@@ -109,6 +109,8 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
   let mode = 'password';
   let codeEmail = '';
   let busy = false;
+  let codeValue = '';
+  let focusCode = false;
 
   function setFeedback(feedback, message, tone) {
     feedback.textContent = message ?? '';
@@ -184,10 +186,14 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
     if (busy) return;
     busy = true;
     render();
+    const startedIn = mode;
     const result = await requestLoginCode(client, address);
     busy = false;
+    if (mode !== startedIn) return render(); // the person went back to the password form meanwhile
     if (result.ok) {
       codeEmail = address;
+      codeValue = '';
+      focusCode = true;
       mode = 'code';
     } else pendingError = CODE_PROBLEMS[result.kind];
     render();
@@ -196,8 +202,10 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
     if (busy) return;
     busy = true;
     render();
+    const startedIn = mode;
     const result = await verifyLoginCode(client, codeEmail, code);
     busy = false;
+    if (mode !== startedIn) return render();
     if (result.ok) {
       onSignedIn?.();
       return;
@@ -235,7 +243,7 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
           },
     });
     if (asking) input.value = draft.email;
-    setBusyDisabled(input, busy);
+    else input.value = codeValue;
     const submitButton = el('button', {
       className: 'btn btn-primary tap-target',
       text: busy ? 'Please wait…' : asking ? 'Email me a code' : 'Sign in',
@@ -246,6 +254,7 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
       asking
         ? labeledField('Email', input)
         : el('p', {
+            attrs: { role: 'status' },
             text: 'We sent a six-digit code to ' + codeEmail + '. It expires in 10 minutes.',
           }),
       ...(asking ? [] : [labeledField('Code', input)]),
@@ -261,10 +270,18 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
           render();
         } else sendCode(value);
       } else if (!CODE_PATTERN.test(value)) {
+        codeValue = value;
         pendingError = 'Enter the six-digit code.';
         render();
-      } else checkCode(value);
+      } else {
+        codeValue = value;
+        checkCode(value);
+      }
     });
+    if (focusCode && !asking) {
+      focusCode = false;
+      queueMicrotask(() => input.focus());
+    }
     return form;
   }
 
@@ -315,7 +332,10 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
         text: usingCode ? 'Use a password instead' : 'Email me a code instead',
         attrs: { type: 'button', 'data-focus-key': 'switch-mode' },
       });
-      switchButton.addEventListener('click', () => switchMode(usingCode ? 'password' : 'email'));
+      setBusyDisabled(switchButton, busy);
+      switchButton.addEventListener('click', () => {
+        if (!busy) switchMode(usingCode ? 'password' : 'email');
+      });
       container.appendChild(switchButton);
       // The way back in for someone who has lost their password (D-PW1): a link, not a button, because it
       // goes to a screen of its own. Always offered; the request screen answers the same for any address.

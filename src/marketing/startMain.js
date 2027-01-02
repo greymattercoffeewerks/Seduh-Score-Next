@@ -59,7 +59,7 @@ function mount(client) {
     className: 'action action-primary',
     text: 'Email me a code',
   });
-  send.disabled = true;
+  send.setAttribute('aria-disabled', 'true');
   form.append(widget, send);
   const code = field('code', 'Six-digit code from your email', {
     pattern: '[0-9]{6}',
@@ -141,9 +141,20 @@ function mount(client) {
     availability.hidden = false;
     submit.hidden = false;
   }
+  // aria-disabled, never native disabled: a native-disabled button that has focus drops focus to the page.
   function updateButtons() {
-    send.disabled = busy || !token;
-    submit.disabled = busy || !token || !codeSent;
+    send.setAttribute('aria-disabled', String(busy || !token));
+    send.toggleAttribute('aria-busy', busy);
+    submit.setAttribute('aria-disabled', String(busy || !token || !codeSent));
+    submit.toggleAttribute('aria-busy', busy);
+  }
+  function ready() {
+    if (busy) return false;
+    if (!token) {
+      status.textContent = 'Complete the verification check first.';
+      return false;
+    }
+    return true;
   }
   loadTurnstileScript()
     .then((t) => {
@@ -170,14 +181,14 @@ function mount(client) {
     updateButtons();
   };
   send.onclick = () => {
-    if (email.reportValidity()) sendRequest(true);
+    if (ready() && email.reportValidity()) sendRequest(true);
   };
   form.onsubmit = (e) => {
     e.preventDefault();
-    if (codeSent) sendRequest(false);
+    if (!codeSent) send.onclick();
+    else if (ready()) sendRequest(false);
   };
   async function sendRequest(sending) {
-    if (busy || !token) return;
     const fields = new FormData(form);
     const address = email.value;
     busy = true;

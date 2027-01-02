@@ -100,11 +100,15 @@ begin
   end if;
   h := public.org_slug_available(wanted)->>'hint';
   if h is not null then raise exception 'Unavailable' using hint = h; end if;
+  -- an address someone else has asked for and is still waiting on is taken too (two strangers, one address)
+  if exists (select from app.org_signup_requests where slug_wanted = wanted and status = 'pending' and expires_at > now()) then
+    raise exception 'Unavailable' using hint = 'slug_taken';
+  end if;
   -- the lock makes the daily count exact when two people arrive together
   select * into cfg from app.org_signup_config for update;
   flag := app.signup_flag(oname, wanted, addr);
   select count(*) into used from app.org_signup_requests where auto_approved and created_at > now() - interval '24 hours';
-  why := case when not cfg.instant then 'switch_off' when flag is not null then flag when used >= cfg.daily_cap then 'daily_cap' end;
+  why := case when not coalesce(cfg.instant, false) then 'switch_off' when flag is not null then flag when used >= cfg.daily_cap then 'daily_cap' end;
   auto := why is null;
   insert into app.org_signup_requests(org_name, display_name, slug_wanted, contact_name, contact_email, country,
     format_interest, plan_interest, events_per_year, size_band, message, auto_approved, review_flag)

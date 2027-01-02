@@ -18,6 +18,7 @@ export async function requestLoginCode(
     );
     // A refusal for an unknown address or a mail problem is shown as the same neutral success. Only a
     // request that never reached the server is reported.
+    if (error?.status === 429) return { ok: false, kind: 'rate_limit' };
     if (error && (error.status === 0 || error.status === undefined))
       return { ok: false, kind: 'offline' };
     return { ok: true };

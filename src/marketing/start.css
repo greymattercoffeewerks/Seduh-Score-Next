@@ -52,3 +52,12 @@
   margin-inline-end: var(--space-2);
   vertical-align: middle;
 }
+
+/* `hidden` must win over the display rules of the classes it is set on (claim.css, base.css). */
+[hidden] {
+  display: none !important;
+}
+[aria-disabled='true'].action {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
