@@ -98,3 +98,8 @@
 .host-band .brandrow .brand {
   font-size: var(--text-md);
 }
+
+/* the band is full width, but its words share a left edge with the page under it (a 1000px column, like .host) */
+.host-page .host-band {
+  padding-inline: max(var(--space-5), calc((100% - 1000px) / 2));
+}

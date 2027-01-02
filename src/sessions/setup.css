@@ -34,7 +34,7 @@
   padding-top: var(--space-3);
   margin-bottom: var(--space-4);
 }
-.step-head h2 {
+.host .step-head h2 {
   margin: 0;
   padding: 0;
   border: 0;
@@ -179,4 +179,9 @@
 .host.setup > .page-head h1 {
   border-top: 0;
   padding-top: 0;
+}
+
+/* the way back stays at the left edge of the page, not stretched across the flex column */
+.host.setup .page-head > .act.quiet {
+  align-self: flex-start;
 }
