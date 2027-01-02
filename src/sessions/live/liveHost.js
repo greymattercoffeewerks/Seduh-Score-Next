@@ -9,6 +9,8 @@ import { sessionsApi } from '../api.js';
 import { normaliseResults } from '../rows.js';
 import { DETAIL_FIELDS } from '../sampleInfo.js';
 import { DEFAULT_DESCRIPTORS } from '../descriptors.js';
+import { limitsFor } from '../limits.js';
+import { cupList, cupRow, facts, setupFields, setupGrid, stepHead } from '../setupLayout.js';
 import { isSummarisable } from '../summary.js';
 import { showMySessions } from './mySessions.js';
 import { showSummary } from './summaryPage.js';
@@ -158,7 +160,7 @@ function showCreate(root, api, ctx) {
       type: 'text',
       'aria-label': 'Session name',
       maxlength: '60',
-      placeholder: 'Session name',
+      placeholder: 'For example, Kopi Lorong blind cupping night',
     },
   });
   const [tier, tierField] = select(
@@ -201,42 +203,61 @@ function showCreate(root, api, ctx) {
     ],
     'blind',
   );
-  const cupsBox = el('div', { className: 'cups-form' });
+  const cupsBox = cupList([]);
   const cups = [];
+  const limits = () => limitsFor(tier.value);
   const addCup = () => {
     const i = cups.length;
+    const letter = String.fromCharCode(65 + i);
+    const input = (label) =>
+      el('input', {
+        attrs: { type: 'text', 'aria-label': `Cup ${letter}: ${label}`, maxlength: '80' },
+      });
     const row = {
-      name: el('input', {
-        attrs: {
-          type: 'text',
-          'aria-label': `Cup ${String.fromCharCode(65 + i)}: Name`,
-          maxlength: '80',
-        },
-      }),
-      details: Object.fromEntries(
-        DETAIL_FIELDS.map(({ key, label }) => [
-          key,
-          el('input', {
-            attrs: {
-              type: 'text',
-              'aria-label': `Cup ${String.fromCharCode(65 + i)}: ${label}`,
-              maxlength: '80',
-            },
-          }),
-        ]),
-      ),
+      name: input('Name'),
+      details: Object.fromEntries(DETAIL_FIELDS.map(({ key, label }) => [key, input(label)])),
     };
     cups.push(row);
     cupsBox.append(
-      el('fieldset', { className: 'cup-fields' }, [
-        el('legend', { text: `Cup ${String.fromCharCode(65 + i)}` }),
-        field('Name (optional)', row.name),
-        ...DETAIL_FIELDS.map(({ key, label }) => field(`${label} (optional)`, row.details[key])),
-      ]),
+      cupRow(
+        letter,
+        field('Name', row.name),
+        DETAIL_FIELDS.map(({ key, label }) => field(label, row.details[key])),
+      ),
     );
   };
   addCup();
-  const more = btn('Add a cup', () => addCup(), 'quiet');
+  const more = btn(
+    'Add a cup',
+    () => {
+      addCup();
+      refresh();
+    },
+    'quiet',
+  );
+  const summary = el('div');
+  const status = el('p', { className: 'muted' });
+  const refresh = () => {
+    const l = limits();
+    more.disabled = cups.length >= l.samples;
+    summary.replaceChildren(
+      facts([
+        ['Plan', tier.value === 'session' ? 'Paid session' : 'Community (free)'],
+        ['Guests up to', String(l.guests)],
+        ['Cups', `${cups.length} of ${l.samples}`],
+        ['Scoring', scale.value === 'ten' ? '1 to 10' : 'Like / Neutral / Not for me'],
+        ['Cup order', pace.value === 'open' ? 'All open at once' : 'You open them one by one'],
+        ['Cup details', mode.value === 'open' ? 'Shown while tasting' : 'Hidden until the reveal'],
+      ]),
+    );
+    status.textContent = name.value.trim()
+      ? 'Next: create the session. You get the join code and the screen link.'
+      : 'Next: give the session a name.';
+  };
+  for (const c of [name, tier, scale, buy, pace, mode]) {
+    c.addEventListener('input', refresh);
+    c.addEventListener('change', refresh);
+  }
   const create = btn(
     'Create the session',
     async () => {
@@ -265,24 +286,46 @@ function showCreate(root, api, ctx) {
     },
     'primary',
   );
+  refresh();
   root.replaceChildren(
-    el('main', { className: 'host live' }, [
-      el('p', {}, [
+    el('main', { className: 'host live setup' }, [
+      el('div', { className: 'page-head' }, [
         el('a', { className: 'act quiet', text: '← My sessions', attrs: { href: '#/host' } }),
+        el('h1', { text: 'New tasting session' }),
+        el('p', { className: 'muted', text: `Hosting for ${ctx.org.name}` }),
       ]),
-      el('h1', { text: 'New tasting session' }),
-      el('p', { className: 'muted', text: `Hosting for ${ctx.org.name}` }),
-      field('Session name', name),
-      tierField,
-      scaleField,
-      buyField,
-      paceField,
-      modeField,
-      el('h3', { text: 'Your cups' }),
-      cupsBox,
-      more,
-      msg,
-      create,
+      setupGrid(
+        [
+          el('section', {}, [
+            stepHead(
+              1,
+              'Set up the night',
+              'How guests score, and what they see while they taste.',
+            ),
+            setupFields([
+              el('div', { className: 'wide' }, [field('Session name', name)]),
+              tierField,
+              scaleField,
+              buyField,
+              paceField,
+              el('div', { className: 'wide' }, [modeField]),
+            ]),
+          ]),
+          el('section', {}, [
+            stepHead(
+              2,
+              'Your cups',
+              'Every detail is optional. A blank one is never shown to guests.',
+            ),
+            cupsBox,
+            more,
+          ]),
+        ],
+        [
+          el('section', {}, [stepHead(3, 'Start'), summary, status, msg]),
+          el('div', { className: 'rail-actions' }, [create]),
+        ],
+      ),
     ]),
   );
 }

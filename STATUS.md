@@ -1,6 +1,6 @@
 # Status — read this first
 
-_As of 2027-01-02, live 6.2.0 Muara (My sessions, instant sign-up OFF, Sessions landing unlinked; migrations `20270215100000` and `20270216100000` applied to the cloud). One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
+_As of 2027-01-02, live 6.2.0 Muara (6.3.0 in PR 871, draft: host setup page in two columns) (My sessions, instant sign-up OFF, Sessions landing unlinked; migrations `20270215100000` and `20270216100000` applied to the cloud). One page (8 KB budget, `npm run check:docs`). `kb-sync` updates it when a
 task closes. When it disagrees with `CHANGELOG.md`, the changelog wins: fix this file._
 
 ## Where we are
