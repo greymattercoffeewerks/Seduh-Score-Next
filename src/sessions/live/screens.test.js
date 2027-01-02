@@ -172,9 +172,9 @@ describe('host page', () => {
   it('a dropped connection does not lose the running session', async () => {
     vi.useFakeTimers();
     const storage = mem();
-    storage.setItem('seduh.sessions.host.last', 'sess-1');
+    location.hash = '#/host/session/11111111-2222-4333-8444-555555555555';
     const view = {
-      id: 'sess-1',
+      id: '11111111-2222-4333-8444-555555555555',
       name: 'Night',
       phase: 'tasting',
       scale: 'reaction',
@@ -203,13 +203,13 @@ describe('host page', () => {
     expect(root.textContent).toMatch(/ABCD2345/);
     down = true;
     await vi.advanceTimersByTimeAsync(3000);
-    expect(storage.getItem('seduh.sessions.host.last')).toBe('sess-1');
     expect(root.textContent).toMatch(/Connection problem/);
-    expect(root.textContent).not.toMatch(/Start a new session/);
+    expect(root.textContent).not.toMatch(/was not found/);
     down = false;
     await vi.advanceTimersByTimeAsync(3000);
     expect(root.textContent).not.toMatch(/Connection problem/);
     vi.useRealTimers();
+    location.hash = '';
   });
 });
 
