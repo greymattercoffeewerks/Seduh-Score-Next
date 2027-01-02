@@ -4,7 +4,7 @@
 // look, so a fix to the shared form reaches this page as well.
 import { el } from '../../core/dom.js';
 import { buildTable } from '../table.js';
-import { mountHost } from './liveHost.js';
+import { mountHost, stopHost } from './liveHost.js';
 
 export function buildHostChrome() {
   return {
@@ -27,5 +27,6 @@ export function mountHostPage({ band, bar, view, surface }, options = {}) {
     }),
     bar,
   );
-  return mountHost(view, { ...options, bar });
+  const ready = mountHost(view, { ...options, bar });
+  return { ready, stop: stopHost };
 }

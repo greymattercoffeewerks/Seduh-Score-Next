@@ -7,6 +7,17 @@ archive and add them to the index (CI's `check:docs` enforces the budget).
 
 ---
 
+## Unreleased, My sessions for Sessions hosts (draft PR; migration `20270215100000`, not in the cloud)
+
+Hosts could only reach a session from the same browser tab; closing it lost the way back, even mid-tasting. The host page now opens on **My sessions**: the organisation's sessions newest first, running ones on top with Carry on, finished ones with See results and **Summary and downloads**. The summary is a one-page sheet (browser Print, Save as PDF, like every other printed sheet here; no guest names or contacts on it) and a spreadsheet (CSV) that also lists guests who ticked "share my details". Test sessions are tagged everywhere, the file name starts `TEST-`. Free for every host (owner, 2 Jan 2027).
+
+- **Database:** `public.tasting_my_sessions(p_org_id)` (members only, counts only, latest 200, `authenticated` only); `tasting_host_view` also returns `createdAt`. pgTAP `185` written, NOT run on a real stack (no Docker in the cloud session); run against a stub schema in Postgres 16: 13 of 13. Apply before release; additive.
+- **Page:** address routes `#/host`, `#/host/new`, `#/host/session/<id>`, `#/host/session/<id>/summary`; the sessionStorage "last session" memory is gone. Spreadsheet cells from guest text get a leading apostrophe against formula injection. An ended session no longer polls or shows the join code.
+- **Fixed on the way:** a late poll answer or a still-loading mount could paint over a page the host had left.
+- **Reviews:** security-reviewer (one ACL mismatch with test 185, fixed: also revoked from `service_role`), ui-accessibility-reviewer (no blocking; tap targets and a load timeout fixed), code-reviewer (one stale-paint race, fixed, two tests). Owed: real pgTAP run, a 20-cup sheet print check, a real-phone check.
+
+---
+
 ## Release 6.1.0, minor · 2027-01-01
 
 Found when the Seduh ID search was switched on: 11 of the 14 people it lists had no country, because `seduh_identities.country_code` was added empty and only the open sign-up form ever wrote it (claim links and the archive never did, and `/me` could not edit it). No stored data holds a reliable country for them (`people.country` and the older free-text `country` are empty), so the person says it. New door `public.seduh_set_my_country(text)` (authenticated; the caller's own identity only; migration `20270214100000`, **not yet in the cloud**; pgTAP `184`). `/id/me/` My record: a "My country" card, shown as "Add your country" while empty. The claim step: an optional country, saved right after the claim while the person is still signed in (best effort; skipped while a claim awaits approval). No code path changes existing data. Separately, on 1 Jan the owner confirmed 11 listed people's countries (10 BN, 1 ID, from phone prefixes) and they were set in the cloud by SQL, only where empty.
