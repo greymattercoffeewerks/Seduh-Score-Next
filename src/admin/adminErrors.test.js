@@ -342,6 +342,9 @@ const NOT_FOR_THE_CONSOLE = {
   session_full: 'Seduh Sessions (host screens and guest phone)',
   too_fast: 'Seduh Sessions (host screens and guest phone)',
   wrong_phase: 'Seduh Sessions (host screens and guest phone)',
+  // instant organiser sign-up (20270215100000): raised only inside a service-role door that the org-signup Edge Function
+  // calls; the function turns any failure into "queued for review", so the console never sees it
+  signup_account_changed: 'instant organiser sign-up (service-role door, answered as "queued")',
   // owner SQL only: granting a hand-picked Seduh ID badge
   badge_not_manual: 'Seduh ID badges (owner SQL grants, never the console)',
 };

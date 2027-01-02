@@ -163,3 +163,121 @@ it.each(['code', 'submit'])(
     expect(calls).toEqual([30, 30, 'check', 30, 'check', action === 'code' ? 3 : 6]);
   },
 );
+
+// ---- instant Community sign-up ----
+import { validInstant } from './handler.js';
+const instantForm = {
+  email: 'new@example.test',
+  org_name: 'Brew Club',
+  slug: 'brew-club',
+  code: '123456',
+  consent: true,
+};
+it('asks only for the mailbox, a code, a name, an address and the tick', () => {
+  expect(validInstant(instantForm)).toBe(true);
+  for (const change of [
+    { consent: false },
+    { email: 'bad' },
+    { org_name: ' ' },
+    { slug: '' },
+    { code: '12345' },
+    { org_name: 'x'.repeat(81) },
+  ])
+    expect(validInstant({ ...instantForm, ...change })).toBeFalsy();
+});
+function instantDeps(rpcAnswers, admin) {
+  const rpc = vi.fn(async (name) => rpcAnswers[name] ?? { data: true });
+  return {
+    rpc,
+    deps: {
+      service: { rpc, auth: { admin } },
+      turnstileSecret: 'fake',
+      resend: 'fake',
+      fetch: vi.fn(async (url) =>
+        String(url).includes('turnstile') ? Response.json({ success: true }) : new Response('{}'),
+      ),
+    },
+  };
+}
+const sendInstant = (deps, extra = {}) =>
+  post({ ...instantForm, action: 'instant', token: 'fake', ...extra }, deps);
+it('creates the login and the organisation only when the database says so, then hands back a one-time token', async () => {
+  const admin = {
+    createUser: vi.fn().mockResolvedValue({ error: null }),
+    generateLink: vi.fn().mockResolvedValue({
+      data: { user: { id: 'owner-1' }, properties: { hashed_token: 'hash', action_link: 'NEVER' } },
+    }),
+  };
+  const { rpc, deps } = instantDeps(
+    {
+      instant_org_signup: { data: { id: 'req-1', auto: true, slug: 'brew-club' } },
+      signup_auto_approve: { data: { slug: 'brew-club', owner_id: 'owner-1' } },
+    },
+    admin,
+  );
+  const body = await (await sendInstant(deps)).json();
+  expect(body).toMatchObject({ ok: true, mode: 'instant', slug: 'brew-club', tokenHash: 'hash' });
+  expect(JSON.stringify(body)).not.toContain('NEVER');
+  expect(admin.createUser).toHaveBeenCalledWith({
+    email: 'new@example.test',
+    email_confirm: true,
+    app_metadata: { signup_request: 'req-1' },
+  });
+  expect(rpc.mock.calls.map(([name]) => name)).toContain('signup_auto_approve');
+});
+it('leaves a request the database did not approve in the queue, and creates no login', async () => {
+  const admin = { createUser: vi.fn(), generateLink: vi.fn() };
+  const { rpc, deps } = instantDeps(
+    { instant_org_signup: { data: { id: 'req-2', auto: false, reason: 'brand_name' } } },
+    admin,
+  );
+  expect(await (await sendInstant(deps)).json()).toMatchObject({ ok: true, mode: 'queued' });
+  expect(admin.createUser).not.toHaveBeenCalled();
+  expect(rpc.mock.calls.map(([name]) => name)).not.toContain('signup_auto_approve');
+});
+it('falls back to the queue, never a half-made organisation, when a step fails', async () => {
+  const failingUser = {
+    createUser: vi.fn().mockResolvedValue({ error: { message: 'x' } }),
+    generateLink: vi.fn(),
+  };
+  const first = instantDeps(
+    { instant_org_signup: { data: { id: 'r', auto: true, slug: 'brew-club' } } },
+    failingUser,
+  );
+  expect(await (await sendInstant(first.deps)).json()).toMatchObject({ mode: 'queued' });
+  expect(first.rpc.mock.calls.map(([name]) => name)).not.toContain('signup_auto_approve');
+  const admin = { createUser: vi.fn().mockResolvedValue({ error: null }), generateLink: vi.fn() };
+  const second = instantDeps(
+    {
+      instant_org_signup: { data: { id: 'r', auto: true, slug: 'brew-club' } },
+      signup_auto_approve: { error: { hint: 'signup_closed' } },
+    },
+    admin,
+  );
+  expect(await (await sendInstant(second.deps)).json()).toMatchObject({ mode: 'queued' });
+  expect(admin.generateLink).not.toHaveBeenCalled();
+});
+it('never returns a token for a login that is not the one just made', async () => {
+  const admin = {
+    createUser: vi.fn().mockResolvedValue({ error: null }),
+    generateLink: vi.fn().mockResolvedValue({
+      data: { user: { id: 'someone-else' }, properties: { hashed_token: 'hash' } },
+    }),
+  };
+  const { deps } = instantDeps(
+    {
+      instant_org_signup: { data: { id: 'r', auto: true, slug: 'brew-club' } },
+      signup_auto_approve: { data: { slug: 'brew-club', owner_id: 'owner-1' } },
+    },
+    admin,
+  );
+  expect((await (await sendInstant(deps)).json()).tokenHash).toBeNull();
+});
+it('passes the database refusal hint through and still needs the robot check and the code', async () => {
+  const { deps } = instantDeps({ instant_org_signup: { error: { hint: 'slug_taken' } } }, {});
+  expect(await (await sendInstant(deps)).json()).toEqual({ hint: 'slug_taken' });
+  const bad = instantDeps({}, {});
+  bad.deps.fetch = vi.fn().mockResolvedValue(Response.json({ success: false }));
+  expect(await (await sendInstant(bad.deps)).json()).toEqual({ hint: 'turnstile_failed' });
+  expect(bad.rpc.mock.calls.map(([name]) => name)).not.toContain('instant_org_signup');
+});

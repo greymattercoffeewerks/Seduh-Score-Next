@@ -19,6 +19,7 @@
 import { getSupabase } from './supabaseClient.js';
 import { el, labeledField, passwordToggle, setBusyDisabled, withFocusPreservation } from './dom.js';
 import { signInWithPasswordRequest } from './signInRequest.js';
+import { CODE_PATTERN, requestLoginCode, verifyLoginCode } from './codeSignIn.js';
 
 export function validateCredentials(draft) {
   if (!draft.email.trim()) return 'Email is required.';
@@ -104,6 +105,10 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
   let signingIn = false;
   let pendingError = null;
   let showPassword = false;
+  // 'password' (the default), 'email' (asking for a code) or 'code' (entering it)
+  let mode = 'password';
+  let codeEmail = '';
+  let busy = false;
 
   function setFeedback(feedback, message, tone) {
     feedback.textContent = message ?? '';
@@ -169,6 +174,100 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
     onSignedIn?.();
   }
 
+  const CODE_PROBLEMS = {
+    invalid: 'That code did not work. Check it, or ask for a new one.',
+    rate_limit: 'Too many attempts. Please wait a few minutes.',
+    timeout: 'This is taking longer than expected. Check your connection and try again.',
+    offline: 'Could not reach the server. Check your connection and try again.',
+  };
+  async function sendCode(address) {
+    if (busy) return;
+    busy = true;
+    render();
+    const result = await requestLoginCode(client, address);
+    busy = false;
+    if (result.ok) {
+      codeEmail = address;
+      mode = 'code';
+    } else pendingError = CODE_PROBLEMS[result.kind];
+    render();
+  }
+  async function checkCode(code) {
+    if (busy) return;
+    busy = true;
+    render();
+    const result = await verifyLoginCode(client, codeEmail, code);
+    busy = false;
+    if (result.ok) {
+      onSignedIn?.();
+      return;
+    }
+    pendingError = CODE_PROBLEMS[result.kind];
+    render();
+  }
+  function switchMode(next) {
+    mode = next;
+    pendingError = null;
+    render();
+  }
+  function codeForm() {
+    const asking = mode === 'email';
+    const input = el('input', {
+      className: 'field-input',
+      attrs: asking
+        ? {
+            type: 'email',
+            autocomplete: 'username',
+            autocapitalize: 'none',
+            spellcheck: 'false',
+            'aria-label': 'Email',
+            'data-field': 'email',
+            required: 'required',
+          }
+        : {
+            type: 'text',
+            inputmode: 'numeric',
+            autocomplete: 'one-time-code',
+            maxlength: '6',
+            'aria-label': 'Six-digit code',
+            'data-field': 'code',
+            required: 'required',
+          },
+    });
+    if (asking) input.value = draft.email;
+    setBusyDisabled(input, busy);
+    const submitButton = el('button', {
+      className: 'btn btn-primary tap-target',
+      text: busy ? 'Please wait…' : asking ? 'Email me a code' : 'Sign in',
+      attrs: { type: 'submit', 'data-focus-key': 'submit' },
+    });
+    setBusyDisabled(submitButton, busy);
+    const form = el('form', { className: 'login-form' }, [
+      asking
+        ? labeledField('Email', input)
+        : el('p', {
+            text: 'We sent a six-digit code to ' + codeEmail + '. It expires in 10 minutes.',
+          }),
+      ...(asking ? [] : [labeledField('Code', input)]),
+      submitButton,
+    ]);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const value = input.value.trim();
+      if (asking) {
+        draft.email = value;
+        if (!value) {
+          pendingError = 'Email is required.';
+          render();
+        } else sendCode(value);
+      } else if (!CODE_PATTERN.test(value)) {
+        pendingError = 'Enter the six-digit code.';
+        render();
+      } else checkCode(value);
+    });
+    return form;
+  }
+
   function render() {
     // A discarded-but-still-in-flight signIn attempt (the router aborts
     // `signal` the instant a newer navigation starts) must never write to
@@ -196,17 +295,28 @@ export async function mountLoginScreen(root, { client = getSupabase(), onSignedI
         pendingError = null;
       }
 
-      const form = renderLoginForm(draft, {
-        disabled: signingIn,
-        showPassword,
-        onTogglePassword: (isShown) => {
-          showPassword = isShown;
-        },
-      });
-      form.addEventListener('submit', handleSubmit);
+      const usingCode = mode !== 'password';
+      const form = usingCode
+        ? codeForm()
+        : renderLoginForm(draft, {
+            disabled: signingIn,
+            showPassword,
+            onTogglePassword: (isShown) => {
+              showPassword = isShown;
+            },
+          });
+      if (!usingCode) form.addEventListener('submit', handleSubmit);
 
       container.appendChild(el('div', { className: 'card' }, [form]));
       container.appendChild(feedback);
+      // The other way in: a six-digit code by email, for someone who never set a password or has lost it.
+      const switchButton = el('button', {
+        className: 'login-secondary-link tap-target',
+        text: usingCode ? 'Use a password instead' : 'Email me a code instead',
+        attrs: { type: 'button', 'data-focus-key': 'switch-mode' },
+      });
+      switchButton.addEventListener('click', () => switchMode(usingCode ? 'password' : 'email'));
+      container.appendChild(switchButton);
       // The way back in for someone who has lost their password (D-PW1): a link, not a button, because it
       // goes to a screen of its own. Always offered; the request screen answers the same for any address.
       container.appendChild(

@@ -5,18 +5,73 @@ import { describeAdminError } from './adminErrors.js';
 export function mountRequestsPanel(host, ctx) {
   const status = el('p', { attrs: { role: 'status', tabindex: -1 } });
   const list = el('div', { className: 'adm-section' });
+  // Organisations that joined without waiting (or were held by a name check), and the switch that lets them.
+  const joined = el('div', { className: 'adm-section' });
   const refresh = el('button', { className: 'btn btn-outline tap-target', text: 'Refresh' });
   const root = el('section', { className: 'adm-section' }, [
     el('h1', { text: 'Requests', attrs: { tabindex: '-1', 'data-heading': 'true' } }),
     refresh,
     status,
+    joined,
     list,
   ]);
   host.append(root);
   let gone = false;
+  async function loadJoined() {
+    const { data } = await ask(ctx, 'admin_signup_recent');
+    if (gone) return;
+    joined.replaceChildren();
+    if (!data || !Array.isArray(data.rows)) return;
+    const pause = el('button', {
+      className: 'btn btn-outline tap-target',
+      text: 'Pause instant sign-up',
+    });
+    const note = el('p', { attrs: { role: 'status', tabindex: -1 } });
+    joined.append(
+      el('h2', { text: 'Joined instantly' }),
+      el('p', {
+        text:
+          (data.instant ? 'Instant sign-up is on' : 'Instant sign-up is off') +
+          ' · ' +
+          data.used_24h +
+          ' of ' +
+          data.daily_cap +
+          ' used in the last 24 hours',
+      }),
+    );
+    if (data.instant) joined.append(pause);
+    joined.append(note);
+    pause.onclick = async () => {
+      pause.disabled = true;
+      const { error } = await ask(ctx, 'admin_signup_pause');
+      if (gone) return;
+      if (error) {
+        note.textContent = describeAdminError(error);
+        pause.disabled = false;
+      } else await loadJoined();
+    };
+    if (!data.rows.length) joined.append(el('p', { text: 'Nobody yet.' }));
+    for (const r of data.rows)
+      joined.append(
+        el('p', {
+          className: 'adm-member-email',
+          text:
+            r.org_name +
+            ' · ' +
+            r.slug_wanted +
+            ' · ' +
+            r.contact_email +
+            ' · ' +
+            (r.auto_approved ? 'joined at once' : 'held: ' + (r.review_flag ?? 'review')) +
+            ' · ' +
+            r.status,
+        }),
+      );
+  }
   async function load(message = '') {
     refresh.disabled = true;
     list.replaceChildren();
+    loadJoined();
     status.textContent = message || 'Loading requests…';
     const { data, error } = await ask(ctx, 'admin_signup_requests_list', { p_status: null });
     if (gone) return;
